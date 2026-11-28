@@ -48,7 +48,7 @@ internal static class MockCommand
                 sourceCount == 0
                     ? "bowire mock: one of --recording <path>, --schema <path>, --grpc-schema <path>, or --graphql-schema <path> is required."
                     : "bowire mock: --recording, --schema, --grpc-schema, and --graphql-schema are mutually exclusive — pick one.").ConfigureAwait(false);
-            await io.Err.WriteLineAsync("Run `bowire mock --help` for usage.").ConfigureAwait(false);
+            await io.Err.WriteLineAsync(BowireLocale.T("cli.help.hint", ("command", "bowire mock"))).ConfigureAwait(false);
             return 2;
         }
 

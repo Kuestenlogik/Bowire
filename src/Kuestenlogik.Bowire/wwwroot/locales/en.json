@@ -4161,6 +4161,7 @@
 
   // The command line's --help (#690): cli.<command>.<option>, command descriptions end in .command. Flag names, env vars and examples stay as typed.
   "cli.help.description": "Description:",
+  "cli.help.hint": "Run '{command} --help' for usage.",
   "cli.monitor.monitor.command": "Passive monitoring — run saved recordings as scheduled health probes, record every outcome, and alert on pass↔fail transitions (Postman Monitors / AWS Synthetics analog).",
   "cli.monitor.run.command": "Load probe file(s) and run them on their schedule, writing every outcome to the ledger and signalling on transitions. Ctrl+C stops.",
   "cli.monitor.probe-files": "One or more probe definition files (JSON: { name, schedule, severity, assertions, recording }).",

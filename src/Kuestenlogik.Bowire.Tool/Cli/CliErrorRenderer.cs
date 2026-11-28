@@ -53,7 +53,7 @@ internal static class CliErrorRenderer
 
         var path = CommandPath(parseResult);
         error.WriteLine();
-        error.WriteLine(Colour(Dim, $"Run '{path} --help' for usage."));
+        error.WriteLine(Colour(Dim, BowireLocale.T("cli.help.hint", ("command", path))));
         return 1;
     }
 

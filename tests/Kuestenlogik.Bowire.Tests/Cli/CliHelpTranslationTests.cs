@@ -23,7 +23,7 @@ public sealed partial class CliHelpTranslationTests
         "src/Kuestenlogik.Bowire.Security.Scanner/Cli",
     ];
 
-    [GeneratedRegex("""BowireLocale\.T\("(cli\.[^"]+)"\)""")]
+    [GeneratedRegex("""BowireLocale\.T\("(cli\.[^"]+)"[,)]""")]
     private static partial Regex CliKey();
 
     // A help text written as a literal: `Description = "…"`, or a command's

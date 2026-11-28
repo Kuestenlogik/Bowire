@@ -137,8 +137,9 @@ public sealed class BowireCliPhase3PolishTests
         Assert.Equal(1, rc);
         Assert.Contains("✗", text);
         Assert.Contains("required", text, StringComparison.OrdinalIgnoreCase);
-        // Root name defaults to the host executable; assert only the hint shape.
-        Assert.Contains("--help' for usage.", text, StringComparison.OrdinalIgnoreCase);
+        // Root name defaults to the host executable, and the hint's wording
+        // follows the machine's language; assert only its shape.
+        Assert.Contains(" --help'", text, StringComparison.Ordinal);
         Assert.DoesNotContain('\x1b', text);
     }
 

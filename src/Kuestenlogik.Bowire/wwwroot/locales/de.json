@@ -4160,6 +4160,7 @@
 
   // Die --help-Ausgabe der Kommandozeile (#690): cli.<befehl>.<option>, Befehlsbeschreibungen enden auf .command. Flag-Namen, Umgebungsvariablen und Beispiele bleiben, wie man sie tippt.
   "cli.help.description": "Beschreibung:",
+  "cli.help.hint": "Weitere Hilfe mit '{command} --help'.",
   "cli.monitor.monitor.command": "Passives Monitoring – gespeicherte Aufzeichnungen als zeitgesteuerte Probes ausführen, jedes Ergebnis festhalten und beim Wechsel zwischen bestanden und fehlgeschlagen alarmieren (vergleichbar mit Postman Monitors / AWS Synthetics).",
   "cli.monitor.run.command": "Probe-Dateien laden und nach ihrem Zeitplan ausführen; jedes Ergebnis landet im Ergebnisprotokoll, Statuswechsel werden gemeldet. Beenden mit Strg+C.",
   "cli.monitor.probe-files": "Eine oder mehrere Dateien mit Probe-Definitionen (JSON: { name, schedule, severity, assertions, recording }).",
