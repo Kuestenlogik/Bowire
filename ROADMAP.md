@@ -12,13 +12,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.11 — Interop and migration *(due 2027-03-30)*
 
-**47/50 done** · 3 backlog
+**47/48 done** · 1 in progress
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [639](https://github.com/Kuestenlogik/Bowire/issues/639) | Bowire | [SCIM: live Okta and Entra ID provisioning round-trips](#issue-kuestenlogik-bowire-639) | ⬜ Backlog | `area:workbench` |
-| [670](https://github.com/Kuestenlogik/Bowire/issues/670) | Bowire | [Get listed where developers and models actually look](#issue-kuestenlogik-bowire-670) | ⬜ Backlog | `area:site` |
-| [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
+| [1077](https://github.com/Kuestenlogik/Bowire/issues/1077) | Bowire | [CLI: the hint after a parse error stays English under a German locale](#issue-kuestenlogik-bowire-1077) | 🟡 In progress | `area:cli` |
 | [672](https://github.com/Kuestenlogik/Bowire/issues/672) | Bowire | [Server-side script engine so pre/post scripts run in bowire test, not only in the browser](#issue-kuestenlogik-bowire-672) | ✅ Done | `area:cli` |
 | [673](https://github.com/Kuestenlogik/Bowire/issues/673) | Bowire | [Export requests as .http — Copy as .http, and bowire export http for a whole collection](#issue-kuestenlogik-bowire-673) | ✅ Done | `area:workbench` |
 | [677](https://github.com/Kuestenlogik/Bowire/issues/677) | Bowire | [Broader code export, and snippets for the protocols no snippet library covers](#issue-kuestenlogik-bowire-677) | ✅ Done | `area:workbench` |
@@ -69,13 +67,16 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**0/12 done** · 12 backlog
+**0/15 done** · 15 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
+| [639](https://github.com/Kuestenlogik/Bowire/issues/639) | Bowire | [SCIM: live Okta and Entra ID provisioning round-trips](#issue-kuestenlogik-bowire-639) | ⬜ Backlog | `area:workbench` |
 | [667](https://github.com/Kuestenlogik/Bowire/issues/667) | Bowire | [Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench](#issue-kuestenlogik-bowire-667) | ⬜ Backlog | `area:multi` |
+| [670](https://github.com/Kuestenlogik/Bowire/issues/670) | Bowire | [Get listed where developers and models actually look](#issue-kuestenlogik-bowire-670) | ⬜ Backlog | `area:site` |
 | [682](https://github.com/Kuestenlogik/Bowire/issues/682) | Bowire | [Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password](#issue-kuestenlogik-bowire-682) | ⬜ Backlog | `area:workbench` |
 | [683](https://github.com/Kuestenlogik/Bowire/issues/683) | Bowire | [Mock with state: data buckets, CRUD routes, request-aware templating, admin API](#issue-kuestenlogik-bowire-683) | ⬜ Backlog | `area:mock` |
+| [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
 | [1058](https://github.com/Kuestenlogik/Bowire/issues/1058) | Bowire | [Scripts on flow steps, in the workbench and bowire test](#issue-kuestenlogik-bowire-1058) | ⬜ Backlog | `area:workbench` |
 | [1059](https://github.com/Kuestenlogik/Bowire/issues/1059) | Bowire | [Scripts in bowire.invoke (MCP) and bowire call](#issue-kuestenlogik-bowire-1059) | ⬜ Backlog | `area:mcp` |
 | [1061](https://github.com/Kuestenlogik/Bowire/issues/1061) | Bowire | [Script ctx: sendRequest, scoped variables, more assertions, a versioned surface](#issue-kuestenlogik-bowire-1061) | ⬜ Backlog | `area:workbench` |
@@ -262,23 +263,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.11 — Interop and migration *(due 2027-03-30)*
 
-#### <a id="issue-kuestenlogik-bowire-639"></a>⬜ Backlog · [#639](https://github.com/Kuestenlogik/Bowire/issues/639) SCIM: live Okta and Entra ID provisioning round-trips
+#### <a id="issue-kuestenlogik-bowire-1077"></a>🟡 In progress · [#1077](https://github.com/Kuestenlogik/Bowire/issues/1077) CLI: the hint after a parse error stays English under a German locale
 
-> `area:workbench`
+> `area:cli`
 
-Split from #96 so the SCIM surface can ship on its own merits. [[more]](https://github.com/Kuestenlogik/Bowire/issues/639)
-
-#### <a id="issue-kuestenlogik-bowire-670"></a>⬜ Backlog · [#670](https://github.com/Kuestenlogik/Bowire/issues/670) Get listed where developers and models actually look
-
-> `area:site`
-
-Six credible competitors turned up during the competitive survey **via openalternative.co**. Bowire was not there. That is the whole diagnosis: when a developer — or a language model — asks for "open source Postman alternative", the answer is assembled from these directories, not from bowire.io. [[more]](https://github.com/Kuestenlogik/Bowire/issues/670)
-
-#### <a id="issue-kuestenlogik-bowire-1056"></a>⬜ Backlog · [#1056](https://github.com/Kuestenlogik/Bowire/issues/1056) Importer fixtures from collections built and exported by hand in Insomnia and Bruno
-
-> `area:workbench`
-
-Follow-up of #940, split out because it needs the apps installed and clicked through by a person. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1056)
+Found after #690 shipped. A mistyped command (`bowire plugin nosuch`) prints System.CommandLine's localized error, then `Run 'bowire plugin --help' for usage.` in English, whatever `BOWIRE_LOCALE` says. `bowire mock` without a source prints the same hint as a literal. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1077)
 
 #### <a id="issue-kuestenlogik-bowire-672"></a>✅ Done · [#672](https://github.com/Kuestenlogik/Bowire/issues/672) Server-side script engine so pre/post scripts run in bowire test, not only in the browser
 
@@ -518,11 +507,23 @@ In the Discover sidebar's toolbar row, the **Compare** button shows its icon and
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
+#### <a id="issue-kuestenlogik-bowire-639"></a>⬜ Backlog · [#639](https://github.com/Kuestenlogik/Bowire/issues/639) SCIM: live Okta and Entra ID provisioning round-trips
+
+> `area:workbench`
+
+Split from #96 so the SCIM surface can ship on its own merits. [[more]](https://github.com/Kuestenlogik/Bowire/issues/639)
+
 #### <a id="issue-kuestenlogik-bowire-667"></a>⬜ Backlog · [#667](https://github.com/Kuestenlogik/Bowire/issues/667) Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench
 
 > `area:multi`
 
 Mockoon has [playground.mockoon.com](https://mockoon.com/playground/) — a public, zero-install mock API (11 CRUD collections, 100 fake records each, plus `/echo`, `/time`, `/error`, `/lorem` utilities). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/667)
+
+#### <a id="issue-kuestenlogik-bowire-670"></a>⬜ Backlog · [#670](https://github.com/Kuestenlogik/Bowire/issues/670) Get listed where developers and models actually look
+
+> `area:site`
+
+Six credible competitors turned up during the competitive survey **via openalternative.co**. Bowire was not there. That is the whole diagnosis: when a developer — or a language model — asks for "open source Postman alternative", the answer is assembled from these directories, not from bowire.io. [[more]](https://github.com/Kuestenlogik/Bowire/issues/670)
 
 #### <a id="issue-kuestenlogik-bowire-682"></a>⬜ Backlog · [#682](https://github.com/Kuestenlogik/Bowire/issues/682) Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password
 
@@ -535,6 +536,12 @@ Bowire has the keyring — `{{keyring.*}}` resolves a secret from the machine's 
 > `area:mock`
 
 Bowire's mock is **replay-first**: a recording becomes an endpoint, a schema becomes plausible responses, and a sidecar config refines them with field overrides, conditional rules and an auth gate. For contract testing that is better than what Mockoon does. [[more]](https://github.com/Kuestenlogik/Bowire/issues/683)
+
+#### <a id="issue-kuestenlogik-bowire-1056"></a>⬜ Backlog · [#1056](https://github.com/Kuestenlogik/Bowire/issues/1056) Importer fixtures from collections built and exported by hand in Insomnia and Bruno
+
+> `area:workbench`
+
+Follow-up of #940, split out because it needs the apps installed and clicked through by a person. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1056)
 
 #### <a id="issue-kuestenlogik-bowire-1058"></a>⬜ Backlog · [#1058](https://github.com/Kuestenlogik/Bowire/issues/1058) Scripts on flow steps, in the workbench and bowire test
 
