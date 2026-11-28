@@ -124,6 +124,8 @@ The command line's help is translated: every command, option and argument descri
 
 - **The hint after a mistyped command reads in the help's language (#1077).**
 
+- **`bowire interceptor` stopped while starting exits cleanly (#1079).** Ctrl-C before both of its listeners were up ended in an exception; it now exits 0, as `bowire proxy` does.
+
 - **A gRPC server without reflection is reported as such (#1063).** A server that answers `Unimplemented` while the reflection request is still being written made the call fail, now and then, with a bare `Cancelled`. The server's own answer is now read and reported.
 
 ### Imported requests run (#1055)
