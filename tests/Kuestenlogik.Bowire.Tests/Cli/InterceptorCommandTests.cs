@@ -1,6 +1,7 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Globalization;
 using System.Net;
 using Kuestenlogik.Bowire.App;
 
@@ -67,8 +68,11 @@ public sealed class InterceptorCommandTests
     [Fact]
     public async Task RunAsync_StartsOnDynamicPortsAndExitsGracefully()
     {
+        // Stops once the command says it is listening, not after a fixed time:
+        // a timer that fires during the bind tests the machine's load.
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        cts.CancelAfter(TimeSpan.FromSeconds(3));
+        using var stdout = new ReadyWriter("press Ctrl-C to stop", cts);
+        using var stderr = new StringWriter();
 
         var options = new InterceptorCommand.InterceptorOptions
         {
@@ -77,8 +81,46 @@ public sealed class InterceptorCommandTests
             ApiPort = 0,
             Capacity = 10,
         };
-        var code = await InterceptorCommand.RunAsync(options, cancellationToken: cts.Token);
-        Assert.Equal(0, code);
+        var code = await InterceptorCommand.RunAsync(options, stdout, stderr, cts.Token);
+        Assert.True(code == 0, $"exit {code}: {stderr}");
+        Assert.Contains("edge listening on", stdout.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunAsync_CancelledBeforeItFinishesStarting_StillExitsCleanly()
+    {
+        // A stop before the listeners are up is the same event as one after:
+        // exit 0, no exception for the caller to render.
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        var options = new InterceptorCommand.InterceptorOptions
+        {
+            Upstream = "http://127.0.0.1:9",
+            Listen = "127.0.0.1:0",
+            ApiPort = 0,
+            Capacity = 10,
+        };
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
+        var code = await InterceptorCommand.RunAsync(options, stdout, stderr, cts.Token);
+        Assert.True(code == 0, $"exit {code}: {stderr}");
+    }
+
+    /// <summary>Cancels <paramref name="cts"/> when a line containing <paramref name="ready"/> is written.</summary>
+    private sealed class ReadyWriter(string ready, CancellationTokenSource cts) : StringWriter(CultureInfo.InvariantCulture)
+    {
+        public override void WriteLine(string? value)
+        {
+            base.WriteLine(value);
+            if (value?.Contains(ready, StringComparison.Ordinal) == true) cts.Cancel();
+        }
+
+        public override Task WriteLineAsync(string? value)
+        {
+            WriteLine(value);
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]

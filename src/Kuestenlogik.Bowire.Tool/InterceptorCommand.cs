@@ -112,6 +112,13 @@ internal static class InterceptorCommand
         {
             await edge.StartAsync(cancellationToken).ConfigureAwait(false);
         }
+        catch (OperationCanceledException)
+        {
+            // Ctrl-C while the edge is still coming up is the same stop as one
+            // a moment later, which exits 0; it must not leave an exception.
+            ca?.Dispose();
+            return 0;
+        }
         catch (Exception ex) when (ex is System.Net.Sockets.SocketException or IOException or InvalidOperationException)
         {
             await io.Err.WriteLineAsync($"bowire interceptor: could not bind edge port {listenPort}: {ex.Message}").ConfigureAwait(false);
@@ -133,6 +140,15 @@ internal static class InterceptorCommand
         try
         {
             await api.StartAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // The same one listener further in: the edge is up and comes down,
+            // with CancellationToken.None so the stop is not cut short by the
+            // cancellation it answers.
+            await edge.StopAsync(CancellationToken.None).ConfigureAwait(false);
+            ca?.Dispose();
+            return 0;
         }
         catch (Exception ex) when (ex is System.Net.Sockets.SocketException or IOException or InvalidOperationException)
         {

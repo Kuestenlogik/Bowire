@@ -160,8 +160,8 @@ public sealed class ProxyCommandTests
     [Fact]
     public async Task RunAsync_MitmDisabled_StartsAndExitsCleanlyOnCancellation()
     {
+        // Stopped once it is listening, as above, not after a fixed time.
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        cts.CancelAfter(TimeSpan.FromSeconds(2));
 
         var options = new ProxyCommand.ProxyOptions
         {
@@ -170,7 +170,10 @@ public sealed class ProxyCommandTests
             Capacity = 10,
             MitmHttps = false,    // hits the no-CA branch
         };
-        var code = await ProxyCommand.RunAsync(options, cancellationToken: cts.Token);
+        var code = await ProxyCommand.RunAsync(
+            options,
+            onListening: (_, _) => cts.Cancel(),
+            cancellationToken: cts.Token);
         Assert.Equal(0, code);
     }
 
