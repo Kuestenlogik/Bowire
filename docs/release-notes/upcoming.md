@@ -1,11 +1,10 @@
 ---
 # The release's `#` heading. A sentence about this delivery, not the version.
-title: <fill in before the tag>
+title: A Bowire that reads any server's schema, calls gRPC without reflection, and hosts MCP Apps
 version: 2.11.0
 ---
 
-<One-sentence frame for what 2.11 is about. Replaces this placeholder
-before the tag.>
+2.11 is the release for servers that do not describe themselves, and for moving in from elsewhere. Bowire takes the schema file of every protocol that has one, from a GraphQL SDL to a WSDL, an EDMX model or a compiled gRPC descriptor set, and calls the server from it; an embedded workbench reads its host's gRPC and OpenAPI contracts in-process. Calls typed in by hand stream and open channels, Yaak exports import like Insomnia and Bruno collections, and `bowire test` runs a method's scripts and a flow once per data row. MCP Apps arrive on both sides: the workbench hosts a tool's interactive view, Bowire's own MCP tools answer with one, and the scan checks them. On the desktop, a tab moves into a window of its own, Windows gets a tray icon instead of a console window, and the command line's help reads in German.
 
 ## Highlights
 
@@ -119,6 +118,12 @@ The command line's help is translated: every command, option and argument descri
 - **Scripts run in the workbench again (#1062).** Since the Content-Security-Policy of #625, no pre-request or post-response script ran in the workbench: the runtime compiled each script with `new Function`, the policy refused it, and the error showed only in the script console. Scripts now run in QuickJS compiled to WebAssembly, in a heap of their own with no reach into the page, its storage or the network, under the `Bowire:Scripting:*` time and memory limits. The page's policy gains `'wasm-unsafe-eval'` and still refuses `'unsafe-eval'`. The tab, the collection runner and recording replay all run through it. `Bowire:ContentSecurityPolicy` now reaches the `bowire` tool's workbench as well; a custom policy must allow `'wasm-unsafe-eval'` for scripts to run.
 
 - **The workbench's collection runner runs an item's scripts (#1060).** A request saved to a collection with a pre-request or post-response script ran them from its tab but not as part of its collection. The runner now runs both through the same runtime: the pre-request script changes the request before it goes out (headers, body, query), a failing one stops the item before the call, and a failing post-response script fails the item.
+- **An MCP scan judges a server by its own tools (#1072).** The injection and discovery checks counted the Tasks service that Bowire derives as tools of the server, and reported on them. They now look at the server's tools only.
+
+- **The sidebar's Compare button fits (#1075).** It showed its icon and its label and ran out of the button; it shows the icon, like its neighbours, with the label as its tooltip.
+
+- **The hint after a mistyped command reads in the help's language (#1077).**
+
 - **A gRPC server without reflection is reported as such (#1063).** A server that answers `Unimplemented` while the reflection request is still being written made the call fail, now and then, with a bare `Cancelled`. The server's own answer is now read and reported.
 
 ### Imported requests run (#1055)
@@ -171,6 +176,10 @@ The freeform form sent its Metadata tab for ad-hoc REST only, so a SOAP call typ
 
 The plugin update check kept the `HttpClient` that `AddHttpClient` registers for the default name, and with it the host's root service provider, so a host that embeds the workbench was never collected after it was disposed. The check now owns its client, which also recycles its connections every two minutes so a DNS change reaches it. A test holds that no singleton Bowire registers takes an `HttpClient` from DI.
 
+## Dependencies
+
+ASP.NET Core's packages move to 10.0.15. `Microsoft.AspNetCore.SignalR.Client`, `Microsoft.Extensions.AI` and its OpenAI adapter, and `System.Security.Cryptography.Pkcs` and `.Xml` move to 11.0, still on .NET 10; `System.CommandLine` to 3.0.0 and `NuGet.Protocol` to 8.0.0. A project that references a Bowire package and one of these directly needs that reference at the same version or a newer one; an older one is a package downgrade (NU1605).
+
 ## Breaking changes
 
 <!-- Each change has been on a back-compat ramp through the prior minor
@@ -194,7 +203,3 @@ Both are gRPC commands. They accepted an OpenAPI document named with `--schema` 
 ### `BowireOptions.ProtoSources` and `ProtoSource` are removed (#992)
 
 They fed a `.proto` through a name-only parser: the services were listed and could not be called. Replace them with the descriptors: nothing at all when the host maps the service, otherwise `AddBowireGrpc(grpc => grpc.Descriptors.Add(WeatherReflection.Descriptor))` or `grpc.DescriptorSetFile = "api.protoset"`.
-
-## Acknowledgements
-
-<!-- Optional. Names of contributors who exercised rc / reported. -->
