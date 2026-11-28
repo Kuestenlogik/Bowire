@@ -12,11 +12,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.11 — Interop and migration *(due 2027-03-30)*
 
-**47/48 done** · 1 in progress
+**47/49 done** · 2 in progress
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1077](https://github.com/Kuestenlogik/Bowire/issues/1077) | Bowire | [CLI: the hint after a parse error stays English under a German locale](#issue-kuestenlogik-bowire-1077) | 🟡 In progress | `area:cli` |
+| [1078](https://github.com/Kuestenlogik/Bowire/issues/1078) | Bowire | [Flaky: broker round-trip tests fail when their container misses a fixed 60 s start deadline](#issue-kuestenlogik-bowire-1078) | 🟡 In progress | `area:multi` |
 | [672](https://github.com/Kuestenlogik/Bowire/issues/672) | Bowire | [Server-side script engine so pre/post scripts run in bowire test, not only in the browser](#issue-kuestenlogik-bowire-672) | ✅ Done | `area:cli` |
 | [673](https://github.com/Kuestenlogik/Bowire/issues/673) | Bowire | [Export requests as .http — Copy as .http, and bowire export http for a whole collection](#issue-kuestenlogik-bowire-673) | ✅ Done | `area:workbench` |
 | [677](https://github.com/Kuestenlogik/Bowire/issues/677) | Bowire | [Broader code export, and snippets for the protocols no snippet library covers](#issue-kuestenlogik-bowire-677) | ✅ Done | `area:workbench` |
@@ -268,6 +269,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 > `area:cli`
 
 Found after #690 shipped. A mistyped command (`bowire plugin nosuch`) prints System.CommandLine's localized error, then `Run 'bowire plugin --help' for usage.` in English, whatever `BOWIRE_LOCALE` says. `bowire mock` without a source prints the same hint as a literal. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1077)
+
+#### <a id="issue-kuestenlogik-bowire-1078"></a>🟡 In progress · [#1078](https://github.com/Kuestenlogik/Bowire/issues/1078) Flaky: broker round-trip tests fail when their container misses a fixed 60 s start deadline
+
+> `area:multi`
+
+Seen in a full local gate: `PulsarBrokerRoundTripTests` failed in `InitializeAsync` with `OperationCanceledException` from Testcontainers' readiness wait. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1078)
 
 #### <a id="issue-kuestenlogik-bowire-672"></a>✅ Done · [#672](https://github.com/Kuestenlogik/Bowire/issues/672) Server-side script engine so pre/post scripts run in bowire test, not only in the browser
 
