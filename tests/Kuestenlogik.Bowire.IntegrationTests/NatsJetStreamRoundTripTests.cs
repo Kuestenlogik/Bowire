@@ -63,8 +63,8 @@ public sealed class NatsJetStreamRoundTripTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         _container = new NatsBuilder("nats:2.10-alpine").Build();
-        using var startCts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-        await _container.StartAsync(startCts.Token);
+        // No start deadline: the readiness check is the wait, and it fails on its own when the container dies.
+        await _container.StartAsync();
         _serverUrl = _container.GetConnectionString();
     }
 

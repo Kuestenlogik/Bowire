@@ -3,7 +3,6 @@
 
 using System.Text.Json;
 using Kuestenlogik.Bowire.Protocol.Pulsar;
-using Testcontainers.Pulsar;
 using Xunit;
 
 namespace Kuestenlogik.Bowire.IntegrationTests;
@@ -24,14 +23,11 @@ namespace Kuestenlogik.Bowire.IntegrationTests;
 /// </summary>
 /// <remarks>
 /// <para>
-/// This class owns its own short-lived <see cref="PulsarContainer"/>
-/// rather than using the <c>Pulsar/PulsarContainerFixture</c> from the
-/// sibling suite — the user explicitly requested a top-level
-/// <c>PulsarBrokerRoundTripTests.cs</c> file, so the fixture is
-/// per-class and disposes in <see cref="DisposeAsync"/>. xUnit gives
-/// each test its own instance, but <see cref="IAsyncLifetime"/>'s
-/// initialise/dispose runs only once per class instantiation — fine
-/// for a small N.
+/// One broker serves the whole class, from the shared
+/// <c>Pulsar/PulsarContainerFixture</c>: a container per test started three
+/// JVM brokers side by side, and a fixed start deadline failed the class
+/// whenever the machine was busy. The start now waits for the broker's
+/// readiness check alone, which fails on its own if the container dies.
 /// </para>
 /// <para>
 /// All tests carry <c>[Trait("Category","Docker")]</c> so the default
@@ -40,18 +36,9 @@ namespace Kuestenlogik.Bowire.IntegrationTests;
 /// </para>
 /// </remarks>
 [Trait("Category", "Docker")]
-public sealed class PulsarBrokerRoundTripTests : IAsyncLifetime
+public sealed class PulsarBrokerRoundTripTests(Pulsar.PulsarContainerFixture pulsar) : IClassFixture<Pulsar.PulsarContainerFixture>
 {
-    // Pin the broker image to the same Testcontainers.Pulsar-compatible
-    // 3.3.x line the sibling Pulsar/PulsarContainerFixture uses, so
-    // pulls hit the same cache layer on a dev box that ran both
-    // suites. Container construction is deferred to InitializeAsync
-    // so a Docker-less host that runs the constructor (e.g. xUnit
-    // reflecting test discovery before the trait filter kicks in)
-    // doesn't trip over the Docker-endpoint check the builder runs
-    // in Build().
-    private PulsarContainer? _container;
-    private string _brokerUrl = string.Empty;
+    private readonly string _brokerUrl = pulsar.BrokerUrl;
     // The admin REST surface (`/admin/v2/...`) runs on Pulsar's HTTP
     // port 8080 inside the container; Testcontainers maps it onto a
     // RANDOM host port (separate from the random port that proxies
@@ -60,22 +47,7 @@ public sealed class PulsarBrokerRoundTripTests : IAsyncLifetime
     // host — true for real deployments, FALSE for Testcontainers'
     // dynamic-port-mapping setup. Tests that exercise the admin path
     // must pass this URL explicitly as the serverUrl into DiscoverAsync.
-    private string _adminUrl = string.Empty;
-
-    public async ValueTask InitializeAsync()
-    {
-        _container = new PulsarBuilder("apachepulsar/pulsar:3.3.0").Build();
-        // 60s container-start budget — long enough for a cold pull on a
-        // slow runner, short enough to fail fast if Docker is broken.
-        using var startCts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-        await _container.StartAsync(startCts.Token);
-        _brokerUrl = _container.GetBrokerAddress();
-        _adminUrl = "http://localhost:" + _container.GetMappedPublicPort(8080)
-            .ToString(System.Globalization.CultureInfo.InvariantCulture);
-    }
-
-    public ValueTask DisposeAsync() =>
-        _container is null ? ValueTask.CompletedTask : _container.DisposeAsync();
+    private readonly string _adminUrl = pulsar.AdminUrl;
 
     [Fact]
     public async Task InvokeAsync_Returns_PostSend_Envelope_With_Topic_MessageId_And_Byte_Count()

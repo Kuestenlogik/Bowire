@@ -74,8 +74,8 @@ public sealed class MqttBrokerRoundTripTests : IAsyncLifetime
                 .UntilMessageIsLogged("mosquitto version"))
             .Build();
 
-        using var startCts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-        await _container.StartAsync(startCts.Token);
+        // No start deadline: the readiness check is the wait, and it fails on its own when the container dies.
+        await _container.StartAsync();
 
         // ParseBrokerUrl tolerates both mqtt:// and bare host:port
         // forms — we use mqtt:// so the test assertion can reuse the
