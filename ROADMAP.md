@@ -12,13 +12,10 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.11 — Interop and migration *(due 2027-03-30)*
 
-**47/50 done** · 3 in progress
+**50/50 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [1077](https://github.com/Kuestenlogik/Bowire/issues/1077) | Bowire | [CLI: the hint after a parse error stays English under a German locale](#issue-kuestenlogik-bowire-1077) | 🟡 In progress | `area:cli` |
-| [1078](https://github.com/Kuestenlogik/Bowire/issues/1078) | Bowire | [Flaky: broker round-trip tests fail when their container misses a fixed 60 s start deadline](#issue-kuestenlogik-bowire-1078) | 🟡 In progress | `area:multi` |
-| [1079](https://github.com/Kuestenlogik/Bowire/issues/1079) | Bowire | [bowire interceptor throws when stopped while it is still starting](#issue-kuestenlogik-bowire-1079) | 🟡 In progress | `area:cli` |
 | [672](https://github.com/Kuestenlogik/Bowire/issues/672) | Bowire | [Server-side script engine so pre/post scripts run in bowire test, not only in the browser](#issue-kuestenlogik-bowire-672) | ✅ Done | `area:cli` |
 | [673](https://github.com/Kuestenlogik/Bowire/issues/673) | Bowire | [Export requests as .http — Copy as .http, and bowire export http for a whole collection](#issue-kuestenlogik-bowire-673) | ✅ Done | `area:workbench` |
 | [677](https://github.com/Kuestenlogik/Bowire/issues/677) | Bowire | [Broader code export, and snippets for the protocols no snippet library covers](#issue-kuestenlogik-bowire-677) | ✅ Done | `area:workbench` |
@@ -66,6 +63,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1069](https://github.com/Kuestenlogik/Bowire/issues/1069) | Bowire | [gRPC: calls to tonic (Rust) servers fail — Bowire asks reflection for a file named like the service](#issue-kuestenlogik-bowire-1069) | ✅ Done |  |
 | [1072](https://github.com/Kuestenlogik/Bowire/issues/1072) | Bowire | [MCP scan counts Bowire's own Tasks and Apps services as the server's tools](#issue-kuestenlogik-bowire-1072) | ✅ Done |  |
 | [1075](https://github.com/Kuestenlogik/Bowire/issues/1075) | Bowire | [Sidebar: the Compare button's label overflows the button](#issue-kuestenlogik-bowire-1075) | ✅ Done | `area:workbench` |
+| [1077](https://github.com/Kuestenlogik/Bowire/issues/1077) | Bowire | [CLI: the hint after a parse error stays English under a German locale](#issue-kuestenlogik-bowire-1077) | ✅ Done | `area:cli` |
+| [1078](https://github.com/Kuestenlogik/Bowire/issues/1078) | Bowire | [Flaky: broker round-trip tests fail when their container misses a fixed 60 s start deadline](#issue-kuestenlogik-bowire-1078) | ✅ Done | `area:multi` |
+| [1079](https://github.com/Kuestenlogik/Bowire/issues/1079) | Bowire | [bowire interceptor throws when stopped while it is still starting](#issue-kuestenlogik-bowire-1079) | ✅ Done | `area:cli` |
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
@@ -264,24 +264,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 ## Details
 
 ### v2.11 — Interop and migration *(due 2027-03-30)*
-
-#### <a id="issue-kuestenlogik-bowire-1077"></a>🟡 In progress · [#1077](https://github.com/Kuestenlogik/Bowire/issues/1077) CLI: the hint after a parse error stays English under a German locale
-
-> `area:cli`
-
-Found after #690 shipped. A mistyped command (`bowire plugin nosuch`) prints System.CommandLine's localized error, then `Run 'bowire plugin --help' for usage.` in English, whatever `BOWIRE_LOCALE` says. `bowire mock` without a source prints the same hint as a literal. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1077)
-
-#### <a id="issue-kuestenlogik-bowire-1078"></a>🟡 In progress · [#1078](https://github.com/Kuestenlogik/Bowire/issues/1078) Flaky: broker round-trip tests fail when their container misses a fixed 60 s start deadline
-
-> `area:multi`
-
-Seen in a full local gate: `PulsarBrokerRoundTripTests` failed in `InitializeAsync` with `OperationCanceledException` from Testcontainers' readiness wait. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1078)
-
-#### <a id="issue-kuestenlogik-bowire-1079"></a>🟡 In progress · [#1079](https://github.com/Kuestenlogik/Bowire/issues/1079) bowire interceptor throws when stopped while it is still starting
-
-> `area:cli`
-
-Seen as a failing test in a full local gate: `InterceptorCommandTests.RunAsync_StartsOnDynamicPortsAndExitsGracefully` cancelled after a fixed 3 s, the cancellation landed inside Kestrel's bind, and `InterceptorCommand.RunAsync` threw `TaskCanceledException`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1079)
 
 #### <a id="issue-kuestenlogik-bowire-672"></a>✅ Done · [#672](https://github.com/Kuestenlogik/Bowire/issues/672) Server-side script engine so pre/post scripts run in bowire test, not only in the browser
 
@@ -518,6 +500,24 @@ Every call to a gRPC server written with tonic (Rust) and tonic-reflection fails
 > `area:workbench`
 
 In the Discover sidebar's toolbar row, the **Compare** button shows its icon and the label "Compare". The toolbar buttons are fixed 26×26 icon buttons (`.bowire-sidebar-toolbar-btn`), so the label runs out of the button and over its neighbour (the filter button). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1075)
+
+#### <a id="issue-kuestenlogik-bowire-1077"></a>✅ Done · [#1077](https://github.com/Kuestenlogik/Bowire/issues/1077) CLI: the hint after a parse error stays English under a German locale
+
+> `area:cli`
+
+Found after #690 shipped. A mistyped command (`bowire plugin nosuch`) prints System.CommandLine's localized error, then `Run 'bowire plugin --help' for usage.` in English, whatever `BOWIRE_LOCALE` says. `bowire mock` without a source prints the same hint as a literal. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1077)
+
+#### <a id="issue-kuestenlogik-bowire-1078"></a>✅ Done · [#1078](https://github.com/Kuestenlogik/Bowire/issues/1078) Flaky: broker round-trip tests fail when their container misses a fixed 60 s start deadline
+
+> `area:multi`
+
+Seen in a full local gate: `PulsarBrokerRoundTripTests` failed in `InitializeAsync` with `OperationCanceledException` from Testcontainers' readiness wait. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1078)
+
+#### <a id="issue-kuestenlogik-bowire-1079"></a>✅ Done · [#1079](https://github.com/Kuestenlogik/Bowire/issues/1079) bowire interceptor throws when stopped while it is still starting
+
+> `area:cli`
+
+Seen as a failing test in a full local gate: `InterceptorCommandTests.RunAsync_StartsOnDynamicPortsAndExitsGracefully` cancelled after a fixed 3 s, the cancellation landed inside Kestrel's bind, and `InterceptorCommand.RunAsync` threw `TaskCanceledException`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1079)
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
