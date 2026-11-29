@@ -86,13 +86,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Akka v1.2 — Tell in trimmed and AOT hosts
 
-**1/3 done** · 2 backlog
+**2/3 done** · 1 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [91](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91) | Protocol.Akka | [Describe the hand-entry form: Akka.Remote streams only, embedded Akka has Tell and Mailboxes](#issue-kuestenlogik-bowire-protocol-akka-91) | ⬜ Backlog |  |
-| [105](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/105) | Protocol.Akka | [Message types as schemas: a form for Tell and Ask instead of hand-written JSON](#issue-kuestenlogik-bowire-protocol-akka-105) | ⬜ Backlog | `area:workbench` |
 | [90](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90) | Protocol.Akka | [Tell without reflection: source-generated JSON type info for the allow-listed types](#issue-kuestenlogik-bowire-protocol-akka-90) | ✅ Done | `area:plugin-sdk` |
+| [105](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/105) | Protocol.Akka | [Message types as schemas: a form for Tell and Ask instead of hand-written JSON](#issue-kuestenlogik-bowire-protocol-akka-105) | ✅ Done | `area:workbench` |
 
 ### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
 
@@ -222,7 +222,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [1080](https://github.com/Kuestenlogik/Bowire/issues/1080) | Bowire | [docfx runs out of memory: every project's bin folder is globbed, Kuestenlogik.Bowire.dll loaded 68 times](#issue-kuestenlogik-bowire-1080) | 🟡 In progress | `area:docs` |
 | [999](https://github.com/Kuestenlogik/Bowire/issues/999) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-999) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ⬜ Backlog |  |
 | [1047](https://github.com/Kuestenlogik/Bowire/issues/1047) | Bowire | [Winget: notice when a submitted PR is refused by validation](#issue-kuestenlogik-bowire-1047) | ⬜ Backlog |  |
@@ -543,17 +542,17 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 
 Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand (Kuestenlogik/Bowire#995): `IBowireManualEntry` returns the call kinds (each with a method type and its `service` / `method` as templates over the fields) and the fields (each going into the templates or into the metadat … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-105"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#105](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/105) Message types as schemas: a form for Tell and Ask instead of hand-written JSON
-
-> `area:workbench`
-
-`Tap/Tell` takes the message as hand-written JSON for a type name the user has to know. The allowed types are known to the host, and so are their shapes. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/105)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-90"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#90](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90) Tell without reflection: source-generated JSON type info for the allow-listed types
 
 > `area:plugin-sdk`
 
 The embedded Akka plugin resolves message types with `Type.GetType` from configuration (`BowireAkkaExtension.cs:136`) and deserialises a Tell with the reflection-based `JsonSerializer.Deserialize(json, type)` (`TellGateway.cs:100-103`). Neither works in a trimmed or AOT host, and neither warns. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-105"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#105](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/105) Message types as schemas: a form for Tell and Ask instead of hand-written JSON
+
+> `area:workbench`
+
+`Tap/Tell` takes the message as hand-written JSON for a type name the user has to know. The allowed types are known to the host, and so are their shapes. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/105)
 
 ### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
 
@@ -792,12 +791,6 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 > **Hard deadline: 2026-12-01.** Azure DevOps stops supporting Personal Access Tokens scoped to *all accessible organizations* on that date. That scope is what `vsce publish` has traditionally required. [[more]](https://github.com/Kuestenlogik/Bowire/issues/613)
 
 ### Backlog (not yet scheduled)
-
-#### <a id="issue-kuestenlogik-bowire-1080"></a>🟡 In progress · [#1080](https://github.com/Kuestenlogik/Bowire/issues/1080) docfx runs out of memory: every project's bin folder is globbed, Kuestenlogik.Bowire.dll loaded 68 times
-
-> `area:docs`
-
-The 2.11.0 release failed twice in `Build standalone documentation (HTML)` with "The runner has received a shutdown signal", and the docs workflow on main hung or was cancelled in its docfx step since 2026-11-28 15:13. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1080)
 
 #### <a id="issue-kuestenlogik-bowire-999"></a>⬜ Backlog · [#999](https://github.com/Kuestenlogik/Bowire/issues/999) roadmap-release-field publish is failing
 
