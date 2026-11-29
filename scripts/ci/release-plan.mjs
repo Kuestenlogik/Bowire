@@ -141,9 +141,27 @@ export function isTriageMilestone(title) {
 export function notesAreDraft(text) {
   const s = String(text ?? '');
   if (/<!--\s*draft\b/i.test(s)) return true;
-  if (/<(?:headline|one paragraph|one-sentence|fill in)\b[^>]*>/i.test(s.replace(/<!--[\s\S]*?-->/g, ''))) return true;
+  if (/<(?:headline|one paragraph|one-sentence|fill in)\b[^>]*>/i.test(outsideComments(s))) return true;
   if (!frontMatterTitle(s)) return true;
   return !/^### /m.test(stripFrontMatter(s));
+}
+
+/**
+ * The text outside HTML comments, read in one pass from left to right. An opening `<!--` that is
+ * never closed hides nothing: the notes are broken there, and a placeholder after it still counts.
+ */
+export function outsideComments(text) {
+  const s = String(text ?? '');
+  let out = '';
+  let at = 0;
+  for (;;) {
+    const open = s.indexOf('<!--', at);
+    if (open < 0) return out + s.slice(at);
+    out += s.slice(at, open);
+    const close = s.indexOf('-->', open + 4);
+    if (close < 0) return out + s.slice(open);
+    at = close + 3;
+  }
 }
 
 /** Whether notes carry at least one `###` section, which is how a release pipeline knows curated notes. */

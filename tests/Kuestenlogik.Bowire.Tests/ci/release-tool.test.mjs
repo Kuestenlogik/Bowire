@@ -443,6 +443,16 @@ describe('notes a cut accepts', () => {
   it('take a placeholder inside a curation hint for no draft, as it is never published', () => {
     assert.ok(!notesAreDraft(done.replace('The paragraph.', '<!-- Pattern: ### <headline> (#issue) -->\nThe paragraph.')));
   });
+  it('read the text outside comments in one pass, nested openers and an unclosed comment included', () => {
+    const { outsideComments } = plan;
+    assert.equal(outsideComments('a<!-- x -->b<!-- y -->c'), 'abc');
+    // A comment hidden in another's opener leaves an opener behind; what
+    // follows it still counts, so a placeholder there keeps the notes a draft.
+    assert.equal(outsideComments('a<!<!-- x -->-- <headline> -->b'), 'a<!-- <headline> -->b');
+    assert.ok(notesAreDraft(done.replace('The paragraph.', '<!<!-- x -->-- <headline> -->')));
+    assert.equal(outsideComments('a<!-- open <headline>'), 'a<!-- open <headline>');
+    assert.equal(outsideComments('plain'), 'plain');
+  });
   it('fills the configured sentences', () => {
     assert.equal(fill('past {tag}, then {next}; {unknown}', { tag: 'v0.2.0', next: '0.3.0' }), 'past v0.2.0, then 0.3.0; {unknown}');
   });
