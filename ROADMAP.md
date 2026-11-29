@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**0/20 done** · 20 backlog
+**3/20 done** · 17 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -32,10 +32,10 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1073](https://github.com/Kuestenlogik/Bowire/issues/1073) | Bowire | [Tray item on Linux: StatusNotifierItem for the running workbench](#issue-kuestenlogik-bowire-1073) | ⬜ Backlog |  |
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ⬜ Backlog | `area:cli` |
-| [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ⬜ Backlog | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ⬜ Backlog | `area:workbench` |
-| [1084](https://github.com/Kuestenlogik/Bowire/issues/1084) | Bowire | [An extension declares its default layout; viewers beside a unary answer, not below it](#issue-kuestenlogik-bowire-1084) | ⬜ Backlog | `area:workbench` |
-| [1085](https://github.com/Kuestenlogik/Bowire/issues/1085) | Bowire | [A viewer below a unary answer disappears on a theme switch until the call runs again](#issue-kuestenlogik-bowire-1085) | ⬜ Backlog | `area:workbench` |
+| [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
+| [1084](https://github.com/Kuestenlogik/Bowire/issues/1084) | Bowire | [An extension declares its default layout; viewers beside a unary answer, not below it](#issue-kuestenlogik-bowire-1084) | ✅ Done | `area:workbench` |
+| [1085](https://github.com/Kuestenlogik/Bowire/issues/1085) | Bowire | [A viewer below a unary answer disappears on a theme switch until the call runs again](#issue-kuestenlogik-bowire-1085) | ✅ Done | `area:workbench` |
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -90,17 +90,17 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
 
-**2/7 done** · 5 backlog
+**5/7 done** · 2 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [100](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100) | Protocol.Akka | [Actor tree: the live actor hierarchy as a workbench view the plugin ships](#issue-kuestenlogik-bowire-protocol-akka-100) | ⬜ Backlog | `area:workbench` |
-| [103](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/103) | Protocol.Akka | [Mailbox wait and processing time per message](#issue-kuestenlogik-bowire-protocol-akka-103) | ⬜ Backlog | `area:plugin-sdk` |
-| [104](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/104) | Protocol.Akka | [Ask from the workbench: send, wait for the reply, and see request and reply paired](#issue-kuestenlogik-bowire-protocol-akka-104) | ⬜ Backlog | `area:plugin-sdk` |
 | [109](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/109) | Protocol.Akka | [Ask the actor system through MCP: tap, tree, lifecycle and throughput as tools](#issue-kuestenlogik-bowire-protocol-akka-109) | ⬜ Backlog | `area:plugin-sdk` |
 | [124](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/124) | Protocol.Akka | [Actions from a tree node: watch its messages, open its mailbox, tell it](#issue-kuestenlogik-bowire-protocol-akka-124) | ⬜ Backlog | `area:plugin-sdk` |
+| [100](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100) | Protocol.Akka | [Actor tree: the live actor hierarchy as a workbench view the plugin ships](#issue-kuestenlogik-bowire-protocol-akka-100) | ✅ Done | `area:workbench` |
 | [101](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/101) | Protocol.Akka | [Lifecycle and supervision: started, stopped, restarted, and the exception behind each restart](#issue-kuestenlogik-bowire-protocol-akka-101) | ✅ Done | `area:plugin-sdk` |
 | [102](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/102) | Protocol.Akka | [Log stream: the actor system's own log events, filterable by level, path and source](#issue-kuestenlogik-bowire-protocol-akka-102) | ✅ Done | `area:plugin-sdk` |
+| [103](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/103) | Protocol.Akka | [Mailbox wait and processing time per message](#issue-kuestenlogik-bowire-protocol-akka-103) | ✅ Done | `area:plugin-sdk` |
+| [104](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/104) | Protocol.Akka | [Ask from the workbench: send, wait for the reply, and see request and reply paired](#issue-kuestenlogik-bowire-protocol-akka-104) | ✅ Done | `area:plugin-sdk` |
 
 ### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
 
@@ -119,7 +119,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Akka v1.5 — Deeper: persistence, streams, routers, serialization, security checks
 
-**0/6 done** · 6 backlog
+**1/7 done** · 6 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -129,6 +129,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [110](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/110) | Protocol.Akka | [Security checks for Akka: remoting without TLS, a wide Tell policy, an open receptionist](#issue-kuestenlogik-bowire-protocol-akka-110) | ⬜ Backlog | `area:plugin-sdk` |
 | [118](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/118) | Protocol.Akka | [Serialization diagnostics: serializer per type, message sizes, and what would fail on the wire](#issue-kuestenlogik-bowire-protocol-akka-118) | ⬜ Backlog | `area:plugin-sdk` |
 | [120](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120) | Protocol.Akka | [Watching in trimmed and AOT hosts: the tap's answers without reflection, payloads rendered from registered type info](#issue-kuestenlogik-bowire-protocol-akka-120) | ⬜ Backlog |  |
+| [125](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/125) | Protocol.Akka | [Counting throughput builds a full envelope per message nobody reads](#issue-kuestenlogik-bowire-protocol-akka-125) | ✅ Done | `area:plugin-sdk` |
 
 ### Protocol.Amqp v1.2 — Hand-entry form
 
@@ -313,25 +314,25 @@ Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`
 
 Follow-up to #687. Today the Windows tray needs a second executable: `bowirew.exe` is a copy of the apphost with its PE subsystem patched to GUI, so that starting from Explorer, the Start menu or the autostart opens no console window. `bowire.exe` stays a console executable for terminals, scripts and CI. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1076)
 
-#### <a id="issue-kuestenlogik-bowire-1082"></a>⬜ Backlog · [#1082](https://github.com/Kuestenlogik/Bowire/issues/1082) Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method
-
-> `area:workbench`
-
-`GET /api/semantics/effective?service=S&method=M` returns a plugin's `IBowireSchemaHints` annotations for `(S, M)` only when another layer already holds a key for that same pair (auto-detector, user, project). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1082)
-
 #### <a id="issue-kuestenlogik-bowire-1083"></a>⬜ Backlog · [#1083](https://github.com/Kuestenlogik/Bowire/issues/1083) Viewers can open a method with a prefilled request, so a widget can offer actions
 
 > `area:workbench`
 
 A viewer often shows things the user wants to act on with another method of the same plugin. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1083)
 
-#### <a id="issue-kuestenlogik-bowire-1084"></a>⬜ Backlog · [#1084](https://github.com/Kuestenlogik/Bowire/issues/1084) An extension declares its default layout; viewers beside a unary answer, not below it
+#### <a id="issue-kuestenlogik-bowire-1082"></a>✅ Done · [#1082](https://github.com/Kuestenlogik/Bowire/issues/1082) Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method
+
+> `area:workbench`
+
+`GET /api/semantics/effective?service=S&method=M` returns a plugin's `IBowireSchemaHints` annotations for `(S, M)` only when another layer already holds a key for that same pair (auto-detector, user, project). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1082)
+
+#### <a id="issue-kuestenlogik-bowire-1084"></a>✅ Done · [#1084](https://github.com/Kuestenlogik/Bowire/issues/1084) An extension declares its default layout; viewers beside a unary answer, not below it
 
 > `area:workbench`
 
 Only the map opens beside an answer: `layout.js` `bowireDefaultLayoutForKind` returns a split for `coordinate.wgs84` and a tab for every other kind. For a unary answer, a tab-default viewer mounts in the placeholder slot below the JSON, which you only find by scrolling. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1084)
 
-#### <a id="issue-kuestenlogik-bowire-1085"></a>⬜ Backlog · [#1085](https://github.com/Kuestenlogik/Bowire/issues/1085) A viewer below a unary answer disappears on a theme switch until the call runs again
+#### <a id="issue-kuestenlogik-bowire-1085"></a>✅ Done · [#1085](https://github.com/Kuestenlogik/Bowire/issues/1085) A viewer below a unary answer disappears on a theme switch until the call runs again
 
 > `area:workbench`
 
@@ -557,24 +558,6 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 
 ### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-100"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#100](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100) Actor tree: the live actor hierarchy as a workbench view the plugin ships
-
-> `area:workbench`
-
-To tap, filter or tell, a user has to know actor paths already. Nothing in the workbench shows what is running: which actors exist under `/user`, who supervises whom, which children come and go. A tree of the live hierarchy is the natural entry point to every other Akka feature, the way the map is for geodata. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-103"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#103](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/103) Mailbox wait and processing time per message
-
-> `area:plugin-sdk`
-
-The tap sees a message when it is enqueued. Whether an actor is slow because messages wait long in its mailbox or because handling each one takes long is not visible, and that is the question behind most throughput problems. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/103)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-104"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#104](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/104) Ask from the workbench: send, wait for the reply, and see request and reply paired
-
-> `area:plugin-sdk`
-
-`Tap/Tell` with `replyTimeoutMs` already waits for the first reply, but it is not an Ask: the reply is not tied to the request, and in the message stream nothing shows which reply answers which message. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/104)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-109"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#109](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/109) Ask the actor system through MCP: tap, tree, lifecycle and throughput as tools
 
 > `area:plugin-sdk`
@@ -587,6 +570,12 @@ An agent investigating "why do dead letters increase?" or "which actor is the bo
 
 The actor tree (#100) shows what runs. A node's badges say whether the actor is tapped and whether Tell may reach it, but from a node you can't yet *do* anything: watch its messages, look into its mailbox, or send it a message. That was the rest of #100. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/124)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-100"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#100](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100) Actor tree: the live actor hierarchy as a workbench view the plugin ships
+
+> `area:workbench`
+
+To tap, filter or tell, a user has to know actor paths already. Nothing in the workbench shows what is running: which actors exist under `/user`, who supervises whom, which children come and go. A tree of the live hierarchy is the natural entry point to every other Akka feature, the way the map is for geodata. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100)
+
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-101"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#101](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/101) Lifecycle and supervision: started, stopped, restarted, and the exception behind each restart
 
 > `area:plugin-sdk`
@@ -598,6 +587,18 @@ The actor tree (#100) shows what runs. A node's badges say whether the actor is 
 > `area:plugin-sdk`
 
 Messages and logs of an actor system live in different tools. The workbench already streams the messages; the log events next to them would put cause and effect on one timeline. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/102)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-103"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#103](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/103) Mailbox wait and processing time per message
+
+> `area:plugin-sdk`
+
+The tap sees a message when it is enqueued. Whether an actor is slow because messages wait long in its mailbox or because handling each one takes long is not visible, and that is the question behind most throughput problems. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/103)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-104"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#104](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/104) Ask from the workbench: send, wait for the reply, and see request and reply paired
+
+> `area:plugin-sdk`
+
+`Tap/Tell` with `replyTimeoutMs` already waits for the first reply, but it is not an Ask: the reply is not tied to the request, and in the message stream nothing shows which reply answers which message. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/104)
 
 ### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
 
@@ -684,6 +685,12 @@ Inside one process Akka never serializes, so a message type that cannot cross th
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-120"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#120](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120) Watching in trimmed and AOT hosts: the tap's answers without reflection, payloads rendered from registered type info
 
 Follow-up to #90, which made Tell work in a trimmed or AOT host. With the trim and AOT analyzers on (`-p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true`), the rest of the embedded plugin still reports: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-125"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#125](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/125) Counting throughput builds a full envelope per message nobody reads
+
+> `area:plugin-sdk`
+
+While a throughput view is open and no message reader is attached, every tapped enqueue still builds a full `TappedMessage`, including the message's `ToString()` and the sender path, only for `Publish` to count it under the recipient's path. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/125)
 
 ### Protocol.Amqp v1.2 — Hand-entry form
 
