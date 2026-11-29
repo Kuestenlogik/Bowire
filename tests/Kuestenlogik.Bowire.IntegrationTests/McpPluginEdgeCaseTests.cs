@@ -198,8 +198,8 @@ public sealed class McpPluginEdgeCaseTests
         //   - ThrowingProtocol whose DiscoverAsync throws — handler must
         //     swallow and continue (the test elsewhere confirms results
         //     still flow).
-        // Plus a non-Unary method on the real protocol that must drop
-        // from the tools list.
+        // Plus a server-streaming method on the real protocol, offered as
+        // a sampled tool since #1088.
         var real = MakeFakeProtocol(includeStreaming: true);
         var registry = new BowireProtocolRegistry();
         registry.Register(new SelfMcpProtocol());
@@ -218,9 +218,9 @@ public sealed class McpPluginEdgeCaseTests
 
         var tools = services.SingleOrDefault(s => s.Name == "Tools");
         Assert.NotNull(tools);
-        // Only the Unary method on the real protocol survives.
-        Assert.Single(tools!.Methods);
-        Assert.Equal("Greet_hello", tools.Methods[0].Name);
+        // Only the real protocol's methods survive: neither the adapter
+        // itself nor the protocol that threw contributes a tool.
+        Assert.Equal(["Greet_hello", "Greet_stream"], tools!.Methods.Select(m => m.Name));
     }
 
     [Fact]
