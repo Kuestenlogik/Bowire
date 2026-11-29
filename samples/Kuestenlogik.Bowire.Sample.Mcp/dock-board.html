@@ -26,15 +26,27 @@
 // its policy allows no network at all, which the fetch button shows.
 const pending = new Map();
 let nextId = 1;
+// The host's origin, learned from its first message: the app is loaded in a
+// sandboxed frame and cannot know beforehand who embeds it. From then on only
+// the host window, and only from that origin, is listened to and written to.
+let hostOrigin = null;
+function post(message) {
+  // An opaque origin ('null') cannot be named as a target; the source check
+  // on what comes back still holds.
+  window.parent.postMessage(message, hostOrigin && hostOrigin !== 'null' ? hostOrigin : '*');
+}
 function request(method, params) {
   const id = nextId++;
-  window.parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+  post({ jsonrpc: '2.0', id, method, params });
   return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
 }
 function notify(method, params) {
-  window.parent.postMessage({ jsonrpc: '2.0', method, params }, '*');
+  post({ jsonrpc: '2.0', method, params });
 }
 window.addEventListener('message', (event) => {
+  if (event.source !== window.parent) return;
+  if (hostOrigin === null) hostOrigin = event.origin;
+  if (event.origin !== hostOrigin) return;
   const msg = event.data;
   if (!msg || msg.jsonrpc !== '2.0') return;
   if (msg.id !== undefined && pending.has(msg.id)) {
