@@ -462,7 +462,12 @@ public static class BowireServiceCollectionExtensions
             // query — caching is the registry's responsibility.
             IEnumerable<Annotation> PluginHints(string serviceId, string methodId)
             {
-                var registry = sp.GetService<BowireProtocolRegistry>();
+                // A host that maps Bowire holds its registry in
+                // BowireHostRegistry (#1089); none registers the registry
+                // itself, so without the fallback a plugin's hints were
+                // never asked (#1048: the Akka tap's parties).
+                var registry = sp.GetService<BowireProtocolRegistry>()
+                    ?? sp.GetService<BowireHostRegistry>()?.Registry;
                 if (registry is null) yield break;
                 foreach (var hints in registry.Protocols.OfType<IBowireSchemaHints>())
                 {
@@ -525,12 +530,14 @@ public static class BowireServiceCollectionExtensions
             services.AddSingleton<ImageBytesDetector>();
             services.AddSingleton<AudioBytesDetector>();
             services.AddSingleton<TimestampDetector>();
+            services.AddSingleton<MessagePartiesDetector>();
 
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<Wgs84CoordinateDetector>());
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<GeoJsonPointDetector>());
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<ImageBytesDetector>());
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<AudioBytesDetector>());
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<TimestampDetector>());
+            services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<MessagePartiesDetector>());
         }
 
         // #(auto-discovery) — sweep every loaded Kuestenlogik.Bowire*

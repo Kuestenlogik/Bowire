@@ -352,7 +352,7 @@ internal static class BowireHtmlGenerator
         // resource name so a Rail.* that ships more than one JS file
         // also splices deterministically.
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies()
-            .Where(a => IsRailLikeAssembly(a.GetName().Name))
+            .Where(a => IsRailLikeAssembly(a.GetName().Name) && !DeclaresUiExtension(a))
             .OrderBy(a => a.GetName().Name, StringComparer.Ordinal))
         {
             string[] resources;
@@ -379,6 +379,23 @@ internal static class BowireHtmlGenerator
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Whether <paramref name="assembly"/> declares a UI extension. Its
+    /// scripts are the extension's bundle and assets, served by the
+    /// extension asset endpoint and loaded by extensions.js together with
+    /// the extension's stylesheet; stitched into the core bundle as well,
+    /// the bundle registered early, the loader then skipped the extension,
+    /// and its stylesheet never loaded (#1048).
+    /// </summary>
+    internal static bool DeclaresUiExtension(System.Reflection.Assembly assembly)
+    {
+        Type?[] types;
+        try { types = assembly.GetTypes(); }
+        catch (System.Reflection.ReflectionTypeLoadException ex) { types = ex.Types; }
+        return types.Any(t => t is { IsAbstract: false, IsInterface: false }
+            && typeof(Semantics.Extensions.IBowireUiExtension).IsAssignableFrom(t));
+    }
+
     private static bool IsRailLikeAssembly(string? name)
     {
         if (string.IsNullOrEmpty(name)) return false;
@@ -390,9 +407,6 @@ internal static class BowireHtmlGenerator
         if (!name.StartsWith("Kuestenlogik.Bowire", StringComparison.Ordinal)) return false;
         if (string.Equals(name, "Kuestenlogik.Bowire", StringComparison.Ordinal)) return false;
         if (string.Equals(name, "Kuestenlogik.Bowire.Tool", StringComparison.Ordinal)) return false;
-        // Map ships its own asset endpoint — its widget JS gets
-        // dynamic-loaded by extensions.js, not stitched into the IIFE.
-        if (string.Equals(name, "Kuestenlogik.Bowire.Map", StringComparison.Ordinal)) return false;
         // Beyond the filter above we accept any Bowire-namespaced
         // assembly. The CollectRailJsPayload caller checks for
         // resource names matching `.wwwroot.js.*.js` per assembly,

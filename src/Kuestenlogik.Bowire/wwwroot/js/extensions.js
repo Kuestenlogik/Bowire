@@ -394,6 +394,7 @@
             for (var r = 0; r < required.length; r++) {
                 if (!byKindAny[required[r]]) return [];
             }
+            bowireAddOptionalKinds(extension, annotations, byKindAny);
             return [{ parentPath: '$', kinds: byKindAny }];
         }
 
@@ -417,10 +418,28 @@
                 if (!byKind[required[rr]]) { covered = false; break; }
             }
             if (covered) {
+                bowireAddOptionalKinds(extension, group, byKind);
                 pairMatches.push({ parentPath: parent, kinds: byKind });
             }
         }
         return pairMatches;
+    }
+
+    /**
+     * #1048 — `pairing.optional`: kinds a viewer uses when they are there
+     * (a timestamp, a correlation) but does not need to mount. Each one
+     * found among `annotations` (the matched group, for same-parent)
+     * joins the match's kinds; one that is missing leaves no hint.
+     */
+    function bowireAddOptionalKinds(extension, annotations, byKind) {
+        var optional = extension.pairing && extension.pairing.optional;
+        if (!Array.isArray(optional)) return;
+        for (var i = 0; i < annotations.length; i++) {
+            var a = annotations[i];
+            if (optional.indexOf(a.semantic) >= 0 && !byKind[a.semantic]) {
+                byKind[a.semantic] = a.jsonPath;
+            }
+        }
     }
 
     function makeKindMap(kinds, paths) {
@@ -695,6 +714,11 @@
                 frames$: framesPipe.iterator,
                 selection$: selectionPipe.iterator,
                 interpretations: opts.kinds || {},
+                // #1048, additive — the method the viewer was mounted
+                // for. frames$ carries every stream's frames; a frame's
+                // id starts with "<service>/<method>#", so a viewer that
+                // must not mix two streams keeps to its own.
+                method: { service: opts.serviceId || null, method: opts.methodId || null },
                 discriminator: opts.discriminator || '*',
                 theme: bowireExtensionTheme(),
                 viewport: {
@@ -1337,7 +1361,10 @@
         // extension as soon as EITHER companion shows up so the user
         // discovers the package on day one.
         'coordinate.latitude': 'Kuestenlogik.Bowire.Map',
-        'coordinate.longitude': 'Kuestenlogik.Bowire.Map'
+        'coordinate.longitude': 'Kuestenlogik.Bowire.Map',
+        // #1048 — a sender and a recipient: the sequence view draws them.
+        'message.sender': 'Kuestenlogik.Bowire.Sequence',
+        'message.recipient': 'Kuestenlogik.Bowire.Sequence'
     };
 
     /**

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Bowire UI extension — a sequence view of a stream: lifelines per party, an arrow per message, requests paired with their replies and the time between. Mounts on frames that name a message.sender and a message.recipient.</Description>
+    <PackageId>Kuestenlogik.Bowire.Sequence</PackageId>
+    <PackageTags>bowire;bowire-extension;sequence-diagram;timeline;messages;developer-tools</PackageTags>
+    <IsPackable>true</IsPackable>
+    <PackageType>BowireExtension</PackageType>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kuestenlogik.Bowire.Sequence.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kuestenlogik.Bowire\Kuestenlogik.Bowire.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Served by the core /api/ui/extensions/kuestenlogik.sequence/{name}
+         endpoint via EmbeddedExtensionAsset.OpenRead against this assembly.
+         No vendor library: the view is plain DOM and SVG. -->
+    <EmbeddedResource Include="wwwroot\js\sequence.js"
+                      LogicalName="Kuestenlogik.Bowire.Sequence.wwwroot.js.sequence.js" />
+    <EmbeddedResource Include="wwwroot\css\sequence.css"
+                      LogicalName="Kuestenlogik.Bowire.Sequence.wwwroot.css.sequence.css" />
+  </ItemGroup>
+</Project>

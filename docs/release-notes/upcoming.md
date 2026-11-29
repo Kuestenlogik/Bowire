@@ -28,6 +28,12 @@ A viewer's `ctx.workbench.open({ protocol, service, method, body })` opens anoth
 A widget can now act on what it shows, for example watch an actor's messages from the actor tree.
 A method the workbench does not list is refused with a toast.
 
+### Who sent what to whom: the sequence view (#1048)
+A stream whose frames name a sender and a recipient can now be read as a sequence diagram: lifelines per party, an arrow per message, and a reply paired with its request and the time between them.
+The new semantic kinds `message.sender`, `message.recipient`, `message.correlation` and `message.role` come from a plugin's hints, a built-in detector or a right-click; the Akka.NET tap names them.
+Parties can be hidden, rows zoomed, the view paused while the stream runs on; only the rows in sight are drawn.
+For extension authors: `pairing.optional` names kinds a viewer uses when they are there, and `ctx.method` says which method a viewer was mounted for.
+
 ### Streams as MCP tools, sampled (#1088)
 The MCP adapter now offers a server-streaming method as a tool too, so an agent can look at a plugin's live events, not only call its unary methods.
 A call returns the frames that arrive until `_maxFrames`, `_durationMs` or the end of the stream, whichever comes first.
@@ -38,6 +44,8 @@ A tool's input schema now spells out nested messages with their own fields, and 
 - The effective annotations of a method include a plugin's schema hints the first time the method is called, not only once another layer has seen it (#1082). `IAnnotationStore` gains `EnumerateEffective(service, method)`, with a default for other implementations.
 - A viewer no longer disappears when the appearance switches between light and dark (#1085).
 - A stream or channel in the second pane of a split work area follows new messages again, and scrolling its list pauses and resumes following as in the first pane (#1092). Lists that messages keep arriving in show a visible scrollbar.
+- A viewer in the second pane of a split work area mounts, and maximize and Esc act on the viewer's own pane (#1093).
+- A plugin's schema hints reach the annotations in a host that maps Bowire (#1094).
 - The MCP adapter offers the plugins of its own host, not those of whichever Bowire host in the process mapped last (#1089). `AddBowire` registers a `BowireHostRegistry` that `MapBowire` fills.
 
 ## Breaking changes

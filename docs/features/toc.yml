@@ -110,6 +110,8 @@
       href: extensions.md
     - name: Map widget
       href: map-widget.md
+    - name: Sequence view
+      href: sequence-view.md
 
 - name: Command line & extending
   items:

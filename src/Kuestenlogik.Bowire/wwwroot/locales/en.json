@@ -1981,6 +1981,17 @@
   "map.centre": "Center on map",
   "map.label": "Map",
   "map.pick": "Pick on map",
+  "sequence.label": "Sequence",
+  "sequence.empty": "Waiting for messages that name a sender and a recipient.",
+  "sequence.pause": "Pause",
+  "sequence.resume": "Resume",
+  "sequence.zoomIn": "Taller rows",
+  "sequence.zoomOut": "Shorter rows",
+  "sequence.count": "{count} messages · {parties} parties",
+  "sequence.hideParty": "click to hide",
+  "sequence.showParty": "click to show",
+  "sequence.correlation": "Correlation",
+  "sequence.latency": "Reply after",
   "monitoring.lastRun": "Last run {when} · {latency}",
 
   // the Compose rail and the Security scanner, both sibling packages

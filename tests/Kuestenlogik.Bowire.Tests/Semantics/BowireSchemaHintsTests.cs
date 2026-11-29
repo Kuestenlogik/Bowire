@@ -3,6 +3,7 @@
 
 using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Semantics;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kuestenlogik.Bowire.Tests.Semantics;
 
@@ -45,6 +46,25 @@ public sealed class BowireSchemaHintsTests
     }
 
     // -------- helpers --------
+
+    [Fact]
+    public void A_Hosts_Plugin_Hints_Reach_The_Store_Through_The_Host_Registry()
+    {
+        // #1048 — MapBowire keeps its registry in BowireHostRegistry and
+        // registers none in DI; the store's hint source has to find it there,
+        // or a plugin's hints (the Akka tap's parties) are never asked.
+        var services = new ServiceCollection();
+        services.AddBowire();
+        using var sp = services.BuildServiceProvider();
+        var registry = new BowireProtocolRegistry();
+        registry.Register(new HintingProtocol());
+        sp.GetRequiredService<BowireHostRegistry>().Set(registry);
+
+        var store = sp.GetRequiredService<IAnnotationStore>();
+
+        var hint = Assert.Single(store.EnumerateEffective("dis.LiveExercise", "Subscribe"));
+        Assert.Equal(BuiltInSemanticTags.CoordinateEcefX, hint.Semantic);
+    }
 
     private class BareProtocol : IBowireProtocol
     {

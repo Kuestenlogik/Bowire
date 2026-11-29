@@ -87,6 +87,10 @@ audio.sample-rate
 timeseries.timestamp
 timeseries.value
 table.row-array
+message.sender          # who sent the message (#1048)
+message.recipient       # whom it is for
+message.correlation     # shared by a request and its reply
+message.role            # request (ask) | reply (response)
 none                    # explicit suppression — overrides upstream proposals
 ```
 
@@ -152,6 +156,12 @@ Default detectors shipped in Bowire core:
 - **Audio bytes**: byte array with RIFF / OggS / fLaC headers.
 - **Timestamp**: numeric or string fields with `*timestamp*` /
   `*time*` / `*at*` in the name and an ISO-8601-or-epoch shape.
+- **Message parties** (#1048): one object with exactly one sender
+  (`sender`, `from`) and exactly one recipient (`recipient`,
+  `receiver`, `to`), both non-empty strings. In that object a
+  `correlationId` / `correlation_id` / `correlation` string is the
+  correlation, and a `role` of `request`, `ask`, `reply` or `response`
+  is the role. Akka's tap frames match as they are.
 
 The list is conservative. Cases the heuristic misses are exactly the
 cases the user resolves with one right-click.
@@ -760,7 +770,11 @@ window.BowireExtensions.register({
 
   pairing: {
     required: ['coordinate.latitude', 'coordinate.longitude'],
-    scope: 'same-parent'   // 'any' | 'same-parent' | 'same-object'
+    scope: 'same-parent',  // 'any' | 'same-parent' | 'same-object'
+    // #1048, additive — kinds used when present, never needed to mount
+    // (a timestamp, a correlation). Each one found in the matched group
+    // joins `ctx.interpretations`; a missing one leaves no hint.
+    optional: []
   },
 
   viewer: {
@@ -823,6 +837,14 @@ window.BowireExtensions.register({
       //                     false. Being additive, a widget checks for it
       //                     (`ctx.workbench && ctx.workbench.open`) and hides
       //                     its actions on an older host.
+      // ctx.interpretations — { kind: jsonPath } of the pairing match:
+      //                     the required kinds, plus the optional ones the
+      //                     matched group carries.
+      // ctx.method        — { service, method } the viewer was mounted for.
+      //                     Additive (#1048). frames$ carries every stream's
+      //                     frames, and a frame's id starts with
+      //                     "<service>/<method>#"; a viewer that must not mix
+      //                     two streams keeps to its own.
       // returns: () => void   — unmount cleanup. A mount that has to
       //                     wait for something (a renderer to load) may
       //                     be `async` and return Promise<() => void>;

@@ -321,6 +321,17 @@ public class BowireHtmlGeneratorRenderTests
     // integration tests where AddBowire() force-loads every Rail.*.
 
     [Fact]
+    public void An_Assembly_That_Declares_A_UI_Extension_Is_Not_Stitched_In()
+    {
+        // #1048 — an extension's bundle is loaded by extensions.js with its
+        // stylesheet; stitched in as well, it registered first, the loader
+        // skipped it, and the stylesheet never came. This test assembly
+        // carries a stub extension; the core carries none.
+        Assert.True(BowireHtmlGenerator.DeclaresUiExtension(typeof(BowireHtmlGeneratorRenderTests).Assembly));
+        Assert.False(BowireHtmlGenerator.DeclaresUiExtension(typeof(BowireHtmlGenerator).Assembly));
+    }
+
+    [Fact]
     public void StitchRailFragments_LeavesBundle_When_Marker_Missing()
     {
         const string bundle = "var x = 1;";

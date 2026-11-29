@@ -1,0 +1,144 @@
+/* Copyright 2026 Küstenlogik
+   SPDX-License-Identifier: Apache-2.0
+
+   The sequence view (#1048). No theme of its own: the workbench's
+   variables reach it, so light and dark follow the workbench. */
+
+/* The slot the framework mounts the view in takes the pane's height, so the
+   view's own scroller is what scrolls and only the rows in sight are drawn. */
+.bowire-ext-mount-message-exchange {
+    height: 100%;
+    min-height: 0;
+}
+
+.bowire-seq {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    position: relative;
+    background: var(--bowire-bg);
+    color: var(--bowire-text);
+    font-size: 12px;
+}
+
+.bowire-seq-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--bowire-border);
+    flex: 0 0 auto;
+    min-width: 0;
+}
+
+.bowire-seq-btn {
+    border: 1px solid var(--bowire-border);
+    background: var(--bowire-surface);
+    color: var(--bowire-text);
+    border-radius: var(--bowire-radius-sm, 4px);
+    padding: 2px 8px;
+    font: inherit;
+    cursor: pointer;
+}
+.bowire-seq-btn:disabled { opacity: 0.4; cursor: default; }
+.bowire-seq-btn.is-on { border-color: var(--bowire-accent); color: var(--bowire-accent); }
+
+.bowire-seq-count {
+    color: var(--bowire-text-secondary);
+    white-space: nowrap;
+}
+
+.bowire-seq-parties {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    min-width: 0;
+    flex: 1 1 auto;
+    scrollbar-width: thin;
+}
+
+.bowire-seq-chip {
+    border: 1px solid var(--bowire-border);
+    background: transparent;
+    color: var(--bowire-text);
+    border-radius: 999px;
+    padding: 1px 8px;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.bowire-seq-chip.is-off {
+    color: var(--bowire-text-tertiary);
+    text-decoration: line-through;
+}
+
+.bowire-seq-head {
+    position: relative;
+    height: 24px;
+    flex: 0 0 auto;
+    border-bottom: 1px solid var(--bowire-border);
+}
+
+.bowire-seq-lane-head {
+    position: absolute;
+    top: 0;
+    height: 24px;
+    line-height: 24px;
+    text-align: center;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 4px;
+    box-sizing: border-box;
+}
+
+.bowire-seq-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-color: var(--bowire-text-tertiary) transparent;
+}
+.bowire-seq-scroll::-webkit-scrollbar-thumb { background: var(--bowire-text-tertiary); }
+
+.bowire-seq-canvas { position: relative; }
+.bowire-seq-rows { display: block; overflow: visible; }
+
+.bowire-seq-lifeline {
+    stroke: var(--bowire-border);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+}
+
+.bowire-seq-arrow {
+    stroke: var(--bowire-text-secondary);
+    stroke-width: 1.5;
+    fill: none;
+}
+.bowire-seq-arrowhead { fill: var(--bowire-text-secondary); }
+
+.bowire-seq-msg.is-reply .bowire-seq-arrow { stroke-dasharray: 5 3; stroke: var(--bowire-accent); }
+.bowire-seq-msg.is-dead .bowire-seq-arrow { stroke: var(--bowire-error, #dc2626); }
+.bowire-seq-msg.is-selected .bowire-seq-arrow { stroke: var(--bowire-accent); stroke-width: 3; }
+.bowire-seq-msg:hover .bowire-seq-arrow { stroke-width: 2.5; }
+
+.bowire-seq-label {
+    fill: var(--bowire-text);
+    font-size: 11px;
+}
+.bowire-seq-msg.is-reply .bowire-seq-label { fill: var(--bowire-accent); }
+
+.bowire-seq-time {
+    fill: var(--bowire-text-tertiary);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.bowire-seq-empty {
+    position: absolute;
+    inset: 80px 0 auto 0;
+    text-align: center;
+    color: var(--bowire-text-secondary);
+}
+.bowire-seq-empty[hidden] { display: none; }

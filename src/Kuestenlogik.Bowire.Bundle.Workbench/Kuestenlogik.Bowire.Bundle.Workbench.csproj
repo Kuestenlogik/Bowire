@@ -110,6 +110,10 @@
          project references instead. Operator feedback: 'map plugin
          does not seem to be installed.' -->
     <ProjectReference Include="..\Kuestenlogik.Bowire.Map\Kuestenlogik.Bowire.Map.csproj" />
+    <!-- Sequence UI extension (#1048) — who sent what to whom, in time, for
+         any stream whose frames name a sender and a recipient. Plain DOM
+         and SVG, no vendor library, so the bundle carries it outright. -->
+    <ProjectReference Include="..\Kuestenlogik.Bowire.Sequence\Kuestenlogik.Bowire.Sequence.csproj" />
     <!-- AI module (#294 Phase E) + cloud-provider adapters. The bundle
          carries every first-party AI plugin so `bowire` users get them
          out of the box; embedded hosts can drop the bundle and pick per-

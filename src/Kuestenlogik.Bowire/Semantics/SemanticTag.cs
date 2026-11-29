@@ -118,4 +118,29 @@ public static class BuiltInSemanticTags
 
     /// <summary>Array-of-records grid payload.</summary>
     public static SemanticTag TableRowArray { get; } = new("table.row-array");
+
+    // ------------------------------------------------------------
+    // Conversations (#1048): who sent a frame to whom, and which
+    // frames belong together. A viewer draws them as a sequence.
+    // ------------------------------------------------------------
+
+    /// <summary>The party that sent the message the frame carries: an actor path, a client id, a topic.</summary>
+    public static SemanticTag MessageSender { get; } = new("message.sender");
+
+    /// <summary>The party the message is for.</summary>
+    public static SemanticTag MessageRecipient { get; } = new("message.recipient");
+
+    /// <summary>
+    /// A value shared by the frames of one exchange: a request and its
+    /// reply carry the same one.
+    /// </summary>
+    public static SemanticTag MessageCorrelation { get; } = new("message.correlation");
+
+    /// <summary>
+    /// The frame's part in its exchange: <c>request</c> (or <c>ask</c>) or
+    /// <c>reply</c> (or <c>response</c>).
+    /// Without it, the first frame of a correlation is the request and
+    /// the later ones are replies.
+    /// </summary>
+    public static SemanticTag MessageRole { get; } = new("message.role");
 }

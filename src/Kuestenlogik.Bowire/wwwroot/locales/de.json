@@ -1975,6 +1975,17 @@
   "map.centre": "Auf der Karte zentrieren",
   "map.label": "Karte",
   "map.pick": "Auf der Karte wählen",
+  "sequence.label": "Sequenz",
+  "sequence.empty": "Wartet auf Nachrichten mit Absender und Empfänger.",
+  "sequence.pause": "Anhalten",
+  "sequence.resume": "Fortsetzen",
+  "sequence.zoomIn": "Höhere Zeilen",
+  "sequence.zoomOut": "Flachere Zeilen",
+  "sequence.count": "{count} Nachrichten · {parties} Beteiligte",
+  "sequence.hideParty": "Klicken zum Ausblenden",
+  "sequence.showParty": "Klicken zum Einblenden",
+  "sequence.correlation": "Korrelation",
+  "sequence.latency": "Antwort nach",
   "monitoring.lastRun": "Letzter Lauf {when} · {latency}",
 
   // OWASP, CWE, CVSS, BOLA, SSRF, DNS, Nuclei, robots und sitemap bleiben -
