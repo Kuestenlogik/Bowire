@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**7/25 done** · 18 backlog
+**8/25 done** · 17 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -33,7 +33,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ⬜ Backlog | `area:cli` |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
-| [1092](https://github.com/Kuestenlogik/Bowire/issues/1092) | Bowire | [Stream list in the second pane of a split work area does not follow new messages; its scrollbar is barely visible](#issue-kuestenlogik-bowire-1092) | ⬜ Backlog |  |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
 | [1084](https://github.com/Kuestenlogik/Bowire/issues/1084) | Bowire | [An extension declares its default layout; viewers beside a unary answer, not below it](#issue-kuestenlogik-bowire-1084) | ✅ Done | `area:workbench` |
@@ -41,6 +40,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1088](https://github.com/Kuestenlogik/Bowire/issues/1088) | Bowire | [MCP adapter: server-streaming methods as tools that return a bounded sample](#issue-kuestenlogik-bowire-1088) | ✅ Done |  |
 | [1089](https://github.com/Kuestenlogik/Bowire/issues/1089) | Bowire | [MCP adapter reads a process-wide plugin registry: two hosts in one process see each other's plugins](#issue-kuestenlogik-bowire-1089) | ✅ Done |  |
 | [1090](https://github.com/Kuestenlogik/Bowire/issues/1090) | Bowire | [MCP adapter: a nested message field reaches the agent as a bare object, without its fields](#issue-kuestenlogik-bowire-1090) | ✅ Done |  |
+| [1092](https://github.com/Kuestenlogik/Bowire/issues/1092) | Bowire | [Stream list in the second pane of a split work area does not follow new messages; its scrollbar is barely visible](#issue-kuestenlogik-bowire-1092) | ✅ Done |  |
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -323,10 +323,6 @@ Follow-up to #687. Today the Windows tray needs a second executable: `bowirew.ex
 
 In a full IntegrationTests run on a loaded machine (other builds running alongside), two NATS round-trip tests failed: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1091)
 
-#### <a id="issue-kuestenlogik-bowire-1092"></a>⬜ Backlog · [#1092](https://github.com/Kuestenlogik/Bowire/issues/1092) Stream list in the second pane of a split work area does not follow new messages; its scrollbar is barely visible
-
-- In a split work area, a stream or channel opened in the second pane fills its message list, but the list stays at the top: new messages run out below the visible part. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1092)
-
 #### <a id="issue-kuestenlogik-bowire-1082"></a>✅ Done · [#1082](https://github.com/Kuestenlogik/Bowire/issues/1082) Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method
 
 > `area:workbench`
@@ -362,6 +358,10 @@ The MCP adapter (`MapBowireMcpAdapter`) offers only unary methods as tools (#892
 #### <a id="issue-kuestenlogik-bowire-1090"></a>✅ Done · [#1090](https://github.com/Kuestenlogik/Bowire/issues/1090) MCP adapter: a nested message field reaches the agent as a bare object, without its fields
 
 `BuildInputSchema` in the MCP adapter maps a field of type `message` to `{ "type": "object" }` and stops there. The fields of the nested message (`BowireFieldInfo.MessageType`) never reach the tool's input schema, nor do enum values. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1090)
+
+#### <a id="issue-kuestenlogik-bowire-1092"></a>✅ Done · [#1092](https://github.com/Kuestenlogik/Bowire/issues/1092) Stream list in the second pane of a split work area does not follow new messages; its scrollbar is barely visible
+
+- In a split work area, a stream or channel opened in the second pane fills its message list, but the list stays at the top: new messages run out below the visible part. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1092)
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
