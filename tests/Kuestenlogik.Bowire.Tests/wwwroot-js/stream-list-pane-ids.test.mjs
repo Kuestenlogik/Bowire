@@ -18,6 +18,15 @@ describe('stream list ids (#1092)', () => {
         assert.deepEqual(bare, []);
     });
 
+    it('finds the viewer host of its own pane, not by a bare-id selector', () => {
+        // A viewer beside the stream (split) or in a tab next to it mounts
+        // into the live host; in the second pane a bare `#…-host` selector
+        // found nothing, and the viewer stayed empty.
+        const source = readFileSync(SRC, 'utf8');
+        assert.doesNotMatch(source, /querySelector\(\s*['"]#bowire-response-widget-host/);
+        assert.doesNotMatch(source, /document\.querySelector\('\.bowire-widget-pane'\)/);
+    });
+
     it('follows and hears the stream that received the message, not only the focused one', () => {
         const source = readFileSync(SRC, 'utf8');
         assert.match(source, /function scrollStreamListToBottom\(S\)/);

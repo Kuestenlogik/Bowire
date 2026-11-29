@@ -9358,7 +9358,7 @@
                     // viewport-filling geometry and calls
                     // map.resize() automatically.
                     widgetPaneMaximized = !widgetPaneMaximized;
-                    var pane = document.querySelector('.bowire-widget-pane');
+                    var pane = this.closest('.bowire-widget-pane');
                     if (pane) pane.classList.toggle('is-maximized', widgetPaneMaximized);
                     this.innerHTML = bowireLayoutIcon(widgetPaneMaximized ? 'minimize' : 'maximize');
                     this.title = widgetPaneMaximized
@@ -9397,8 +9397,10 @@
         var mountService = svc.name;
         var mountMethod = method.name;
         afterRender(function () {
-            var liveBody = document.querySelector(
-                '#bowire-response-widget-host-split .bowire-widget-pane-body');
+            // #1092 — the host's id carries the pane's suffix in a
+            // split work area; a bare-id selector found nothing there.
+            var liveHost = document.getElementById(pid('bowire-response-widget-host-split'));
+            var liveBody = liveHost && liveHost.querySelector('.bowire-widget-pane-body');
             // childElementCount guard: two renders can race their rAF
             // mounts against the same live body (e.g. the semantics-cache
             // re-render right after execute) — the second mount would
@@ -9526,7 +9528,7 @@
                     : t('init.maximizeWidget'),
                 onClick: function () {
                     widgetPaneMaximized = !widgetPaneMaximized;
-                    var p = document.querySelector('.bowire-widget-pane');
+                    var p = this.closest('.bowire-widget-pane');
                     if (p) p.classList.toggle('is-maximized', widgetPaneMaximized);
                     this.innerHTML = bowireLayoutIcon(widgetPaneMaximized ? 'minimize' : 'maximize');
                     this.title = widgetPaneMaximized
@@ -9564,8 +9566,10 @@
         var mountService = svc.name;
         var mountMethod = method.name;
         afterRender(function () {
-            var liveBody = document.querySelector(
-                '#bowire-response-widget-host-split .bowire-widget-pane-body');
+            // #1092 — the host's id carries the pane's suffix in a
+            // split work area; a bare-id selector found nothing there.
+            var liveHost = document.getElementById(pid('bowire-response-widget-host-split'));
+            var liveBody = liveHost && liveHost.querySelector('.bowire-widget-pane-body');
             // childElementCount guard: two renders can race their rAF
             // mounts against the same live body (e.g. the semantics-cache
             // re-render right after execute) — the second mount would
@@ -9731,8 +9735,8 @@
         var mountService = svc.name;
         var mountMethod = method.name;
         afterRender(function () {
-            var liveBody = document.querySelector(
-                '#bowire-response-widget-host .bowire-widget-tab-body[data-widget-tab="widget"]');
+            var liveHost = document.getElementById(pid('bowire-response-widget-host'));
+            var liveBody = liveHost && liveHost.querySelector('.bowire-widget-tab-body[data-widget-tab="widget"]');
             if (!liveBody || liveBody.childElementCount > 0) return;
             var widgetCleanup = fw.mountWidgetsForMethod(
                 mountService, mountMethod, liveBody);

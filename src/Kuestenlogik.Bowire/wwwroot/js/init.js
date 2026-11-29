@@ -552,9 +552,11 @@
                 // for why a full render would dispose the live widget.
                 if (widgetPaneMaximized) {
                     widgetPaneMaximized = false;
-                    var maxPane = document.querySelector('.bowire-widget-pane');
+                    // The maximised one: with a viewer in each pane of a
+                    // split work area, the first in the document may not be it.
+                    var maxPane = document.querySelector('.bowire-widget-pane.is-maximized');
                     if (maxPane) maxPane.classList.remove('is-maximized');
-                    var maxBtn = document.querySelector('.bowire-widget-pane-maximize');
+                    var maxBtn = maxPane && maxPane.querySelector('.bowire-widget-pane-maximize');
                     if (maxBtn) {
                         // Same SVG path bowireLayoutIcon('maximize')
                         // produces — inlined because the icon helper
