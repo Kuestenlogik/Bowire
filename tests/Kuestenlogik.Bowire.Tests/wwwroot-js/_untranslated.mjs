@@ -25,30 +25,33 @@ export const SRC = resolve(__dirname, '../../../src');
 /**
  * The packages whose JS does NOT get spliced into the workbench IIFE.
  *
- * BowireHtmlGenerator.IsRailLikeAssembly is the authority: every Bowire-
- * namespaced assembly contributes its `.wwwroot.js.*.js` resources to the
- * bundle except the ones named there. Map is on that list because its widget
- * loads through the extension-asset endpoint as its own <script> — which is
- * why the core's one-letter `t` is not in its scope, and why calling it bare
- * threw on the first map mount.
+ * BowireHtmlGenerator is the authority: every Bowire-namespaced assembly
+ * contributes its `.wwwroot.js.*.js` resources to the bundle unless it
+ * declares a UI extension (DeclaresUiExtension, #1048) — an extension's
+ * bundle loads through the extension-asset endpoint as its own <script>,
+ * which is why the core's one-letter `t` is not in its scope, and why calling
+ * it bare threw on the first map mount.
  *
- * Read out of the C# rather than repeated here, so the two cannot drift: add a
- * package to that exclusion list and this guard follows it the same day.
+ * Read from the sources rather than listed here, so the two cannot drift: a
+ * package whose C# implements IBowireUiExtension is outside the IIFE the same
+ * day it is added.
  */
 export function outsideIifePackages() {
-    const gen = resolve(SRC, 'Kuestenlogik.Bowire', 'BowireHtmlGenerator.cs');
-    const text = readFileSync(gen, 'utf8');
-    const body = text.slice(text.indexOf('IsRailLikeAssembly'));
-    const end = body.indexOf('CollectRailJsPayload');
-    const scope = end < 0 ? body : body.slice(0, end);
-    const names = [...scope.matchAll(/string\.Equals\(name,\s*"([^"]+)"/g)]
-        .map((m) => m[1])
-        // Core and Tool are excluded for a different reason — core's fragments
-        // ship inline, Tool has none. Neither has a wwwroot/js of its own that
-        // loads separately, so neither is a candidate here.
-        .filter((n) => n !== 'Kuestenlogik.Bowire' && n !== 'Kuestenlogik.Bowire.Tool');
+    const gen = readFileSync(resolve(SRC, 'Kuestenlogik.Bowire', 'BowireHtmlGenerator.cs'), 'utf8');
+    if (!/!DeclaresUiExtension\(a\)/.test(gen)) {
+        throw new Error('BowireHtmlGenerator no longer skips extension assemblies — has the rule moved?');
+    }
+    const declares = (dir) => readdirSync(dir, { withFileTypes: true }).some((e) => {
+        if (e.isDirectory()) return e.name !== 'bin' && e.name !== 'obj' && declares(resolve(dir, e.name));
+        return e.name.endsWith('.cs')
+            && /:\s*IBowireUiExtension(?![\w])/.test(readFileSync(resolve(dir, e.name), 'utf8'));
+    });
+    const names = readdirSync(SRC, { withFileTypes: true })
+        .filter((e) => e.isDirectory() && e.name.startsWith('Kuestenlogik.Bowire.'))
+        .map((e) => e.name)
+        .filter((n) => declares(resolve(SRC, n)));
     if (names.length === 0) {
-        throw new Error('no exclusions parsed from IsRailLikeAssembly — has it moved?');
+        throw new Error('no package declares a UI extension — has IBowireUiExtension moved?');
     }
     return names;
 }
