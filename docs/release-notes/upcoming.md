@@ -37,6 +37,7 @@ A tool's input schema now spells out nested messages with their own fields, and 
 ### Fixes
 - The effective annotations of a method include a plugin's schema hints the first time the method is called, not only once another layer has seen it (#1082). `IAnnotationStore` gains `EnumerateEffective(service, method)`, with a default for other implementations.
 - A viewer no longer disappears when the appearance switches between light and dark (#1085).
+- A stream or channel in the second pane of a split work area follows new messages again, and scrolling its list pauses and resumes following as in the first pane (#1092). Lists that messages keep arriving in show a visible scrollbar.
 - The MCP adapter offers the plugins of its own host, not those of whichever Bowire host in the process mapped last (#1089). `AddBowire` registers a `BowireHostRegistry` that `MapBowire` fills.
 
 ## Breaking changes

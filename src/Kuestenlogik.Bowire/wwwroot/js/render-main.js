@@ -9167,9 +9167,9 @@
         // drag handler; auto-scroll abandon detection. All run after the DOM
         // is attached so getElementById finds the freshly inserted nodes.
         afterRender(function () {
-            updateStreamSelection();
-            if (streamAutoScroll) scrollStreamListToBottom();
-            attachStreamScrollListener();
+            updateStreamSelection(S);
+            if (streamAutoScroll) scrollStreamListToBottom(S);
+            attachStreamScrollListener(S);
             attachStreamSplitterDrag();
         });
 
@@ -10229,9 +10229,9 @@
         if (streamAutoScroll) {
             // Follow latest: shift selection forward and refresh the detail pane.
             streamSelectedIndex = null;
-            updateStreamDetail();
-            updateStreamSelection();
-            scrollStreamListToBottom();
+            updateStreamDetail(S);
+            updateStreamSelection(S);
+            scrollStreamListToBottom(S);
         }
         return true;
     }
@@ -10342,8 +10342,19 @@
      * render() entirely. Class-toggling matches that performance
      * envelope and keeps morphdom out of the loop.
      */
+    /// The id helper of the pane the active stream renders into. The
+    /// stream list's ids carry the pane's suffix in a split work area;
+    /// a bare id found the first pane's list, or none, so the second
+    /// pane's list neither followed new messages nor heard its scroll.
+    /// `S` names the stream when it is not the focused tab's: a message
+    /// for the other pane moves that pane's list.
+    function activeStreamPid(S) {
+        var tab = tabForState(S || activeState());
+        return paneIdFn(tab ? paneById(tab.paneId) : null);
+    }
+
     function refreshMultiSelectClasses() {
-        var list = document.getElementById('bowire-stream-list');
+        var list = document.getElementById(activeStreamPid()('bowire-stream-list'));
         if (!list) return;
         var children = list.children;
         for (var i = 0; i < children.length; i++) {
@@ -10354,8 +10365,8 @@
         }
     }
 
-    function updateStreamDetail() {
-        var S = activeState();
+    function updateStreamDetail(state) {
+        var S = state || activeState();
         var tab = tabForState(S);
         var method = tab ? tab.method : selectedMethod;
         var svc = tab ? tab.service : selectedService;
@@ -10368,8 +10379,8 @@
         pane.replaceChildren(built.header, built.body);
     }
 
-    function updateStreamSelection() {
-        var S = activeState();
+    function updateStreamSelection(state) {
+        var S = state || activeState();
         var tab = tabForState(S);
         var method = tab ? tab.method : selectedMethod;
         var svc = tab ? tab.service : selectedService;
@@ -10389,8 +10400,8 @@
         }
     }
 
-    function scrollStreamListToBottom() {
-        var pane = document.getElementById('bowire-stream-list-pane');
+    function scrollStreamListToBottom(S) {
+        var pane = document.getElementById(activeStreamPid(S)('bowire-stream-list-pane'));
         if (!pane) return;
         // Mark the next scroll event as programmatic so the abandon-detection
         // listener doesn't switch off auto-scroll.
@@ -10400,7 +10411,7 @@
 
     function setStreamAutoScroll(on) {
         streamAutoScroll = !!on;
-        var btn = document.getElementById('bowire-stream-autoscroll-btn');
+        var btn = document.getElementById(activeStreamPid()('bowire-stream-autoscroll-btn'));
         if (btn) {
             btn.classList.toggle('is-on', streamAutoScroll);
             btn.title = streamAutoScroll
@@ -10418,8 +10429,8 @@
     }
 
     var streamProgrammaticScroll = false;
-    function attachStreamScrollListener() {
-        var pane = document.getElementById('bowire-stream-list-pane');
+    function attachStreamScrollListener(S) {
+        var pane = document.getElementById(activeStreamPid(S)('bowire-stream-list-pane'));
         // Expando property, not a dataset attribute — same reason as the
         // two splitters. The scroll handler used to stack once per render.
         if (!pane || pane._bowireScrollHooked) return;

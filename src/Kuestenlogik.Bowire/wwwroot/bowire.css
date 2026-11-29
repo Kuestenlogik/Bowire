@@ -8745,6 +8745,20 @@ multiple key:value rules) can append rows without
     background: var(--bowire-bg);
 }
 
+/* Lists that messages keep arriving in: the scrollbar says there is more
+   above or below. The global thumb in the border colour is all but
+   invisible on the dark background, which read as "no scrollbar". */
+.bowire-stream-list-pane,
+.bowire-mcp-app-traffic,
+.bowire-console-drawer-body {
+    scrollbar-color: var(--bowire-text-tertiary) transparent;
+}
+.bowire-stream-list-pane::-webkit-scrollbar-thumb,
+.bowire-mcp-app-traffic::-webkit-scrollbar-thumb,
+.bowire-console-drawer-body::-webkit-scrollbar-thumb {
+    background: var(--bowire-text-tertiary);
+}
+
 .bowire-stream-list {
     display: flex;
     flex-direction: column;
