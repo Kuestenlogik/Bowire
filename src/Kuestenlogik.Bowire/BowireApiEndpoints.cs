@@ -82,6 +82,7 @@ internal static class BowireApiEndpoints
             }
         }
         BowireEndpointHelpers.SetRegistry(registry);
+        endpoints.ServiceProvider.GetService<BowireHostRegistry>()?.Set(registry);
 
         // #680 — the host configuration's Bowire:Network:* layer (appsettings,
         // BOWIRE_Bowire__Network__*, the CLI flags) for every outbound connection.

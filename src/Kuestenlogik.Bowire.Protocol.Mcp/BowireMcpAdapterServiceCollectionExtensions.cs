@@ -755,7 +755,10 @@ public static class BowireMcpAdapterServiceCollectionExtensions
         // us (the normal flow), GetRegistry returns the same instance the
         // workbench is using. If not, GetRegistry falls back to a fresh
         // Discover() — defensive only.
-        var registry = Endpoints.BowireEndpointHelpers.GetRegistry();
+        // #1089 — this host's own registry first: the process-wide one is
+        // whichever host mapped last.
+        var registry = ctx.Services?.GetService<BowireHostRegistry>()?.Registry
+            ?? Endpoints.BowireEndpointHelpers.GetRegistry();
 
         // Prefer the new IOptions<BowireMcpAdapterOptions> path; fall
         // back to the legacy keyed-singleton seam so historical call

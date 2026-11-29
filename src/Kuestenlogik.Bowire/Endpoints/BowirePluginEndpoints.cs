@@ -997,6 +997,7 @@ internal static class BowirePluginEndpoints
             }
         }
         BowireEndpointHelpers.SetRegistry(refreshed);
+        ctx.RequestServices.GetService<BowireHostRegistry>()?.Set(refreshed);
 
         var loaded = refreshed.GetById(pluginId) is not null;
         EmitLifecycleTelemetry(pluginId, "load", loaded ? "ok" : "not-found");

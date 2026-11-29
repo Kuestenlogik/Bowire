@@ -164,6 +164,11 @@ public static class BowireServiceCollectionExtensions
         // requests; which workspace a given call is for comes from
         // BowirePluginSettingsScope, not from the lifetime.
         services.TryAddSingleton<BowirePluginSettingsStore>();
+
+        // #1089 — this host's protocol registry, filled by MapBowire, so a
+        // surface mounted on the host reads its own plugins and not those of
+        // whichever host in the process mapped last.
+        services.TryAddSingleton<BowireHostRegistry>();
         services.TryAddSingleton<IBowirePluginSettings>(sp =>
             sp.GetRequiredService<BowirePluginSettingsStore>());
 

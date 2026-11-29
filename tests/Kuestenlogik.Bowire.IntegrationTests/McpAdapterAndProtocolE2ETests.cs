@@ -181,6 +181,47 @@ public sealed class McpAdapterAndProtocolE2ETests
         Assert.Contains("weather.WeatherService", result.Response!, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task The_Adapter_Lists_Its_Own_Hosts_Plugins_Not_The_Process_Wide_Ones()
+    {
+        // #1089 — another host in the process mapped last: the static
+        // registry holds its plugins. This host's adapter still answers
+        // from the registry its own host holds.
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.ConfigureKestrel(opts => opts.Listen(IPAddress.Loopback, 0));
+        builder.Logging.ClearProviders();
+        builder.Services.AddBowire();
+        builder.Services.AddBowireMcpAdapter("http://localhost");
+        await using var app = builder.Build();
+        app.MapBowireMcpAdapter(prefix: "/mcp");
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        try
+        {
+            var own = new BowireProtocolRegistry();
+            own.Register(SimpleService());
+            app.Services.GetRequiredService<BowireHostRegistry>().Set(own);
+            var stray = new BowireProtocolRegistry();
+            stray.Register(new FakeProtocol("stray", "Stray", new BowireServiceInfo("Elsewhere", "stray",
+                [new BowireMethodInfo("ping", "stray.Elsewhere/ping", false, false,
+                    new BowireMessageInfo("Empty", "stray.Empty", []), new BowireMessageInfo("Empty", "stray.Empty", []), "Unary")])));
+            Endpoints.BowireEndpointHelpers.SetRegistry(stray);
+
+            var protocol = new BowireMcpProtocol();
+            protocol.Initialize(serviceProvider: null);
+            var services = await protocol.DiscoverAsync(
+                ResolveBoundUrl(app) + "/mcp", showInternalServices: false, ct: TestContext.Current.CancellationToken);
+
+            var tools = services.Single(s => s.Name == "Tools");
+            Assert.Contains(tools.Methods, m => m.Name == "Greet_hello");
+            Assert.DoesNotContain(tools.Methods, m => m.Name == "Elsewhere_ping");
+        }
+        finally
+        {
+            await app.StopAsync(TimeSpan.FromSeconds(5));
+            Endpoints.BowireEndpointHelpers.ResetRegistry();
+        }
+    }
+
     // ----- fixtures ----------------------------------------------------
 
     private static FakeProtocol SimpleService(string? response = null)

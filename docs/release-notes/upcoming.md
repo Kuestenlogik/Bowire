@@ -36,6 +36,7 @@ Defaults and caps come from `BowireMcpAdapterOptions` (`DefaultSampleWindow`, `M
 ### Fixes
 - The effective annotations of a method include a plugin's schema hints the first time the method is called, not only once another layer has seen it (#1082). `IAnnotationStore` gains `EnumerateEffective(service, method)`, with a default for other implementations.
 - A viewer no longer disappears when the appearance switches between light and dark (#1085).
+- The MCP adapter offers the plugins of its own host, not those of whichever Bowire host in the process mapped last (#1089). `AddBowire` registers a `BowireHostRegistry` that `MapBowire` fills.
 
 ## Breaking changes
 
