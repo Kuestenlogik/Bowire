@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**8/25 done** · 17 backlog
+**8/27 done** · 19 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -33,6 +33,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ⬜ Backlog | `area:cli` |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
+| [1093](https://github.com/Kuestenlogik/Bowire/issues/1093) | Bowire | [A viewer in the second pane of a split work area stays empty; maximize and Esc act on the first pane](#issue-kuestenlogik-bowire-1093) | ⬜ Backlog |  |
+| [1094](https://github.com/Kuestenlogik/Bowire/issues/1094) | Bowire | [A plugin's schema hints never reach the annotation store in a host that maps Bowire](#issue-kuestenlogik-bowire-1094) | ⬜ Backlog |  |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
 | [1084](https://github.com/Kuestenlogik/Bowire/issues/1084) | Bowire | [An extension declares its default layout; viewers beside a unary answer, not below it](#issue-kuestenlogik-bowire-1084) | ✅ Done | `area:workbench` |
@@ -322,6 +324,14 @@ Follow-up to #687. Today the Windows tray needs a second executable: `bowirew.ex
 #### <a id="issue-kuestenlogik-bowire-1091"></a>⬜ Backlog · [#1091](https://github.com/Kuestenlogik/Bowire/issues/1091) NATS E2E: services discovery and JetStream info failed once on a loaded machine
 
 In a full IntegrationTests run on a loaded machine (other builds running alongside), two NATS round-trip tests failed: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1091)
+
+#### <a id="issue-kuestenlogik-bowire-1093"></a>⬜ Backlog · [#1093](https://github.com/Kuestenlogik/Bowire/issues/1093) A viewer in the second pane of a split work area stays empty; maximize and Esc act on the first pane
+
+- A stream or unary answer with a viewer (map, sequence) opened in the second pane of a split work area shows the viewer's header, but its body stays empty: the viewer is never mounted. - The viewer's maximize button, and Esc to restore, act on the first `.bowire-widget-pane` in the document, which … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1093)
+
+#### <a id="issue-kuestenlogik-bowire-1094"></a>⬜ Backlog · [#1094](https://github.com/Kuestenlogik/Bowire/issues/1094) A plugin's schema hints never reach the annotation store in a host that maps Bowire
+
+`/api/semantics/effective` lists no plugin hints in a host that maps Bowire (`AddBowire` + `MapBowire`), even for a plugin that implements `IBowireSchemaHints`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1094)
 
 #### <a id="issue-kuestenlogik-bowire-1082"></a>✅ Done · [#1082](https://github.com/Kuestenlogik/Bowire/issues/1082) Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method
 
