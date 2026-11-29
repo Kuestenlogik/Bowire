@@ -9213,6 +9213,30 @@
         bowireWidgetUnmounts = [];
     }
 
+    /**
+     * Append the placeholder slot (install hints for kinds no registered
+     * viewer claims) and mount into it once the render has landed.
+     * The slot built here is detached: morphdom keeps the live one and
+     * discards this one on every render after the first, so a mount into
+     * it would vanish on the next render, a theme switch included
+     * (#1085). Same live-DOM discipline as the split and tab mounts.
+     */
+    function withPlaceholderSlot(wrapper, pid, serviceName, methodName) {
+        var slotId = pid('bowire-placeholder-slot');
+        wrapper.appendChild(el('div', { id: slotId, className: 'bowire-placeholder-slot' }));
+        afterRender(function () {
+            var liveSlot = document.getElementById(slotId);
+            // childElementCount guard: two renders can race their mounts.
+            if (!liveSlot || liveSlot.childElementCount > 0) return;
+            var cleanup = window.__bowireExtFramework.mountWidgetsForMethod(
+                serviceName, methodName, liveSlot);
+            if (typeof cleanup === 'function') {
+                bowireWidgetUnmounts.push(cleanup);
+            }
+        });
+        return wrapper;
+    }
+
     function renderStreamingPaneWithWidgets(S) {
         var tab = tabForState(S);
         var method = tab ? tab.method : selectedMethod;
@@ -9246,8 +9270,8 @@
         // decision via their kind registration + the framework
         // owns the lookup. Adding a future image / chart / audio
         // viewer with a split default is purely additive.
-        var splitKindExt = (typeof fw.preferredSplitExtensionForMethod === 'function')
-            ? fw.preferredSplitExtensionForMethod(
+        var splitKindExt = (typeof fw.preferredViewerExtensionForMethod === 'function')
+            ? fw.preferredViewerExtensionForMethod(
                 svc.name, method.name)
             : null;
         var saved = splitKindExt
@@ -9267,14 +9291,7 @@
             if (!splitKindExt) {
                 var wrapper = el('div', { className: 'bowire-streaming-with-placeholders' });
                 wrapper.appendChild(streamingOut);
-                var placeholderSlot = el('div', { className: 'bowire-placeholder-slot' });
-                wrapper.appendChild(placeholderSlot);
-                var cleanup = fw.mountWidgetsForMethod(
-                    svc.name, method.name, placeholderSlot);
-                if (typeof cleanup === 'function') {
-                    bowireWidgetUnmounts.push(cleanup);
-                }
-                return wrapper;
+                return withPlaceholderSlot(wrapper, pid, svc.name, method.name);
             }
             // Registered viewer + tab mode → Stream / Map tab-strip.
             // Without this branch the Toggle (Split → Tab) used to
@@ -9434,8 +9451,8 @@
         // Extension-driven lookup (no hardcoded kind in core) —
         // see renderStreamingPaneWithWidgets above for the
         // framework helper's contract.
-        var splitKindExt = (typeof fw.preferredSplitExtensionForMethod === 'function')
-            ? fw.preferredSplitExtensionForMethod(
+        var splitKindExt = (typeof fw.preferredViewerExtensionForMethod === 'function')
+            ? fw.preferredViewerExtensionForMethod(
                 svc.name, method.name)
             : null;
         var saved = splitKindExt
@@ -9462,14 +9479,7 @@
             if (!splitKindExt) {
                 var wrapper = el('div', { className: 'bowire-unary-with-placeholders' });
                 wrapper.appendChild(outputElement);
-                var placeholderSlot = el('div', { className: 'bowire-placeholder-slot' });
-                wrapper.appendChild(placeholderSlot);
-                var cleanup = fw.mountWidgetsForMethod(
-                    svc.name, method.name, placeholderSlot);
-                if (typeof cleanup === 'function') {
-                    bowireWidgetUnmounts.push(cleanup);
-                }
-                return wrapper;
+                return withPlaceholderSlot(wrapper, pid, svc.name, method.name);
             }
 
             return renderResponseTabbedWithWidget(S,
@@ -9750,8 +9760,8 @@
         var fw = window.__bowireExtFramework;
         var layout = window.__bowireLayout;
         if (!fw || !layout || !svc || !method) return null;
-        var splitKindExt = (typeof fw.preferredSplitExtensionForMethod === 'function')
-            ? fw.preferredSplitExtensionForMethod(
+        var splitKindExt = (typeof fw.preferredViewerExtensionForMethod === 'function')
+            ? fw.preferredViewerExtensionForMethod(
                 svc.name, method.name)
             : null;
         if (!splitKindExt) return null;

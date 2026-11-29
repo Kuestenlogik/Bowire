@@ -303,8 +303,9 @@
     // Each (service, method, widgetId) tuple gets one persisted layout
     // record under `bowire_widget_layout:${serviceId}:${methodId}:${widgetId}`.
     // The shape is forward-compatible: `mode` is one of
-    //   'tab'                 — render the widget as a tab in the response pane (default for non-map kinds)
-    //   'split-horizontal'    — split-pane, divider on the X axis (default for coordinate.wgs84)
+    //   'tab'                 — render the widget as a tab in the response pane
+    //   'split-horizontal'    — split-pane, divider on the X axis
+    // (the default is what the viewer declares, see bowireDefaultLayoutForExtension)
     //   'split-vertical'      — split-pane, divider on the Y axis (future, accepted but no toggle ships v1.3.1)
     //   'floating'            — pop-out window (future v1.x; the persisted shape reserves the slot)
     // and `ratio` is optional (used when `mode` starts with `split-`).
@@ -318,15 +319,26 @@
     }
 
     /**
-     * Default layout per `kind`. The map widget defaults to a horizontal
-     * split (list-on-left, map-on-right) so the streaming-frames pane
-     * stays visible. Every other kind currently falls back to a tab.
+     * Default layout of a registered extension: what its viewer declares
+     * as `viewer.defaultLayout` (#1084), else a tab. The map declares a
+     * horizontal split (list on the left, map on the right) so the
+     * streaming-frames pane stays visible; core names no kind here.
      */
-    function bowireDefaultLayoutForKind(kind) {
-        if (kind === 'coordinate.wgs84') {
-            return { mode: 'split-horizontal', ratio: 0.5 };
+    function bowireDefaultLayoutForExtension(ext) {
+        var mode = ext && ext.viewer && ext.viewer.defaultLayout;
+        if (mode === 'split-horizontal' || mode === 'split-vertical') {
+            return { mode: mode, ratio: 0.5 };
         }
         return { mode: 'tab' };
+    }
+
+    /** Default layout per `kind`: that of the extension preferred for it. */
+    function bowireDefaultLayoutForKind(kind) {
+        var fw = window.__bowireExtFramework;
+        var ext = fw && typeof fw.preferredExtension === 'function'
+            ? fw.preferredExtension(kind)
+            : null;
+        return bowireDefaultLayoutForExtension(ext);
     }
 
     function bowireLoadWidgetLayout(serviceId, methodId, widgetId, kind) {
@@ -364,24 +376,15 @@
     }
 
     /**
-     * Cycle the layout mode for a widget that supports more than the
-     * single 'tab' default. v1.3.1 only ships the (tab ↔ split-horizontal)
-     * toggle for the map widget; other kinds skip the toggle entirely
-     * (the UI button hides). The cycle list is centralised here so a
-     * future kind that grows split-vertical support just appends to
-     * the array.
+     * Cycle the layout mode of a widget: tab and horizontal split, for
+     * every viewer whatever it declares as its default (#1084). The
+     * `kind` stays in the signature so a kind can grow more modes
+     * (split-vertical, floating) without touching the callers.
      */
     function bowireCycleLayoutMode(currentMode, kind) {
-        var cycle;
-        if (kind === 'coordinate.wgs84') {
-            cycle = ['tab', 'split-horizontal'];
-        } else {
-            cycle = ['tab'];
-        }
-        if (cycle.length <= 1) return cycle[0];
+        var cycle = ['tab', 'split-horizontal'];
         var idx = cycle.indexOf(currentMode);
-        var next = cycle[(idx + 1) % cycle.length];
-        return next;
+        return cycle[(idx + 1) % cycle.length];
     }
 
     /**
@@ -394,6 +397,7 @@
         loadWidgetLayout: bowireLoadWidgetLayout,
         saveWidgetLayout: bowireSaveWidgetLayout,
         defaultLayoutForKind: bowireDefaultLayoutForKind,
+        defaultLayoutForExtension: bowireDefaultLayoutForExtension,
         cycleLayoutMode: bowireCycleLayoutMode,
         // Test seams
         _minSlotPx: BOWIRE_SPLIT_MIN_SLOT_PX,

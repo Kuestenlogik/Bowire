@@ -18,6 +18,15 @@ template for a filled-in body:
   <2-4 sentences>
 -->
 
+### A viewer says where it opens (#1084)
+An extension's viewer declares `defaultLayout: 'tab' | 'split-horizontal' | 'split-vertical'`.
+A viewer without a split opens as a tab next to the answer's JSON tab, for unary answers as for streams, instead of below the answer.
+The map declares its split itself, and the user's tab/split toggle per method still wins.
+
+### Fixes
+- The effective annotations of a method include a plugin's schema hints the first time the method is called, not only once another layer has seen it (#1082). `IAnnotationStore` gains `EnumerateEffective(service, method)`, with a default for other implementations.
+- A viewer no longer disappears when the appearance switches between light and dark (#1085).
+
 ## Breaking changes
 
 <!-- Each change has been on a back-compat ramp through the prior minor

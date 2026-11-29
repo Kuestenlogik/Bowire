@@ -352,13 +352,14 @@ split, future floating window — lives one layer up so the workbench can
 keep the surface evolving without forcing widget authors through a
 breaking-contract migration every time a new layout mode lands.
 
-Per-kind defaults live in `wwwroot/js/layout.js → defaultLayoutForKind`:
+The widget does say where it opens by default, through `viewer.defaultLayout`
+(#1084); `wwwroot/js/layout.js → defaultLayoutForExtension` reads it:
 
-- `coordinate.wgs84` → `split-horizontal` (list-on-left, map-on-right).
+- The map declares `split-horizontal` (list-on-left, map-on-right).
   The map needs to react to multi-selected frames in real time, which
   only works if the streaming-frames list stays visible alongside it.
-- every other kind → `tab` (unchanged behaviour — the response pane
-  carries the viewer next to "Response" and "Response Metadata").
+- A viewer that declares nothing opens as a `tab` next to the JSON or
+  Stream tab of the answer, for unary answers as for streams.
 
 The user can override the default per-(service, method, widget) tuple.
 The choice persists to `localStorage` under
@@ -766,6 +767,8 @@ window.BowireExtensions.register({
     label: 'Map',
     icon: 'map-pin',
     selectionMode: 'multi',   // Phase 3.2 — 'single' (default) | 'multi'
+    defaultLayout: 'split-horizontal', // #1084 — 'tab' (default) |
+                              // 'split-horizontal' | 'split-vertical'
     mount(container, ctx) {
       // ctx.frames$       — async iterable of { frame, interpretations,
       //                     discriminator } events on the response stream
@@ -846,6 +849,16 @@ exactly once per logical change (so N selected frames produce one
 N-entry snapshot, never N delta events). Frame ids on the snapshot are
 the same `${service}/${method}#${index}` keys the workbench mints when
 each frame arrives over the SSE stream.
+
+**`defaultLayout` — where a viewer opens (#1084).** A viewer opens
+beside the answer as a tab next to its JSON (or Stream) tab unless it
+declares a split, `'split-horizontal'` or `'split-vertical'`, in which
+case the answer and the viewer share the pane with a divider. The map
+declares `'split-horizontal'` so the frames stay in view; core names no
+kind. The user's toggle between tab and split is saved per method and
+viewer and wins over the declaration. An unknown value is dropped with a
+console warning, and the viewer opens as a tab. When several viewers
+match a method, one that declares a split is preferred for the pane.
 
 **`selectionMode` — per-block capability declaration (Phase 3.2).** A
 widget that can render only one selected item (a key-value detail view,

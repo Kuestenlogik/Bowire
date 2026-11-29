@@ -4401,6 +4401,8 @@
                 // this flag the framework would truncate every
                 // snapshot to [lastSelected].
                 selectionMode: 'multi',
+                // #1084 — the map opens beside the frames by default.
+                defaultLayout: 'split-horizontal',
                 mount: bowireMapViewerMount
             },
             editor: {

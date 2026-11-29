@@ -110,7 +110,21 @@
         if (!reg.viewer && !reg.editor) {
             throw new Error('BowireExtensions.register[' + reg.id + ']: all blocks rejected (invalid selectionMode)');
         }
+        // #1084 — where the viewer opens by default: 'tab' (beside the
+        // answer's JSON tab) or 'split-horizontal' / 'split-vertical'.
+        // An unknown value is dropped with a warning, so the viewer
+        // opens as a tab rather than not at all.
+        if (reg.viewer && reg.viewer.defaultLayout !== undefined
+            && bowireViewerLayouts.indexOf(reg.viewer.defaultLayout) < 0) {
+            console.warn(
+                '[bowire] extension ' + reg.id + '.viewer: unknown defaultLayout "'
+                + String(reg.viewer.defaultLayout) + '" — must be one of '
+                + bowireViewerLayouts.join(', ') + '. Opening as a tab.');
+            delete reg.viewer.defaultLayout;
+        }
     }
+
+    var bowireViewerLayouts = ['tab', 'split-horizontal', 'split-vertical'];
 
     /**
      * Phase 3.2 — coerce `block.selectionMode` to a known value or
@@ -190,6 +204,50 @@
             if (bowireExtensions.builtInIds[bucket[i].id]) return bucket[i];
         }
         return bucket[0];
+    }
+
+    /** Whether a registered viewer opens beside the answer by default (#1084). */
+    function bowireViewerSplits(ext) {
+        var mode = ext && ext.viewer && ext.viewer.defaultLayout;
+        return typeof mode === 'string' && mode.indexOf('split-') === 0;
+    }
+
+    /**
+     * The viewer for a (service, method), from the kinds its cached
+     * effective annotations carry: a viewer registered for one of the
+     * kinds, or one whose pairing.required lists it (lat/lon annotations
+     * bring up the wgs84 map; the auto-detector never emits wgs84
+     * itself). With `split` true only viewers that open in a split
+     * count, otherwise only the others.
+     *
+     * null while the /api/semantics/effective cache is cold (the first
+     * render before it lands): bowireFetchEffective re-renders once it
+     * does. A resolved cache, even an empty one, is authoritative: a
+     * method with no matching kind gets no viewer pane, even when the
+     * map plugin is loaded — no empty Map pane on getPetById.
+     */
+    function bowirePreferredViewerForMethod(serviceId, methodId, split) {
+        if (!serviceId || !methodId) return null;
+        var anns = bowireEffectiveCacheFor(serviceId, methodId);
+        if (anns === null) return null;
+        var seenKinds = {};
+        for (var i = 0; i < anns.length; i++) {
+            var k = anns[i] && anns[i].semantic;
+            if (!k || seenKinds[k]) continue;
+            seenKinds[k] = 1;
+            var ext = bowirePreferredExtension(k);
+            if (ext && ext.viewer && bowireViewerSplits(ext) === split) return ext;
+            for (var rid in bowireExtensions.byId) {
+                if (!Object.prototype.hasOwnProperty.call(bowireExtensions.byId, rid)) continue;
+                var rext = bowireExtensions.byId[rid];
+                if (!rext.viewer || bowireViewerSplits(rext) !== split) continue;
+                if (rext.pairing && rext.pairing.required
+                    && rext.pairing.required.indexOf(k) >= 0) {
+                    return rext;
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -787,7 +845,7 @@
                 bowireEffectiveCache[key] = data;
                 // First resolution for this (service, method): the render
                 // that kicked off this fetch decided the split layout from
-                // a cold cache (no split — see preferredSplitExtensionForMethod).
+                // a cold cache (no viewer — see preferredViewerExtensionForMethod).
                 // Re-render once so a response that DOES carry a split-kind
                 // annotation gets its widget pane. The cache hit at the top
                 // of this function makes this a one-shot per key.
@@ -1426,73 +1484,17 @@
         // Returns the extension record (id, kind, viewer, &c.) or
         // null when no split-default viewer is registered.
         preferredSplitExtensionForMethod: function (serviceId, methodId) {
-            var layout = window.__bowireLayout;
-            if (!layout || typeof layout.defaultLayoutForKind !== 'function') {
-                return null;
-            }
-            function isSplit(kind) {
-                var def = layout.defaultLayoutForKind(kind);
-                return def && typeof def.mode === 'string'
-                    && def.mode.indexOf('split-') === 0;
-            }
-            // Primary path: kinds the effective-annotation cache
-            // says are present for THIS (service, method). The
-            // narrower lookup wins so a method with no coord pair
-            // doesn't get a split pane just because the map plugin
-            // is loaded.
-            if (serviceId && methodId) {
-                // null = the /api/semantics/effective cache hasn't landed
-                // yet (first-render race) → fall through to the flicker-
-                // avoiding fallback. A resolved cache (even an empty array)
-                // is authoritative: the method's real annotations decide,
-                // and a method with no split-kind gets NO split pane even
-                // when the map plugin is loaded — return null instead of
-                // falling through. This is what keeps getPetById (no
-                // coordinates) from rendering an empty Map pane.
-                var anns = bowireEffectiveCacheFor(serviceId, methodId);
-                if (anns !== null) {
-                    var seenKinds = {};
-                    for (var i = 0; i < anns.length; i++) {
-                        var k = anns[i] && anns[i].semantic;
-                        if (!k || seenKinds[k]) continue;
-                        seenKinds[k] = 1;
-                        if (isSplit(k)) {
-                            var ext = bowirePreferredExtension(k);
-                            if (ext && ext.viewer) return ext;
-                        }
-                        // Also accept a viewer registered for a parent
-                        // kind whose pairing.required covers this kind
-                        // — same matching shape mountWidgetsForMethod
-                        // uses. Lets coordinate.latitude /
-                        // coordinate.longitude annotations trigger the
-                        // coordinate.wgs84 viewer. Runs for NON-split
-                        // kinds too — the auto-detector emits lat/lon,
-                        // never wgs84 itself, so gating this scan on
-                        // isSplit(k) would make it unreachable.
-                        for (var rid in bowireExtensions.byId) {
-                            if (!Object.prototype.hasOwnProperty.call(
-                                    bowireExtensions.byId, rid)) continue;
-                            var rext = bowireExtensions.byId[rid];
-                            if (!rext.viewer) continue;
-                            if (!isSplit(rext.kind)) continue;
-                            if (rext.pairing && rext.pairing.required
-                                && rext.pairing.required.indexOf(k) >= 0) {
-                                return rext;
-                            }
-                        }
-                    }
-                    // Cache resolved, no split-kind present → no split pane.
-                    return null;
-                }
-            }
-            // Cache not resolved yet (first render before
-            // /api/semantics/effective lands): NO split pane. The old
-            // "any registered split-default viewer" fallback here made
-            // every method render an empty half-width Map pane the
-            // moment the map package was installed; bowireFetchEffective
-            // re-renders once when the cache lands, which promotes the
-            // pane for methods that really carry a split-kind.
-            return null;
+            return bowirePreferredViewerForMethod(serviceId, methodId, true);
+        },
+        // #1084 — the viewer the response pane opens for this method,
+        // whatever its default layout: a split-default one first (so the
+        // map keeps winning where it applies), then any other. The
+        // caller reads the layout from the user's saved choice or the
+        // viewer's declared default. Null while the effective cache is
+        // cold and when no registered viewer matches the method.
+        preferredViewerExtensionForMethod: function (serviceId, methodId) {
+            return bowirePreferredViewerForMethod(serviceId, methodId, true)
+                || bowirePreferredViewerForMethod(serviceId, methodId, false);
         },
         // Phase 4.1 — response-tree extension hooks. The workbench
         // owns the JSON-tree DOM but defers per-kind decoration +
