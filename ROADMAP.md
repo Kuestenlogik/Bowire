@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**5/22 done** · 17 backlog
+**6/23 done** · 17 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -32,12 +32,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1073](https://github.com/Kuestenlogik/Bowire/issues/1073) | Bowire | [Tray item on Linux: StatusNotifierItem for the running workbench](#issue-kuestenlogik-bowire-1073) | ⬜ Backlog |  |
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ⬜ Backlog | `area:cli` |
-| [1089](https://github.com/Kuestenlogik/Bowire/issues/1089) | Bowire | [MCP adapter reads a process-wide plugin registry: two hosts in one process see each other's plugins](#issue-kuestenlogik-bowire-1089) | ⬜ Backlog |  |
+| [1090](https://github.com/Kuestenlogik/Bowire/issues/1090) | Bowire | [MCP adapter: a nested message field reaches the agent as a bare object, without its fields](#issue-kuestenlogik-bowire-1090) | ⬜ Backlog |  |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
 | [1084](https://github.com/Kuestenlogik/Bowire/issues/1084) | Bowire | [An extension declares its default layout; viewers beside a unary answer, not below it](#issue-kuestenlogik-bowire-1084) | ✅ Done | `area:workbench` |
 | [1085](https://github.com/Kuestenlogik/Bowire/issues/1085) | Bowire | [A viewer below a unary answer disappears on a theme switch until the call runs again](#issue-kuestenlogik-bowire-1085) | ✅ Done | `area:workbench` |
 | [1088](https://github.com/Kuestenlogik/Bowire/issues/1088) | Bowire | [MCP adapter: server-streaming methods as tools that return a bounded sample](#issue-kuestenlogik-bowire-1088) | ✅ Done |  |
+| [1089](https://github.com/Kuestenlogik/Bowire/issues/1089) | Bowire | [MCP adapter reads a process-wide plugin registry: two hosts in one process see each other's plugins](#issue-kuestenlogik-bowire-1089) | ✅ Done |  |
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -316,9 +317,9 @@ Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`
 
 Follow-up to #687. Today the Windows tray needs a second executable: `bowirew.exe` is a copy of the apphost with its PE subsystem patched to GUI, so that starting from Explorer, the Start menu or the autostart opens no console window. `bowire.exe` stays a console executable for terminals, scripts and CI. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1076)
 
-#### <a id="issue-kuestenlogik-bowire-1089"></a>⬜ Backlog · [#1089](https://github.com/Kuestenlogik/Bowire/issues/1089) MCP adapter reads a process-wide plugin registry: two hosts in one process see each other's plugins
+#### <a id="issue-kuestenlogik-bowire-1090"></a>⬜ Backlog · [#1090](https://github.com/Kuestenlogik/Bowire/issues/1090) MCP adapter: a nested message field reaches the agent as a bare object, without its fields
 
-`MapBowire` hands its protocol registry to a process-wide static (`BowireEndpointHelpers.SetRegistry`), and the MCP adapter (`MapBowireMcpAdapter`) reads its tools from that static. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1089)
+`BuildInputSchema` in the MCP adapter maps a field of type `message` to `{ "type": "object" }` and stops there. The fields of the nested message (`BowireFieldInfo.MessageType`) never reach the tool's input schema, nor do enum values. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1090)
 
 #### <a id="issue-kuestenlogik-bowire-1082"></a>✅ Done · [#1082](https://github.com/Kuestenlogik/Bowire/issues/1082) Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method
 
@@ -347,6 +348,10 @@ A viewer mounted below a unary answer (the placeholder slot that `renderResponse
 #### <a id="issue-kuestenlogik-bowire-1088"></a>✅ Done · [#1088](https://github.com/Kuestenlogik/Bowire/issues/1088) MCP adapter: server-streaming methods as tools that return a bounded sample
 
 The MCP adapter (`MapBowireMcpAdapter`) offers only unary methods as tools (#892), because one `tools/call` cannot carry a stream. But much of what an agent wants to look at is a stream: a plugin's live events, a monitor, a throughput feed. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1088)
+
+#### <a id="issue-kuestenlogik-bowire-1089"></a>✅ Done · [#1089](https://github.com/Kuestenlogik/Bowire/issues/1089) MCP adapter reads a process-wide plugin registry: two hosts in one process see each other's plugins
+
+`MapBowire` hands its protocol registry to a process-wide static (`BowireEndpointHelpers.SetRegistry`), and the MCP adapter (`MapBowireMcpAdapter`) reads its tools from that static. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1089)
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
