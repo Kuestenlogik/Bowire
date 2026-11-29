@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**11/28 done** · 17 backlog
+**11/35 done** · 24 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -33,6 +33,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ⬜ Backlog | `area:cli` |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1095](https://github.com/Kuestenlogik/Bowire/issues/1095) | Bowire | [Sequence view on a recorded stream: check it draws on replay](#issue-kuestenlogik-bowire-1095) | ⬜ Backlog |  |
+| [1096](https://github.com/Kuestenlogik/Bowire/issues/1096) | Bowire | [Mock with state: data buckets and CRUD routes](#issue-kuestenlogik-bowire-1096) | ⬜ Backlog |  |
+| [1097](https://github.com/Kuestenlogik/Bowire/issues/1097) | Bowire | [Mock configuration from the Mocks rail and MCP](#issue-kuestenlogik-bowire-1097) | ⬜ Backlog |  |
+| [1098](https://github.com/Kuestenlogik/Bowire/issues/1098) | Bowire | [Mock buckets derived from an OpenAPI schema](#issue-kuestenlogik-bowire-1098) | ⬜ Backlog |  |
+| [1099](https://github.com/Kuestenlogik/Bowire/issues/1099) | Bowire | [Mock templating: request-aware helpers in overrides and rules, deterministic under a seed](#issue-kuestenlogik-bowire-1099) | ⬜ Backlog |  |
+| [1100](https://github.com/Kuestenlogik/Bowire/issues/1100) | Bowire | [Mock admin API: bucket state, routes on and off, reload](#issue-kuestenlogik-bowire-1100) | ⬜ Backlog |  |
+| [1101](https://github.com/Kuestenlogik/Bowire/issues/1101) | Bowire | [Mock: latency and faults per route](#issue-kuestenlogik-bowire-1101) | ⬜ Backlog |  |
+| [1102](https://github.com/Kuestenlogik/Bowire/issues/1102) | Bowire | [A GitHub Action that runs bowire mock as a service](#issue-kuestenlogik-bowire-1102) | ⬜ Backlog |  |
 | [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
@@ -323,6 +330,34 @@ In a full IntegrationTests run on a loaded machine (other builds running alongsi
 #### <a id="issue-kuestenlogik-bowire-1095"></a>⬜ Backlog · [#1095](https://github.com/Kuestenlogik/Bowire/issues/1095) Sequence view on a recorded stream: check it draws on replay
 
 #1048 asked that the sequence view work on a recorded stream as well as a live one. The view reads frames from `ctx.frames$` whatever their source, but replaying a recording in the workbench was not checked in the browser when #1048 shipped. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1095)
+
+#### <a id="issue-kuestenlogik-bowire-1096"></a>⬜ Backlog · [#1096](https://github.com/Kuestenlogik/Bowire/issues/1096) Mock with state: data buckets and CRUD routes
+
+Part of #683, slice 1. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1096)
+
+#### <a id="issue-kuestenlogik-bowire-1097"></a>⬜ Backlog · [#1097](https://github.com/Kuestenlogik/Bowire/issues/1097) Mock configuration from the Mocks rail and MCP
+
+Part of #683, slice 2. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1097)
+
+#### <a id="issue-kuestenlogik-bowire-1098"></a>⬜ Backlog · [#1098](https://github.com/Kuestenlogik/Bowire/issues/1098) Mock buckets derived from an OpenAPI schema
+
+Part of #683, slice 3. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1098)
+
+#### <a id="issue-kuestenlogik-bowire-1099"></a>⬜ Backlog · [#1099](https://github.com/Kuestenlogik/Bowire/issues/1099) Mock templating: request-aware helpers in overrides and rules, deterministic under a seed
+
+Part of #683, slice 4. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1099)
+
+#### <a id="issue-kuestenlogik-bowire-1100"></a>⬜ Backlog · [#1100](https://github.com/Kuestenlogik/Bowire/issues/1100) Mock admin API: bucket state, routes on and off, reload
+
+Part of #683, slice 5. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1100)
+
+#### <a id="issue-kuestenlogik-bowire-1101"></a>⬜ Backlog · [#1101](https://github.com/Kuestenlogik/Bowire/issues/1101) Mock: latency and faults per route
+
+Part of #683, slice 6. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1101)
+
+#### <a id="issue-kuestenlogik-bowire-1102"></a>⬜ Backlog · [#1102](https://github.com/Kuestenlogik/Bowire/issues/1102) A GitHub Action that runs bowire mock as a service
+
+Part of #683, slice 7. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1102)
 
 #### <a id="issue-kuestenlogik-bowire-1048"></a>✅ Done · [#1048](https://github.com/Kuestenlogik/Bowire/issues/1048) Timeline and sequence view for streams: who sent what to whom, in time
 
