@@ -86,13 +86,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Akka v1.2 — Tell in trimmed and AOT hosts
 
-**0/3 done** · 3 backlog
+**1/3 done** · 2 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [90](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90) | Protocol.Akka | [Tell without reflection: source-generated JSON type info for the allow-listed types](#issue-kuestenlogik-bowire-protocol-akka-90) | ⬜ Backlog | `area:plugin-sdk` |
 | [91](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91) | Protocol.Akka | [Describe the hand-entry form: Akka.Remote streams only, embedded Akka has Tell and Mailboxes](#issue-kuestenlogik-bowire-protocol-akka-91) | ⬜ Backlog |  |
 | [105](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/105) | Protocol.Akka | [Message types as schemas: a form for Tell and Ask instead of hand-written JSON](#issue-kuestenlogik-bowire-protocol-akka-105) | ⬜ Backlog | `area:workbench` |
+| [90](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90) | Protocol.Akka | [Tell without reflection: source-generated JSON type info for the allow-listed types](#issue-kuestenlogik-bowire-protocol-akka-90) | ✅ Done | `area:plugin-sdk` |
 
 ### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
 
@@ -124,7 +124,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Akka v1.5 — Deeper: persistence, streams, routers, serialization, security checks
 
-**0/5 done** · 5 backlog
+**0/6 done** · 6 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -133,6 +133,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [108](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/108) | Protocol.Akka | [Routers, dispatchers and the scheduler: routees, thread-pool load and scheduled messages](#issue-kuestenlogik-bowire-protocol-akka-108) | ⬜ Backlog | `area:plugin-sdk` |
 | [110](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/110) | Protocol.Akka | [Security checks for Akka: remoting without TLS, a wide Tell policy, an open receptionist](#issue-kuestenlogik-bowire-protocol-akka-110) | ⬜ Backlog | `area:plugin-sdk` |
 | [118](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/118) | Protocol.Akka | [Serialization diagnostics: serializer per type, message sizes, and what would fail on the wire](#issue-kuestenlogik-bowire-protocol-akka-118) | ⬜ Backlog | `area:plugin-sdk` |
+| [120](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120) | Protocol.Akka | [Watching in trimmed and AOT hosts: the tap's answers without reflection, payloads rendered from registered type info](#issue-kuestenlogik-bowire-protocol-akka-120) | ⬜ Backlog |  |
 
 ### Protocol.Amqp v1.2 — Hand-entry form
 
@@ -221,6 +222,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
+| [1080](https://github.com/Kuestenlogik/Bowire/issues/1080) | Bowire | [docfx runs out of memory: every project's bin folder is globbed, Kuestenlogik.Bowire.dll loaded 68 times](#issue-kuestenlogik-bowire-1080) | 🟡 In progress | `area:docs` |
 | [999](https://github.com/Kuestenlogik/Bowire/issues/999) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-999) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ⬜ Backlog |  |
 | [1047](https://github.com/Kuestenlogik/Bowire/issues/1047) | Bowire | [Winget: notice when a submitted PR is refused by validation](#issue-kuestenlogik-bowire-1047) | ⬜ Backlog |  |
@@ -537,12 +539,6 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 
 ### Protocol.Akka v1.2 — Tell in trimmed and AOT hosts
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-90"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#90](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90) Tell without reflection: source-generated JSON type info for the allow-listed types
-
-> `area:plugin-sdk`
-
-The embedded Akka plugin resolves message types with `Type.GetType` from configuration (`BowireAkkaExtension.cs:136`) and deserialises a Tell with the reflection-based `JsonSerializer.Deserialize(json, type)` (`TellGateway.cs:100-103`). Neither works in a trimmed or AOT host, and neither warns. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-91"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#91](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91) Describe the hand-entry form: Akka.Remote streams only, embedded Akka has Tell and Mailboxes
 
 Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand (Kuestenlogik/Bowire#995): `IBowireManualEntry` returns the call kinds (each with a method type and its `service` / `method` as templates over the fields) and the fields (each going into the templates or into the metadat … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91)
@@ -552,6 +548,12 @@ Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand 
 > `area:workbench`
 
 `Tap/Tell` takes the message as hand-written JSON for a type name the user has to know. The allowed types are known to the host, and so are their shapes. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/105)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-90"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#90](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90) Tell without reflection: source-generated JSON type info for the allow-listed types
+
+> `area:plugin-sdk`
+
+The embedded Akka plugin resolves message types with `Type.GetType` from configuration (`BowireAkkaExtension.cs:136`) and deserialises a Tell with the reflection-based `JsonSerializer.Deserialize(json, type)` (`TellGateway.cs:100-103`). Neither works in a trimmed or AOT host, and neither warns. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90)
 
 ### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
 
@@ -673,6 +675,10 @@ Bowire's security scan covers HTTP, gRPC, WebSocket, MQTT and SSE. An Akka clust
 
 Inside one process Akka never serializes, so a message type that cannot cross the network, or crosses it in a format nobody intended, is found only in a cluster. Large messages that exceed the frame size are found the same way. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/118)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-120"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#120](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120) Watching in trimmed and AOT hosts: the tap's answers without reflection, payloads rendered from registered type info
+
+Follow-up to #90, which made Tell work in a trimmed or AOT host. With the trim and AOT analyzers on (`-p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true`), the rest of the embedded plugin still reports: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120)
+
 ### Protocol.Amqp v1.2 — Hand-entry form
 
 #### <a id="issue-kuestenlogik-bowire-protocol-amqp-86"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Amqp#86](https://github.com/Kuestenlogik/Bowire.Protocol.Amqp/issues/86) Describe the hand-entry form: send and receive, for AMQP 0.9.1 and 1.0
@@ -787,6 +793,12 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 
 ### Backlog (not yet scheduled)
 
+#### <a id="issue-kuestenlogik-bowire-1080"></a>🟡 In progress · [#1080](https://github.com/Kuestenlogik/Bowire/issues/1080) docfx runs out of memory: every project's bin folder is globbed, Kuestenlogik.Bowire.dll loaded 68 times
+
+> `area:docs`
+
+The 2.11.0 release failed twice in `Build standalone documentation (HTML)` with "The runner has received a shutdown signal", and the docs workflow on main hung or was cancelled in its docfx step since 2026-11-28 15:13. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1080)
+
 #### <a id="issue-kuestenlogik-bowire-999"></a>⬜ Backlog · [#999](https://github.com/Kuestenlogik/Bowire/issues/999) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/42047737460 - Workflow: `Roadmap field guard` - Commit: a097880038191e58036fa9b35819b42c802013b4 [[more]](https://github.com/Kuestenlogik/Bowire/issues/999)
@@ -801,4 +813,4 @@ The winget workflow ends when `wingetcreate submit` has opened the PR against mi
 
 ---
 
-*Generated 2026-11-28 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-11-29 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
