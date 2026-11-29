@@ -6174,6 +6174,15 @@
             requestTabs.push(tab);
         }
         focusPaneTab(pane, tab.id);
+        // #1083 — a caller that opens the method with a request already
+        // filled in (a widget's action) sets it before the first render,
+        // which would otherwise read the default editor back into it.
+        if (Array.isArray(opts.requestMessages) && opts.requestMessages.length > 0) {
+            tab.state.requestMessages = opts.requestMessages.slice();
+            try {
+                if (typeof syncJsonToForm === 'function') syncJsonToForm(tab.state);
+            } catch { /* no form for this method */ }
+        }
         persistRequestTabs();
         resetTabViewState();
         addRecentMethod(svc.name, method.name);

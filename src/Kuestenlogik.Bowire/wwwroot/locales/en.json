@@ -2961,6 +2961,7 @@
   "extensions.pairingHint": "{label}: {present} marked at {path}, {missing} needed.",
   "extensions.copyTitle": "Copy package id to clipboard",
   "extensions.copied": "Copied!",
+  "extensions.openUnknownMethod": "{extension} asked to open {method}, which this workbench does not list.",
   "security.needTarget": "Enter a target URL first.",
   "security.scanning": "Scanning…",
   "security.owaspFailed": "Could not load the OWASP catalog.",

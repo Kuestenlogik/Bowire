@@ -810,6 +810,19 @@ window.BowireExtensions.register({
       //                     it, and never by writing the field onto the
       //                     host's object — that object is shared with
       //                     every other widget on the page.
+      // ctx.workbench     — { open({ protocol?, service, method, body? }) → boolean }
+      //                     Additive (#1083). Opens another method of the
+      //                     workbench in a new request tab with its request
+      //                     filled in (`body` as an object is sent as JSON,
+      //                     a string as is); the user still runs it. This is
+      //                     how a widget offers an action on what it shows,
+      //                     e.g. "watch this actor's messages". `protocol`
+      //                     narrows a service name two plugins share. A
+      //                     method the workbench does not list is refused
+      //                     with a toast naming the extension and returns
+      //                     false. Being additive, a widget checks for it
+      //                     (`ctx.workbench && ctx.workbench.open`) and hides
+      //                     its actions on an older host.
       // returns: () => void   — unmount cleanup. A mount that has to
       //                     wait for something (a renderer to load) may
       //                     be `async` and return Promise<() => void>;

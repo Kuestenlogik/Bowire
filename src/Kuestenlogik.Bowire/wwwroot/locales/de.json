@@ -2960,6 +2960,7 @@
   "extensions.pairingHint": "{label}: {present} unter {path} markiert; noch benötigt: {missing}.",
   "extensions.copyTitle": "Die Paket-ID in die Zwischenablage kopieren",
   "extensions.copied": "Kopiert!",
+  "extensions.openUnknownMethod": "{extension} wollte {method} öffnen, aber diese Methode gibt es in dieser Workbench nicht.",
   "security.needTarget": "Geben Sie zuerst eine Ziel-URL ein.",
   "security.scanning": "Wird gescannt…",
   "security.owaspFailed": "Der OWASP-Katalog ließ sich nicht laden.",

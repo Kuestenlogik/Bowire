@@ -23,6 +23,11 @@ An extension's viewer declares `defaultLayout: 'tab' | 'split-horizontal' | 'spl
 A viewer without a split opens as a tab next to the answer's JSON tab, for unary answers as for streams, instead of below the answer.
 The map declares its split itself, and the user's tab/split toggle per method still wins.
 
+### A widget can offer actions (#1083)
+A viewer's `ctx.workbench.open({ protocol, service, method, body })` opens another method in a new request tab with its request filled in, and the user runs it.
+A widget can now act on what it shows, for example watch an actor's messages from the actor tree.
+A method the workbench does not list is refused with a toast.
+
 ### Fixes
 - The effective annotations of a method include a plugin's schema hints the first time the method is called, not only once another layer has seen it (#1082). `IAnnotationStore` gains `EnumerateEffective(service, method)`, with a default for other implementations.
 - A viewer no longer disappears when the appearance switches between light and dark (#1085).

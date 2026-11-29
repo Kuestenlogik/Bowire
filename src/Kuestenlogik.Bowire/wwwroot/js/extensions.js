@@ -770,6 +770,15 @@
                         : store;
                     return store;
                 })(),
+                // v1.x additive (#1083) — open another method with its
+                // request filled in; the user runs it. See
+                // bowireWorkbenchOpen. A widget tolerates its absence on
+                // an older host.
+                workbench: {
+                    open: function (request) {
+                        return bowireWorkbenchOpen(opts.extensionId, request);
+                    }
+                },
                 host: {
                     subscribeSse: function (url) {
                         // Returns a same-shape async-iterable backed by an
@@ -801,6 +810,50 @@
                 selectionPipe.close();
             }
         };
+    }
+
+    /**
+     * #1083 — open a method of the workbench with its request filled in,
+     * for a widget that offers an action ("watch this actor"). The method
+     * opens in a new request tab, so the widget that asked stays where it
+     * is, and the user still runs the call. A method the workbench does
+     * not list is refused with a toast naming the extension, never
+     * silently. Returns whether the method was opened.
+     *
+     * `request` is { protocol?, service, method, body? }: `protocol` is the
+     * plugin id that discovered the service (narrows a service name two
+     * plugins share); `body` is an object (sent as JSON) or a string.
+     */
+    function bowireWorkbenchOpen(extensionId, request) {
+        var req = request || {};
+        var found = null;
+        var list = (typeof services !== 'undefined' && Array.isArray(services)) ? services : [];
+        for (var i = 0; i < list.length && !found; i++) {
+            var svc = list[i];
+            if (!svc || svc.name !== req.service) continue;
+            if (req.protocol && svc.source && svc.source !== req.protocol) continue;
+            var methods = svc.methods || [];
+            for (var j = 0; j < methods.length; j++) {
+                if (methods[j].name === req.method) { found = { svc: svc, method: methods[j] }; break; }
+            }
+        }
+        if (!found) {
+            if (typeof toast === 'function') {
+                toast(t('extensions.openUnknownMethod', {
+                    extension: String(extensionId),
+                    method: String(req.service) + '/' + String(req.method)
+                }), 'error');
+            }
+            return false;
+        }
+        var opts = { inNewTab: true };
+        if (req.body !== undefined && req.body !== null) {
+            opts.requestMessages = [typeof req.body === 'string'
+                ? req.body
+                : JSON.stringify(req.body, null, 2)];
+        }
+        openTab(found.svc, found.method, opts);
+        return true;
     }
 
     /**
@@ -1451,6 +1504,8 @@
         preferredExtension: bowirePreferredExtension,
         findPairingMatches: bowireFindPairingMatches,
         makeViewerCtx: bowireMakeViewerCtx,
+        // #1083 — the same open an editor's ctx will carry.
+        workbenchOpen: bowireWorkbenchOpen,
         // Read-only accessor for the current selection snapshot.
         currentSelection: function () { return bowireCurrentSelection; },
         // Phase 3-R — kicks off the external-bundle bootstrap. Init
