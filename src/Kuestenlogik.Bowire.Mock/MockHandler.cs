@@ -23,6 +23,10 @@ namespace Kuestenlogik.Bowire.Mock;
 public sealed class MockHandler
 {
     private readonly MockOptions _options;
+    private readonly State.MockCrudRoutes? _crud;
+
+    /// <summary>The mock's data buckets (#1096); null when the configuration declares no CRUD route.</summary>
+    public State.MockBucketStore? Buckets { get; }
     private readonly ILogger _logger;
     private BowireRecording _recording;
 
@@ -67,6 +71,13 @@ public sealed class MockHandler
         _options = options;
         _logger = logger;
         _recordingPath = recordingPath;
+        // #1096 — the buckets live as long as this handler, so a restart
+        // starts from the configuration's seed again.
+        if (options.MockConfig is { CrudRoutes.Count: > 0 } config)
+        {
+            Buckets = new State.MockBucketStore(config.Buckets);
+            _crud = new State.MockCrudRoutes(Buckets, config.CrudRoutes);
+        }
         _currentSelect = options.Select;
     }
 
@@ -336,6 +347,14 @@ public sealed class MockHandler
         if (_options.CaptureMissPath is not null)
         {
             ctx.Request.EnableBuffering();
+        }
+
+        // #1096 — a CRUD route answers from its bucket, ahead of the
+        // recording: what a POST created, the next GET returns.
+        if (_crud is not null && await _crud.TryHandleAsync(ctx))
+        {
+            ctx.Items[MatchedStepIdItemKey] = "crud:" + (ctx.Request.Path.Value ?? "/");
+            return;
         }
 
         var contentType = ctx.Request.ContentType;

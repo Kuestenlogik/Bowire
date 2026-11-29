@@ -196,10 +196,13 @@ public sealed class MockServer : IAsyncDisposable
             var hasGraphQlSchema = !string.IsNullOrEmpty(_options.GraphQlSchemaPath);
             var sourceCount = (hasRecording ? 1 : 0) + (hasSchema ? 1 : 0)
                 + (hasGrpcSchema ? 1 : 0) + (hasGraphQlSchema ? 1 : 0);
-            if (sourceCount != 1)
+            // #1096 — a configuration with CRUD routes is a mock of its own:
+            // a small backend over its buckets, with no recording behind it.
+            var crudOnly = sourceCount == 0 && _options.MockConfig is { CrudRoutes.Count: > 0 };
+            if (sourceCount != 1 && !crudOnly)
             {
                 throw new InvalidOperationException(
-                    "MockServerOptions requires exactly one of RecordingPath, SchemaPath, GrpcSchemaPath, or GraphQlSchemaPath.");
+                    "MockServerOptions requires exactly one of RecordingPath, SchemaPath, GrpcSchemaPath, or GraphQlSchemaPath, or a MockConfig with CRUD routes.");
             }
 
             // Load (or synthesise) the recording up front so we can pick
@@ -234,6 +237,10 @@ public sealed class MockServer : IAsyncDisposable
                         _loggerFactory.CreateLogger("Kuestenlogik.Bowire.Mock.LiveSchemaHandler"),
                         ct).ConfigureAwait(false);
                 }
+            }
+            else if (crudOnly)
+            {
+                recording = new BowireRecording { Id = "crud", Name = "CRUD routes" };
             }
             else
             {
@@ -349,6 +356,7 @@ public sealed class MockServer : IAsyncDisposable
                 opts.ProxyBaseUrl = _options.ProxyBaseUrl; // #407: forward-on-miss upstream
                 opts.ProxyRecordPath = _options.ProxyRecordPath; // #430: record-through capture
                 opts.RequestObserver = _options.RequestObserver;
+                opts.MockConfig = _options.MockConfig; // #1096: buckets and CRUD routes
                 opts.OnHandlerCreated = h => Handler = h; // #404: capture for per-stub CRUD
             };
 
@@ -401,6 +409,7 @@ public sealed class MockServer : IAsyncDisposable
                 hasGraphQlSchema ? "graphql-schema:" + _options.GraphQlSchemaPath :
                 hasGrpcSchema ? "grpc-schema:" + _options.GrpcSchemaPath :
                 hasSchema ? "schema:" + _options.SchemaPath :
+                crudOnly ? "crud-routes:" + _options.MockConfig!.CrudRoutes.Count :
                 "recording:" + _options.RecordingPath;
             if (logger.IsEnabled(LogLevel.Information))
             {

@@ -4405,7 +4405,7 @@
   "cli.bowire-cli.chaos": "Chaos injection: e.g. \"latency:100-500,fail-rate:0.05\".",
   "cli.bowire-cli.faults": "Per-method fault rules from a mock-faults.json sidecar (latency distributions, error rates, partial responses, connection drops).",
   "cli.bowire-cli.capture-miss": "Persist unmatched requests to this file.",
-  "cli.bowire-cli.mock-config": "Path to a mock-configuration JSON (per-field response overrides refining a schema mock).",
+  "cli.bowire-cli.mock-config": "Path to a mock-configuration JSON: per-field response overrides, rules and an auth gate refining a mock, and data buckets with CRUD routes, which on their own are a mock too.",
   "cli.bowire-cli.control-token": "Auth token for the runtime-scenario-switch control endpoint.",
   "cli.bowire-cli.require-auth": "Require a bearer token equal to this value on every HTTP/WebSocket mocked request (401 otherwise). Plugin transports (MQTT/DIS/…) are not gated.",
   "cli.bowire-cli.path": "Path to a Bowire .bwr recording. Equivalent to --recording <path>; convenient for one-shot replay. See docs/recordings/bwr-format.md for the file format.",

@@ -77,9 +77,58 @@ Flow capture runs the login chain — an **outbound HTTP call** — only ever as
 
 **Workspace artifact** — the workbench persists a mock's configuration per (workspace, mock) at `workspaces/<wsId>/mocks/<mockId>.json` and reads/writes it over `GET` / `PUT /api/mocks/{mockId}/config`. Persisting to disk (not browser storage) lets the config survive a browser reset, ride the workspace export, and sync via git.
 
+## Data buckets and CRUD routes
+
+A recording has no state: a `POST /users` followed by `GET /users` returns whatever was recorded. To build a UI against the mock, you need it to remember what it was told. **Buckets** hold JSON that requests change, and **CRUD routes** read and write them the way a small REST backend would ([#1096](https://github.com/Kuestenlogik/Bowire/issues/1096)):
+
+```json
+{
+  "buckets": [
+    { "name": "todos", "data": [ { "id": 1, "title": "Write the docs", "done": false } ] },
+    { "name": "ships", "idProperty": "imo", "data": [] },
+    { "name": "settings", "data": { "theme": "dark" } }
+  ],
+  "crudRoutes": [
+    { "path": "/api/todos", "bucket": "todos" },
+    { "path": "/api/ships", "bucket": "ships" },
+    { "path": "/api/settings", "bucket": "settings" }
+  ]
+}
+```
+
+```bash
+bowire mock --mock-config backend.json --port 5300
+```
+
+The configuration is enough on its own: with CRUD routes it needs no recording or schema. Together with one, the CRUD routes answer first and everything else replays as before.
+
+| Request | Answer |
+|---|---|
+| `GET /api/todos` | 200, the records: filtered, sorted and paged, with `X-Total-Count` (all) and `X-Filtered-Count` (matched) |
+| `POST /api/todos` | 201 with `Location`; the record gets an id when it has none; 409 when the id is taken |
+| `PUT /api/todos` | 200, the bucket replaced by the array sent |
+| `DELETE /api/todos` | 204, the bucket emptied |
+| `GET /api/todos/1` | 200, the record, or 404 |
+| `PUT /api/todos/1` | 200, the record replaced; its id stays |
+| `PATCH /api/todos/1` | 200, the body merged in as a [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396) (`null` removes a field); its id stays |
+| `DELETE /api/todos/1` | 204, the record removed |
+
+An object bucket (like `settings`) answers `GET`, `PUT`, `PATCH` and `DELETE` on its path as a whole. A method a path does not take gets 405 with `Allow`.
+
+**Ids**: `idProperty` names the field (default `id`). A new record without one gets the next number when the ids count up, else a UUID.
+
+**Collection reads** take query parameters as json-server and Mockoon users know them:
+
+- `field=value` matches equal values. `field_op=value` uses one of the operators `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `like` (contains, ignoring case), `start` or `end`. `field` may be a path (`address.city_like=kiel`). Values compare as numbers when both sides are numbers. Several values of one parameter match any of them, and different parameters must all match.
+- `_sort=priority,title&_order=desc,asc` sorts by those fields.
+- `_page=2&_limit=20` returns one page.
+
+**State** lives in memory: every request sees the changes of the ones before it, and a restart starts again from the configuration's `data`.
+
 ## Not yet
 
 - The auth gate covers HTTP/WebSocket replay only; the plugin transports (MQTT, DIS, …) are not gated.
 - Flow capture runs the login chain **once** at capture time and stores the resulting token; it does not auto-refresh an expired token — re-run the capture when it expires.
 - The workbench schema-mock picker offers OpenAPI + GraphQL (paste); protobuf needs a binary `FileDescriptorSet`, reachable via `POST /api/mocks` with `schemaPath`. Conditional rules + overrides apply to the REST (OpenAPI) schema-mock path only.
 - Overriding a field *to* JSON `null` (or removing it) is not expressed — a `null` value is treated as "no override".
+- Buckets and CRUD routes come in through `--mock-config` (and `UseBowireMock`'s `MockConfig`); the Mocks rail and MCP do not carry them yet ([#1097](https://github.com/Kuestenlogik/Bowire/issues/1097)), and bucket state cannot yet be read, set or reset while the mock runs ([#1100](https://github.com/Kuestenlogik/Bowire/issues/1100)).

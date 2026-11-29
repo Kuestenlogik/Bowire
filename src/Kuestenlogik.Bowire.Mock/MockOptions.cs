@@ -186,6 +186,16 @@ public sealed class MockOptions
     public IMockRequestObserver? RequestObserver { get; set; }
 
     /// <summary>
+    /// The operator's mock configuration (#1096). Its data buckets and CRUD
+    /// routes are served ahead of the recording: a request to a CRUD route's
+    /// path is answered from the bucket, whatever the recording holds for it.
+    /// Field overrides and rules reach a schema mock through
+    /// <see cref="MockServer"/>, which applies them to the synthesised
+    /// recording. Null for none.
+    /// </summary>
+    public Kuestenlogik.Bowire.Mocking.MockConfiguration? MockConfig { get; set; }
+
+    /// <summary>
     /// #404: invoked with the <see cref="MockHandler"/> just after
     /// <c>UseBowireMock</c> creates it, so a host (e.g. the standalone
     /// <see cref="MockServer"/>) can capture the handler and expose per-stub

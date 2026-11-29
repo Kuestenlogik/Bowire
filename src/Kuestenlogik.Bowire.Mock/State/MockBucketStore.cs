@@ -1,0 +1,138 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Kuestenlogik.Bowire.Mocking;
+
+namespace Kuestenlogik.Bowire.Mock.State;
+
+/// <summary>
+/// The data buckets of a running mock (#1096): JSON the mock holds and
+/// requests change. Seeded from the configuration when the mock starts; the
+/// state lives in memory, so a restart starts from the configuration again.
+/// </summary>
+/// <remarks>
+/// Each bucket has its own lock, held for the whole of one operation, so
+/// concurrent requests see every change whole and never half of one.
+/// </remarks>
+public sealed class MockBucketStore
+{
+    private readonly Dictionary<string, Bucket> _buckets = new(StringComparer.Ordinal);
+
+    /// <summary>A store with the configuration's buckets at their seed.</summary>
+    public MockBucketStore(IEnumerable<MockDataBucket> buckets)
+    {
+        ArgumentNullException.ThrowIfNull(buckets);
+        foreach (var b in buckets)
+        {
+            if (string.IsNullOrWhiteSpace(b.Name))
+                throw new ArgumentException("A bucket needs a name.", nameof(buckets));
+            if (_buckets.ContainsKey(b.Name))
+                throw new ArgumentException($"Two buckets are named '{b.Name}'.", nameof(buckets));
+            _buckets[b.Name] = new Bucket(b);
+        }
+    }
+
+    /// <summary>Whether a bucket of that name exists.</summary>
+    public bool Contains(string name) => _buckets.ContainsKey(name);
+
+    /// <summary>The bucket's id property; null for an unknown bucket.</summary>
+    public string? IdPropertyOf(string name) => _buckets.TryGetValue(name, out var b) ? b.IdProperty : null;
+
+    /// <summary>
+    /// Run <paramref name="operation"/> on the bucket's current content under
+    /// its lock. The operation may replace the content by returning a new node
+    /// through <see cref="BucketAccess.Replace"/>.
+    /// </summary>
+    internal T With<T>(string name, Func<BucketAccess, T> operation)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        if (!_buckets.TryGetValue(name, out var bucket))
+            throw new KeyNotFoundException($"No bucket named '{name}'.");
+        lock (bucket.Gate)
+        {
+            return operation(new BucketAccess(bucket));
+        }
+    }
+
+    /// <summary>Put every bucket back to its seed.</summary>
+    public void ResetAll()
+    {
+        foreach (var b in _buckets.Values)
+        {
+            lock (b.Gate) b.Reset();
+        }
+    }
+
+    internal sealed class Bucket
+    {
+        private readonly JsonNode _seed;
+
+        public Bucket(MockDataBucket config)
+        {
+            IdProperty = string.IsNullOrWhiteSpace(config.IdProperty) ? "id" : config.IdProperty;
+            _seed = config.Data is { } data && data.ValueKind is JsonValueKind.Array or JsonValueKind.Object
+                ? JsonNode.Parse(data.GetRawText())!
+                : new JsonArray();
+            Content = _seed.DeepClone();
+        }
+
+        public object Gate { get; } = new();
+        public string IdProperty { get; }
+        public JsonNode Content { get; set; }
+
+        public void Reset() => Content = _seed.DeepClone();
+    }
+
+    /// <summary>One operation's view of a bucket, valid only inside <see cref="With{T}"/>.</summary>
+    internal sealed class BucketAccess
+    {
+        private readonly Bucket _bucket;
+
+        public BucketAccess(Bucket bucket) => _bucket = bucket;
+
+        /// <summary>The bucket's content: a <see cref="JsonArray"/> or a <see cref="JsonObject"/>.</summary>
+        public JsonNode Content => _bucket.Content;
+
+        /// <summary>The property that identifies a record.</summary>
+        public string IdProperty => _bucket.IdProperty;
+
+        /// <summary>Replace the whole content.</summary>
+        public void Replace(JsonNode content) => _bucket.Content = content;
+    }
+
+    /// <summary>The id of a record as text, or null when it has none; numbers in their invariant form.</summary>
+    internal static string? IdText(JsonNode? record, string idProperty)
+    {
+        if (record is not JsonObject obj || !obj.TryGetPropertyValue(idProperty, out var id) || id is null) return null;
+        return id.GetValueKind() switch
+        {
+            JsonValueKind.String => id.GetValue<string>(),
+            JsonValueKind.Number => id.ToJsonString(),
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// An id for a new record: one more than the largest numeric id where the
+    /// records count up, a UUID otherwise.
+    /// </summary>
+    internal static JsonNode NewId(JsonArray records, string idProperty)
+    {
+        long? max = null;
+        var anyText = false;
+        foreach (var r in records)
+        {
+            if (r is not JsonObject o || !o.TryGetPropertyValue(idProperty, out var id) || id is null) continue;
+            if (id.GetValueKind() == JsonValueKind.Number && id.AsValue().TryGetValue<long>(out var n))
+                max = max is null ? n : Math.Max(max.Value, n);
+            else
+                anyText = true;
+        }
+        if (!anyText && (max is not null || records.Count == 0))
+            return JsonValue.Create((max ?? 0) + 1);
+        return JsonValue.Create(Guid.NewGuid().ToString("D", CultureInfo.InvariantCulture));
+    }
+}

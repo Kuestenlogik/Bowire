@@ -4404,7 +4404,7 @@
   "cli.bowire-cli.chaos": "Chaos-Injektion, z. B. \"latency:100-500,fail-rate:0.05\".",
   "cli.bowire-cli.faults": "Fehlerregeln pro Methode aus einer Begleitdatei mock-faults.json (Latenzverteilungen, Fehlerquoten, unvollständige Antworten, Verbindungsabbrüche).",
   "cli.bowire-cli.capture-miss": "Anfragen ohne Treffer in dieser Datei speichern.",
-  "cli.bowire-cli.mock-config": "Pfad zu einer Mock-Konfiguration als JSON (feldweise Überschreibungen der Antwort, die einen Schema-Mock verfeinern).",
+  "cli.bowire-cli.mock-config": "Pfad zu einer Mock-Konfiguration als JSON: Feldwerte, Regeln und eine Anmeldepflicht, die einen Mock verfeinern, und Daten-Buckets mit CRUD-Routen, die auch allein einen Mock ergeben.",
   "cli.bowire-cli.control-token": "Auth-Token für den Steuer-Endpunkt, der Szenarien zur Laufzeit umschaltet.",
   "cli.bowire-cli.require-auth": "Für jede gemockte HTTP/WebSocket-Anfrage einen Bearer-Token mit genau diesem Wert verlangen (sonst 401). Plugin-Transporte (MQTT/DIS/…) sind davon ausgenommen.",
   "cli.bowire-cli.path": "Pfad zu einer Bowire-Aufzeichnung (.bwr). Entspricht --recording <path>; praktisch für eine einmalige Wiedergabe. Das Dateiformat beschreibt docs/recordings/bwr-format.md.",

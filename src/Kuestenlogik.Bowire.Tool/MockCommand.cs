@@ -40,18 +40,6 @@ internal static class MockCommand
         var hasSchema = !string.IsNullOrEmpty(cli.SchemaPath);
         var hasGrpcSchema = !string.IsNullOrEmpty(cli.GrpcSchemaPath);
         var hasGraphQlSchema = !string.IsNullOrEmpty(cli.GraphQlSchemaPath);
-        var sourceCount = (hasRecording ? 1 : 0) + (hasSchema ? 1 : 0)
-            + (hasGrpcSchema ? 1 : 0) + (hasGraphQlSchema ? 1 : 0);
-        if (sourceCount != 1)
-        {
-            await io.Err.WriteLineAsync(
-                sourceCount == 0
-                    ? "bowire mock: one of --recording <path>, --schema <path>, --grpc-schema <path>, or --graphql-schema <path> is required."
-                    : "bowire mock: --recording, --schema, --grpc-schema, and --graphql-schema are mutually exclusive — pick one.").ConfigureAwait(false);
-            await io.Err.WriteLineAsync(BowireLocale.T("cli.help.hint", ("command", "bowire mock"))).ConfigureAwait(false);
-            return 2;
-        }
-
         ChaosOptions chaos;
         try
         {
@@ -83,13 +71,32 @@ internal static class MockCommand
             {
                 mockConfig = MockConfiguration.Parse(
                     await File.ReadAllTextAsync(cli.MockConfigPath, ct).ConfigureAwait(false));
+                // #1096 — a route without its bucket, or two buckets of one
+                // name, is a mistake in the file: say so before starting.
+                _ = new Kuestenlogik.Bowire.Mock.State.MockCrudRoutes(
+                    new Kuestenlogik.Bowire.Mock.State.MockBucketStore(mockConfig.Buckets), mockConfig.CrudRoutes);
             }
         }
-        catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or IOException or UnauthorizedAccessException or ArgumentException)
         {
             await io.Err.WriteLineAsync("bowire mock: --mock-config: " + ex.Message).ConfigureAwait(false);
             return 2;
         }
+
+        var sourceCount = (hasRecording ? 1 : 0) + (hasSchema ? 1 : 0)
+            + (hasGrpcSchema ? 1 : 0) + (hasGraphQlSchema ? 1 : 0);
+        // #1096 — a --mock-config with CRUD routes is a mock of its own.
+        var crudOnly = sourceCount == 0 && mockConfig is { CrudRoutes.Count: > 0 };
+        if (sourceCount != 1 && !crudOnly)
+        {
+            await io.Err.WriteLineAsync(
+                sourceCount == 0
+                    ? "bowire mock: one of --recording <path>, --schema <path>, --grpc-schema <path>, or --graphql-schema <path> is required, or a --mock-config with CRUD routes."
+                    : "bowire mock: --recording, --schema, --grpc-schema, and --graphql-schema are mutually exclusive — pick one.").ConfigureAwait(false);
+            await io.Err.WriteLineAsync(BowireLocale.T("cli.help.hint", ("command", "bowire mock"))).ConfigureAwait(false);
+            return 2;
+        }
+
 
         try
         {

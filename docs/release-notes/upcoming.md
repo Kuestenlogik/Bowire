@@ -28,6 +28,11 @@ A viewer's `ctx.workbench.open({ protocol, service, method, body })` opens anoth
 A widget can now act on what it shows, for example watch an actor's messages from the actor tree.
 A method the workbench does not list is refused with a toast.
 
+### A mock that remembers: data buckets and CRUD routes (#1096)
+The mock configuration can now declare buckets, JSON that requests change, and CRUD routes over them, so a `POST` followed by a `GET` returns what was just created, until the mock restarts.
+Collection reads filter (`field_op=value`), sort and page, with `X-Total-Count` and `X-Filtered-Count`; new records get the next numeric id or a UUID.
+`bowire mock --mock-config backend.json` runs on such a configuration alone; with a recording or schema, the CRUD routes answer first.
+
 ### Who sent what to whom: the sequence view (#1048)
 A stream whose frames name a sender and a recipient can now be read as a sequence diagram: lifelines per party, an arrow per message, and a reply paired with its request and the time between them.
 The new semantic kinds `message.sender`, `message.recipient`, `message.correlation` and `message.role` come from a plugin's hints, a built-in detector or a right-click; the Akka.NET tap names them.

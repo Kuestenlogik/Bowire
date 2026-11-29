@@ -61,6 +61,20 @@ public sealed class MockConfiguration
     [JsonPropertyName("auth")]
     public MockAuthRequirement? Auth { get; set; }
 
+    /// <summary>
+    /// Named data buckets (#1096): JSON the mock holds and requests change.
+    /// Seeded from here at start; a restart starts from here again.
+    /// </summary>
+    [JsonPropertyName("buckets")]
+    public IList<MockDataBucket> Buckets { get; init; } = new List<MockDataBucket>();
+
+    /// <summary>
+    /// Routes that read and write a bucket the way a REST backend would
+    /// (#1096): a collection path and an item path under it.
+    /// </summary>
+    [JsonPropertyName("crudRoutes")]
+    public IList<MockCrudRoute> CrudRoutes { get; init; } = new List<MockCrudRoute>();
+
     private static readonly JsonSerializerOptions SerOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -92,10 +106,11 @@ public sealed class MockConfiguration
         // the constructor initializer and leaving the collection null. Reject
         // that rather than return a landmined config — the store's Save
         // contract is to refuse anything not a clean configuration.
-        if (config.FieldOverrides is null || config.ConditionalRules is null)
+        if (config.FieldOverrides is null || config.ConditionalRules is null
+            || config.Buckets is null || config.CrudRoutes is null)
         {
             throw new JsonException(
-                "A configuration collection (fieldOverrides / conditionalRules) was explicitly null; use [] or omit it.");
+                "A configuration collection (fieldOverrides / conditionalRules / buckets / crudRoutes) was explicitly null; use [] or omit it.");
         }
         return config;
     }
@@ -236,4 +251,42 @@ public sealed class MockAuthRequirement
     /// </summary>
     [JsonPropertyName("authRecordingId")]
     public string? AuthRecordingId { get; set; }
+}
+
+/// <summary>
+/// A named piece of JSON the mock holds (#1096): an array of records, or a
+/// single object. Requests through a <see cref="MockCrudRoute"/> change it.
+/// </summary>
+public sealed class MockDataBucket
+{
+    /// <summary>The name routes refer to it by.</summary>
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = "";
+
+    /// <summary>What it holds at start: a JSON array of records, or a JSON object. Absent means an empty array.</summary>
+    [JsonPropertyName("data")]
+    public JsonElement? Data { get; set; }
+
+    /// <summary>The property that identifies a record in an array bucket (default <c>id</c>).</summary>
+    [JsonPropertyName("idProperty")]
+    public string? IdProperty { get; set; }
+}
+
+/// <summary>
+/// A REST resource over a <see cref="MockDataBucket"/> (#1096). For an array
+/// bucket, <see cref="Path"/> is the collection (<c>GET</c>, <c>POST</c>,
+/// <c>PUT</c>, <c>DELETE</c>) and <c>Path/{id}</c> a record (<c>GET</c>,
+/// <c>PUT</c>, <c>PATCH</c>, <c>DELETE</c>); for an object bucket,
+/// <see cref="Path"/> answers <c>GET</c>, <c>PUT</c>, <c>PATCH</c> and
+/// <c>DELETE</c> on the whole.
+/// </summary>
+public sealed class MockCrudRoute
+{
+    /// <summary>The collection path, e.g. <c>/api/users</c>.</summary>
+    [JsonPropertyName("path")]
+    public string Path { get; set; } = "";
+
+    /// <summary>The bucket it reads and writes.</summary>
+    [JsonPropertyName("bucket")]
+    public string Bucket { get; set; } = "";
 }
