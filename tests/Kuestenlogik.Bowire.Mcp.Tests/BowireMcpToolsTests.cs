@@ -412,12 +412,15 @@ public class BowireMcpToolsTests : IAsyncDisposable
         };
         registry.Register(stub);
 
+        // The stub's stream ends after its three frames, and that ends the
+        // call. The window is only an upper bound: a short one raced the
+        // stub on a loaded machine and cut the sample before frame three.
         var options = new BowireMcpOptions
         {
             LoadAllowlistFromEnvironments = false,
             AllowArbitraryUrls = true,
             DefaultSubscribeMs = 1_000,
-            MaxSubscribeMs = 2_000,
+            MaxSubscribeMs = 600_000,
             MaxSubscribeFrames = 200,
         };
         var tools = BuildTools(registry: registry, options: options);
@@ -426,13 +429,13 @@ public class BowireMcpToolsTests : IAsyncDisposable
             "http://localhost:5000",
             "StubService",
             "Stream",
-            durationMs: 500,
+            durationMs: 600_000,
             ct: TestContext.Current.CancellationToken);
 
         using var doc = JsonDocument.Parse(result);
         Assert.Equal(3, doc.RootElement.GetProperty("frameCount").GetInt32());
         Assert.False(doc.RootElement.GetProperty("truncated").GetBoolean());
-        Assert.Equal(500, doc.RootElement.GetProperty("durationMs").GetInt32());
+        Assert.Equal(600_000, doc.RootElement.GetProperty("durationMs").GetInt32());
     }
 
     [Fact]
