@@ -17,6 +17,9 @@ Write-Host "==> Restoring .NET tools"
 Write-Host "==> Building main solution (release) for API metadata"
 & dotnet build Kuestenlogik.Bowire.slnx -c Release --nologo -v q
 
+Write-Host "==> Collecting the assemblies docfx documents"
+& node scripts/ci/docfx-inputs.mjs
+
 Write-Host "==> Running docfx build"
 & docfx build docs/docfx.json
 

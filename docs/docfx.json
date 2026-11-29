@@ -3,17 +3,13 @@
     {
       "src": [
         {
-          "files": [
-            "artifacts/bin/Kuestenlogik.Bowire*/Release/Kuestenlogik.Bowire*.dll"
-          ],
-          "exclude": [
-            "artifacts/bin/Kuestenlogik.Bowire*.Tests*/**",
-            "artifacts/bin/Kuestenlogik.Bowire.SidecarFake/**",
-            "artifacts/bin/Kuestenlogik.Bowire.IntegrationTests/**",
-            "artifacts/bin/Kuestenlogik.Bowire.Testing*/**",
-            "artifacts/bin/Kuestenlogik.Bowire.Bundle.*/**",
-            "artifacts/bin/Kuestenlogik.Bowire.Tool/**"
-          ],
+          "files": ["artifacts/docfx-input/api/*.dll"],
+          "src": ".."
+        }
+      ],
+      "references": [
+        {
+          "files": ["artifacts/docfx-input/refs/*.dll"],
           "src": ".."
         }
       ],

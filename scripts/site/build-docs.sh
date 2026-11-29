@@ -29,6 +29,9 @@ dotnet tool restore >/dev/null 2>&1 || true
 echo "==> Building main solution (release) for API metadata"
 dotnet build Kuestenlogik.Bowire.slnx -c Release --nologo -v q
 
+echo "==> Collecting the assemblies docfx documents"
+node scripts/ci/docfx-inputs.mjs
+
 echo "==> Running docfx build"
 docfx build docs/docfx.json
 

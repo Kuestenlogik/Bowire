@@ -315,6 +315,12 @@ jobs:
       - name: Install DocFX
         run: dotnet tool install -g docfx
 
+      # Each documented assembly once, its dependencies once as references:
+      # globbing every project's bin folder loaded Kuestenlogik.Bowire.dll 68
+      # times and took docfx past the runner's memory (scripts/ci/docfx-inputs.mjs).
+      - name: Collect the assemblies docfx documents
+        run: node scripts/ci/docfx-inputs.mjs
+
       - name: Build standalone documentation (HTML)
         run: docfx docs/docfx.standalone.json
 
