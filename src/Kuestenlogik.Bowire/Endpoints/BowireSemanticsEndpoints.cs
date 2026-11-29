@@ -25,9 +25,8 @@ namespace Kuestenlogik.Bowire.Endpoints;
 /// <item><description>
 /// <c>GET /api/semantics/effective?service={id}&amp;method={id}</c> —
 /// returns the effective annotations (post-resolution) for the given
-/// service + method pair. Walks
-/// <see cref="IAnnotationStore.EnumerateEffective"/> and filters by the
-/// query pair. Consumed by the JS-side extension router to pick which
+/// service + method pair, from
+/// <see cref="IAnnotationStore.EnumerateEffective(string, string)"/>. Consumed by the JS-side extension router to pick which
 /// viewers to mount for the active method.
 /// </description></item>
 /// <item><description>
@@ -88,11 +87,10 @@ internal static class BowireSemanticsEndpoints
             }
 
             var annotations = new List<EffectiveAnnotation>();
-            foreach (var annotation in store.EnumerateEffective())
+            // Asked per method, so a plugin's hints for it count even when
+            // no other layer has seen the method yet (#1082).
+            foreach (var annotation in store.EnumerateEffective(service, method))
             {
-                if (!string.Equals(annotation.Key.ServiceId, service, StringComparison.Ordinal)) continue;
-                if (!string.Equals(annotation.Key.MethodId, method, StringComparison.Ordinal)) continue;
-
                 annotations.Add(new EffectiveAnnotation(
                     MessageType: annotation.Key.MessageType,
                     JsonPath: annotation.Key.JsonPath,

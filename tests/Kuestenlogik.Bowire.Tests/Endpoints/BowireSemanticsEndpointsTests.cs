@@ -123,6 +123,29 @@ public sealed class BowireSemanticsEndpointsTests
         Assert.Equal("user", ann[0].GetProperty("source").GetString());
     }
 
+    [Fact]
+    public async Task Effective_surfaces_a_plugin_hint_no_other_layer_has_seen()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // Only the plugin knows (S, M); every other layer is empty (#1082).
+        var store = new LayeredAnnotationStore(
+            new InMemoryAnnotationLayer(),
+            userFileLayer: null,
+            projectFileLayer: null,
+            new InMemoryAnnotationLayer(),
+            pluginHints: (s, m) => s == "S" && m == "M"
+                ? [new Annotation(new AnnotationKey("S", "M", AnnotationKey.Wildcard, "$.nodes"), new SemanticTag("akka.actor-tree"), AnnotationSource.Plugin)]
+                : []);
+        await using var host = await StartHostAsync(ct, store: store);
+
+        using var resp = await host.Http.GetAsync(new Uri("/api/semantics/effective?service=S&method=M", UriKind.Relative), ct);
+        resp.EnsureSuccessStatusCode();
+        var ann = Assert.Single((await ReadJson(resp, ct)).GetProperty("annotations").EnumerateArray());
+        Assert.Equal("$.nodes", ann.GetProperty("jsonPath").GetString());
+        Assert.Equal("akka.actor-tree", ann.GetProperty("semantic").GetString());
+        Assert.Equal("plugin", ann.GetProperty("source").GetString());
+    }
+
     // ------------------------------ annotation POST ------------------------------
 
     [Fact]

@@ -305,4 +305,33 @@ public sealed class LayeredAnnotationStoreTests
         Assert.Contains(all, a => a.Key == key1 && a.Source == AnnotationSource.User);
         Assert.Contains(all, a => a.Key == key2 && a.Source == AnnotationSource.Plugin);
     }
+
+    [Fact]
+    public void Per_Method_Asks_The_Plugin_About_That_Method_And_Keeps_The_Priority()
+    {
+        var hinted = new AnnotationKey("svc", "m", AnnotationKey.Wildcard, "$.a");
+        var overridden = new AnnotationKey("svc", "m", AnnotationKey.Wildcard, "$.b");
+        var elsewhere = new AnnotationKey("svc", "other", AnnotationKey.Wildcard, "$.a");
+
+        var userLayer = new InMemoryAnnotationLayer();
+        userLayer.Set(overridden, s_userTag);
+        userLayer.Set(elsewhere, s_userTag);
+        var asked = new List<(string, string)>();
+        Func<string, string, IEnumerable<Annotation>> hints = (s, m) =>
+        {
+            asked.Add((s, m));
+            return s == "svc" && m == "m"
+                ? [new(hinted, s_pluginTag, AnnotationSource.Plugin), new(overridden, s_pluginTag, AnnotationSource.Plugin)]
+                : [];
+        };
+        var store = new LayeredAnnotationStore(userLayer, null, null, new InMemoryAnnotationLayer(), hints);
+
+        var effective = store.EnumerateEffective("svc", "m").ToList();
+
+        Assert.Equal(2, effective.Count);
+        Assert.Contains(effective, a => a.Key == hinted && a.Source == AnnotationSource.Plugin && a.Semantic == s_pluginTag);
+        Assert.Contains(effective, a => a.Key == overridden && a.Source == AnnotationSource.User && a.Semantic == s_userTag);
+        Assert.Contains(("svc", "m"), asked);
+        Assert.DoesNotContain(("svc", "other"), asked);
+    }
 }

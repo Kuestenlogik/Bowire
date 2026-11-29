@@ -42,4 +42,17 @@ public interface IAnnotationStore
     /// <see cref="AnnotationSource"/> that supplied it.
     /// </summary>
     IEnumerable<Annotation> EnumerateEffective();
+
+    /// <summary>
+    /// The effective annotations of one method: every key of
+    /// <c>(<paramref name="serviceId"/>, <paramref name="methodId"/>)</c>
+    /// any layer claims, resolved like <see cref="GetEffective"/>. Unlike
+    /// filtering <see cref="EnumerateEffective()"/>, a source that can only be
+    /// asked about a given method, such as a plugin's schema hints, is asked
+    /// about this one even when no other layer has seen it.
+    /// </summary>
+    IEnumerable<Annotation> EnumerateEffective(string serviceId, string methodId) =>
+        EnumerateEffective().Where(a =>
+            string.Equals(a.Key.ServiceId, serviceId, StringComparison.Ordinal)
+            && string.Equals(a.Key.MethodId, methodId, StringComparison.Ordinal));
 }

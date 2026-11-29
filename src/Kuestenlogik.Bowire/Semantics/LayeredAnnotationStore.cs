@@ -83,7 +83,7 @@ public sealed class LayeredAnnotationStore : IAnnotationStore
     /// Required. Callback that returns plugin-supplied annotations for
     /// a given <c>(serviceId, methodId)</c> pair. The framework calls
     /// it lazily during <see cref="GetEffective"/> and
-    /// <see cref="EnumerateEffective"/>.
+    /// both <see cref="EnumerateEffective()"/> overloads.
     /// </param>
     public LayeredAnnotationStore(
         InMemoryAnnotationLayer userSessionLayer,
@@ -172,6 +172,44 @@ public sealed class LayeredAnnotationStore : IAnnotationStore
                 if (annotation is null) continue;
                 foreach (var a in ResolveKey(annotation.Key)) yield return a;
             }
+        }
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The plugin hints are asked about this pair directly, so a method
+    /// only a plugin knows a shape for gets its annotations on the first
+    /// call (#1082); <see cref="EnumerateEffective()"/> can only ask them
+    /// about pairs another layer has seen.
+    /// </remarks>
+    public IEnumerable<Annotation> EnumerateEffective(string serviceId, string methodId)
+    {
+        ArgumentNullException.ThrowIfNull(serviceId);
+        ArgumentNullException.ThrowIfNull(methodId);
+
+        var seen = new HashSet<AnnotationKey>();
+        bool Ours(AnnotationKey key) =>
+            string.Equals(key.ServiceId, serviceId, StringComparison.Ordinal)
+            && string.Equals(key.MethodId, methodId, StringComparison.Ordinal);
+
+        IEnumerable<AnnotationKey> Keys()
+        {
+            foreach (var kv in UserSessionLayer.Snapshot()) yield return kv.Key;
+            if (ProjectFileLayer is not null)
+                foreach (var kv in ProjectFileLayer.Entries) yield return kv.Key;
+            if (UserFileLayer is not null)
+                foreach (var kv in UserFileLayer.Entries) yield return kv.Key;
+            foreach (var kv in AutoDetectorLayer.Snapshot()) yield return kv.Key;
+            foreach (var hint in _pluginHints(serviceId, methodId))
+                if (hint is not null) yield return hint.Key;
+        }
+
+        foreach (var key in Keys())
+        {
+            if (!Ours(key) || !seen.Add(key)) continue;
+            var tag = GetEffective(key);
+            if (tag is null) continue;
+            yield return new Annotation(key, tag, GetEffectiveSource(key));
         }
     }
 
