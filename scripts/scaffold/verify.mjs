@@ -20,7 +20,7 @@
  * stub that never comes up counts as failed.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,7 +33,11 @@ const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
 const LANGUAGES = opt('--languages', 'csharp,go,node,python,rust').split(',');
 const PROTOCOLS = opt('--protocols', 'rest').split(',');
-const WORK = resolve(opt('--work', join(tmpdir(), 'bowire-scaffold-verify')));
+// Without --work, a fresh directory only this run can write to: a fixed name
+// in the shared temp folder could be prepared by someone else beforehand.
+const WORK = args.includes('--work')
+    ? resolve(opt('--work'))
+    : mkdtempSync(join(tmpdir(), 'bowire-scaffold-verify-'));
 const READY_LIMIT_MS = Number(opt('--ready-limit-ms', '900000'));
 
 const env = { ...process.env };
