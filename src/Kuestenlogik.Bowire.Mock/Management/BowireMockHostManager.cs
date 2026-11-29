@@ -160,12 +160,19 @@ public sealed class BowireMockHostManager : IAsyncDisposable
     /// it in live. Recomputing from the baseline means re-applying an edited
     /// config never compounds on a previous apply. False when not running.
     /// </summary>
+    /// <remarks>
+    /// #1097: the configuration's data buckets and CRUD routes are taken too; a
+    /// bucket whose definition is unchanged keeps what requests put in it. When
+    /// the routes and buckets do not add up, <see cref="ArgumentException"/> is
+    /// thrown before anything changes.
+    /// </remarks>
     public bool ApplyConfig(string mockId, Mocking.MockConfiguration config)
     {
         ArgumentNullException.ThrowIfNull(config);
         if (!_entries.TryGetValue(mockId, out var entry)) return false;
         var handler = entry.Server.Handler;
         if (handler is null) return false;
+        MockHandler.ValidateData(config);
         var stubs = Mocking.MockConfigApplier.ApplyToStubs(handler.BaselineStubs(), config);
         // #562: raise the auth requirement BEFORE swapping in the new stubs (null
         // clears it). Doing it in this order means the only observable in-between
@@ -173,6 +180,7 @@ public sealed class BowireMockHostManager : IAsyncDisposable
         // reverse order would briefly serve the new (possibly sensitive) stubs
         // under the old, weaker gate.
         entry.Server.AuthGate.Current = config.Auth;
+        handler.ReplaceData(config);
         handler.ReplaceStubs(stubs);
         return true;
     }
@@ -347,6 +355,52 @@ public sealed class BowireMockHostManager : IAsyncDisposable
             mockId, options, recordingId: string.Empty,
             string.IsNullOrWhiteSpace(label) ? $"{kind}-mock" : label,
             tempPath, requestLog, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// #1097: boot a mock that is only its configuration's CRUD routes — the
+    /// workbench equivalent of <c>bowire mock --mock-config</c> with no
+    /// recording or schema. Field overrides and rules have no stubs to act on
+    /// here; the auth requirement applies as on any mock.
+    /// </summary>
+    /// <param name="config">A configuration with at least one CRUD route.</param>
+    /// <param name="label">Display label.</param>
+    /// <param name="port">Requested port; 0 = rolling allocator.</param>
+    /// <param name="ct">Cancellation.</param>
+    public async Task<MockHostHandle> StartFromConfigAsync(
+        Mocking.MockConfiguration config,
+        string label,
+        int port,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        if (config.CrudRoutes.Count == 0)
+            throw new ArgumentException("A mock from a configuration alone needs at least one CRUD route.", nameof(config));
+        MockHandler.ValidateData(config);
+
+        var resolvedPort = port > 0 ? port : AllocateFreePort();
+        if (resolvedPort < 0)
+        {
+            throw new IOException(
+                $"No free TCP port found in the range {BasePort}..{BasePort + MaxProbes - 1}; close some mock hosts and try again.");
+        }
+
+        var requestLog = new MockRequestLog();
+        var options = new MockServerOptions
+        {
+            Host = "127.0.0.1",
+            Port = resolvedPort,
+            Watch = false,
+            RequestObserver = requestLog,
+            MockConfig = config,
+            AuthGate = new MockAuthGate { Current = config.Auth },
+        };
+
+        var mockId = Guid.NewGuid().ToString("N")[..12];
+        return await StartServerAndTrackAsync(
+            mockId, options, recordingId: string.Empty,
+            string.IsNullOrWhiteSpace(label) ? "crud-mock" : label,
+            tempPath: string.Empty, requestLog, ct).ConfigureAwait(false);
     }
 
     // The single place MockServer ownership transfers into the registry.

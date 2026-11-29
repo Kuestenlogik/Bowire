@@ -125,10 +125,18 @@ An object bucket (like `settings`) answers `GET`, `PUT`, `PATCH` and `DELETE` on
 
 **State** lives in memory: every request sees the changes of the ones before it, and a restart starts again from the configuration's `data`.
 
+### From the workbench and MCP
+
+The same configuration reaches the mocks the workbench and an agent run ([#1097](https://github.com/Kuestenlogik/Bowire/issues/1097)):
+
+- **Mocks rail** — *Start a schema mock* offers **Mock configuration (CRUD routes)**: paste a configuration and Start, and a mock runs on its routes alone. Every running mock has a **Data and CRUD routes** card, one row per bucket (name, route path, id property, seed). **Apply** takes the configuration to the running mock and saves it as the mock's own only once the mock took it, for every card; a configuration the mock refuses is shown with the reason and not saved. Apply keeps the data of a bucket whose name, seed and id property are unchanged; a new or changed bucket starts from its seed, and a route that is gone stops answering.
+- **MCP** — `bowire.mock.start` takes `mockConfig`, the path of the file `--mock-config` takes, alone or with `recording` / `schema` / `grpcSchema` / `graphqlSchema`. A configuration whose routes name a missing bucket is refused before anything starts.
+- **HTTP** — `POST /api/mocks` takes a `config` object, alone (`{ "config": {…}, "label": "backend" }`) or next to any other start shape; `POST /api/mocks/{mockId}/config/apply` takes buckets and routes live. A configuration that does not add up is a 400 that names what is wrong, and changes nothing.
+
 ## Not yet
 
 - The auth gate covers HTTP/WebSocket replay only; the plugin transports (MQTT, DIS, …) are not gated.
 - Flow capture runs the login chain **once** at capture time and stores the resulting token; it does not auto-refresh an expired token — re-run the capture when it expires.
 - The workbench schema-mock picker offers OpenAPI + GraphQL (paste); protobuf needs a binary `FileDescriptorSet`, reachable via `POST /api/mocks` with `schemaPath`. Conditional rules + overrides apply to the REST (OpenAPI) schema-mock path only.
 - Overriding a field *to* JSON `null` (or removing it) is not expressed — a `null` value is treated as "no override".
-- Buckets and CRUD routes come in through `--mock-config` (and `UseBowireMock`'s `MockConfig`); the Mocks rail and MCP do not carry them yet ([#1097](https://github.com/Kuestenlogik/Bowire/issues/1097)), and bucket state cannot yet be read, set or reset while the mock runs ([#1100](https://github.com/Kuestenlogik/Bowire/issues/1100)).
+- Bucket state cannot yet be read, set or reset on its own while the mock runs ([#1100](https://github.com/Kuestenlogik/Bowire/issues/1100)); applying a configuration with a changed seed is the way to reset a bucket.

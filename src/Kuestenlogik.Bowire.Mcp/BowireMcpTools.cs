@@ -921,13 +921,21 @@ public sealed class BowireMcpTools
         }, JsonOpts);
     }
 
+    /// <summary>The <c>bowire.mock.start</c> tool as it was before <c>mockConfig</c> (#1097); kept for compiled callers.</summary>
+    public Task<string> MockStart(
+        string? recording, string? schema, string? grpcSchema, string? graphqlSchema,
+        int port, string host, bool confirm, string? confirmationToken, McpServer? server, CancellationToken ct) =>
+        MockStart(recording, schema, grpcSchema, graphqlSchema, mockConfig: null,
+            port, host, confirm, confirmationToken, server, ct);
+
     [McpServerTool(Name = "bowire.mock.start")]
-    [Description("Spin up a local Bowire mock server that replays a recording (or synthesises responses from a schema). Returns a handle the agent uses with bowire.mock.stop. Multiple mocks can run concurrently on different ports. Two-step by default (controlled by RequireConfirmationForMutations): the first call returns { pending: true, confirmationToken, plan }; re-invoke with confirm=true or pass the token back as confirmationToken to actually start the mock.")]
+    [Description("Spin up a local Bowire mock server that replays a recording (or synthesises responses from a schema). `mockConfig` refines it with a mock configuration (field overrides, rules, data buckets and CRUD routes); a configuration with CRUD routes is a mock on its own, with no recording or schema. Returns a handle the agent uses with bowire.mock.stop. Multiple mocks can run concurrently on different ports. Two-step by default (controlled by RequireConfirmationForMutations): the first call returns { pending: true, confirmationToken, plan }; re-invoke with confirm=true or pass the token back as confirmationToken to actually start the mock.")]
     public async Task<string> MockStart(
         [Description("Path to a Bowire recording JSON.")] string? recording = null,
         [Description("Path to an OpenAPI 3 document for schema-only mocks.")] string? schema = null,
         [Description("Path to a protobuf FileDescriptorSet (.pb).")] string? grpcSchema = null,
         [Description("Path to a GraphQL SDL file.")] string? graphqlSchema = null,
+        [Description("Path to a mock-configuration JSON (the file `bowire mock --mock-config` takes): field overrides, rules, data buckets and CRUD routes.")] string? mockConfig = null,
         [Description("Listen port. 0 picks an OS-assigned port.")] int port = 0,
         [Description("Listen host. Default 'localhost'.")] string host = "localhost",
         [Description("Skip the pending-confirmation step. Equivalent to passing the confirmationToken from a prior call.")] bool confirm = false,
@@ -935,17 +943,36 @@ public sealed class BowireMcpTools
         McpServer? server = null,
         CancellationToken ct = default)
     {
+        // #1097 — read and check the configuration before anything is parked or started.
+        MockConfiguration? config = null;
+        if (!string.IsNullOrEmpty(mockConfig))
+        {
+            try
+            {
+                config = MockConfiguration.Parse(await File.ReadAllTextAsync(mockConfig, ct).ConfigureAwait(false));
+                MockHandler.ValidateData(config);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+            {
+                return $"bowire.mock.start: mockConfig: {ex.Message}";
+            }
+        }
+
         var sources = new[] { recording, schema, grpcSchema, graphqlSchema }.Count(s => !string.IsNullOrEmpty(s));
-        if (sources != 1)
+        var crudOnly = sources == 0 && config is { CrudRoutes.Count: > 0 };
+        if (sources != 1 && !crudOnly)
             return sources == 0
-                ? "bowire.mock.start: provide exactly one of recording / schema / grpcSchema / graphqlSchema."
+                ? "bowire.mock.start: provide exactly one of recording / schema / grpcSchema / graphqlSchema, or a mockConfig with CRUD routes."
                 : "bowire.mock.start: recording / schema / grpcSchema / graphqlSchema are mutually exclusive — pick one.";
+        var source = recording ?? schema ?? grpcSchema ?? graphqlSchema ?? mockConfig;
 
         // Confirmation gate. When the option is off the call falls
         // through unchanged (parity with the pre-#37 behaviour); when
         // on, the first call parks a plan and asks for a second-step
         // confirmation.
-        var plan = $"Start a mock server on {host}:{port} backed by {recording ?? schema ?? grpcSchema ?? graphqlSchema}.";
+        var plan = sources == 1 && config is not null
+            ? $"Start a mock server on {host}:{port} backed by {source}, refined by {mockConfig}."
+            : $"Start a mock server on {host}:{port} backed by {source}.";
         if (await ConfirmOrParkAsync(server, "bowire.mock.start", plan, confirm, confirmationToken, ct).ConfigureAwait(false) is { } pendingResponse)
             return pendingResponse;
 
@@ -955,6 +982,7 @@ public sealed class BowireMcpTools
             SchemaPath = schema,
             GrpcSchemaPath = grpcSchema,
             GraphQlSchemaPath = graphqlSchema,
+            MockConfig = config,
             Port = port,
             Host = host
         };
@@ -969,7 +997,8 @@ public sealed class BowireMcpTools
                 port = mock.Port,
                 host,
                 url = $"http://{host}:{mock.Port}",
-                source = recording ?? schema ?? grpcSchema ?? graphqlSchema
+                source,
+                crudRoutes = config?.CrudRoutes.Select(r => r.Path).ToArray()
             }, JsonOpts);
         }
         catch (Exception ex)

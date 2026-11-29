@@ -45,8 +45,8 @@ public sealed class MockCrudRoutes
         foreach (var r in routes)
         {
             var path = Normalise(r.Path);
-            if (path.Length < 2) throw new ArgumentException($"A CRUD route needs a path, not '{r.Path}'.", nameof(routes));
-            if (!store.Contains(r.Bucket)) throw new ArgumentException($"The CRUD route '{r.Path}' names no bucket called '{r.Bucket}'.", nameof(routes));
+            if (path.Length < 2) throw new ArgumentException($"A CRUD route needs a path, not '{r.Path}'.");
+            if (!store.Contains(r.Bucket)) throw new ArgumentException($"The CRUD route '{r.Path}' names no bucket called '{r.Bucket}'.");
             _routes.Add((path, r.Bucket));
         }
         // Longest first, so /api/users/roles is not read as a user of /api/users.

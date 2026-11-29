@@ -92,10 +92,29 @@ public static class BowireMockManagementEndpoints
 
             var port = req.Port ?? 0; // 0 = OS-assigned via the rolling allocator
 
-            // Three start shapes; pick based on which field arrived.
+            // #1097: a mock configuration to start with — field overrides, rules,
+            // auth, data buckets and CRUD routes. Checked before anything starts.
+            Kuestenlogik.Bowire.Mocking.MockConfiguration? mockConfig = null;
+            if (req.Config is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } rawConfig)
+            {
+                try
+                {
+                    mockConfig = Kuestenlogik.Bowire.Mocking.MockConfiguration.Parse(rawConfig.GetRawText());
+                    MockHandler.ValidateData(mockConfig);
+                }
+                catch (Exception ex) when (ex is JsonException or ArgumentException)
+                {
+                    return Results.Json(new { error = "config: " + ex.Message }, JsonOptions, statusCode: 400);
+                }
+                if (ResolveAuthRecording(mockConfig, ctx) is { } authError) return authError;
+            }
+
+            // Four start shapes; pick based on which field arrived.
             //   { schemaKind, schemaInline | schemaPath, label?, port? }  — #560 schema mock
             //   { recording, name?, port? }                              — inline payload (legacy + embedded)
             //   { recordingId, label? }                                  — lookup via IRecordingJsonProvider
+            //   { config, label?, port? }                                — #1097 CRUD routes alone
+            // Any of the first three may carry `config` too; it is applied once the mock runs.
             Func<Task<MockHostHandle>> start;
 
             if (!string.IsNullOrWhiteSpace(req.SchemaKind))
@@ -157,10 +176,17 @@ public static class BowireMockManagementEndpoints
                 var label = string.IsNullOrWhiteSpace(req.Name) ? "unnamed" : req.Name!;
                 start = () => manager.StartAsync(req.Recording!, string.Empty, label, port, ctx.RequestAborted);
             }
+            else if (mockConfig is { CrudRoutes.Count: > 0 })
+            {
+                var label = FirstNonBlank(req.Label, req.Name) ?? "crud-mock";
+                var configOnly = mockConfig;
+                mockConfig = null; // the start takes it; nothing to apply afterwards
+                start = () => manager.StartFromConfigAsync(configOnly, label, port, ctx.RequestAborted);
+            }
             else
             {
                 return Results.Json(
-                    new { error = "Body must carry `schemaKind` (schema mock), `recording` (inline JSON), or `recordingId` (lookup)." },
+                    new { error = "Body must carry `schemaKind` (schema mock), `recording` (inline JSON), `recordingId` (lookup), or a `config` with CRUD routes." },
                     JsonOptions, statusCode: 400);
             }
 
@@ -168,6 +194,7 @@ public static class BowireMockManagementEndpoints
             try
             {
                 var handle = await start();
+                if (mockConfig is not null) manager.ApplyConfig(handle.MockId, mockConfig);
                 return Results.Json(MockSummary.From(handle), JsonOptions, statusCode: 201);
             }
             catch (Exception ex)
@@ -352,40 +379,20 @@ public static class BowireMockManagementEndpoints
                 return Results.Json(new { error = "Invalid JSON: " + ex.Message }, JsonOptions, statusCode: 400);
             }
 
-            // #563: when the auth block references a captured auth recording,
-            // resolve it to a concrete credential before the gate is set. The
-            // gate only reads Credential, so populate it here; a referenced-but-
-            // unresolvable id is an error, not a silent fall-through to a weaker
-            // (presence-only) gate.
-            if (!string.IsNullOrEmpty(config.Auth?.AuthRecordingId))
-            {
-                var resolver = ctx.RequestServices.GetService<IAuthRecordingResolver>();
-                var workspaceId = ctx.Request.Query["workspaceId"].ToString();
-                MockAuthRecordingResolution.Outcome resolution;
-                try
-                {
-                    resolution = MockAuthRecordingResolution.Apply(config, resolver, workspaceId);
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
-                {
-                    return Results.Json(new { error = "Couldn't read the auth recording: " + ex.Message }, JsonOptions, statusCode: 500);
-                }
-                switch (resolution)
-                {
-                    case MockAuthRecordingResolution.Outcome.NoResolver:
-                        return Results.Json(
-                            new { error = "No auth-recording resolver registered — set `auth.credential` directly." },
-                            JsonOptions, statusCode: 500);
-                    case MockAuthRecordingResolution.Outcome.NotFound:
-                        return Results.Json(
-                            new { error = $"No auth recording with id '{config.Auth!.AuthRecordingId}'" },
-                            JsonOptions, statusCode: 404);
-                    default:
-                        break;
-                }
-            }
+            if (ResolveAuthRecording(config, ctx) is { } authError) return authError;
 
-            return manager.ApplyConfig(mockId, config)
+            bool applied;
+            try
+            {
+                applied = manager.ApplyConfig(mockId, config);
+            }
+            catch (ArgumentException ex)
+            {
+                // #1097 — CRUD routes over a bucket that does not exist, two
+                // buckets of one name: nothing was changed.
+                return Results.Json(new { error = ex.Message }, JsonOptions, statusCode: 400);
+            }
+            return applied
                 ? Results.Json(new { mockId, stubs = manager.GetStubs(mockId) }, JsonOptions)
                 : Results.NotFound(new { error = $"Mock {mockId} not running." });
         }).ExcludeFromDescription();
@@ -467,6 +474,37 @@ public static class BowireMockManagementEndpoints
         return endpoints;
     }
 
+    // #563: when the auth block references a captured auth recording, resolve
+    // it to a concrete credential before the gate is set. The gate only reads
+    // Credential, so populate it here; a referenced-but-unresolvable id is an
+    // error, not a silent fall-through to a weaker (presence-only) gate. Null
+    // when there is nothing to resolve or it resolved.
+    private static IResult? ResolveAuthRecording(Mocking.MockConfiguration config, HttpContext ctx)
+    {
+        if (string.IsNullOrEmpty(config.Auth?.AuthRecordingId)) return null;
+        var resolver = ctx.RequestServices.GetService<IAuthRecordingResolver>();
+        var workspaceId = ctx.Request.Query["workspaceId"].ToString();
+        MockAuthRecordingResolution.Outcome resolution;
+        try
+        {
+            resolution = MockAuthRecordingResolution.Apply(config, resolver, workspaceId);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+        {
+            return Results.Json(new { error = "Couldn't read the auth recording: " + ex.Message }, JsonOptions, statusCode: 500);
+        }
+        return resolution switch
+        {
+            MockAuthRecordingResolution.Outcome.NoResolver => Results.Json(
+                new { error = "No auth-recording resolver registered — set `auth.credential` directly." },
+                JsonOptions, statusCode: 500),
+            MockAuthRecordingResolution.Outcome.NotFound => Results.Json(
+                new { error = $"No auth recording with id '{config.Auth!.AuthRecordingId}'" },
+                JsonOptions, statusCode: 404),
+            _ => null,
+        };
+    }
+
     private static async Task<Mocking.BowireRecordingStep?> ReadStubAsync(HttpContext ctx)
     {
         try
@@ -494,7 +532,9 @@ public static class BowireMockManagementEndpoints
         // #560 — schema-mock start shape.
         string? SchemaKind,
         string? SchemaInline,
-        string? SchemaPath);
+        string? SchemaPath,
+        // #1097 — a mock configuration to start with.
+        JsonElement? Config = null);
 
     /// <summary>
     /// JSON-friendly projection of a <see cref="MockHostHandle"/>. Same

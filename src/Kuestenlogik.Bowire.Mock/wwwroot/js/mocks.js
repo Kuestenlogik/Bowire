@@ -171,6 +171,55 @@
         });
     }
 
+    // #1097 — start a mock from a mock configuration alone: its CRUD routes
+    // over its buckets, no recording or schema behind them. The configuration
+    // is persisted as the mock's own, so the editors open on it.
+    function startMockFromConfig(text, port) {
+        var parsed;
+        try { parsed = JSON.parse(text || ''); }
+        catch (e) {
+            if (typeof toast === 'function') toast(t('mocks.configNotJson', { message: e.message }), 'error');
+            return Promise.reject(e);
+        }
+        return fetch(config.prefix + '/api/mocks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ config: parsed, port: port || 0 })
+        }).then(function (r) {
+            if (!r.ok) {
+                return r.json().catch(function () { return { title: t('mocks.configStartFailedStatus', { status: r.status }) }; })
+                    .then(function (err) { throw new Error(problemTitle(err, t('mocks.configStartFailed'))); });
+            }
+            return r.json();
+        }).then(function (summary) {
+            mocksList = [summary].concat(mocksList.filter(function (m) { return m.mockId !== summary.mockId; }));
+            mockSelectedId = summary.mockId;
+            persistMockConfig(summary.mockId, parsed);
+            var st = mockConfigState(summary.mockId);
+            st.config = normalizeMockConfig(parsed); st.loaded = true; st.dataOpen = true;
+            schemaMockDraft.text = '';
+            if (typeof toast === 'function') {
+                var startedId = summary.mockId;
+                toast(t('mocks.configRunningOnPort', { port: summary.port }), 'success', {
+                    undo: function () { stopMock(startedId); }
+                });
+            }
+            if (railMode === 'intercept') render();
+            return summary;
+        }).catch(function (err) {
+            if (typeof toast === 'function') toast(err.message || t('mocks.configStartFailed'), 'error');
+            throw err;
+        });
+    }
+
+    function persistMockConfig(mockId, cfg) {
+        return fetch(config.prefix + '/api/mocks/' + encodeURIComponent(mockId) + '/config' + mockConfigQs(), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(cfg)
+        }).catch(function () { /* non-fatal */ });
+    }
+
     // #560 — write an initial mock-configuration so GET/PUT
     // /api/mocks/{id}/config has a persisted target, recording which schema
     // the mock came from. Best-effort: a failure is harmless because the GET
@@ -304,15 +353,21 @@
             style: 'margin:4px 0 8px;padding:4px'
         },
             el('option', { value: 'openapi', textContent: t('mocks.kindOpenapi') }),
-            el('option', { value: 'graphql', textContent: t('mocks.kindGraphql') })
+            el('option', { value: 'graphql', textContent: t('mocks.kindGraphql') }),
+            el('option', { value: 'config', textContent: t('mocks.kindConfig') })
         );
         kindSel.value = schemaMockDraft.kind;
-        kindSel.onchange = function () { schemaMockDraft.kind = kindSel.value; };
+        // No re-render here: patching the DOM would drop the select's
+        // selection. Only the paste box's hint follows the kind.
+        kindSel.onchange = function () {
+            schemaMockDraft.kind = kindSel.value;
+            ta.placeholder = schemaMockDraft.kind === 'config' ? t('mocks.configPlaceholder') : t('mocks.schemaPlaceholder');
+        };
 
         var ta = el('textarea', {
             className: 'bowire-mocks-schema-input',
             rows: 7,
-            placeholder: t('mocks.schemaPlaceholder'),
+            placeholder: schemaMockDraft.kind === 'config' ? t('mocks.configPlaceholder') : t('mocks.schemaPlaceholder'),
             style: 'width:100%;box-sizing:border-box;font-family:var(--bowire-font-mono);font-size:12px'
         });
         ta.value = schemaMockDraft.text;
@@ -326,7 +381,10 @@
         startBtn.onclick = function () {
             // Rejection already surfaced a toast inside startMockFromSchema;
             // swallow it here so it doesn't bubble as an unhandled rejection.
-            startMockFromSchema(schemaMockDraft.kind, ta.value).catch(function () { });
+            var started = schemaMockDraft.kind === 'config'
+                ? startMockFromConfig(ta.value)
+                : startMockFromSchema(schemaMockDraft.kind, ta.value);
+            started.catch(function () { });
         };
 
         card.appendChild(el('label', { className: 'bowire-mocks-schema-field', style: 'display:block' },
@@ -573,6 +631,9 @@ el('span', { className: 'bowire-home-section-count',
             // schema mocks (unlike the stub-based override/rule cards).
             wrap.appendChild(renderAuthCard(selected));
         }
+        // #1097 — CRUD routes answer ahead of the recording or schema, so the
+        // data card belongs to every mock.
+        wrap.appendChild(renderDataCard(selected));
         wrap.appendChild(renderFaultCard(selected, url));
         pane.appendChild(wrap);
         return pane;
@@ -590,8 +651,8 @@ el('span', { className: 'bowire-home-section-count',
 
     function mockConfigState(mockId) {
         return mockConfigState_[mockId] || (mockConfigState_[mockId] = {
-            config: { configFormatVersion: 1, fieldOverrides: [], conditionalRules: [] },
-            overridesOpen: false, rulesOpen: false, dirty: false, error: '', loaded: false
+            config: { configFormatVersion: 1, fieldOverrides: [], conditionalRules: [], dataRows: [], extraRoutes: [] },
+            overridesOpen: false, rulesOpen: false, dataOpen: false, dirty: false, error: '', loaded: false
         });
     }
 
@@ -616,13 +677,60 @@ el('span', { className: 'bowire-home-section-count',
         // (so a string like "12345" isn't silently retyped to a number).
         overrides.forEach(function (o) { ridOf(o); o._valueText = jsonDisplay(o.value); });
         rules.forEach(function (r) { ridOf(r); r.when = r.when || {}; r._responseText = jsonDisplay(r.response); });
+        var dataParts = dataRowsOf(data);
         return {
             configFormatVersion: data.configFormatVersion || 1,
             source: data.source,
             fieldOverrides: overrides,
             conditionalRules: rules,
-            auth: data.auth
+            auth: data.auth,
+            dataRows: dataParts.rows,
+            extraRoutes: dataParts.extraRoutes
         };
+    }
+
+    // #1097 — the data card edits one row per bucket: its name, the path of
+    // its CRUD route, its id property and its seed. Routes beyond a bucket's
+    // first, or over a bucket the configuration does not declare, are kept
+    // as they are so an apply never drops them.
+    function dataRowsOf(data) {
+        var buckets = Array.isArray(data.buckets) ? data.buckets : [];
+        var routes = Array.isArray(data.crudRoutes) ? data.crudRoutes : [];
+        var taken = [];
+        var rows = buckets.map(function (b) {
+            var at = -1;
+            for (var i = 0; i < routes.length; i++) {
+                if (routes[i] && routes[i].bucket === b.name && !taken[i]) { at = i; break; }
+            }
+            if (at >= 0) taken[at] = true;
+            var row = {
+                name: b.name || '',
+                path: at >= 0 ? routes[at].path : '',
+                idProperty: b.idProperty || '',
+                _dataText: b.data === undefined || b.data === null ? '[]' : JSON.stringify(b.data, null, 2)
+            };
+            ridOf(row);
+            return row;
+        });
+        var extraRoutes = routes.filter(function (r, i) { return r && !taken[i]; });
+        return { rows: rows, extraRoutes: extraRoutes };
+    }
+
+    // The buckets and routes of the rows, or an error naming the row whose seed is not JSON.
+    function serializeData(st) {
+        var buckets = [], routes = [];
+        var rows = st.config.dataRows || [];
+        for (var i = 0; i < rows.length; i++) {
+            var row = rows[i];
+            var seed;
+            try { seed = row._dataText && row._dataText.trim() ? JSON.parse(row._dataText) : []; }
+            catch (e) { return { error: t('mocks.dataInvalid', { name: row.name || String(i + 1), message: e.message }) }; }
+            var bucket = { name: row.name, data: seed };
+            if (row.idProperty) bucket.idProperty = row.idProperty;
+            buckets.push(bucket);
+            if (row.path) routes.push({ path: row.path, bucket: row.name });
+        }
+        return { buckets: buckets, crudRoutes: routes.concat(st.config.extraRoutes || []) };
     }
 
     function loadMockConfig(mockId) {
@@ -678,8 +786,12 @@ el('span', { className: 'bowire-home-section-count',
     // Build the clean config to persist/apply: parse the raw-text buffers back
     // to JSON and drop the client-only fields (_rid / _valueText / _responseText).
     function serializeMockConfig(st) {
+        var data = serializeData(st);
+        if (data.error) throw new Error(data.error);
         return JSON.stringify({
             configFormatVersion: st.config.configFormatVersion || 1,
+            buckets: data.buckets,
+            crudRoutes: data.crudRoutes,
             source: st.config.source,
             auth: st.config.auth,
             fieldOverrides: st.config.fieldOverrides.map(function (o) {
@@ -698,21 +810,25 @@ el('span', { className: 'bowire-home-section-count',
 
     function applyMockConfig(mockId) {
         var st = mockConfigState(mockId);
-        var body = serializeMockConfig(st);
-        // Persist to the workspace store, then apply live to the running mock.
-        return fetch(config.prefix + '/api/mocks/' + encodeURIComponent(mockId) + '/config' + mockConfigQs(), {
-            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: body
+        var body;
+        try { body = serializeMockConfig(st); }
+        catch (err) { st.error = err.message || String(err); render(); return Promise.resolve(); }
+        // Apply live to the running mock first, then persist to the workspace
+        // store (#1097): a configuration the mock refuses (CRUD routes and
+        // buckets that do not add up) is never saved as the mock's own.
+        // Carry the workspace so #563 auth-recording resolution scopes to
+        // this mock's own workspace instead of scanning arbitrarily.
+        return fetch(config.prefix + '/api/mocks/' + encodeURIComponent(mockId) + '/config/apply' + mockConfigQs(), {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body
         }).then(function (r) {
-            if (!r.ok) return r.json().catch(function () { return { error: t('mocks.saveFailedStatus', { status: r.status }) }; })
-                .then(function (e) { throw new Error(e.error || t('mocks.saveFailed')); });
-            // Carry the workspace so #563 auth-recording resolution scopes to
-            // this mock's own workspace instead of scanning arbitrarily.
-            return fetch(config.prefix + '/api/mocks/' + encodeURIComponent(mockId) + '/config/apply' + mockConfigQs(), {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body
+            if (!r.ok) return r.json().catch(function () { return { error: 'Apply failed (' + r.status + ')' }; })
+                .then(function (e) { throw new Error(e.error || 'Apply failed'); });
+            return fetch(config.prefix + '/api/mocks/' + encodeURIComponent(mockId) + '/config' + mockConfigQs(), {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: body
             });
         }).then(function (r) {
-            if (r && !r.ok) return r.json().catch(function () { return { error: 'Apply failed (' + r.status + ')' }; })
-                .then(function (e) { throw new Error(e.error || 'Apply failed'); });
+            if (r && !r.ok) return r.json().catch(function () { return { error: t('mocks.saveFailedStatus', { status: r.status }) }; })
+                .then(function (e) { throw new Error(e.error || t('mocks.saveFailed')); });
             st.dirty = false; st.error = '';
             if (typeof toast === 'function') toast(t('mocks.configApplied'), 'success');
             render();
@@ -889,6 +1005,62 @@ el('span', { className: 'bowire-home-section-count',
         row.appendChild(cfgInput(rule._responseText, t('mocks.ph.response'), function (v) { var r = findRow(st.config.conditionalRules, rid); if (r) { r._responseText = v; markDirty(st); } }));
         row.appendChild(cfgRemoveBtn(function () { st.config.conditionalRules = st.config.conditionalRules.filter(function (x) { return x._rid !== rid; }); markDirty(st); render(); }));
         return row;
+    }
+
+    // ---------- #1097 data buckets and CRUD routes ----------
+    function renderDataCard(selected) {
+        var st = mockConfigState(selected.mockId);
+        var rows = st.config.dataRows || (st.config.dataRows = []);
+        var card = el('div', { className: 'bowire-mocks-log-card bowire-mocks-data-card', style: 'margin-top:16px' });
+        card.appendChild(cfgCardHead(t('mocks.data'), rows.length,
+            t(rows.length === 1 ? 'mocks.unitBucketOne' : 'mocks.unitBucketMany'), st.dataOpen, function () {
+                st.dataOpen = !st.dataOpen;
+                if (st.dataOpen && !st.loaded) loadMockConfig(selected.mockId).then(render);
+                render();
+            }));
+        if (!st.dataOpen) return card;
+        if (!st.loaded) { card.appendChild(el('p', { className: 'bowire-sources-hint', textContent: t('settings.loading') })); return card; }
+        if (st.error) card.appendChild(el('p', { className: 'bowire-sources-hint', style: 'color:var(--bowire-danger)', textContent: st.error }));
+        card.appendChild(el('p', { className: 'bowire-sources-hint', textContent: t('mocks.dataBody') }));
+        if (!rows.length) {
+            card.appendChild(el('p', { className: 'bowire-sources-hint', textContent: t('mocks.noBuckets') }));
+        } else {
+            rows.forEach(function (row) { card.appendChild(renderDataRow(st, ridOf(row))); });
+        }
+        card.appendChild(cfgActions(st, selected.mockId, function () {
+            var row = { name: '', path: '', idProperty: '', _dataText: '[]' }; ridOf(row);
+            st.config.dataRows.push(row); markDirty(st); render();
+        }, t('mocks.addBucket')));
+        return card;
+    }
+
+    function renderDataRow(st, rid) {
+        var row = findRow(st.config.dataRows, rid);
+        var edit = function (field) {
+            return function (v) { var r = findRow(st.config.dataRows, rid); if (r) { r[field] = v; markDirty(st); } };
+        };
+        var wrap = el('div', { className: 'bowire-mocks-data-row', style: 'padding:6px 0;border-top:1px solid var(--bowire-border-subtle)' });
+        var head = el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;align-items:center' });
+        head.appendChild(cfgInput(row.name, t('mocks.ph.bucket'), edit('name')));
+        head.appendChild(cfgInput(row.path, t('mocks.ph.routePath'), edit('path')));
+        head.appendChild(cfgInput(row.idProperty, t('mocks.ph.idProperty'), edit('idProperty')));
+        head.appendChild(cfgRemoveBtn(function () {
+            st.config.dataRows = st.config.dataRows.filter(function (x) { return x._rid !== rid; });
+            markDirty(st); render();
+        }));
+        wrap.appendChild(head);
+        var ta = el('textarea', {
+            className: 'bowire-flow-field-input bowire-mocks-data-seed', rows: 5,
+            placeholder: t('mocks.ph.bucketData'),
+            style: 'width:100%;box-sizing:border-box;margin-top:6px;font-family:var(--bowire-font-mono);font-size:12px'
+        });
+        ta.value = row._dataText || '';
+        ta.oninput = function () {
+            var r = findRow(st.config.dataRows, rid);
+            if (r) { r._dataText = ta.value; markDirty(st); }
+        };
+        wrap.appendChild(ta);
+        return wrap;
     }
 
     // ---------- #562 require-auth toggle ----------
@@ -1259,6 +1431,7 @@ el('span', { className: 'bowire-home-section-count',
         load: loadMocks,
         startFromRecording: startMockFromRecording,
         startFromSchema: startMockFromSchema,
+        startFromConfig: startMockFromConfig,
         stop: stopMock,
         open: openMocksManager,
         renderRailMain: renderMocksRailMain

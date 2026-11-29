@@ -23,10 +23,14 @@ namespace Kuestenlogik.Bowire.Mock;
 public sealed class MockHandler
 {
     private readonly MockOptions _options;
-    private readonly State.MockCrudRoutes? _crud;
+
+    // #1096 / #1097 — the buckets and the routes over them, swapped as one
+    // reference when a configuration is applied to the running mock.
+    private sealed record CrudState(State.MockBucketStore Store, State.MockCrudRoutes Routes);
+    private volatile CrudState? _crud;
 
     /// <summary>The mock's data buckets (#1096); null when the configuration declares no CRUD route.</summary>
-    public State.MockBucketStore? Buckets { get; }
+    public State.MockBucketStore? Buckets => _crud?.Store;
     private readonly ILogger _logger;
     private BowireRecording _recording;
 
@@ -73,12 +77,39 @@ public sealed class MockHandler
         _recordingPath = recordingPath;
         // #1096 — the buckets live as long as this handler, so a restart
         // starts from the configuration's seed again.
-        if (options.MockConfig is { CrudRoutes.Count: > 0 } config)
-        {
-            Buckets = new State.MockBucketStore(config.Buckets);
-            _crud = new State.MockCrudRoutes(Buckets, config.CrudRoutes);
-        }
+        if (options.MockConfig is { } config) _crud = BuildCrud(config, carryFrom: null);
         _currentSelect = options.Select;
+    }
+
+    private static CrudState? BuildCrud(MockConfiguration config, State.MockBucketStore? carryFrom)
+    {
+        if (config.CrudRoutes.Count == 0) return null;
+        var store = new State.MockBucketStore(config.Buckets, carryFrom);
+        return new CrudState(store, new State.MockCrudRoutes(store, config.CrudRoutes));
+    }
+
+    /// <summary>
+    /// #1097: take the buckets and CRUD routes of a configuration applied to
+    /// the running mock. A bucket whose definition is unchanged keeps its data;
+    /// a configuration without CRUD routes removes them. Throws
+    /// <see cref="ArgumentException"/>, changing nothing, when the routes and
+    /// buckets do not add up.
+    /// </summary>
+    public void ReplaceData(MockConfiguration config)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        _crud = BuildCrud(config, _crud?.Store);
+    }
+
+    /// <summary>
+    /// #1097: check that a configuration's CRUD routes and buckets add up, the
+    /// way a mock would take them. Throws <see cref="ArgumentException"/> naming
+    /// what does not.
+    /// </summary>
+    public static void ValidateData(MockConfiguration config)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        _ = BuildCrud(config, carryFrom: null);
     }
 
     /// <summary>
@@ -351,7 +382,7 @@ public sealed class MockHandler
 
         // #1096 — a CRUD route answers from its bucket, ahead of the
         // recording: what a POST created, the next GET returns.
-        if (_crud is not null && await _crud.TryHandleAsync(ctx))
+        if (_crud is { } crud && await crud.Routes.TryHandleAsync(ctx))
         {
             ctx.Items[MatchedStepIdItemKey] = "crud:" + (ctx.Request.Path.Value ?? "/");
             return;

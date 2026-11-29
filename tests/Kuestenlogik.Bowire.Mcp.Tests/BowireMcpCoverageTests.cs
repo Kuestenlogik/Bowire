@@ -351,6 +351,74 @@ public sealed class BowireMcpCoverageTests : IAsyncDisposable
         Assert.StartsWith("bowire.mock.start failed:", result, StringComparison.Ordinal);
     }
 
+    // -------------------- #1097: MockStart with a mock configuration --------------------
+
+    [Fact]
+    public async Task MockStart_With_A_Configuration_Alone_Serves_Its_Crud_Routes()
+    {
+        var dir = NewTempDir("mock-config");
+        var configPath = SafePath.Combine(dir, "backend.json");
+        await File.WriteAllTextAsync(configPath, """
+            {
+              "buckets": [ { "name": "users", "data": [ { "id": 1, "name": "Ada" } ] } ],
+              "crudRoutes": [ { "path": "/users", "bucket": "users" } ]
+            }
+            """, TestContext.Current.CancellationToken);
+        var tools = BuildTools();
+
+        var startJson = await tools.MockStart(mockConfig: configPath, port: 0, host: "127.0.0.1",
+            ct: TestContext.Current.CancellationToken);
+
+        using var doc = JsonDocument.Parse(startJson);
+        var handle = doc.RootElement.GetProperty("handle").GetString()!;
+        try
+        {
+            Assert.Equal(configPath, doc.RootElement.GetProperty("source").GetString());
+            Assert.Equal("/users", doc.RootElement.GetProperty("crudRoutes")[0].GetString());
+            using var http = new HttpClient();
+            var users = await http.GetStringAsync(
+                new Uri($"http://127.0.0.1:{doc.RootElement.GetProperty("port").GetInt32()}/users"),
+                TestContext.Current.CancellationToken);
+            Assert.Contains("Ada", users, StringComparison.Ordinal);
+        }
+        finally
+        {
+            await tools.MockStop(handle);
+        }
+    }
+
+    [Fact]
+    public async Task MockStart_Refuses_A_Configuration_That_Does_Not_Add_Up_Before_Starting()
+    {
+        var dir = NewTempDir("mock-config");
+        var configPath = SafePath.Combine(dir, "broken.json");
+        await File.WriteAllTextAsync(configPath,
+            """{ "crudRoutes": [ { "path": "/users", "bucket": "people" } ] }""",
+            TestContext.Current.CancellationToken);
+        var tools = BuildTools();
+
+        var result = await tools.MockStart(mockConfig: configPath, host: "127.0.0.1",
+            ct: TestContext.Current.CancellationToken);
+
+        Assert.StartsWith("bowire.mock.start: mockConfig:", result, StringComparison.Ordinal);
+        Assert.Contains("people", result, StringComparison.Ordinal);
+        using var list = JsonDocument.Parse(tools.MockList());
+        Assert.Equal(0, list.RootElement.GetProperty("count").GetInt32());
+    }
+
+    [Fact]
+    public async Task MockStart_With_A_Configuration_Without_Crud_Routes_Still_Needs_A_Source()
+    {
+        var dir = NewTempDir("mock-config");
+        var configPath = SafePath.Combine(dir, "overrides.json");
+        await File.WriteAllTextAsync(configPath, """{ "fieldOverrides": [] }""", TestContext.Current.CancellationToken);
+        var tools = BuildTools();
+
+        var result = await tools.MockStart(mockConfig: configPath, ct: TestContext.Current.CancellationToken);
+
+        Assert.Contains("or a mockConfig with CRUD routes", result, StringComparison.Ordinal);
+    }
+
     // -------------------- MockStart -> MockList -> MockStop happy path --------------------
 
     [Fact]

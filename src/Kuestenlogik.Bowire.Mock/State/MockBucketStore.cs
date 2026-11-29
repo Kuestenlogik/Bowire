@@ -23,15 +23,31 @@ public sealed class MockBucketStore
 
     /// <summary>A store with the configuration's buckets at their seed.</summary>
     public MockBucketStore(IEnumerable<MockDataBucket> buckets)
+        : this(buckets, carryFrom: null)
+    {
+    }
+
+    /// <summary>
+    /// A store for a configuration applied to a running mock (#1097): a bucket
+    /// whose definition (name, seed and id property) is unchanged in
+    /// <paramref name="carryFrom"/> keeps the data requests have put in it;
+    /// a new or changed bucket starts at its seed.
+    /// </summary>
+    internal MockBucketStore(IEnumerable<MockDataBucket> buckets, MockBucketStore? carryFrom)
     {
         ArgumentNullException.ThrowIfNull(buckets);
         foreach (var b in buckets)
         {
             if (string.IsNullOrWhiteSpace(b.Name))
-                throw new ArgumentException("A bucket needs a name.", nameof(buckets));
+                throw new ArgumentException("A bucket needs a name.");
             if (_buckets.ContainsKey(b.Name))
-                throw new ArgumentException($"Two buckets are named '{b.Name}'.", nameof(buckets));
-            _buckets[b.Name] = new Bucket(b);
+                throw new ArgumentException($"Two buckets are named '{b.Name}'.");
+            var bucket = new Bucket(b);
+            if (carryFrom is not null && carryFrom._buckets.TryGetValue(b.Name, out var previous) && previous.SameDefinition(bucket))
+            {
+                lock (previous.Gate) bucket.Content = previous.Content.DeepClone();
+            }
+            _buckets[b.Name] = bucket;
         }
     }
 
@@ -84,6 +100,10 @@ public sealed class MockBucketStore
         public JsonNode Content { get; set; }
 
         public void Reset() => Content = _seed.DeepClone();
+
+        public bool SameDefinition(Bucket other) =>
+            string.Equals(IdProperty, other.IdProperty, StringComparison.Ordinal)
+            && JsonNode.DeepEquals(_seed, other._seed);
     }
 
     /// <summary>One operation's view of a bucket, valid only inside <see cref="With{T}"/>.</summary>
