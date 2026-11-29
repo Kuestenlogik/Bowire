@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**0/16 done** · 16 backlog
+**0/17 done** · 17 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -32,6 +32,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1073](https://github.com/Kuestenlogik/Bowire/issues/1073) | Bowire | [Tray item on Linux: StatusNotifierItem for the running workbench](#issue-kuestenlogik-bowire-1073) | ⬜ Backlog |  |
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ⬜ Backlog | `area:cli` |
+| [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ⬜ Backlog | `area:workbench` |
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -84,28 +85,18 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [215](https://github.com/Kuestenlogik/Bowire/issues/215) | Bowire | [Test infra: IProcessLauncher seam in PluginManager to cover dotnet-shell-out paths](#issue-kuestenlogik-bowire-215) | ✅ Done | `area:plugin-sdk` |
 | [529](https://github.com/Kuestenlogik/Bowire/issues/529) | Bowire | [OData plugin: EDM functions and actions are never discovered (class doc claims they are)](#issue-kuestenlogik-bowire-529) | ✅ Done | `area:plugin-sdk` |
 
-### Protocol.Akka v1.2 — Tell in trimmed and AOT hosts
-
-**3/3 done**
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [90](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90) | Protocol.Akka | [Tell without reflection: source-generated JSON type info for the allow-listed types](#issue-kuestenlogik-bowire-protocol-akka-90) | ✅ Done | `area:plugin-sdk` |
-| [91](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91) | Protocol.Akka | [Describe the hand-entry form: Akka.Remote streams only, embedded Akka has Tell and Mailboxes](#issue-kuestenlogik-bowire-protocol-akka-91) | ✅ Done |  |
-| [105](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/105) | Protocol.Akka | [Message types as schemas: a form for Tell and Ask instead of hand-written JSON](#issue-kuestenlogik-bowire-protocol-akka-105) | ✅ Done | `area:workbench` |
-
 ### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
 
-**0/6 done** · 6 backlog
+**2/6 done** · 4 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [100](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100) | Protocol.Akka | [Actor tree: the live actor hierarchy as a workbench view the plugin ships](#issue-kuestenlogik-bowire-protocol-akka-100) | ⬜ Backlog | `area:workbench` |
-| [101](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/101) | Protocol.Akka | [Lifecycle and supervision: started, stopped, restarted, and the exception behind each restart](#issue-kuestenlogik-bowire-protocol-akka-101) | ⬜ Backlog | `area:plugin-sdk` |
-| [102](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/102) | Protocol.Akka | [Log stream: the actor system's own log events, filterable by level, path and source](#issue-kuestenlogik-bowire-protocol-akka-102) | ⬜ Backlog | `area:plugin-sdk` |
 | [103](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/103) | Protocol.Akka | [Mailbox wait and processing time per message](#issue-kuestenlogik-bowire-protocol-akka-103) | ⬜ Backlog | `area:plugin-sdk` |
 | [104](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/104) | Protocol.Akka | [Ask from the workbench: send, wait for the reply, and see request and reply paired](#issue-kuestenlogik-bowire-protocol-akka-104) | ⬜ Backlog | `area:plugin-sdk` |
 | [109](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/109) | Protocol.Akka | [Ask the actor system through MCP: tap, tree, lifecycle and throughput as tools](#issue-kuestenlogik-bowire-protocol-akka-109) | ⬜ Backlog | `area:plugin-sdk` |
+| [101](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/101) | Protocol.Akka | [Lifecycle and supervision: started, stopped, restarted, and the exception behind each restart](#issue-kuestenlogik-bowire-protocol-akka-101) | ✅ Done | `area:plugin-sdk` |
+| [102](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/102) | Protocol.Akka | [Log stream: the actor system's own log events, filterable by level, path and source](#issue-kuestenlogik-bowire-protocol-akka-102) | ✅ Done | `area:plugin-sdk` |
 
 ### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
 
@@ -317,6 +308,12 @@ Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`
 > `area:cli`
 
 Follow-up to #687. Today the Windows tray needs a second executable: `bowirew.exe` is a copy of the apphost with its PE subsystem patched to GUI, so that starting from Explorer, the Start menu or the autostart opens no console window. `bowire.exe` stays a console executable for terminals, scripts and CI. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1076)
+
+#### <a id="issue-kuestenlogik-bowire-1082"></a>⬜ Backlog · [#1082](https://github.com/Kuestenlogik/Bowire/issues/1082) Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method
+
+> `area:workbench`
+
+`GET /api/semantics/effective?service=S&method=M` returns a plugin's `IBowireSchemaHints` annotations for `(S, M)` only when another layer already holds a key for that same pair (auto-detector, user, project). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1082)
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -536,24 +533,6 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 
 `BowireODataProtocol.DiscoverAsync` emits exactly five methods per entity set — GET, GET_BY_KEY, POST, PATCH, DELETE. EDM **functions and actions** are parsed into the model but never surfaced, so they cannot be invoked from the workbench. [[more]](https://github.com/Kuestenlogik/Bowire/issues/529)
 
-### Protocol.Akka v1.2 — Tell in trimmed and AOT hosts
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-90"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#90](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90) Tell without reflection: source-generated JSON type info for the allow-listed types
-
-> `area:plugin-sdk`
-
-The embedded Akka plugin resolves message types with `Type.GetType` from configuration (`BowireAkkaExtension.cs:136`) and deserialises a Tell with the reflection-based `JsonSerializer.Deserialize(json, type)` (`TellGateway.cs:100-103`). Neither works in a trimmed or AOT host, and neither warns. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-91"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#91](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91) Describe the hand-entry form: Akka.Remote streams only, embedded Akka has Tell and Mailboxes
-
-Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand (Kuestenlogik/Bowire#995): `IBowireManualEntry` returns the call kinds (each with a method type and its `service` / `method` as templates over the fields) and the fields (each going into the templates or into the metadat … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-105"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#105](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/105) Message types as schemas: a form for Tell and Ask instead of hand-written JSON
-
-> `area:workbench`
-
-`Tap/Tell` takes the message as hand-written JSON for a type name the user has to know. The allowed types are known to the host, and so are their shapes. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/105)
-
 ### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
 
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-100"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#100](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100) Actor tree: the live actor hierarchy as a workbench view the plugin ships
@@ -561,18 +540,6 @@ Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand 
 > `area:workbench`
 
 To tap, filter or tell, a user has to know actor paths already. Nothing in the workbench shows what is running: which actors exist under `/user`, who supervises whom, which children come and go. A tree of the live hierarchy is the natural entry point to every other Akka feature, the way the map is for geodata. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-101"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#101](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/101) Lifecycle and supervision: started, stopped, restarted, and the exception behind each restart
-
-> `area:plugin-sdk`
-
-"Why does this actor keep restarting?" is the most common Akka debugging question, and the workbench cannot answer it: the tap sees messages, not lifecycle. Restarts and the exceptions that caused them are in the log at best. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/101)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-102"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#102](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/102) Log stream: the actor system's own log events, filterable by level, path and source
-
-> `area:plugin-sdk`
-
-Messages and logs of an actor system live in different tools. The workbench already streams the messages; the log events next to them would put cause and effect on one timeline. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/102)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-103"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#103](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/103) Mailbox wait and processing time per message
 
@@ -591,6 +558,18 @@ The tap sees a message when it is enqueued. Whether an actor is slow because mes
 > `area:plugin-sdk`
 
 An agent investigating "why do dead letters increase?" or "which actor is the bottleneck?" needs the same views a person has in the workbench. Bowire already serves MCP; the Akka views should be reachable there as tools, with the same rights. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/109)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-101"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#101](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/101) Lifecycle and supervision: started, stopped, restarted, and the exception behind each restart
+
+> `area:plugin-sdk`
+
+"Why does this actor keep restarting?" is the most common Akka debugging question, and the workbench cannot answer it: the tap sees messages, not lifecycle. Restarts and the exceptions that caused them are in the log at best. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/101)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-102"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#102](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/102) Log stream: the actor system's own log events, filterable by level, path and source
+
+> `area:plugin-sdk`
+
+Messages and logs of an actor system live in different tools. The workbench already streams the messages; the log events next to them would put cause and effect on one timeline. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/102)
 
 ### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
 
