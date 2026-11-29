@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**0/17 done** · 17 backlog
+**0/20 done** · 20 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -33,6 +33,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ⬜ Backlog | `area:cli` |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ⬜ Backlog | `area:workbench` |
+| [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ⬜ Backlog | `area:workbench` |
+| [1084](https://github.com/Kuestenlogik/Bowire/issues/1084) | Bowire | [An extension declares its default layout; viewers beside a unary answer, not below it](#issue-kuestenlogik-bowire-1084) | ⬜ Backlog | `area:workbench` |
+| [1085](https://github.com/Kuestenlogik/Bowire/issues/1085) | Bowire | [A viewer below a unary answer disappears on a theme switch until the call runs again](#issue-kuestenlogik-bowire-1085) | ⬜ Backlog | `area:workbench` |
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -314,6 +317,24 @@ Follow-up to #687. Today the Windows tray needs a second executable: `bowirew.ex
 > `area:workbench`
 
 `GET /api/semantics/effective?service=S&method=M` returns a plugin's `IBowireSchemaHints` annotations for `(S, M)` only when another layer already holds a key for that same pair (auto-detector, user, project). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1082)
+
+#### <a id="issue-kuestenlogik-bowire-1083"></a>⬜ Backlog · [#1083](https://github.com/Kuestenlogik/Bowire/issues/1083) Viewers can open a method with a prefilled request, so a widget can offer actions
+
+> `area:workbench`
+
+A viewer often shows things the user wants to act on with another method of the same plugin. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1083)
+
+#### <a id="issue-kuestenlogik-bowire-1084"></a>⬜ Backlog · [#1084](https://github.com/Kuestenlogik/Bowire/issues/1084) An extension declares its default layout; viewers beside a unary answer, not below it
+
+> `area:workbench`
+
+Only the map opens beside an answer: `layout.js` `bowireDefaultLayoutForKind` returns a split for `coordinate.wgs84` and a tab for every other kind. For a unary answer, a tab-default viewer mounts in the placeholder slot below the JSON, which you only find by scrolling. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1084)
+
+#### <a id="issue-kuestenlogik-bowire-1085"></a>⬜ Backlog · [#1085](https://github.com/Kuestenlogik/Bowire/issues/1085) A viewer below a unary answer disappears on a theme switch until the call runs again
+
+> `area:workbench`
+
+A viewer mounted below a unary answer (the placeholder slot that `renderResponseWithWidgets` uses for viewers that don't split) disappears when the appearance is switched between light and dark. It comes back only when the call is run again. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1085)
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
