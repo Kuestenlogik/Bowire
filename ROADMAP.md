@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**6/23 done** · 17 backlog
+**7/24 done** · 17 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -32,13 +32,14 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1073](https://github.com/Kuestenlogik/Bowire/issues/1073) | Bowire | [Tray item on Linux: StatusNotifierItem for the running workbench](#issue-kuestenlogik-bowire-1073) | ⬜ Backlog |  |
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ⬜ Backlog | `area:cli` |
-| [1090](https://github.com/Kuestenlogik/Bowire/issues/1090) | Bowire | [MCP adapter: a nested message field reaches the agent as a bare object, without its fields](#issue-kuestenlogik-bowire-1090) | ⬜ Backlog |  |
+| [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
 | [1084](https://github.com/Kuestenlogik/Bowire/issues/1084) | Bowire | [An extension declares its default layout; viewers beside a unary answer, not below it](#issue-kuestenlogik-bowire-1084) | ✅ Done | `area:workbench` |
 | [1085](https://github.com/Kuestenlogik/Bowire/issues/1085) | Bowire | [A viewer below a unary answer disappears on a theme switch until the call runs again](#issue-kuestenlogik-bowire-1085) | ✅ Done | `area:workbench` |
 | [1088](https://github.com/Kuestenlogik/Bowire/issues/1088) | Bowire | [MCP adapter: server-streaming methods as tools that return a bounded sample](#issue-kuestenlogik-bowire-1088) | ✅ Done |  |
 | [1089](https://github.com/Kuestenlogik/Bowire/issues/1089) | Bowire | [MCP adapter reads a process-wide plugin registry: two hosts in one process see each other's plugins](#issue-kuestenlogik-bowire-1089) | ✅ Done |  |
+| [1090](https://github.com/Kuestenlogik/Bowire/issues/1090) | Bowire | [MCP adapter: a nested message field reaches the agent as a bare object, without its fields](#issue-kuestenlogik-bowire-1090) | ✅ Done |  |
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -93,16 +94,16 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
 
-**6/7 done** · 1 backlog
+**7/7 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [109](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/109) | Protocol.Akka | [Ask the actor system through MCP: tap, tree, lifecycle and throughput as tools](#issue-kuestenlogik-bowire-protocol-akka-109) | ⬜ Backlog | `area:plugin-sdk` |
 | [100](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100) | Protocol.Akka | [Actor tree: the live actor hierarchy as a workbench view the plugin ships](#issue-kuestenlogik-bowire-protocol-akka-100) | ✅ Done | `area:workbench` |
 | [101](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/101) | Protocol.Akka | [Lifecycle and supervision: started, stopped, restarted, and the exception behind each restart](#issue-kuestenlogik-bowire-protocol-akka-101) | ✅ Done | `area:plugin-sdk` |
 | [102](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/102) | Protocol.Akka | [Log stream: the actor system's own log events, filterable by level, path and source](#issue-kuestenlogik-bowire-protocol-akka-102) | ✅ Done | `area:plugin-sdk` |
 | [103](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/103) | Protocol.Akka | [Mailbox wait and processing time per message](#issue-kuestenlogik-bowire-protocol-akka-103) | ✅ Done | `area:plugin-sdk` |
 | [104](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/104) | Protocol.Akka | [Ask from the workbench: send, wait for the reply, and see request and reply paired](#issue-kuestenlogik-bowire-protocol-akka-104) | ✅ Done | `area:plugin-sdk` |
+| [109](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/109) | Protocol.Akka | [Ask the actor system through MCP: tap, tree, lifecycle and throughput as tools](#issue-kuestenlogik-bowire-protocol-akka-109) | ✅ Done | `area:plugin-sdk` |
 | [124](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/124) | Protocol.Akka | [Actions from a tree node: watch its messages, open its mailbox, tell it](#issue-kuestenlogik-bowire-protocol-akka-124) | ✅ Done | `area:plugin-sdk` |
 
 ### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
@@ -317,9 +318,9 @@ Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`
 
 Follow-up to #687. Today the Windows tray needs a second executable: `bowirew.exe` is a copy of the apphost with its PE subsystem patched to GUI, so that starting from Explorer, the Start menu or the autostart opens no console window. `bowire.exe` stays a console executable for terminals, scripts and CI. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1076)
 
-#### <a id="issue-kuestenlogik-bowire-1090"></a>⬜ Backlog · [#1090](https://github.com/Kuestenlogik/Bowire/issues/1090) MCP adapter: a nested message field reaches the agent as a bare object, without its fields
+#### <a id="issue-kuestenlogik-bowire-1091"></a>⬜ Backlog · [#1091](https://github.com/Kuestenlogik/Bowire/issues/1091) NATS E2E: services discovery and JetStream info failed once on a loaded machine
 
-`BuildInputSchema` in the MCP adapter maps a field of type `message` to `{ "type": "object" }` and stops there. The fields of the nested message (`BowireFieldInfo.MessageType`) never reach the tool's input schema, nor do enum values. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1090)
+In a full IntegrationTests run on a loaded machine (other builds running alongside), two NATS round-trip tests failed: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1091)
 
 #### <a id="issue-kuestenlogik-bowire-1082"></a>✅ Done · [#1082](https://github.com/Kuestenlogik/Bowire/issues/1082) Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method
 
@@ -352,6 +353,10 @@ The MCP adapter (`MapBowireMcpAdapter`) offers only unary methods as tools (#892
 #### <a id="issue-kuestenlogik-bowire-1089"></a>✅ Done · [#1089](https://github.com/Kuestenlogik/Bowire/issues/1089) MCP adapter reads a process-wide plugin registry: two hosts in one process see each other's plugins
 
 `MapBowire` hands its protocol registry to a process-wide static (`BowireEndpointHelpers.SetRegistry`), and the MCP adapter (`MapBowireMcpAdapter`) reads its tools from that static. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1089)
+
+#### <a id="issue-kuestenlogik-bowire-1090"></a>✅ Done · [#1090](https://github.com/Kuestenlogik/Bowire/issues/1090) MCP adapter: a nested message field reaches the agent as a bare object, without its fields
+
+`BuildInputSchema` in the MCP adapter maps a field of type `message` to `{ "type": "object" }` and stops there. The fields of the nested message (`BowireFieldInfo.MessageType`) never reach the tool's input schema, nor do enum values. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1090)
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -573,12 +578,6 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 
 ### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-109"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#109](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/109) Ask the actor system through MCP: tap, tree, lifecycle and throughput as tools
-
-> `area:plugin-sdk`
-
-An agent investigating "why do dead letters increase?" or "which actor is the bottleneck?" needs the same views a person has in the workbench. Bowire already serves MCP; the Akka views should be reachable there as tools, with the same rights. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/109)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-100"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#100](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100) Actor tree: the live actor hierarchy as a workbench view the plugin ships
 
 > `area:workbench`
@@ -608,6 +607,12 @@ The tap sees a message when it is enqueued. Whether an actor is slow because mes
 > `area:plugin-sdk`
 
 `Tap/Tell` with `replyTimeoutMs` already waits for the first reply, but it is not an Ask: the reply is not tied to the request, and in the message stream nothing shows which reply answers which message. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/104)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-109"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#109](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/109) Ask the actor system through MCP: tap, tree, lifecycle and throughput as tools
+
+> `area:plugin-sdk`
+
+An agent investigating "why do dead letters increase?" or "which actor is the bottleneck?" needs the same views a person has in the workbench. Bowire already serves MCP; the Akka views should be reachable there as tools, with the same rights. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/109)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-124"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#124](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/124) Actions from a tree node: watch its messages, open its mailbox, tell it
 
