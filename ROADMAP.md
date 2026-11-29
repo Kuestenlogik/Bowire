@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**11/35 done** · 24 backlog
+**12/35 done** · 23 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -33,7 +33,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ⬜ Backlog | `area:cli` |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1095](https://github.com/Kuestenlogik/Bowire/issues/1095) | Bowire | [Sequence view on a recorded stream: check it draws on replay](#issue-kuestenlogik-bowire-1095) | ⬜ Backlog |  |
-| [1096](https://github.com/Kuestenlogik/Bowire/issues/1096) | Bowire | [Mock with state: data buckets and CRUD routes](#issue-kuestenlogik-bowire-1096) | ⬜ Backlog |  |
 | [1097](https://github.com/Kuestenlogik/Bowire/issues/1097) | Bowire | [Mock configuration from the Mocks rail and MCP](#issue-kuestenlogik-bowire-1097) | ⬜ Backlog |  |
 | [1098](https://github.com/Kuestenlogik/Bowire/issues/1098) | Bowire | [Mock buckets derived from an OpenAPI schema](#issue-kuestenlogik-bowire-1098) | ⬜ Backlog |  |
 | [1099](https://github.com/Kuestenlogik/Bowire/issues/1099) | Bowire | [Mock templating: request-aware helpers in overrides and rules, deterministic under a seed](#issue-kuestenlogik-bowire-1099) | ⬜ Backlog |  |
@@ -51,6 +50,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1092](https://github.com/Kuestenlogik/Bowire/issues/1092) | Bowire | [Stream list in the second pane of a split work area does not follow new messages; its scrollbar is barely visible](#issue-kuestenlogik-bowire-1092) | ✅ Done |  |
 | [1093](https://github.com/Kuestenlogik/Bowire/issues/1093) | Bowire | [A viewer in the second pane of a split work area stays empty; maximize and Esc act on the first pane](#issue-kuestenlogik-bowire-1093) | ✅ Done |  |
 | [1094](https://github.com/Kuestenlogik/Bowire/issues/1094) | Bowire | [A plugin's schema hints never reach the annotation store in a host that maps Bowire](#issue-kuestenlogik-bowire-1094) | ✅ Done |  |
+| [1096](https://github.com/Kuestenlogik/Bowire/issues/1096) | Bowire | [Mock with state: data buckets and CRUD routes](#issue-kuestenlogik-bowire-1096) | ✅ Done |  |
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -331,10 +331,6 @@ In a full IntegrationTests run on a loaded machine (other builds running alongsi
 
 #1048 asked that the sequence view work on a recorded stream as well as a live one. The view reads frames from `ctx.frames$` whatever their source, but replaying a recording in the workbench was not checked in the browser when #1048 shipped. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1095)
 
-#### <a id="issue-kuestenlogik-bowire-1096"></a>⬜ Backlog · [#1096](https://github.com/Kuestenlogik/Bowire/issues/1096) Mock with state: data buckets and CRUD routes
-
-Part of #683, slice 1. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1096)
-
 #### <a id="issue-kuestenlogik-bowire-1097"></a>⬜ Backlog · [#1097](https://github.com/Kuestenlogik/Bowire/issues/1097) Mock configuration from the Mocks rail and MCP
 
 Part of #683, slice 2. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1097)
@@ -412,6 +408,10 @@ The MCP adapter (`MapBowireMcpAdapter`) offers only unary methods as tools (#892
 #### <a id="issue-kuestenlogik-bowire-1094"></a>✅ Done · [#1094](https://github.com/Kuestenlogik/Bowire/issues/1094) A plugin's schema hints never reach the annotation store in a host that maps Bowire
 
 `/api/semantics/effective` lists no plugin hints in a host that maps Bowire (`AddBowire` + `MapBowire`), even for a plugin that implements `IBowireSchemaHints`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1094)
+
+#### <a id="issue-kuestenlogik-bowire-1096"></a>✅ Done · [#1096](https://github.com/Kuestenlogik/Bowire/issues/1096) Mock with state: data buckets and CRUD routes
+
+Part of #683, slice 1. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1096)
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
