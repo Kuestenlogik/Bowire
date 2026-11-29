@@ -26,7 +26,7 @@ public sealed class McpAdapterToolsTests
 
         var tools = await BowireMcpAdapterServiceCollectionExtensions.ListAdapterToolsAsync(registry, Upstream, Ct);
 
-        Assert.Equal(["weather_Weather_Get", "weather_Weather_Watch"], tools.Select(t => t.Name));
+        Assert.Equal(["weather_Weather_Get", "weather_Weather_Watch", "weather_Weather_Book"], tools.Select(t => t.Name));
         // Only the sampled one carries the bounds of its sample (#1088).
         Assert.False(tools[0].InputSchema.GetProperty("properties").TryGetProperty("_maxFrames", out _));
         var watch = tools[1].InputSchema.GetProperty("properties");
@@ -34,6 +34,34 @@ public sealed class McpAdapterToolsTests
         Assert.Equal(30_000, watch.GetProperty("_durationMs").GetProperty("maximum").GetInt64());
         Assert.True(watch.TryGetProperty("city", out _));
         Assert.Contains("sample", tools[1].Description, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_Nested_Message_Reaches_The_Agent_With_Its_Fields()
+    {
+        // #1090 — the shape to send, not a bare object: nested fields, the
+        // names of an enum, a list of nested messages, and a type that
+        // contains itself spelled out once and then left as an object.
+        var (registry, _) = Registry();
+
+        var tools = await BowireMcpAdapterServiceCollectionExtensions.ListAdapterToolsAsync(registry, Upstream, Ct);
+        var book = tools.Single(t => t.Name == "weather_Weather_Book").InputSchema;
+
+        var ship = book.GetProperty("properties").GetProperty("ship");
+        Assert.Equal("object", ship.GetProperty("type").GetString());
+        Assert.Equal("The ship to book.", ship.GetProperty("description").GetString());
+        var shipFields = ship.GetProperty("properties");
+        Assert.Equal("integer", shipFields.GetProperty("shipId").GetProperty("type").GetString());
+        Assert.Equal(["shipId"], ship.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(["Tanker", "Ferry"], shipFields.GetProperty("kind").GetProperty("enum").EnumerateArray().Select(e => e.GetString()));
+
+        var cargo = book.GetProperty("properties").GetProperty("cargo");
+        Assert.Equal("array", cargo.GetProperty("type").GetString());
+        Assert.Equal("integer", cargo.GetProperty("items").GetProperty("properties").GetProperty("tons").GetProperty("type").GetString());
+
+        var escort = shipFields.GetProperty("escort");
+        Assert.Equal("object", escort.GetProperty("type").GetString());
+        Assert.Empty(escort.GetProperty("properties").EnumerateObject());
     }
 
     [Fact]
@@ -239,8 +267,33 @@ public sealed class McpAdapterToolsTests
                     new BowireMethodInfo("Get", "weather.Weather/Get", false, false, msg, msg, "Unary"),
                     new BowireMethodInfo("Watch", "weather.Weather/Watch", false, true, query, msg, "ServerStreaming"),
                     new BowireMethodInfo("Upload", "weather.Weather/Upload", true, false, msg, msg, "ClientStreaming"),
+                    new BowireMethodInfo("Book", "weather.Weather/Book", false, false, Booking(), msg, "Unary"),
                 ]),
             });
+        }
+
+        /// <summary>A booking: a ship (with an enum and an escort of its own type) and a list of cargo.</summary>
+        private static BowireMessageInfo Booking()
+        {
+            var shipFields = new List<BowireFieldInfo>
+            {
+                new("shipId", 1, "int32", "required", IsMap: false, IsRepeated: false, MessageType: null, EnumValues: null),
+                new("kind", 2, "enum", "optional", IsMap: false, IsRepeated: false, MessageType: null,
+                    EnumValues: [new BowireEnumValue("Tanker", 0), new BowireEnumValue("Ferry", 1)]),
+            };
+            var ship = new BowireMessageInfo("Ship", "weather.Ship", shipFields);
+            // The escort is a ship again: the cycle a producer may leave in.
+            shipFields.Add(new BowireFieldInfo("escort", 3, "message", "optional", IsMap: false, IsRepeated: false, MessageType: ship, EnumValues: null));
+            var cargo = new BowireMessageInfo("Cargo", "weather.Cargo",
+                [new BowireFieldInfo("tons", 1, "int32", "optional", IsMap: false, IsRepeated: false, MessageType: null, EnumValues: null)]);
+            return new BowireMessageInfo("Booking", "weather.Booking",
+            [
+                new BowireFieldInfo("ship", 1, "message", "optional", IsMap: false, IsRepeated: false, MessageType: ship, EnumValues: null)
+                {
+                    Description = "The ship to book.",
+                },
+                new BowireFieldInfo("cargo", 2, "message", "repeated", IsMap: false, IsRepeated: true, MessageType: cargo, EnumValues: null),
+            ]);
         }
 
         public Task<List<BowireServiceInfo>> DiscoverAsync(

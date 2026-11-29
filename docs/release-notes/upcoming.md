@@ -32,6 +32,7 @@ A method the workbench does not list is refused with a toast.
 The MCP adapter now offers a server-streaming method as a tool too, so an agent can look at a plugin's live events, not only call its unary methods.
 A call returns the frames that arrive until `_maxFrames`, `_durationMs` or the end of the stream, whichever comes first.
 Defaults and caps come from `BowireMcpAdapterOptions` (`DefaultSampleWindow`, `MaxSampleWindow`, `MaxSampleFrames`), so no stream runs on into a model's context.
+A tool's input schema now spells out nested messages with their own fields, and enums with their value names (#1090), so an agent sees the shape it has to send instead of a bare object.
 
 ### Fixes
 - The effective annotations of a method include a plugin's schema hints the first time the method is called, not only once another layer has seen it (#1082). `IAnnotationStore` gains `EnumerateEffective(service, method)`, with a default for other implementations.

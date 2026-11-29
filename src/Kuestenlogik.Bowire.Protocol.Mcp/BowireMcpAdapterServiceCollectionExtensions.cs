@@ -780,12 +780,29 @@ public static class BowireMcpAdapterServiceCollectionExtensions
         // MCP Tool.InputSchema is a JsonNode (a JSON Schema document).
         // Build it the same shape the previous hand-rolled adapter
         // produced so existing MCP clients see a stable surface.
+        return ObjectSchema(method.InputType, depth: 0, path: []);
+    }
+
+    /// <summary>
+    /// How deep nested messages are spelled out in a tool's input schema;
+    /// below that a message is a plain object. Producers already cut
+    /// cycles (#694); this bounds what is left.
+    /// </summary>
+    internal const int MaxSchemaDepth = 8;
+
+    /// <summary>
+    /// The JSON schema of a message: an object with a property per field.
+    /// Nested messages are spelled out with their own fields (#1090), so an
+    /// agent sees the shape it has to send rather than a bare object.
+    /// </summary>
+    private static JsonObject ObjectSchema(Models.BowireMessageInfo? message, int depth, HashSet<string> path)
+    {
         var properties = new JsonObject();
         var required = new JsonArray();
 
-        if (method.InputType?.Fields is not null)
+        if (message?.Fields is not null && depth <= MaxSchemaDepth && path.Add(message.FullName))
         {
-            foreach (var field in method.InputType.Fields)
+            foreach (var field in message.Fields)
             {
                 // #665 — a repeated field is a JSON array of its element
                 // type, not the element type: a caller that builds its
@@ -795,18 +812,23 @@ public static class BowireMcpAdapterServiceCollectionExtensions
                 // field's own description travels when it has one; the
                 // generated "<type> field #n" is the fallback, not the
                 // default.
-                var itemType = MapToJsonSchemaType(field.Type);
-                var prop = new JsonObject
-                {
-                    ["type"] = field.IsRepeated ? "array" : field.IsMap ? "object" : itemType,
-                    ["description"] = string.IsNullOrEmpty(field.Description)
-                        ? $"{(field.IsRepeated ? "repeated " : field.IsMap ? "map " : "")}{field.Type} field #{field.Number}"
-                        : field.Description,
-                };
+                var element = ElementSchema(field, depth, path);
+                JsonObject prop;
                 if (field.IsRepeated)
                 {
-                    prop["items"] = new JsonObject { ["type"] = itemType };
+                    prop = new JsonObject { ["type"] = "array", ["items"] = element };
                 }
+                else if (field.IsMap)
+                {
+                    prop = new JsonObject { ["type"] = "object" };
+                }
+                else
+                {
+                    prop = element;
+                }
+                prop["description"] = string.IsNullOrEmpty(field.Description)
+                    ? $"{(field.IsRepeated ? "repeated " : field.IsMap ? "map " : "")}{field.Type} field #{field.Number}"
+                    : field.Description;
                 properties[field.Name] = prop;
                 if (!string.Equals(field.Label, "optional", StringComparison.Ordinal)
                     && !string.Equals(field.Label, "LABEL_OPTIONAL", StringComparison.Ordinal)
@@ -815,6 +837,7 @@ public static class BowireMcpAdapterServiceCollectionExtensions
                     required.Add(field.Name);
                 }
             }
+            path.Remove(message.FullName);
         }
 
         var schema = new JsonObject
@@ -827,6 +850,26 @@ public static class BowireMcpAdapterServiceCollectionExtensions
             schema["required"] = required;
         }
         return schema;
+    }
+
+    /// <summary>
+    /// The schema of one value of <paramref name="field"/>: a nested message
+    /// as an object with its fields, an enum with its value names, anything
+    /// else as its JSON type.
+    /// </summary>
+    private static JsonObject ElementSchema(Models.BowireFieldInfo field, int depth, HashSet<string> path)
+    {
+        if (field.MessageType is { } nested && !field.IsMap)
+            return ObjectSchema(nested, depth + 1, path);
+
+        var element = new JsonObject { ["type"] = MapToJsonSchemaType(field.Type) };
+        if (field.EnumValues is { Count: > 0 } values)
+        {
+            var names = new JsonArray();
+            foreach (var value in values) names.Add(value.Name);
+            element["enum"] = names;
+        }
+        return element;
     }
 
     private static string MapToJsonSchemaType(string protoType) => protoType switch
