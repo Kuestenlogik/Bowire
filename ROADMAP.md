@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**4/21 done** · 17 backlog
+**5/21 done** · 16 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -32,11 +32,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1073](https://github.com/Kuestenlogik/Bowire/issues/1073) | Bowire | [Tray item on Linux: StatusNotifierItem for the running workbench](#issue-kuestenlogik-bowire-1073) | ⬜ Backlog |  |
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ⬜ Backlog | `area:cli` |
-| [1088](https://github.com/Kuestenlogik/Bowire/issues/1088) | Bowire | [MCP adapter: server-streaming methods as tools that return a bounded sample](#issue-kuestenlogik-bowire-1088) | ⬜ Backlog |  |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
 | [1084](https://github.com/Kuestenlogik/Bowire/issues/1084) | Bowire | [An extension declares its default layout; viewers beside a unary answer, not below it](#issue-kuestenlogik-bowire-1084) | ✅ Done | `area:workbench` |
 | [1085](https://github.com/Kuestenlogik/Bowire/issues/1085) | Bowire | [A viewer below a unary answer disappears on a theme switch until the call runs again](#issue-kuestenlogik-bowire-1085) | ✅ Done | `area:workbench` |
+| [1088](https://github.com/Kuestenlogik/Bowire/issues/1088) | Bowire | [MCP adapter: server-streaming methods as tools that return a bounded sample](#issue-kuestenlogik-bowire-1088) | ✅ Done |  |
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -315,10 +315,6 @@ Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`
 
 Follow-up to #687. Today the Windows tray needs a second executable: `bowirew.exe` is a copy of the apphost with its PE subsystem patched to GUI, so that starting from Explorer, the Start menu or the autostart opens no console window. `bowire.exe` stays a console executable for terminals, scripts and CI. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1076)
 
-#### <a id="issue-kuestenlogik-bowire-1088"></a>⬜ Backlog · [#1088](https://github.com/Kuestenlogik/Bowire/issues/1088) MCP adapter: server-streaming methods as tools that return a bounded sample
-
-The MCP adapter (`MapBowireMcpAdapter`) offers only unary methods as tools (#892), because one `tools/call` cannot carry a stream. But much of what an agent wants to look at is a stream: a plugin's live events, a monitor, a throughput feed. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1088)
-
 #### <a id="issue-kuestenlogik-bowire-1082"></a>✅ Done · [#1082](https://github.com/Kuestenlogik/Bowire/issues/1082) Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method
 
 > `area:workbench`
@@ -342,6 +338,10 @@ Only the map opens beside an answer: `layout.js` `bowireDefaultLayoutForKind` re
 > `area:workbench`
 
 A viewer mounted below a unary answer (the placeholder slot that `renderResponseWithWidgets` uses for viewers that don't split) disappears when the appearance is switched between light and dark. It comes back only when the call is run again. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1085)
+
+#### <a id="issue-kuestenlogik-bowire-1088"></a>✅ Done · [#1088](https://github.com/Kuestenlogik/Bowire/issues/1088) MCP adapter: server-streaming methods as tools that return a bounded sample
+
+The MCP adapter (`MapBowireMcpAdapter`) offers only unary methods as tools (#892), because one `tools/call` cannot carry a stream. But much of what an agent wants to look at is a stream: a plugin's live events, a monitor, a throughput feed. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1088)
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
