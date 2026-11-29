@@ -86,12 +86,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Akka v1.2 — Tell in trimmed and AOT hosts
 
-**2/3 done** · 1 backlog
+**3/3 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [91](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91) | Protocol.Akka | [Describe the hand-entry form: Akka.Remote streams only, embedded Akka has Tell and Mailboxes](#issue-kuestenlogik-bowire-protocol-akka-91) | ⬜ Backlog |  |
 | [90](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90) | Protocol.Akka | [Tell without reflection: source-generated JSON type info for the allow-listed types](#issue-kuestenlogik-bowire-protocol-akka-90) | ✅ Done | `area:plugin-sdk` |
+| [91](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91) | Protocol.Akka | [Describe the hand-entry form: Akka.Remote streams only, embedded Akka has Tell and Mailboxes](#issue-kuestenlogik-bowire-protocol-akka-91) | ✅ Done |  |
 | [105](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/105) | Protocol.Akka | [Message types as schemas: a form for Tell and Ask instead of hand-written JSON](#issue-kuestenlogik-bowire-protocol-akka-105) | ✅ Done | `area:workbench` |
 
 ### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
@@ -538,15 +538,15 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 
 ### Protocol.Akka v1.2 — Tell in trimmed and AOT hosts
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-91"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#91](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91) Describe the hand-entry form: Akka.Remote streams only, embedded Akka has Tell and Mailboxes
-
-Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand (Kuestenlogik/Bowire#995): `IBowireManualEntry` returns the call kinds (each with a method type and its `service` / `method` as templates over the fields) and the fields (each going into the templates or into the metadat … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-90"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#90](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90) Tell without reflection: source-generated JSON type info for the allow-listed types
 
 > `area:plugin-sdk`
 
 The embedded Akka plugin resolves message types with `Type.GetType` from configuration (`BowireAkkaExtension.cs:136`) and deserialises a Tell with the reflection-based `JsonSerializer.Deserialize(json, type)` (`TellGateway.cs:100-103`). Neither works in a trimmed or AOT host, and neither warns. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/90)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-91"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#91](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91) Describe the hand-entry form: Akka.Remote streams only, embedded Akka has Tell and Mailboxes
+
+Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand (Kuestenlogik/Bowire#995): `IBowireManualEntry` returns the call kinds (each with a method type and its `service` / `method` as templates over the fields) and the fields (each going into the templates or into the metadat … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/91)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-105"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#105](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/105) Message types as schemas: a form for Tell and Ask instead of hand-written JSON
 
