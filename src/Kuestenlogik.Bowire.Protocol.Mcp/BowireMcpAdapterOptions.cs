@@ -66,4 +66,22 @@ public sealed class BowireMcpAdapterOptions
     /// literal value.
     /// </remarks>
     public string? BearerToken { get; set; }
+
+    /// <summary>
+    /// How long a tool over a server-streaming method samples the stream
+    /// when the agent passes no <c>_durationMs</c> (#1088). Default 5 s.
+    /// </summary>
+    public TimeSpan DefaultSampleWindow { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// The longest sample a streaming tool takes, whatever the agent asks
+    /// for; a longer <c>_durationMs</c> is clamped to it. Default 30 s.
+    /// </summary>
+    public TimeSpan MaxSampleWindow { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// The most frames a streaming tool returns in one answer, and the
+    /// default when the agent passes no <c>_maxFrames</c>. Default 200.
+    /// </summary>
+    public int MaxSampleFrames { get; set; } = 200;
 }

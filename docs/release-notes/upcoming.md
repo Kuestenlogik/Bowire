@@ -28,6 +28,11 @@ A viewer's `ctx.workbench.open({ protocol, service, method, body })` opens anoth
 A widget can now act on what it shows, for example watch an actor's messages from the actor tree.
 A method the workbench does not list is refused with a toast.
 
+### Streams as MCP tools, sampled (#1088)
+The MCP adapter now offers a server-streaming method as a tool too, so an agent can look at a plugin's live events, not only call its unary methods.
+A call returns the frames that arrive until `_maxFrames`, `_durationMs` or the end of the stream, whichever comes first.
+Defaults and caps come from `BowireMcpAdapterOptions` (`DefaultSampleWindow`, `MaxSampleWindow`, `MaxSampleFrames`), so no stream runs on into a model's context.
+
 ### Fixes
 - The effective annotations of a method include a plugin's schema hints the first time the method is called, not only once another layer has seen it (#1082). `IAnnotationStore` gains `EnumerateEffective(service, method)`, with a default for other implementations.
 - A viewer no longer disappears when the appearance switches between light and dark (#1085).

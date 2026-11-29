@@ -283,6 +283,14 @@ public static class BowireMcpAdapterServiceCollectionExtensions
 
                     var toolName = $"{service.Name.Replace('.', '_')}_{method.Name}";
                     var description = $"{method.MethodType} {protocol.Name} method: {service.Name}/{method.Name}";
+                    if (!string.IsNullOrWhiteSpace(method.Summary)) description += $". {method.Summary}";
+                    var schema = BuildInputSchema(method);
+                    if (IsSampled(method))
+                    {
+                        description += $". Returns a sample of the stream: the frames that arrive until _maxFrames (at most {upstream.MaxSampleFrames}) "
+                            + $"or _durationMs (default {(long)upstream.DefaultSampleWindow.TotalMilliseconds}, at most {(long)upstream.MaxSampleWindow.TotalMilliseconds}) is reached, or the stream ends.";
+                        AddSampleArguments(schema, upstream);
+                    }
 
                     tools.Add(new Tool
                     {
@@ -291,7 +299,7 @@ public static class BowireMcpAdapterServiceCollectionExtensions
                         // Tool.InputSchema is a JsonElement; the SDK
                         // serialises the JsonObject we build below and
                         // hands the resulting JsonElement back here.
-                        InputSchema = JsonSerializer.SerializeToElement(BuildInputSchema(method)),
+                        InputSchema = JsonSerializer.SerializeToElement(schema),
                     });
                 }
             }
@@ -327,6 +335,9 @@ public static class BowireMcpAdapterServiceCollectionExtensions
                     if (!IsAdapterTool(method)) continue;
                     var candidateName = $"{service.Name.Replace('.', '_')}_{method.Name}";
                     if (!string.Equals(candidateName, toolName, StringComparison.Ordinal)) continue;
+
+                    if (IsSampled(method))
+                        return await SampleAsync(protocol, upstream, service.Name, method.Name, arguments, ct).ConfigureAwait(false);
 
                     try
                     {
@@ -369,12 +380,135 @@ public static class BowireMcpAdapterServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Whether <paramref name="method"/> is offered as a tool. Only unary
-    /// methods are: streaming methods need the channel surface, which
+    /// Whether <paramref name="method"/> is offered as a tool: unary
+    /// methods, and server-streaming ones as a bounded sample (#1088).
+    /// Methods the client streams into need the channel surface, which
     /// doesn't translate to a single MCP tool-call.
     /// </summary>
     private static bool IsAdapterTool(Models.BowireMethodInfo method)
-        => string.Equals(method.MethodType, "Unary", StringComparison.Ordinal);
+        => string.Equals(method.MethodType, "Unary", StringComparison.Ordinal) || IsSampled(method);
+
+    /// <summary>Whether <paramref name="method"/> only streams back, so a tool answers with a sample of it.</summary>
+    private static bool IsSampled(Models.BowireMethodInfo method)
+        => string.Equals(method.MethodType, "ServerStreaming", StringComparison.Ordinal);
+
+    /// <summary>The argument that bounds a sample by frames.</summary>
+    internal const string MaxFramesArgument = "_maxFrames";
+
+    /// <summary>The argument that bounds a sample by time.</summary>
+    internal const string DurationArgument = "_durationMs";
+
+    private static void AddSampleArguments(JsonObject schema, BowireMcpAdapterOptions upstream)
+    {
+        var properties = (JsonObject)schema["properties"]!;
+        properties[MaxFramesArgument] = new JsonObject
+        {
+            ["type"] = "integer",
+            ["minimum"] = 1,
+            ["maximum"] = upstream.MaxSampleFrames,
+            ["description"] = $"Stop after this many frames (default and cap {upstream.MaxSampleFrames}).",
+        };
+        properties[DurationArgument] = new JsonObject
+        {
+            ["type"] = "integer",
+            ["minimum"] = 0,
+            ["maximum"] = (long)upstream.MaxSampleWindow.TotalMilliseconds,
+            ["description"] = $"Stop after this many milliseconds (default {(long)upstream.DefaultSampleWindow.TotalMilliseconds}, cap {(long)upstream.MaxSampleWindow.TotalMilliseconds}).",
+        };
+    }
+
+    /// <summary>
+    /// A sample of a server-streaming method (#1088): the frames that
+    /// arrive until the frame cap, the window or the end of the stream,
+    /// whichever comes first. The window bounds the whole call, discovery
+    /// excluded, so an agent never waits longer than it asked to.
+    /// </summary>
+    internal static async Task<CallToolResult> SampleAsync(
+        IBowireProtocol protocol, BowireMcpAdapterOptions upstream, string service, string method,
+        IDictionary<string, JsonElement>? arguments, CancellationToken ct)
+    {
+        var body = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        int? maxFrames = null;
+        long? durationMs = null;
+        foreach (var (name, value) in arguments ?? new Dictionary<string, JsonElement>())
+        {
+            if (string.Equals(name, MaxFramesArgument, StringComparison.Ordinal))
+                maxFrames = value.TryGetInt32(out var n) ? n : null;
+            else if (string.Equals(name, DurationArgument, StringComparison.Ordinal))
+                durationMs = value.TryGetInt64(out var d) ? d : null;
+            else
+                body[name] = value;
+        }
+
+        if (maxFrames is < 1) return Refusal($"{MaxFramesArgument} must be at least 1.");
+        if (durationMs is < 0) return Refusal($"{DurationArgument} must not be negative.");
+
+        var cap = Math.Max(1, upstream.MaxSampleFrames);
+        var frameLimit = Math.Min(maxFrames ?? cap, cap);
+        var window = durationMs is { } ms ? TimeSpan.FromMilliseconds(ms) : upstream.DefaultSampleWindow;
+        if (window > upstream.MaxSampleWindow) window = upstream.MaxSampleWindow;
+
+        var frames = new JsonArray();
+        var ended = false;
+        using var sample = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        sample.CancelAfter(window);
+        try
+        {
+            await foreach (var frame in protocol.InvokeStreamAsync(
+                upstream.UpstreamServerUrl, service, method,
+                [JsonSerializer.Serialize(body)], showInternalServices: false,
+                metadata: UpstreamMetadata(upstream), ct: sample.Token).ConfigureAwait(false))
+            {
+                frames.Add(Frame(frame));
+                if (frames.Count >= frameLimit) break;
+            }
+            // A plugin may end its stream quietly when the window closes
+            // rather than throw; that is the window, not the stream's end.
+            ended = frames.Count < frameLimit && !sample.IsCancellationRequested;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // The window closed: what arrived so far is the sample.
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return Refusal($"Error: {ex.Message}");
+        }
+
+        var answer = new JsonObject
+        {
+            ["frameCount"] = frames.Count,
+            ["frames"] = frames,
+            // Cut by the frame cap: more may have followed.
+            ["truncated"] = frames.Count >= frameLimit,
+            ["streamEnded"] = ended,
+            ["maxFrames"] = frameLimit,
+            ["durationMs"] = (long)window.TotalMilliseconds,
+        };
+        return new CallToolResult
+        {
+            Content = [new TextContentBlock { Text = answer.ToJsonString() }],
+        };
+    }
+
+    /// <summary>A frame as JSON where it is JSON, else as the string it is.</summary>
+    private static JsonNode? Frame(string frame)
+    {
+        try
+        {
+            return JsonNode.Parse(frame);
+        }
+        catch (JsonException)
+        {
+            return JsonValue.Create(frame);
+        }
+    }
+
+    private static CallToolResult Refusal(string text) => new()
+    {
+        Content = [new TextContentBlock { Text = text }],
+        IsError = true,
+    };
 
     // #908 — RequestTimeout and BearerToken were documented and never read:
     // a hung upstream held the MCP request open, and an upstream behind

@@ -154,10 +154,28 @@ app.AddBowireSseEndpoint("/events/ticker", "Ticker", "Live price updates");
 dotnet add package Kuestenlogik.Bowire.Protocol.Mcp
 ```
 
-The MCP plugin auto-mounts the discovered unary methods as MCP tools
-at `/bowire/mcp/sse` (opt-in via `--enable-mcp-adapter`). Add the
-endpoint to your AI agent config — Claude Desktop, Cursor, Copilot
-all support MCP servers.
+The MCP adapter offers the methods discovered at one upstream URL as
+MCP tools, each with a typed input schema built from the method's
+fields:
+
+```csharp
+builder.Services.AddBowireMcpAdapter(o => o.UpstreamServerUrl = "https://localhost:5001");
+// ...
+app.MapBowire();
+app.MapBowireMcpAdapter();   // default: /bowire/mcp/adapter
+```
+
+Unary methods are called once. Server-streaming methods return a
+bounded sample: the frames that arrive until the tool's `_maxFrames`
+or `_durationMs` argument is reached, or the stream ends, whichever
+comes first. Frames that are JSON come back as JSON, and the answer
+says whether the frame cap cut the sample (`truncated`) and whether
+the stream itself ended (`streamEnded`). The defaults and caps
+are `DefaultSampleWindow` (5 s), `MaxSampleWindow` (30 s) and
+`MaxSampleFrames` (200) on `BowireMcpAdapterOptions`. A larger value
+from the agent is clamped, so no stream runs on into a model's
+context. Methods the client streams into are not offered. Add the
+endpoint to your AI agent's MCP configuration.
 
 ## WebSocket
 
