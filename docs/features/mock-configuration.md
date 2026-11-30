@@ -179,10 +179,31 @@ bowire mock-data reset --url http://localhost:5300 --control-token s3cret     # 
 - **Mocks rail** — the **Data and CRUD routes** card shows, per bucket, how many records it holds now, **Show data**, **Reset** and a **Route on** switch, plus **Reset all data**. It goes through `/api/mocks/{mockId}/data/…`, the same operations behind the workbench instead of a control token.
 - **MCP** — `bowire.mock.data` with `action` `buckets`, `get`, `set`, `reset`, `reset-all`, `routes`, `enable-route`, `disable-route` or `reload`, for a mock started with `bowire.mock.start`.
 
+## Latency and faults per route
+
+`--chaos` and `--faults` act on the whole mock, or on requests no stub matches. `routeFaults` gives single routes their own latency and fault, in the configuration, so they travel with it to the CLI, MCP and the workbench ([#1101](https://github.com/Kuestenlogik/Bowire/issues/1101)):
+
+```json
+{
+  "routeFaults": [
+    { "service": "Orders", "method": "listOrders", "latency": { "distribution": "normal", "meanMs": 400, "stdDevMs": 100 } },
+    { "crudRoute": "/api/todos", "httpMethod": "POST", "kind": "error", "errorStatusCode": 503, "rate": 0.2 },
+    { "crudRoute": "/api/todos", "kind": "partial-response", "partialBytes": 64 }
+  ]
+}
+```
+
+- **The route** — a step by `service` and `method` (as `fieldOverrides` name it; `"*"` or absent is any, so conditional-rule variants of the step are covered too), or a CRUD route by `crudRoute`, its collection and its records alike. Not both. `httpMethod` narrows either to one verb.
+- **The fault** — the fields of a [fault rule](mock-server.md): `kind` (`latency-only`, the default, `error`, `partial-response`, `connection-drop` or `malformed-response`), `rate` (0..1, default 1), `errorStatusCode` (default 503), `partialBytes` (default 1024), `partialFrames`, and `latency` (`fixed` `valueMs`, `uniform` `minMs`..`maxMs`, `normal` `meanMs`/`stdDevMs`, `exponential` `meanMs`). The latency applies on every request to the route, the kind at its rate.
+- **Order** — the first entry that covers a request applies. For a step, it wins over the `--faults` rules; `--chaos` still applies first, as before. A CRUD route takes only its own entry.
+- **Checks** — an entry that names no route, both kinds of route, a CRUD route the configuration does not declare, an unknown kind or distribution, or a rate outside 0..1 is refused, at start or on apply, before anything changes.
+
+In the Mocks rail, the **Route faults** card edits the entries of any running mock; **Apply** takes them live and saves them with the configuration. Reload (`POST reload`, `bowire mock-data reload`) reads them again with the buckets and routes. Each injection is in the request log, as for the mock-wide rules.
+
 ## Not yet
 
 - The auth gate covers HTTP/WebSocket replay only; the plugin transports (MQTT, DIS, …) are not gated.
 - Flow capture runs the login chain **once** at capture time and stores the resulting token; it does not auto-refresh an expired token — re-run the capture when it expires.
 - The workbench schema-mock picker offers OpenAPI + GraphQL (paste); protobuf needs a binary `FileDescriptorSet`, reachable via `POST /api/mocks` with `schemaPath`. Conditional rules + overrides apply to the REST (OpenAPI) schema-mock path only.
 - Overriding a field *to* JSON `null` (or removing it) is not expressed — a `null` value is treated as "no override".
-- Reloading a running mock takes the configuration's buckets and routes, not its field overrides and rules; those change on a restart.
+- Reloading a running mock takes the configuration's buckets, routes and route faults, not its field overrides and rules; those change on a restart.

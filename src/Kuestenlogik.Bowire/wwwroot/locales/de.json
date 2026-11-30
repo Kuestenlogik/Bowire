@@ -2707,6 +2707,15 @@
 
   // Bedingte Regel gegen Fehlereinspeisung - der Unterschied steht im Satz selbst.
   "mocks.rulesBody": "Passt eine Anfrage an (Dienst, Methode) auf eine Bedingung im Body, liefert der Mock statt der Standardantwort eine Antwortvariante. Das ist etwas anderes als die Fehlerinjektion — eine echte Antwort, gewählt über einen Treffer mit höherer Priorität.",
+  "mocks.routeFaults": "Fehler pro Route",
+  "mocks.routeFaultsBody": "Latenz und Fehler für einzelne Routen: ein Step über Dienst und Methode oder eine CRUD-Route über ihren Pfad, auf Wunsch nur für eine HTTP-Methode. Der Eintrag einer Route hat Vorrang vor den Fehlerregeln des ganzen Mocks.",
+  "mocks.noRouteFaults": "Keine Fehler pro Route — jede Route antwortet wie aufgezeichnet.",
+  "mocks.addRouteFault": "+ Fehler für eine Route",
+  "mocks.unitRouteOne": "Route",
+  "mocks.unitRouteMany": "Routen",
+  "mocks.routeFaultStep": "Step",
+  "mocks.routeFaultCrud": "CRUD-Route",
+  "mocks.ph.httpMethod": "HTTP-Methode (leer = alle)",
 
   // Arbeitsbereich, Umgebung, Quelle, Geheimnis - wie der Katalog sie fuehrt.
   // UDP, MCP, Ctrl+L und die Kopfzeilennamen benennen fremde Dinge.

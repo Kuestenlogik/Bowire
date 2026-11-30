@@ -89,35 +89,42 @@ public sealed class MockCrudRoutes
     /// <summary>Whether any route is configured.</summary>
     public bool Any => _routes.Count > 0;
 
-    private static string Normalise(string? path)
+    /// <summary>The paths of the configured routes, normalised (#1101).</summary>
+    public IReadOnlyCollection<string> Paths => _declared.Select(r => r.Path).ToArray();
+
+    private static string Normalise(string? path) => Chaos.MockRouteFaults.NormalisePath(path);
+
+    /// <summary>
+    /// The path of the route that answers a request to <paramref name="requestPath"/>,
+    /// its collection or one of its records; null when no route that is on covers it (#1101).
+    /// </summary>
+    public string? RouteFor(string? requestPath) => Resolve(Normalise(requestPath)).Route;
+
+    private (string? Route, string? Bucket, string? Id) Resolve(string path)
     {
-        var p = (path ?? "").Trim();
-        if (!p.StartsWith('/')) p = "/" + p;
-        return p.Length > 1 ? p.TrimEnd('/') : p;
+        foreach (var (route, bucket) in _routes)
+        {
+            if (_disabled.ContainsKey(route)) continue;
+            if (string.Equals(path, route, StringComparison.Ordinal)) return (route, bucket, null);
+            if (path.StartsWith(route + "/", StringComparison.Ordinal))
+            {
+                var id = Uri.UnescapeDataString(path[(route.Length + 1)..]);
+                if (id.Contains('/', StringComparison.Ordinal)) continue;
+                return (route, bucket, id);
+            }
+        }
+        return (null, null, null);
     }
 
     /// <summary>Answer the request if a route covers its path; false leaves it to the rest of the mock.</summary>
     public async Task<bool> TryHandleAsync(HttpContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
-        var path = Normalise(ctx.Request.Path.Value);
-        foreach (var (route, bucket) in _routes)
-        {
-            if (_disabled.ContainsKey(route)) continue;
-            if (string.Equals(path, route, StringComparison.Ordinal))
-            {
-                await CollectionAsync(ctx, route, bucket);
-                return true;
-            }
-            if (path.StartsWith(route + "/", StringComparison.Ordinal))
-            {
-                var id = Uri.UnescapeDataString(path[(route.Length + 1)..]);
-                if (id.Contains('/', StringComparison.Ordinal)) continue;
-                await RecordAsync(ctx, bucket, id);
-                return true;
-            }
-        }
-        return false;
+        var (route, bucket, id) = Resolve(Normalise(ctx.Request.Path.Value));
+        if (route is null) return false;
+        if (id is null) await CollectionAsync(ctx, route, bucket!);
+        else await RecordAsync(ctx, bucket!, id);
+        return true;
     }
 
     private async Task CollectionAsync(HttpContext ctx, string route, string bucket)

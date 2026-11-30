@@ -35,6 +35,7 @@ Collection reads filter (`field_op=value`), sort and page, with `X-Total-Count` 
 The Mocks rail starts a mock from a pasted configuration and edits any running mock's buckets and routes live, keeping the data of a bucket that did not change; MCP `bowire.mock.start` takes `mockConfig`, and `POST /api/mocks` a `config` (#1097).
 `--derive-buckets` turns the resources an OpenAPI schema makes obvious (a list path and an item path under it over the same shape) into buckets with CRUD routes, seeded with records of that shape, in the CLI, the Mocks rail and MCP (#1098).
 While the mock runs, a test reads, sets and resets its buckets, switches routes off and on and reloads the configuration's buckets and routes: under `/__bowire/mock/*` behind the control token, with `bowire mock-data`, in the Mocks rail and through MCP `bowire.mock.data` (#1100).
+A route can carry its own latency and fault in the configuration's `routeFaults`: a step by service and method, or a CRUD route by its path, for every verb or one. It wins over the mock-wide fault rules and is edited in the Mocks rail's **Route faults** card (#1101).
 
 ### Who sent what to whom: the sequence view (#1048)
 A stream whose frames name a sender and a recipient can now be read as a sequence diagram: lifelines per party, an arrow per message, and a reply paired with its request and the time between them.
@@ -49,6 +50,7 @@ Defaults and caps come from `BowireMcpAdapterOptions` (`DefaultSampleWindow`, `M
 A tool's input schema now spells out nested messages with their own fields, and enums with their value names (#1090), so an agent sees the shape it has to send instead of a bare object.
 
 ### Fixes
+- The dropdowns of the Mocks rail's fault editors keep their value when the card renders again, instead of going blank (#1107); the fault-injection card counts its rules in the workbench's language (#1108).
 - The `auth` block of a mock configuration guards a mock started with `bowire mock --mock-config` or MCP `bowire.mock.start mockConfig`, not only one started from the workbench; an auth recording it names is resolved first, and `--require-auth` together with an auth block is a usage error (#1103).
 - MCP `bowire.mock.start` starts a schema mock: `bowire mcp serve` now hands the loaded plugins' mock schema sources to the tool, which before failed every `schema`, `grpcSchema` and `graphqlSchema` start with "No IBowireMockSchemaSource registered" (#1105).
 - The effective annotations of a method include a plugin's schema hints the first time the method is called, not only once another layer has seen it (#1082). `IAnnotationStore` gains `EnumerateEffective(service, method)`, with a default for other implementations.

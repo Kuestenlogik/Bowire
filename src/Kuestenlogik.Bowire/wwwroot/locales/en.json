@@ -2710,6 +2710,15 @@
 
   // the Mock package: what a conditional rule is, and what it is not.
   "mocks.rulesBody": "When a request to (service, method) matches a body predicate, serve a response variant instead of the default. Distinct from fault injection — a real response, chosen by a higher-priority match.",
+  "mocks.routeFaults": "Route faults",
+  "mocks.routeFaultsBody": "Latency and faults for single routes: a step by service and method, or a CRUD route by its path, optionally for one HTTP method only. A route's own entry wins over the mock-wide fault rules.",
+  "mocks.noRouteFaults": "No route faults — every route answers as recorded.",
+  "mocks.addRouteFault": "+ Add route fault",
+  "mocks.unitRouteOne": "route",
+  "mocks.unitRouteMany": "routes",
+  "mocks.routeFaultStep": "Step",
+  "mocks.routeFaultCrud": "CRUD route",
+  "mocks.ph.httpMethod": "HTTP method (empty = any)",
 
   // render-main.js: the workspace and environment panes, the first-run cards,
   // the stream toolbar and the response surface.

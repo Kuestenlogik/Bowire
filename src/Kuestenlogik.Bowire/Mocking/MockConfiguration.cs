@@ -75,6 +75,14 @@ public sealed class MockConfiguration
     [JsonPropertyName("crudRoutes")]
     public IList<MockCrudRoute> CrudRoutes { get; init; } = new List<MockCrudRoute>();
 
+    /// <summary>
+    /// Latency and faults of single routes (#1101): a recorded or schema step
+    /// by service and method, or a CRUD route by its path. A route's own entry
+    /// wins over the mock-wide fault rules.
+    /// </summary>
+    [JsonPropertyName("routeFaults")]
+    public IList<MockRouteFault> RouteFaults { get; init; } = new List<MockRouteFault>();
+
     private static readonly JsonSerializerOptions SerOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -107,10 +115,10 @@ public sealed class MockConfiguration
         // that rather than return a landmined config — the store's Save
         // contract is to refuse anything not a clean configuration.
         if (config.FieldOverrides is null || config.ConditionalRules is null
-            || config.Buckets is null || config.CrudRoutes is null)
+            || config.Buckets is null || config.CrudRoutes is null || config.RouteFaults is null)
         {
             throw new JsonException(
-                "A configuration collection (fieldOverrides / conditionalRules / buckets / crudRoutes) was explicitly null; use [] or omit it.");
+                "A configuration collection (fieldOverrides / conditionalRules / buckets / crudRoutes / routeFaults) was explicitly null; use [] or omit it.");
         }
         return config;
     }
@@ -289,4 +297,86 @@ public sealed class MockCrudRoute
     /// <summary>The bucket it reads and writes.</summary>
     [JsonPropertyName("bucket")]
     public string Bucket { get; set; } = "";
+}
+
+/// <summary>
+/// The latency and fault of one route (#1101). It names either a step, by
+/// <see cref="Service"/> and <see cref="Method"/> (as field overrides do), or a
+/// CRUD route, by <see cref="CrudRoute"/>; <see cref="HttpMethod"/> narrows
+/// either to one verb. The fault fields read as a mock fault rule's do.
+/// </summary>
+public sealed class MockRouteFault
+{
+    /// <summary>Service of the step. Null/empty/<c>*</c> = any.</summary>
+    [JsonPropertyName("service")]
+    public string? Service { get; set; }
+
+    /// <summary>Method of the step. Null/empty/<c>*</c> = any.</summary>
+    [JsonPropertyName("method")]
+    public string? Method { get; set; }
+
+    /// <summary>The path of a <see cref="MockCrudRoute"/>; its records are covered too. Not with <see cref="Service"/> or <see cref="Method"/>.</summary>
+    [JsonPropertyName("crudRoute")]
+    public string? CrudRoute { get; set; }
+
+    /// <summary>Only requests with this HTTP method (<c>GET</c>, <c>POST</c>, …). Null = any.</summary>
+    [JsonPropertyName("httpMethod")]
+    public string? HttpMethod { get; set; }
+
+    /// <summary><c>latency-only</c> (default), <c>error</c>, <c>partial-response</c>, <c>connection-drop</c> or <c>malformed-response</c>.</summary>
+    [JsonPropertyName("kind")]
+    public string? Kind { get; set; }
+
+    /// <summary>Probability the fault fires per request, 0..1 (default 1). The latency applies on every request.</summary>
+    [JsonPropertyName("rate")]
+    public double? Rate { get; set; }
+
+    /// <summary>Status an <c>error</c> answers with (default 503).</summary>
+    [JsonPropertyName("errorStatusCode")]
+    public int? ErrorStatusCode { get; set; }
+
+    /// <summary>Body bytes sent before a <c>partial-response</c> or <c>connection-drop</c> cuts off (default 1024).</summary>
+    [JsonPropertyName("partialBytes")]
+    public int? PartialBytes { get; set; }
+
+    /// <summary>Frames sent before a streaming reply is cut off (default 0: bytes decide).</summary>
+    [JsonPropertyName("partialFrames")]
+    public int? PartialFrames { get; set; }
+
+    /// <summary>The delay of every request on the route; null for none.</summary>
+    [JsonPropertyName("latency")]
+    public MockLatency? Latency { get; set; }
+}
+
+/// <summary>
+/// A delay shape (#1101): <c>fixed</c> (<see cref="ValueMs"/>), <c>uniform</c>
+/// (<see cref="MinMs"/>..<see cref="MaxMs"/>), <c>normal</c>
+/// (<see cref="MeanMs"/>, <see cref="StdDevMs"/>) or <c>exponential</c>
+/// (<see cref="MeanMs"/>).
+/// </summary>
+public sealed class MockLatency
+{
+    /// <summary><c>fixed</c> (default), <c>uniform</c>, <c>normal</c> or <c>exponential</c>.</summary>
+    [JsonPropertyName("distribution")]
+    public string? Distribution { get; set; }
+
+    /// <summary>Delay for <c>fixed</c>.</summary>
+    [JsonPropertyName("valueMs")]
+    public int? ValueMs { get; set; }
+
+    /// <summary>Lower bound for <c>uniform</c>.</summary>
+    [JsonPropertyName("minMs")]
+    public int? MinMs { get; set; }
+
+    /// <summary>Upper bound for <c>uniform</c>, inclusive.</summary>
+    [JsonPropertyName("maxMs")]
+    public int? MaxMs { get; set; }
+
+    /// <summary>Mean for <c>normal</c> and <c>exponential</c>.</summary>
+    [JsonPropertyName("meanMs")]
+    public int? MeanMs { get; set; }
+
+    /// <summary>Standard deviation for <c>normal</c>.</summary>
+    [JsonPropertyName("stdDevMs")]
+    public int? StdDevMs { get; set; }
 }

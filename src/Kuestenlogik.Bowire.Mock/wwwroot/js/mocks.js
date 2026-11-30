@@ -658,6 +658,8 @@ el('span', { className: 'bowire-home-section-count',
         // #1097 — CRUD routes answer ahead of the recording or schema, so the
         // data card belongs to every mock.
         wrap.appendChild(renderDataCard(selected));
+        // #1101 — latency and faults of single routes, steps and CRUD routes alike.
+        wrap.appendChild(renderRouteFaultsCard(selected));
         wrap.appendChild(renderFaultCard(selected, url));
         pane.appendChild(wrap);
         return pane;
@@ -675,8 +677,8 @@ el('span', { className: 'bowire-home-section-count',
 
     function mockConfigState(mockId) {
         return mockConfigState_[mockId] || (mockConfigState_[mockId] = {
-            config: { configFormatVersion: 1, fieldOverrides: [], conditionalRules: [], dataRows: [], extraRoutes: [] },
-            overridesOpen: false, rulesOpen: false, dataOpen: false, dirty: false, error: '', loaded: false
+            config: { configFormatVersion: 1, fieldOverrides: [], conditionalRules: [], dataRows: [], extraRoutes: [], routeFaults: [] },
+            overridesOpen: false, rulesOpen: false, dataOpen: false, routeFaultsOpen: false, dirty: false, error: '', loaded: false
         });
     }
 
@@ -701,6 +703,8 @@ el('span', { className: 'bowire-home-section-count',
         // (so a string like "12345" isn't silently retyped to a number).
         overrides.forEach(function (o) { ridOf(o); o._valueText = jsonDisplay(o.value); });
         rules.forEach(function (r) { ridOf(r); r.when = r.when || {}; r._responseText = jsonDisplay(r.response); });
+        var routeFaults = Array.isArray(data.routeFaults) ? data.routeFaults : [];
+        routeFaults.forEach(function (f) { ridOf(f); f._target = f.crudRoute ? 'crud' : 'step'; });
         var dataParts = dataRowsOf(data);
         return {
             configFormatVersion: data.configFormatVersion || 1,
@@ -709,7 +713,8 @@ el('span', { className: 'bowire-home-section-count',
             conditionalRules: rules,
             auth: data.auth,
             dataRows: dataParts.rows,
-            extraRoutes: dataParts.extraRoutes
+            extraRoutes: dataParts.extraRoutes,
+            routeFaults: routeFaults
         };
     }
 
@@ -828,7 +833,8 @@ el('span', { className: 'bowire-home-section-count',
                 else if (w.contains != null) when.contains = w.contains;
                 else when.equals = w.equals != null ? w.equals : '';
                 return { service: r.service, method: r.method, when: when, response: parseJsonLoose(r._responseText) };
-            })
+            }),
+            routeFaults: (st.config.routeFaults || []).map(serializeRouteFault)
         });
     }
 
@@ -1029,6 +1035,97 @@ el('span', { className: 'bowire-home-section-count',
         row.appendChild(el('span', { className: 'bowire-mocks-fault-field-label', textContent: t('mocks.fault.serve') }));
         row.appendChild(cfgInput(rule._responseText, t('mocks.ph.response'), function (v) { var r = findRow(st.config.conditionalRules, rid); if (r) { r._responseText = v; markDirty(st); } }));
         row.appendChild(cfgRemoveBtn(function () { st.config.conditionalRules = st.config.conditionalRules.filter(function (x) { return x._rid !== rid; }); markDirty(st); render(); }));
+        return row;
+    }
+
+    // ---------- #1101 latency and faults per route ----------
+    // One row per route: a step by service and method, or a CRUD route by its
+    // path, optionally one HTTP method only, with the knobs of a fault rule.
+    // Part of the mock's configuration, so Apply takes it live and saves it.
+
+    var ROUTE_TARGETS = [
+        { value: 'step', get label() { return t('mocks.routeFaultStep'); } },
+        { value: 'crud', get label() { return t('mocks.routeFaultCrud'); } }
+    ];
+
+    function serializeRouteFault(f) {
+        var out = {};
+        if (f._target === 'crud') { out.crudRoute = f.crudRoute || ''; }
+        else { out.service = f.service || '*'; out.method = f.method || '*'; }
+        if (f.httpMethod) out.httpMethod = f.httpMethod;
+        out.kind = f.kind || 'latency-only';
+        if (out.kind !== 'latency-only' && f.rate != null && !isNaN(f.rate)) out.rate = f.rate;
+        if (out.kind === 'error' && f.errorStatusCode) out.errorStatusCode = f.errorStatusCode;
+        if ((out.kind === 'partial-response' || out.kind === 'connection-drop') && f.partialBytes != null) out.partialBytes = f.partialBytes;
+        if (f.partialFrames) out.partialFrames = f.partialFrames;
+        if (f.latency) out.latency = f.latency;
+        return out;
+    }
+
+    function renderRouteFaultsCard(selected) {
+        var st = mockConfigState(selected.mockId);
+        var list = st.config.routeFaults || (st.config.routeFaults = []);
+        var card = el('div', { className: 'bowire-mocks-log-card bowire-mocks-route-faults', style: 'margin-top:16px' });
+        card.appendChild(cfgCardHead(t('mocks.routeFaults'), list.length,
+            t(list.length === 1 ? 'mocks.unitRouteOne' : 'mocks.unitRouteMany'), st.routeFaultsOpen, function () {
+                st.routeFaultsOpen = !st.routeFaultsOpen;
+                if (st.routeFaultsOpen && !st.loaded) loadMockConfig(selected.mockId).then(render);
+                render();
+            }));
+        if (!st.routeFaultsOpen) return card;
+        if (!st.loaded) { card.appendChild(el('p', { className: 'bowire-sources-hint', textContent: t('settings.loading') })); return card; }
+        if (st.error) card.appendChild(el('p', { className: 'bowire-sources-hint', style: 'color:var(--bowire-danger)', textContent: st.error }));
+        card.appendChild(el('p', { className: 'bowire-sources-hint', textContent: t('mocks.routeFaultsBody') }));
+        if (!list.length) {
+            card.appendChild(el('p', { className: 'bowire-sources-hint', textContent: t('mocks.noRouteFaults') }));
+        } else {
+            list.forEach(function (f) { card.appendChild(renderRouteFaultRow(st, ridOf(f))); });
+        }
+        card.appendChild(cfgActions(st, selected.mockId, function () {
+            var f = { _target: 'step', service: '*', method: '*', kind: 'latency-only', latency: { distribution: 'fixed', valueMs: 200 } }; ridOf(f);
+            st.config.routeFaults.push(f); markDirty(st); render();
+        }, t('mocks.addRouteFault')));
+        return card;
+    }
+
+    // The paths of the CRUD routes the data card holds, for the route picker.
+    function crudPathsOf(st) {
+        return (st.config.dataRows || []).map(function (r) { return r.path; })
+            .concat((st.config.extraRoutes || []).map(function (r) { return r.path; }))
+            .filter(function (p) { return !!p; });
+    }
+
+    function renderRouteFaultRow(st, rid) {
+        var f = findRow(st.config.routeFaults, rid);
+        var mark = function () { markDirty(st); };
+        // Keyed by id, so morphdom never hands this row's knobs another entry.
+        var row = el('div', { className: 'bowire-mocks-fault-rule bowire-mocks-route-fault', id: 'bowire-route-fault-' + rid });
+        var head = el('div', { className: 'bowire-mocks-fault-head', style: 'flex-wrap:wrap' });
+        head.appendChild(faultSelect(f._target, ROUTE_TARGETS, function (v) {
+            var x = findRow(st.config.routeFaults, rid); if (!x) return;
+            x._target = v; mark(); render();
+        }));
+        if (f._target === 'crud') {
+            var paths = crudPathsOf(st);
+            if (!f.crudRoute && paths.length) f.crudRoute = paths[0];
+            var options = paths.map(function (p) { return { value: p, label: p }; });
+            if (f.crudRoute && paths.indexOf(f.crudRoute) < 0) options.unshift({ value: f.crudRoute, label: f.crudRoute });
+            head.appendChild(faultSelect(f.crudRoute || '', options, function (v) {
+                var x = findRow(st.config.routeFaults, rid); if (x) { x.crudRoute = v; mark(); }
+            }));
+        } else {
+            head.appendChild(cfgInput(f.service, t('mocks.ph.service'), function (v) { var x = findRow(st.config.routeFaults, rid); if (x) { x.service = v; mark(); } }));
+            head.appendChild(cfgInput(f.method, t('mocks.ph.method'), function (v) { var x = findRow(st.config.routeFaults, rid); if (x) { x.method = v; mark(); } }));
+        }
+        head.appendChild(cfgInput(f.httpMethod, t('mocks.ph.httpMethod'), function (v) { var x = findRow(st.config.routeFaults, rid); if (x) { x.httpMethod = v.trim().toUpperCase(); mark(); } }));
+        head.appendChild(faultSelect(f.kind || 'latency-only', FAULT_KINDS, function (v) {
+            var x = findRow(st.config.routeFaults, rid); if (x) { x.kind = v; mark(); render(); }
+        }));
+        head.appendChild(cfgRemoveBtn(function () {
+            st.config.routeFaults = st.config.routeFaults.filter(function (x) { return x._rid !== rid; }); mark(); render();
+        }));
+        row.appendChild(head);
+        row.appendChild(faultOptions(f, mark));
         return row;
     }
 
@@ -1415,7 +1512,8 @@ el('span', { className: 'bowire-home-section-count',
         var activeCount = st.rules.filter(function (r) { return r.enabled !== false; }).length;
         card.appendChild(el('div', { className: 'bowire-sources-section', style: 'display:flex;align-items:center;gap:8px' },
             el('span', { textContent: t('mocks.faultInjection') }),
-            el('span', { className: 'bowire-home-section-count', textContent: activeCount + ' rule' + (activeCount === 1 ? '' : 's') }),
+            el('span', { className: 'bowire-home-section-count', textContent: t('mocks.countUnit', { count: activeCount,
+                unit: t(activeCount === 1 ? 'mocks.unitRuleOne' : 'mocks.unitRuleMany') }) }),
             el('button', {
                 className: 'bowire-empty-card-action',
                 textContent: st.open ? t('mocks.hide') : t('mocks.edit'),
@@ -1470,10 +1568,11 @@ el('span', { className: 'bowire-home-section-count',
 
     function faultSelect(value, options, onChange) {
         var sel = el('select', { className: 'bowire-flow-field-input', onChange: function (e) { onChange(e.target.value); } });
+        // The `selected` attribute, not the property: morphdom carries the
+        // choice of a re-rendered select over from its options' attributes,
+        // so a property alone leaves the select blank after the next render.
         options.forEach(function (o) {
-            var opt = el('option', { value: o.value, textContent: o.label });
-            if (o.value === value) opt.selected = true;
-            sel.appendChild(opt);
+            sel.appendChild(el('option', { value: o.value, textContent: o.label, selected: o.value === value ? 'selected' : null }));
         });
         return sel;
     }
@@ -1509,6 +1608,14 @@ el('span', { className: 'bowire-home-section-count',
         }));
         row.appendChild(head);
 
+        row.appendChild(faultOptions(rule, mark));
+        return row;
+    }
+
+    // The knobs of a fault: the status, bytes and rate its kind takes, and a
+    // latency shape on every kind. Shared by the mock-wide rules and the
+    // route faults (#1101).
+    function faultOptions(rule, mark) {
         var opts = el('div', { className: 'bowire-mocks-fault-opts' });
         // Kind-specific knobs.
         if (rule.kind === 'error') {
@@ -1542,8 +1649,7 @@ el('span', { className: 'bowire-home-section-count',
         } else if (lat && lat.distribution === 'exponential') {
             opts.appendChild(labelled('mean', faultNumber(lat.meanMs || 0, '200', function (v) { lat.meanMs = v | 0; mark(); })));
         }
-        row.appendChild(opts);
-        return row;
+        return opts;
     }
 
     function labelled(label, control) {

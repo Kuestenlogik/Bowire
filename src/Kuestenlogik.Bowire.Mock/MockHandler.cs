@@ -29,6 +29,9 @@ public sealed class MockHandler
     private sealed record CrudState(State.MockBucketStore Store, State.MockCrudRoutes Routes);
     private volatile CrudState? _crud;
 
+    // #1101 — the latency and faults the configuration gives single routes.
+    private volatile MockRouteFaults _routeFaults = MockRouteFaults.None;
+
     /// <summary>The mock's data buckets (#1096); null when the configuration declares no CRUD route.</summary>
     public State.MockBucketStore? Buckets => _crud?.Store;
     private readonly ILogger _logger;
@@ -77,7 +80,11 @@ public sealed class MockHandler
         _recordingPath = recordingPath;
         // #1096 — the buckets live as long as this handler, so a restart
         // starts from the configuration's seed again.
-        if (options.MockConfig is { } config) _crud = BuildCrud(config, carryFrom: null);
+        if (options.MockConfig is { } config)
+        {
+            _crud = BuildCrud(config, carryFrom: null);
+            _routeFaults = BuildRouteFaults(config, _crud);
+        }
         _currentSelect = options.Select;
     }
 
@@ -87,6 +94,9 @@ public sealed class MockHandler
         var store = new State.MockBucketStore(config.Buckets, carryFrom?.Store);
         return new CrudState(store, new State.MockCrudRoutes(store, config.CrudRoutes, carryFrom?.Routes));
     }
+
+    private static MockRouteFaults BuildRouteFaults(MockConfiguration config, CrudState? crud) =>
+        MockRouteFaults.Compile(config.RouteFaults, crud?.Routes.Paths ?? []);
 
     /// <summary>The mock's CRUD routes (#1100); null when the configuration declares none.</summary>
     public State.MockCrudRoutes? CrudRoutes => _crud?.Routes;
@@ -115,26 +125,29 @@ public sealed class MockHandler
 
     /// <summary>
     /// #1097: take the buckets and CRUD routes of a configuration applied to
-    /// the running mock. A bucket whose definition is unchanged keeps its data;
-    /// a configuration without CRUD routes removes them. Throws
-    /// <see cref="ArgumentException"/>, changing nothing, when the routes and
-    /// buckets do not add up.
+    /// the running mock, and (#1101) the latency and faults of its routes. A
+    /// bucket whose definition is unchanged keeps its data; a configuration
+    /// without CRUD routes removes them. Throws <see cref="ArgumentException"/>,
+    /// changing nothing, when the routes, buckets and route faults do not add up.
     /// </summary>
     public void ReplaceData(MockConfiguration config)
     {
         ArgumentNullException.ThrowIfNull(config);
-        _crud = BuildCrud(config, _crud);
+        var crud = BuildCrud(config, _crud);
+        var faults = BuildRouteFaults(config, crud);
+        _crud = crud;
+        _routeFaults = faults;
     }
 
     /// <summary>
-    /// #1097: check that a configuration's CRUD routes and buckets add up, the
-    /// way a mock would take them. Throws <see cref="ArgumentException"/> naming
-    /// what does not.
+    /// #1097: check that a configuration's CRUD routes, buckets and (#1101)
+    /// route faults add up, the way a mock would take them. Throws
+    /// <see cref="ArgumentException"/> naming what does not.
     /// </summary>
     public static void ValidateData(MockConfiguration config)
     {
         ArgumentNullException.ThrowIfNull(config);
-        _ = BuildCrud(config, carryFrom: null);
+        _ = BuildRouteFaults(config, BuildCrud(config, carryFrom: null));
     }
 
     /// <summary>
@@ -407,10 +420,17 @@ public sealed class MockHandler
 
         // #1096 — a CRUD route answers from its bucket, ahead of the
         // recording: what a POST created, the next GET returns.
-        if (_crud is { } crud && await crud.Routes.TryHandleAsync(ctx))
+        // #1101: the route's own latency and fault come first.
+        if (_crud is { } crud && crud.Routes.RouteFor(path) is { } crudRoute)
         {
-            ctx.Items[MatchedStepIdItemKey] = "crud:" + (ctx.Request.Path.Value ?? "/");
-            return;
+            ctx.Items[MatchedStepIdItemKey] = "crud:" + path;
+            if (_routeFaults.ForCrudRoute(crudRoute, ctx.Request.Method) is { } crudFault
+                && await ApplyFaultAsync(ctx, crudFault, "crud " + crudRoute))
+            {
+                return;
+            }
+            if (await crud.Routes.TryHandleAsync(ctx)) return;
+            ctx.Items.Remove(MatchedStepIdItemKey); // switched off in between
         }
 
         var contentType = ctx.Request.ContentType;
@@ -820,85 +840,18 @@ public sealed class MockHandler
         }
 
         // Per-method fault rules (#170) — the structured successor to the
-        // global knobs above. First enabled rule whose method glob matches
-        // the step handles the request: its latency shape always applies,
-        // its fault kind fires at the configured rate. Every injection is
+        // global knobs above. The step's own entry in the configuration
+        // (#1101) wins; otherwise the first enabled rule whose method glob
+        // matches handles the request. Its latency shape always applies, its
+        // fault kind fires at the configured rate. Every injection is
         // recorded via FaultItemKey so the request log carries the audit
         // trail.
-        if (_options.Faults.IsActive
-            && _options.Faults.FirstMatch(step.Service, step.Method) is { } fault)
+        var fault = _routeFaults.ForStep(step.Service, step.Method, ctx.Request.Method)
+            ?? (_options.Faults.IsActive ? _options.Faults.FirstMatch(step.Service, step.Method) : null);
+        if (fault is not null
+            && await ApplyFaultAsync(ctx, fault, $"step={step.Id}, service={step.Service}, method={step.Method}"))
         {
-            if (fault.Latency is not null)
-            {
-                var delayMs = fault.Latency.SampleMs(FaultRandom.NextDouble);
-                if (delayMs > 0)
-                {
-                    ctx.Items[FaultItemKey] = $"latency {delayMs}ms ({fault.Latency.Describe()})";
-                    try { await Task.Delay(delayMs, ctx.RequestAborted); }
-                    catch (OperationCanceledException) { return; }
-                }
-            }
-
-            if (fault.Kind != FaultKind.LatencyOnly
-                && (fault.Rate >= 1.0 || FaultRandom.NextDouble() < fault.Rate))
-            {
-                ctx.Items[FaultItemKey] = fault.Describe();
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation(
-                        "fault(step={StepId}, service={Service}, method={Method}, fault={Fault})",
-                        step.Id, step.Service, step.Method, fault.Describe());
-                }
-
-                switch (fault.Kind)
-                {
-                    case FaultKind.Error:
-                        ctx.Response.StatusCode = fault.ErrorStatusCode;
-                        ctx.Response.ContentType = "application/json; charset=utf-8";
-                        await ctx.Response.WriteAsync(
-                            $"{{\"error\":\"fault: simulated failure ({fault.ErrorStatusCode})\"}}",
-                            ctx.RequestAborted);
-                        return;
-
-                    case FaultKind.ConnectionDrop when fault.PartialBytes == 0:
-                        ctx.Abort();
-                        return;
-
-                    case FaultKind.MalformedResponse:
-                        // Emit garbage instead of the recorded body — the client
-                        // parses nonsense (#411).
-                        await WriteMalformedAsync(ctx, fault);
-                        return;
-
-                    case FaultKind.PartialResponse:
-                    case FaultKind.ConnectionDrop:
-                        // Two units, and the rule picks which. A frame
-                        // budget (#170) is spent by the streaming replays
-                        // themselves, because only they know what one of
-                        // their frames is; bytes stay the unit for a
-                        // unary body, where there are no frames to count.
-                        //
-                        // Both are attached: a step can be matched by a
-                        // glob that spans unary and streaming methods, and
-                        // whichever unit fits the dispatched path is the
-                        // one that fires.
-                        Chaos.FrameBudget.Attach(
-                            ctx,
-                            fault.PartialFrames,
-                            abortAtEnd: fault.Kind == FaultKind.ConnectionDrop);
-
-                        // The replayer writes the full recorded body as
-                        // always; the wrapper forwards only the first
-                        // PartialBytes. Partial-response then ends the
-                        // response cleanly (truncated body), connection-
-                        // drop aborts the socket mid-body.
-                        ctx.Response.Body = new TruncatingResponseStream(
-                            ctx.Response.Body,
-                            fault.PartialBytes,
-                            fault.Kind == FaultKind.ConnectionDrop ? ctx.Abort : null);
-                        break;
-                }
-            }
+            return;
         }
 
         // Build the request template for ${request.*} substitution.
@@ -917,6 +870,82 @@ public sealed class MockHandler
                 "match(step={StepId}, protocol={Protocol}, service={Service}, method={Method}) → {StatusCode}",
                 step.Id, step.Protocol, step.Service, step.Method, statusCode);
         }
+    }
+
+    // Apply a fault rule to a request a step or a CRUD route answers. Returns
+    // true when the response was ended (error / drop / malformed / cancelled);
+    // false when the route answers next, delayed or with its body cut short.
+    private async Task<bool> ApplyFaultAsync(HttpContext ctx, FaultRule fault, string target)
+    {
+        if (fault.Latency is not null)
+        {
+            var delayMs = fault.Latency.SampleMs(FaultRandom.NextDouble);
+            if (delayMs > 0)
+            {
+                ctx.Items[FaultItemKey] = $"latency {delayMs}ms ({fault.Latency.Describe()})";
+                try { await Task.Delay(delayMs, ctx.RequestAborted); }
+                catch (OperationCanceledException) { return true; }
+            }
+        }
+
+        if (fault.Kind == FaultKind.LatencyOnly
+            || (fault.Rate < 1.0 && FaultRandom.NextDouble() >= fault.Rate))
+        {
+            return false;
+        }
+
+        ctx.Items[FaultItemKey] = fault.Describe();
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("fault({Target}, fault={Fault})", SafeLog(target), fault.Describe());
+        }
+
+        switch (fault.Kind)
+        {
+            case FaultKind.Error:
+                ctx.Response.StatusCode = fault.ErrorStatusCode;
+                ctx.Response.ContentType = "application/json; charset=utf-8";
+                await ctx.Response.WriteAsync(
+                    $"{{\"error\":\"fault: simulated failure ({fault.ErrorStatusCode})\"}}",
+                    ctx.RequestAborted);
+                return true;
+
+            case FaultKind.ConnectionDrop when fault.PartialBytes == 0:
+                ctx.Abort();
+                return true;
+
+            case FaultKind.MalformedResponse:
+                // Emit garbage instead of the recorded body — the client
+                // parses nonsense (#411).
+                await WriteMalformedAsync(ctx, fault);
+                return true;
+
+            case FaultKind.PartialResponse:
+            case FaultKind.ConnectionDrop:
+                // Two units, and the rule picks which. A frame budget (#170)
+                // is spent by the streaming replays themselves, because only
+                // they know what one of their frames is; bytes stay the unit
+                // for a unary body, where there are no frames to count.
+                //
+                // Both are attached: a step can be matched by a glob that
+                // spans unary and streaming methods, and whichever unit fits
+                // the dispatched path is the one that fires.
+                Chaos.FrameBudget.Attach(
+                    ctx,
+                    fault.PartialFrames,
+                    abortAtEnd: fault.Kind == FaultKind.ConnectionDrop);
+
+                // The route writes its full body as always; the wrapper
+                // forwards only the first PartialBytes. Partial-response then
+                // ends the response cleanly (truncated body), connection-drop
+                // aborts the socket mid-body.
+                ctx.Response.Body = new TruncatingResponseStream(
+                    ctx.Response.Body,
+                    fault.PartialBytes,
+                    fault.Kind == FaultKind.ConnectionDrop ? ctx.Abort : null);
+                return false;
+        }
+        return false;
     }
 
     // #411: apply an `onMiss` fault rule to an unmatched request. Returns true
