@@ -21,7 +21,6 @@ namespace Kuestenlogik.Bowire.Mock.Tests;
 /// (Resolved→200 / NotFound→404 / NoResolver→500) that the helper unit tests
 /// and the manager-level gate e2e do not exercise over HTTP.
 /// </summary>
-[Collection("MockHostSerialised")]
 public sealed class MockAuthRecordingEndpointTests
 {
     private const string WeatherOpenApi = """

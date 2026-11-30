@@ -16,7 +16,6 @@ namespace Kuestenlogik.Bowire.Mock.Tests;
 /// (via the existing matcher, as a higher-priority stub) and falls back to the
 /// overridden default otherwise.
 /// </summary>
-[Collection("MockHostSerialised")]
 public sealed class MockConfigApplyRuntimeTests
 {
     private const string OrdersOpenApi = """

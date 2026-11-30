@@ -16,7 +16,6 @@ namespace Kuestenlogik.Bowire.Mock.Tests;
 /// <see cref="SchemaOnlyModeTests"/> for the schema source + adapter
 /// registration.
 /// </summary>
-[Collection("MockHostSerialised")]
 public sealed class MockSchemaMockStartTests
 {
     private const string WeatherOpenApi = """

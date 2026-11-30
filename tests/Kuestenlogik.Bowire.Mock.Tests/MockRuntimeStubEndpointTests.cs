@@ -32,7 +32,6 @@ namespace Kuestenlogik.Bowire.Mock.Tests;
 /// so a failing assertion cannot leave a listener behind for the next test.
 /// </para>
 /// </remarks>
-[Collection("MockHostSerialised")]
 public sealed class MockRuntimeStubEndpointTests
 {
     private const string WeatherOpenApi = """

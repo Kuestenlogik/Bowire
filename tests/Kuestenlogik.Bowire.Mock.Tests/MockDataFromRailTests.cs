@@ -23,7 +23,6 @@ namespace Kuestenlogik.Bowire.Mock.Tests;
 /// recording or schema), and applying one to the running mock takes its
 /// buckets and routes live.
 /// </summary>
-[Collection("MockHostSerialised")]
 public sealed class MockDataFromRailTests
 {
     private const string Users = """

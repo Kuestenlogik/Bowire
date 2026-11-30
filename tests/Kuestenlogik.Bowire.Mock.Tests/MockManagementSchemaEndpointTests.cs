@@ -22,7 +22,6 @@ namespace Kuestenlogik.Bowire.Mock.Tests;
 /// end, over a TestServer with the manager wired to the OpenAPI schema
 /// source.
 /// </summary>
-[Collection("MockHostSerialised")]
 public sealed class MockManagementSchemaEndpointTests
 {
     private const string WeatherOpenApi = """

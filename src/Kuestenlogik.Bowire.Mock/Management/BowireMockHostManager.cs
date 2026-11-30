@@ -252,28 +252,20 @@ public sealed class BowireMockHostManager : IAsyncDisposable
         var tempPath = Path.Combine(dir, $"{mockId}.json");
         await File.WriteAllTextAsync(tempPath, recordingJson, ct).ConfigureAwait(false);
 
-        var resolvedPort = port > 0 ? port : AllocateFreePort();
-        if (resolvedPort < 0)
-        {
-            try { File.Delete(tempPath); } catch { /* ignore */ }
-            throw new IOException(
-                $"No free TCP port found in the range {BasePort}..{BasePort + MaxProbes - 1}; close some mock hosts and try again.");
-        }
-
         // #57 — per-mock request log, fed by MockServer via the
         // IMockRequestObserver seam.
         var requestLog = new MockRequestLog();
-        var options = new MockServerOptions
+        MockServerOptions OptionsFor(int candidate) => new()
         {
             RecordingPath = tempPath,
             Host = "127.0.0.1",
-            Port = resolvedPort,
+            Port = candidate,
             Watch = false,
             RequestObserver = requestLog,
         };
 
         return await StartServerAndTrackAsync(
-            mockId, options, recordingId, label, tempPath, requestLog, ct).ConfigureAwait(false);
+            mockId, OptionsFor, port, recordingId, label, tempPath, requestLog, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -334,19 +326,11 @@ public sealed class BowireMockHostManager : IAsyncDisposable
             schemaFile = tempPath;
         }
 
-        var resolvedPort = port > 0 ? port : AllocateFreePort();
-        if (resolvedPort < 0)
-        {
-            TryDeleteTemp(tempPath);
-            throw new IOException(
-                $"No free TCP port found in the range {BasePort}..{BasePort + MaxProbes - 1}; close some mock hosts and try again.");
-        }
-
         var requestLog = new MockRequestLog();
-        var options = new MockServerOptions
+        MockServerOptions OptionsFor(int candidate) => new()
         {
             Host = "127.0.0.1",
-            Port = resolvedPort,
+            Port = candidate,
             Watch = false,
             RequestObserver = requestLog,
             SchemaSources = _schemaSources,
@@ -358,7 +342,7 @@ public sealed class BowireMockHostManager : IAsyncDisposable
         };
 
         return await StartServerAndTrackAsync(
-            mockId, options, recordingId: string.Empty,
+            mockId, OptionsFor, port, recordingId: string.Empty,
             string.IsNullOrWhiteSpace(label) ? $"{kind}-mock" : label,
             tempPath, requestLog, ct).ConfigureAwait(false);
     }
@@ -384,18 +368,11 @@ public sealed class BowireMockHostManager : IAsyncDisposable
             throw new ArgumentException("A mock from a configuration alone needs at least one CRUD route.", nameof(config));
         MockHandler.ValidateData(config);
 
-        var resolvedPort = port > 0 ? port : AllocateFreePort();
-        if (resolvedPort < 0)
-        {
-            throw new IOException(
-                $"No free TCP port found in the range {BasePort}..{BasePort + MaxProbes - 1}; close some mock hosts and try again.");
-        }
-
         var requestLog = new MockRequestLog();
-        var options = new MockServerOptions
+        MockServerOptions OptionsFor(int candidate) => new()
         {
             Host = "127.0.0.1",
-            Port = resolvedPort,
+            Port = candidate,
             Watch = false,
             RequestObserver = requestLog,
             MockConfig = config,
@@ -404,7 +381,7 @@ public sealed class BowireMockHostManager : IAsyncDisposable
 
         var mockId = Guid.NewGuid().ToString("N")[..12];
         return await StartServerAndTrackAsync(
-            mockId, options, recordingId: string.Empty,
+            mockId, OptionsFor, port, recordingId: string.Empty,
             string.IsNullOrWhiteSpace(label) ? "crud-mock" : label,
             tempPath: string.Empty, requestLog, ct).ConfigureAwait(false);
     }
@@ -414,9 +391,16 @@ public sealed class BowireMockHostManager : IAsyncDisposable
     // owns teardown), so the suppression lives here alone and both start
     // paths funnel through it. tempPath is "" when the server reads an
     // operator-owned file we must not delete.
+    //
+    // #1104: the port is the one the mock bound, with no window in between.
+    // A requested port is bound or the start fails; otherwise each candidate
+    // of the 5180..5199 window is bound in turn, and one another process (or
+    // another manager) holds is passed over. Probing a port and binding it
+    // later let two managers pick the same free port.
     private async Task<MockHostHandle> StartServerAndTrackAsync(
         string mockId,
-        MockServerOptions options,
+        Func<int, MockServerOptions> optionsFor,
+        int requestedPort,
         string recordingId,
         string label,
         string tempPath,
@@ -424,10 +408,32 @@ public sealed class BowireMockHostManager : IAsyncDisposable
         CancellationToken ct)
     {
 #pragma warning disable CA2000
-        MockServer server;
+        MockServer? server = null;
         try
         {
-            server = await MockServer.StartAsync(options, ct).ConfigureAwait(false);
+            if (requestedPort > 0)
+            {
+                server = await MockServer.StartAsync(optionsFor(requestedPort), ct).ConfigureAwait(false);
+            }
+            else
+            {
+                for (var attempt = 0; attempt < MaxProbes && server is null; attempt++)
+                {
+                    try
+                    {
+                        server = await MockServer.StartAsync(optionsFor(NextCandidatePort()), ct).ConfigureAwait(false);
+                    }
+                    catch (Exception ex) when (IsAddressInUse(ex))
+                    {
+                        // Taken; the next candidate.
+                    }
+                }
+                if (server is null)
+                {
+                    throw new IOException(
+                        $"No free TCP port found in the range {BasePort}..{BasePort + MaxProbes - 1}; close some mock hosts and try again.");
+                }
+            }
         }
         catch
         {
@@ -478,37 +484,27 @@ public sealed class BowireMockHostManager : IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// Probe ports from the rolling allocator. Returns -1 if every
-    /// candidate in [BasePort, BasePort+MaxProbes) is in use.
-    /// </summary>
-    private int AllocateFreePort()
+    /// <summary>The next port of the rolling window [BasePort, BasePort+MaxProbes); binding it decides whether it is free.</summary>
+    private int NextCandidatePort()
     {
         lock (_portLock)
         {
-            for (var i = 0; i < MaxProbes; i++)
-            {
-                var p = _nextPort++;
-                if (_nextPort >= BasePort + MaxProbes) _nextPort = BasePort;
-                if (IsPortFree(p)) return p;
-            }
-            return -1;
+            var p = _nextPort++;
+            if (_nextPort >= BasePort + MaxProbes) _nextPort = BasePort;
+            return p;
         }
     }
 
-    private static bool IsPortFree(int port)
+    // Kestrel reports a taken port as an IOException wrapping
+    // AddressInUseException; a SocketException carries the same code.
+    private static bool IsAddressInUse(Exception ex)
     {
-        try
+        for (var e = ex; e is not null; e = e.InnerException)
         {
-            using var listener = new TcpListener(System.Net.IPAddress.Loopback, port);
-            listener.Start();
-            listener.Stop();
-            return true;
+            if (e is Microsoft.AspNetCore.Connections.AddressInUseException) return true;
+            if (e is SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse }) return true;
         }
-        catch
-        {
-            return false;
-        }
+        return false;
     }
 
     private sealed record MockHostEntry(
