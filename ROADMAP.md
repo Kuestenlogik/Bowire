@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**13/37 done** · 24 backlog
+**14/37 done** · 23 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -35,7 +35,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1095](https://github.com/Kuestenlogik/Bowire/issues/1095) | Bowire | [Sequence view on a recorded stream: check it draws on replay](#issue-kuestenlogik-bowire-1095) | ⬜ Backlog |  |
 | [1098](https://github.com/Kuestenlogik/Bowire/issues/1098) | Bowire | [Mock buckets derived from an OpenAPI schema](#issue-kuestenlogik-bowire-1098) | ⬜ Backlog |  |
 | [1099](https://github.com/Kuestenlogik/Bowire/issues/1099) | Bowire | [Mock templating: request-aware helpers in overrides and rules, deterministic under a seed](#issue-kuestenlogik-bowire-1099) | ⬜ Backlog |  |
-| [1100](https://github.com/Kuestenlogik/Bowire/issues/1100) | Bowire | [Mock admin API: bucket state, routes on and off, reload](#issue-kuestenlogik-bowire-1100) | ⬜ Backlog |  |
 | [1101](https://github.com/Kuestenlogik/Bowire/issues/1101) | Bowire | [Mock: latency and faults per route](#issue-kuestenlogik-bowire-1101) | ⬜ Backlog |  |
 | [1102](https://github.com/Kuestenlogik/Bowire/issues/1102) | Bowire | [A GitHub Action that runs bowire mock as a service](#issue-kuestenlogik-bowire-1102) | ⬜ Backlog |  |
 | [1103](https://github.com/Kuestenlogik/Bowire/issues/1103) | Bowire | [bowire mock --mock-config and MCP mockConfig ignore the configuration's auth block](#issue-kuestenlogik-bowire-1103) | ⬜ Backlog |  |
@@ -53,6 +52,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1094](https://github.com/Kuestenlogik/Bowire/issues/1094) | Bowire | [A plugin's schema hints never reach the annotation store in a host that maps Bowire](#issue-kuestenlogik-bowire-1094) | ✅ Done |  |
 | [1096](https://github.com/Kuestenlogik/Bowire/issues/1096) | Bowire | [Mock with state: data buckets and CRUD routes](#issue-kuestenlogik-bowire-1096) | ✅ Done |  |
 | [1097](https://github.com/Kuestenlogik/Bowire/issues/1097) | Bowire | [Mock configuration from the Mocks rail and MCP](#issue-kuestenlogik-bowire-1097) | ✅ Done |  |
+| [1100](https://github.com/Kuestenlogik/Bowire/issues/1100) | Bowire | [Mock admin API: bucket state, routes on and off, reload](#issue-kuestenlogik-bowire-1100) | ✅ Done |  |
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -183,11 +183,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Sdk.Go v0.2 — Windows in CI, against Bowire 2.11
 
-**0/1 done** · 1 backlog
+**1/1 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [7](https://github.com/Kuestenlogik/Bowire.Sdk.Go/issues/7) | Sdk.Go | [e2e on Windows in CI, once Bowire 2.11 is released](#issue-kuestenlogik-bowire-sdk-go-7) | ⬜ Backlog |  |
+| [7](https://github.com/Kuestenlogik/Bowire.Sdk.Go/issues/7) | Sdk.Go | [e2e on Windows in CI, once Bowire 2.11 is released](#issue-kuestenlogik-bowire-sdk-go-7) | ✅ Done |  |
 
 ### Templates v1.1.17 — No warning suppressions *(due 2026-11-14)*
 
@@ -309,10 +309,6 @@ Part of #683, slice 3. [[more]](https://github.com/Kuestenlogik/Bowire/issues/10
 
 Part of #683, slice 4. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1099)
 
-#### <a id="issue-kuestenlogik-bowire-1100"></a>⬜ Backlog · [#1100](https://github.com/Kuestenlogik/Bowire/issues/1100) Mock admin API: bucket state, routes on and off, reload
-
-Part of #683, slice 5. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1100)
-
 #### <a id="issue-kuestenlogik-bowire-1101"></a>⬜ Backlog · [#1101](https://github.com/Kuestenlogik/Bowire/issues/1101) Mock: latency and faults per route
 
 Part of #683, slice 6. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1101)
@@ -390,6 +386,10 @@ Part of #683, slice 1. [[more]](https://github.com/Kuestenlogik/Bowire/issues/10
 #### <a id="issue-kuestenlogik-bowire-1097"></a>✅ Done · [#1097](https://github.com/Kuestenlogik/Bowire/issues/1097) Mock configuration from the Mocks rail and MCP
 
 Part of #683, slice 2. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1097)
+
+#### <a id="issue-kuestenlogik-bowire-1100"></a>✅ Done · [#1100](https://github.com/Kuestenlogik/Bowire/issues/1100) Mock admin API: bucket state, routes on and off, reload
+
+Part of #683, slice 5. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1100)
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -765,7 +765,7 @@ From Bowire 2.11, `MapBowire()` no longer maps the gRPC reflection endpoints (Ku
 
 ### Sdk.Go v0.2 — Windows in CI, against Bowire 2.11
 
-#### <a id="issue-kuestenlogik-bowire-sdk-go-7"></a>⬜ Backlog · [Kuestenlogik/Bowire.Sdk.Go#7](https://github.com/Kuestenlogik/Bowire.Sdk.Go/issues/7) e2e on Windows in CI, once Bowire 2.11 is released
+#### <a id="issue-kuestenlogik-bowire-sdk-go-7"></a>✅ Done · [Kuestenlogik/Bowire.Sdk.Go#7](https://github.com/Kuestenlogik/Bowire.Sdk.Go/issues/7) e2e on Windows in CI, once Bowire 2.11 is released
 
 The e2e job runs on Linux only. The example's manifest names its binary as a bare `echo`, and on Windows the host used to miss the shipped `echo.exe` and start the first `echo.exe` on PATH instead (Git's). … [[more]](https://github.com/Kuestenlogik/Bowire.Sdk.Go/issues/7)
 
