@@ -59,7 +59,7 @@ Code export offers curl, Python (requests), C# (HttpClient) and PowerShell for S
 `bowire scaffold --protocol graphql` now writes its stub in Go too, on graph-gophers/graphql-go resolving the embedded `schema.graphql`, and in Rust, on async-graphql with axum, so GraphQL comes in all five languages REST and gRPC do; `scripts/scaffold/verify.mjs` runs both smoke tests green.
 
 ### Scripts on flow steps (#1058)
-A flow's request step carries a pre-request and a post-response script, edited in the step panel with the Scripts tab's `ctx`; the workbench's flow runner and `bowire test` run them alike, with the flow's environment as `ctx.env` and `ctx.vars.captured` shared across the run.
+A flow's request step carries a pre-request and a post-response script, edited in the step panel with the Scripts tab's `ctx`; the workbench's flow runner and `bowire test` run them alike, with the flow's environment as `ctx.env` and `ctx.vars.captured` shared across the run. Every script gets more checks (`ctx.assert.exists`, `contains`, `match`, `greater`, `less`, `type`, `fail`), log levels (`ctx.log.warn(...)` and its siblings) and `ctx.version`, alike in the workbench and `bowire test` (#1061).
 
 ### Fixes
 - A text box the workbench builds shows its text again (the flow step body, the Scripts tab editors, benchmark and intercept bodies, GraphQL query and variables): its value was set as an attribute a textarea ignores (#1110).

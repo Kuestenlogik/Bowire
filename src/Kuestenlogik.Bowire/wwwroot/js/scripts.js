@@ -72,7 +72,7 @@
         buf.push({
             ts: Date.now(),
             phase: phase,   // 'pre' | 'post'
-            level: level,   // 'log' | 'error' | 'assert-fail'
+            level: level,   // 'log' | 'debug' | 'info' | 'warn' | 'error' | 'assert-fail'
             message: parts.join(' ')
         });
         if (buf.length > SCRIPT_CONSOLE_CAP) {
@@ -147,8 +147,68 @@
                     fail('assert.deepEqual failed' + (message ? ': ' + message : '')  // i18n-exempt: the assertion API's own name, shown to whoever wrote the script
                         + ' (actual=' + a + ', expected=' + b + ')');
                 }
+            },
+            // #1061 — the rest of what a check usually needs. Each failure
+            // names the assertion and shows the value it saw.
+            exists: function (value, message) {
+                if (value === undefined || value === null) {
+                    fail('assert.exists failed' + (message ? ': ' + message : '') + ' (actual=' + String(value) + ')');  // i18n-exempt: the assertion API's own name, shown to whoever wrote the script
+                }
+            },
+            contains: function (haystack, needle, message) {
+                var found = Array.isArray(haystack)
+                    ? haystack.some(function (x) { return JSON.stringify(x) === JSON.stringify(needle); })
+                    : String(haystack == null ? '' : haystack).indexOf(String(needle)) >= 0;
+                if (!found) {
+                    fail('assert.contains failed' + (message ? ': ' + message : '')  // i18n-exempt: the assertion API's own name, shown to whoever wrote the script
+                        + ' (actual=' + JSON.stringify(haystack) + ', expected to contain ' + JSON.stringify(needle) + ')');
+                }
+            },
+            match: function (value, pattern, message) {
+                var re = pattern instanceof RegExp ? pattern : new RegExp(String(pattern));
+                if (!re.test(String(value == null ? '' : value))) {
+                    fail('assert.match failed' + (message ? ': ' + message : '')  // i18n-exempt: the assertion API's own name, shown to whoever wrote the script
+                        + ' (actual=' + JSON.stringify(value) + ', pattern=' + String(re) + ')');
+                }
+            },
+            greater: function (actual, limit, message) {
+                if (!(Number(actual) > Number(limit))) {
+                    fail('assert.greater failed' + (message ? ': ' + message : '')  // i18n-exempt: the assertion API's own name, shown to whoever wrote the script
+                        + ' (actual=' + JSON.stringify(actual) + ', limit=' + JSON.stringify(limit) + ')');
+                }
+            },
+            less: function (actual, limit, message) {
+                if (!(Number(actual) < Number(limit))) {
+                    fail('assert.less failed' + (message ? ': ' + message : '')  // i18n-exempt: the assertion API's own name, shown to whoever wrote the script
+                        + ' (actual=' + JSON.stringify(actual) + ', limit=' + JSON.stringify(limit) + ')');
+                }
+            },
+            type: function (value, expectedType, message) {
+                var actualType = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
+                if (actualType !== expectedType) {
+                    fail('assert.type failed' + (message ? ': ' + message : '')  // i18n-exempt: the assertion API's own name, shown to whoever wrote the script
+                        + ' (actual=' + actualType + ', expected=' + expectedType + ')');
+                }
+            },
+            fail: function (message) {
+                fail('assert.fail' + (message ? ': ' + message : ''));  // i18n-exempt: the assertion API's own name, shown to whoever wrote the script
             }
         };
+    }
+
+    // #1061 — the version of the ctx surface, so a script can tell which
+    // one it runs against. Raised when a member is added; the members of an
+    // earlier version stay.
+    var SCRIPT_CTX_VERSION = 2;
+
+    // ctx.log(...) as before, plus one function per level. The level travels
+    // with the line to the script console and the run's log.
+    function _buildScriptLog(svc, mth, phase) {
+        var log = function () { pushScriptLog(svc, mth, phase, 'log', arguments); };
+        ['debug', 'info', 'warn', 'error'].forEach(function (level) {
+            log[level] = function () { pushScriptLog(svc, mth, phase, level, arguments); };
+        });
+        return log;
     }
 
     // ---- Protocol-typed extension surfaces ----
@@ -275,15 +335,14 @@
         var varsApi = _buildScriptVarsApi({ captured: opts.captured });
         var assertApi = _buildScriptAssertApi();
         var svc = opts.service, mth = opts.method;
-        var logFn = function () {
-            pushScriptLog(svc, mth, 'pre', 'log', arguments);
-        };
+        var logFn = _buildScriptLog(svc, mth, 'pre');
 
         var ctx = {
             env: envApi,
             vars: varsApi,
             assert: assertApi,
             log: logFn,
+            version: SCRIPT_CTX_VERSION,
             protocol: opts.protocolShape,
             method: mth,
             service: svc
@@ -320,9 +379,7 @@
         var varsApi = _buildScriptVarsApi({ captured: opts.captured });
         var assertApi = _buildScriptAssertApi();
         var svc = opts.service, mth = opts.method;
-        var logFn = function () {
-            pushScriptLog(svc, mth, 'post', 'log', arguments);
-        };
+        var logFn = _buildScriptLog(svc, mth, 'post');
         var responseApi = _buildScriptResponseApi(opts.response || {}, opts.protocolShape);
 
         var ctx = {
@@ -330,6 +387,7 @@
             vars: varsApi,
             assert: assertApi,
             log: logFn,
+            version: SCRIPT_CTX_VERSION,
             response: responseApi,
             protocol: opts.protocolShape,
             method: mth,

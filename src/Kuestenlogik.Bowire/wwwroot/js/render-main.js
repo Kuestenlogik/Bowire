@@ -8163,7 +8163,7 @@
     }
 
     function _scriptHintFor(shape, phase) {
-        var always = 'ctx.env.get/set, ctx.vars.captured, ctx.assert.equal/ok/deepEqual, ctx.log() are available in every script.';
+        var always = 'ctx.env.get/set, ctx.vars.captured, ctx.assert (equal, notEqual, deepEqual, ok, exists, contains, match, greater, less, type, fail), ctx.log() with .debug/.info/.warn/.error and ctx.version are available in every script.';
         if (phase === 'pre') {
             switch (shape) {
                 case 'grpc':     return 'Runs before the gRPC call ships. ' + always + ' Protocol-typed: ctx.metadata.set, ctx.deadline.setSeconds.';

@@ -21,7 +21,9 @@ Available in every script:
 | `ctx.env.get(name)`, `ctx.env.set(name, value)`, `ctx.env.keys()` | Read the environment; `set` writes the value into it, so later requests see it. |
 | `ctx.vars.captured` | An object scripts share across the requests of a session or a run. |
 | `ctx.assert.ok(value, message)`, `equal(actual, expected, message)`, `notEqual`, `deepEqual` | Stop the script with a failure. |
-| `ctx.log(...)` | A line in the script's log; objects are written as JSON. |
+| `ctx.assert.exists(value)`, `contains(haystack, needle)`, `match(value, pattern)`, `greater(actual, limit)`, `less(actual, limit)`, `type(value, 'string' \| 'number' \| 'boolean' \| 'object' \| 'array' \| 'null' \| 'undefined')`, `fail(message)` | More checks ([#1061](https://github.com/Kuestenlogik/Bowire/issues/1061)), each with an optional message last; a failure names the value it saw. `contains` looks into a string or an array. |
+| `ctx.log(...)`, `ctx.log.debug/info/warn/error(...)` | A line in the script's log, with its level; objects are written as JSON. |
+| `ctx.version` | The version of this surface, `2` since #1061. A member added later raises it; none is taken away. |
 | `ctx.protocol`, `ctx.service`, `ctx.method` | What the request is. |
 
 What the request looks like depends on its protocol:
