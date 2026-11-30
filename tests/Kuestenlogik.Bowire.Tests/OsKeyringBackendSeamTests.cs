@@ -192,10 +192,14 @@ public sealed class OsKeyringBackendSeamTests
     // ---- default OS implementations ----
 
     [Fact]
-    public void DefaultRunProcess_RealCommand_ReturnsExitCodeAndStdout()
+    public void RunProcess_RealCommand_ReturnsExitCodeAndStdout()
     {
         // `dotnet --version` is on PATH wherever these tests run and exits 0.
-        var output = OsKeyringBackend.DefaultRunProcess("dotnet", ["--version"]);
+        // No time limit (#1106): this checks that a real process's exit code
+        // and stdout come back, and starting the .NET host on a loaded
+        // machine can outlast the production 5 s CliTimeout. The timeout has
+        // its own test below.
+        var output = OsKeyringBackend.RunProcess("dotnet", ["--version"], Timeout.InfiniteTimeSpan);
         Assert.Equal(0, output.ExitCode);
         Assert.False(string.IsNullOrWhiteSpace(output.StdOut));
     }
