@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**33/44 done** · 11 backlog
+**34/45 done** · 11 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -22,17 +22,18 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [682](https://github.com/Kuestenlogik/Bowire/issues/682) | Bowire | [Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password](#issue-kuestenlogik-bowire-682) | ⬜ Backlog | `area:workbench` |
 | [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
 | [1059](https://github.com/Kuestenlogik/Bowire/issues/1059) | Bowire | [Scripts in bowire.invoke (MCP) and bowire call](#issue-kuestenlogik-bowire-1059) | ⬜ Backlog | `area:mcp` |
-| [1071](https://github.com/Kuestenlogik/Bowire/issues/1071) | Bowire | [MCP Apps: assert on an app's messages, record and replay its traffic](#issue-kuestenlogik-bowire-1071) | ⬜ Backlog |  |
 | [1073](https://github.com/Kuestenlogik/Bowire/issues/1073) | Bowire | [Tray item on Linux: StatusNotifierItem for the running workbench](#issue-kuestenlogik-bowire-1073) | ⬜ Backlog |  |
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1111](https://github.com/Kuestenlogik/Bowire/issues/1111) | Bowire | [Script ctx: sendRequest and scoped variables](#issue-kuestenlogik-bowire-1111) | ⬜ Backlog |  |
+| [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ⬜ Backlog |  |
 | [683](https://github.com/Kuestenlogik/Bowire/issues/683) | Bowire | [Mock with state: data buckets, CRUD routes, request-aware templating, admin API](#issue-kuestenlogik-bowire-683) | ✅ Done | `area:mock` |
 | [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
 | [1058](https://github.com/Kuestenlogik/Bowire/issues/1058) | Bowire | [Scripts on flow steps, in the workbench and bowire test](#issue-kuestenlogik-bowire-1058) | ✅ Done | `area:workbench` |
 | [1061](https://github.com/Kuestenlogik/Bowire/issues/1061) | Bowire | [Script ctx: sendRequest, scoped variables, more assertions, a versioned surface](#issue-kuestenlogik-bowire-1061) | ✅ Done | `area:workbench` |
 | [1064](https://github.com/Kuestenlogik/Bowire/issues/1064) | Bowire | [Code export: SOAP snippets with the envelope the plugin sends](#issue-kuestenlogik-bowire-1064) | ✅ Done | `area:workbench` |
 | [1070](https://github.com/Kuestenlogik/Bowire/issues/1070) | Bowire | [Scaffolding: GraphQL stubs in Go and Rust](#issue-kuestenlogik-bowire-1070) | ✅ Done |  |
+| [1071](https://github.com/Kuestenlogik/Bowire/issues/1071) | Bowire | [MCP Apps: assert on an app's messages, record and replay its traffic](#issue-kuestenlogik-bowire-1071) | ✅ Done |  |
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ✅ Done | `area:cli` |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
@@ -265,10 +266,6 @@ Follow-up of #940, split out because it needs the apps installed and clicked thr
 
 Follow-up of #672. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1059)
 
-#### <a id="issue-kuestenlogik-bowire-1071"></a>⬜ Backlog · [#1071](https://github.com/Kuestenlogik/Bowire/issues/1071) MCP Apps: assert on an app's messages, record and replay its traffic
-
-Follow-up of #812. #812 shipped what can be checked without running an app: the `Apps/<tool>` check (the tool names an app, the resource loads, it is an MCP App document) for `bowire test` and flows, and the MCP Apps scan. What remains needs the app to actually run, in a browser, next to a bridge Bowire controls. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1071)
-
 #### <a id="issue-kuestenlogik-bowire-1073"></a>⬜ Backlog · [#1073](https://github.com/Kuestenlogik/Bowire/issues/1073) Tray item on Linux: StatusNotifierItem for the running workbench
 
 Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`, `bowirew.exe`). On Linux a menu launch has no terminal, so nothing shows that Bowire runs and nothing offers to stop it except the browser tab, which is not the process. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1073)
@@ -284,6 +281,10 @@ In a full IntegrationTests run on a loaded machine (other builds running alongsi
 #### <a id="issue-kuestenlogik-bowire-1111"></a>⬜ Backlog · [#1111](https://github.com/Kuestenlogik/Bowire/issues/1111) Script ctx: sendRequest and scoped variables
 
 Follow-up of #1061, which shipped the further assertions, log levels and `ctx.version` (2) in both engines. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1111)
+
+#### <a id="issue-kuestenlogik-bowire-1112"></a>⬜ Backlog · [#1112](https://github.com/Kuestenlogik/Bowire/issues/1112) Protocol.Mcp.Tests: one unexplained failure in a full gate run
+
+In the full gate of 3fef049c (#1071) the suite Kuestenlogik.Bowire.Protocol.Mcp.Tests failed once; the gate script did not keep the output, so the failing test is unknown. Ten runs since (one alone, five in a row, three while Bowire.Tests ran alongside, one inside a second full gate) passed 108/108. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1112)
 
 #### <a id="issue-kuestenlogik-bowire-683"></a>✅ Done · [#683](https://github.com/Kuestenlogik/Bowire/issues/683) Mock with state: data buckets, CRUD routes, request-aware templating, admin API
 
@@ -318,6 +319,10 @@ Follow-up of #677, which gave every protocol at least three snippet targets beyo
 #### <a id="issue-kuestenlogik-bowire-1070"></a>✅ Done · [#1070](https://github.com/Kuestenlogik/Bowire/issues/1070) Scaffolding: GraphQL stubs in Go and Rust
 
 Follow-up of #754, which added GraphQL to `bowire scaffold` with stubs in C# (Hot Chocolate), Node (graphql-js + graphql-http) and Python (graphql-core). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1070)
+
+#### <a id="issue-kuestenlogik-bowire-1071"></a>✅ Done · [#1071](https://github.com/Kuestenlogik/Bowire/issues/1071) MCP Apps: assert on an app's messages, record and replay its traffic
+
+Follow-up of #812. #812 shipped what can be checked without running an app: the `Apps/<tool>` check (the tool names an app, the resource loads, it is an MCP App document) for `bowire test` and flows, and the MCP Apps scan. What remains needs the app to actually run, in a browser, next to a bridge Bowire controls. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1071)
 
 #### <a id="issue-kuestenlogik-bowire-1076"></a>✅ Done · [#1076](https://github.com/Kuestenlogik/Bowire/issues/1076) One executable on Windows: console allocation policy instead of bowirew.exe
 
