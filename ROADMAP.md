@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**14/37 done** · 23 backlog
+**14/38 done** · 24 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -39,6 +39,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1102](https://github.com/Kuestenlogik/Bowire/issues/1102) | Bowire | [A GitHub Action that runs bowire mock as a service](#issue-kuestenlogik-bowire-1102) | ⬜ Backlog |  |
 | [1103](https://github.com/Kuestenlogik/Bowire/issues/1103) | Bowire | [bowire mock --mock-config and MCP mockConfig ignore the configuration's auth block](#issue-kuestenlogik-bowire-1103) | ⬜ Backlog |  |
 | [1104](https://github.com/Kuestenlogik/Bowire/issues/1104) | Bowire | [Mock host port allocator races between managers; tests serialise around it](#issue-kuestenlogik-bowire-1104) | ⬜ Backlog |  |
+| [1105](https://github.com/Kuestenlogik/Bowire/issues/1105) | Bowire | [MCP bowire.mock.start cannot start a schema mock: no schema source reaches it](#issue-kuestenlogik-bowire-1105) | ⬜ Backlog |  |
 | [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
@@ -324,6 +325,10 @@ A mock configuration's `auth` block (#562) is enforced only when the workbench a
 #### <a id="issue-kuestenlogik-bowire-1104"></a>⬜ Backlog · [#1104](https://github.com/Kuestenlogik/Bowire/issues/1104) Mock host port allocator races between managers; tests serialise around it
 
 `BowireMockHostManager.AllocateFreePort` probes 5180..5199 with a `TcpListener` and releases the port; `MockServer` binds it later. Two managers (or a manager and anything else) can probe the same free port and one of them fails with "address already in use". [[more]](https://github.com/Kuestenlogik/Bowire/issues/1104)
+
+#### <a id="issue-kuestenlogik-bowire-1105"></a>⬜ Backlog · [#1105](https://github.com/Kuestenlogik/Bowire/issues/1105) MCP bowire.mock.start cannot start a schema mock: no schema source reaches it
+
+`bowire.mock.start` with `schema`, `grpcSchema` or `graphqlSchema` builds `MockServerOptions` without `SchemaSources`, `LiveSchemaHandlers` or `HostingExtensions`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1105)
 
 #### <a id="issue-kuestenlogik-bowire-1048"></a>✅ Done · [#1048](https://github.com/Kuestenlogik/Bowire/issues/1048) Timeline and sequence view for streams: who sent what to whom, in time
 
