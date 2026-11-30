@@ -23,14 +23,14 @@ internal static class BowireDiscoveryEndpoints
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The first-run shortcut: a standalone tool launched without <c>--url</c>,
-    /// with no schema uploads or sources to consult and no runtime URL on the
-    /// request, has genuinely nothing to discover. Answering immediately keeps
+    /// The url-less shortcut: in a standalone tool a request without a URL,
+    /// with no schema uploads or sources to consult, has genuinely nothing to
+    /// discover — configured <c>--url</c> targets are discovered by their own
+    /// <c>?serverUrl=</c> requests (#1113). Answering immediately keeps
     /// first paint snappy — without it the gRPC reflection path tries to
     /// handshake with the local Bowire host, which ships no gRPC services,
-    /// wedges for ~10 s and then fails. The <c>serverUrl</c> check covers URLs
-    /// added at runtime via the sidebar (#82); the <c>ServerUrls</c> check
-    /// covers <c>--url</c> on the command line.
+    /// wedges for ~10 s and then fails. The <c>serverUrl</c> check covers every
+    /// URL, from <c>--url</c> or added at runtime via the sidebar (#82).
     /// </para>
     /// <para>
     /// <b>Both upload stores, not just the proto one.</b> The drop zone takes a
@@ -54,8 +54,12 @@ internal static class BowireDiscoveryEndpoints
     {
         ArgumentNullException.ThrowIfNull(options);
 
+        // Configured URLs (--url) do not count (#1113): in standalone mode the
+        // url-less request never probes them, each is discovered by its own
+        // ?serverUrl= request. Counting them sent the workbench's url-less
+        // boot request through every plugin with an empty URL, and the
+        // all-empty answer came back as a 502 on every load.
         return options.Mode == BowireMode.Standalone
-            && options.ServerUrls.Count == 0
             && !SchemaUploadStore.HasAny()
             && string.IsNullOrEmpty(serverUrl);
     }

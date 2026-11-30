@@ -129,12 +129,16 @@ public sealed class DiscoveryShortcutTests : IDisposable
     }
 
     [Fact]
-    public void A_Configured_Url_Does_Too()
+    public void A_Configured_Url_Does_Not_Make_The_Url_Less_Request_Probe()
     {
+        // #1113 — a configured URL is discovered by its own ?serverUrl=
+        // request; the url-less one has nothing to ask about it, and probing
+        // an empty URL answered the workbench's boot request with a 502.
         var options = Standalone();
         options.ServerUrls.Add("https://api.example.com");
 
-        Assert.False(BowireDiscoveryEndpoints.NothingToDiscover(options, serverUrl: ""));
+        Assert.True(BowireDiscoveryEndpoints.NothingToDiscover(options, serverUrl: ""));
+        Assert.False(BowireDiscoveryEndpoints.NothingToDiscover(options, "https://api.example.com"));
     }
 
     [Fact]
