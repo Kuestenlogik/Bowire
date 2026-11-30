@@ -28,7 +28,8 @@ test('the desktop entry declares what a menu needs to draw it', () => {
     assert.ok(entry.startsWith('[Desktop Entry]'), 'the group header must come first');
     assert.equal(keys.Type, 'Application');
     assert.equal(keys.Name, 'Bowire');
-    assert.equal(keys.Exec, '/usr/bin/bowire');
+    // #1073 - a menu launch has no terminal, so it asks for the tray item.
+    assert.equal(keys.Exec, '/usr/bin/bowire --tray');
     assert.equal(keys.Icon, 'bowire', 'must match the installed icon basename');
     // The whole point of a menu entry: launching it must not open a terminal.
     assert.equal(keys.Terminal, 'false');
