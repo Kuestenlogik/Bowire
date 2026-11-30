@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**32/43 done** · 11 backlog
+**32/44 done** · 12 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -27,6 +27,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1073](https://github.com/Kuestenlogik/Bowire/issues/1073) | Bowire | [Tray item on Linux: StatusNotifierItem for the running workbench](#issue-kuestenlogik-bowire-1073) | ⬜ Backlog |  |
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
+| [1111](https://github.com/Kuestenlogik/Bowire/issues/1111) | Bowire | [Script ctx: sendRequest and scoped variables](#issue-kuestenlogik-bowire-1111) | ⬜ Backlog |  |
 | [683](https://github.com/Kuestenlogik/Bowire/issues/683) | Bowire | [Mock with state: data buckets, CRUD routes, request-aware templating, admin API](#issue-kuestenlogik-bowire-683) | ✅ Done | `area:mock` |
 | [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
 | [1058](https://github.com/Kuestenlogik/Bowire/issues/1058) | Bowire | [Scripts on flow steps, in the workbench and bowire test](#issue-kuestenlogik-bowire-1058) | ✅ Done | `area:workbench` |
@@ -285,6 +286,10 @@ Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`
 #### <a id="issue-kuestenlogik-bowire-1091"></a>⬜ Backlog · [#1091](https://github.com/Kuestenlogik/Bowire/issues/1091) NATS E2E: services discovery and JetStream info failed once on a loaded machine
 
 In a full IntegrationTests run on a loaded machine (other builds running alongside), two NATS round-trip tests failed: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1091)
+
+#### <a id="issue-kuestenlogik-bowire-1111"></a>⬜ Backlog · [#1111](https://github.com/Kuestenlogik/Bowire/issues/1111) Script ctx: sendRequest and scoped variables
+
+Follow-up of #1061, which shipped the further assertions, log levels and `ctx.version` (2) in both engines. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1111)
 
 #### <a id="issue-kuestenlogik-bowire-683"></a>✅ Done · [#683](https://github.com/Kuestenlogik/Bowire/issues/683) Mock with state: data buckets, CRUD routes, request-aware templating, admin API
 
