@@ -5,6 +5,15 @@ All notable changes to the Bowire VS Code extension.
 The extension version is deliberately independent of the Bowire version it
 hosts — it drives whatever CLI you have installed, from 2.5 upwards.
 
+## [1.0.2] — 2026-11-30
+
+Nothing in this release changes behaviour. The Marketplace listing gets the
+new Bowire mark: the icon is the 512 px tile of the shared branding tool
+([#964](https://github.com/Kuestenlogik/Bowire/issues/964),
+[#965](https://github.com/Kuestenlogik/Bowire/issues/965)), and the
+description carries the one pitch Bowire uses everywhere
+([#668](https://github.com/Kuestenlogik/Bowire/issues/668)).
+
 ## [1.0.1] — 2026-10-14
 
 Nothing in this release changes behaviour. It is the first version published
