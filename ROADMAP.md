@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**14/39 done** · 25 backlog
+**17/39 done** · 22 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -33,14 +33,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ⬜ Backlog | `area:cli` |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1095](https://github.com/Kuestenlogik/Bowire/issues/1095) | Bowire | [Sequence view on a recorded stream: check it draws on replay](#issue-kuestenlogik-bowire-1095) | ⬜ Backlog |  |
-| [1098](https://github.com/Kuestenlogik/Bowire/issues/1098) | Bowire | [Mock buckets derived from an OpenAPI schema](#issue-kuestenlogik-bowire-1098) | ⬜ Backlog |  |
 | [1099](https://github.com/Kuestenlogik/Bowire/issues/1099) | Bowire | [Mock templating: request-aware helpers in overrides and rules, deterministic under a seed](#issue-kuestenlogik-bowire-1099) | ⬜ Backlog |  |
 | [1101](https://github.com/Kuestenlogik/Bowire/issues/1101) | Bowire | [Mock: latency and faults per route](#issue-kuestenlogik-bowire-1101) | ⬜ Backlog |  |
 | [1102](https://github.com/Kuestenlogik/Bowire/issues/1102) | Bowire | [A GitHub Action that runs bowire mock as a service](#issue-kuestenlogik-bowire-1102) | ⬜ Backlog |  |
 | [1103](https://github.com/Kuestenlogik/Bowire/issues/1103) | Bowire | [bowire mock --mock-config and MCP mockConfig ignore the configuration's auth block](#issue-kuestenlogik-bowire-1103) | ⬜ Backlog |  |
 | [1104](https://github.com/Kuestenlogik/Bowire/issues/1104) | Bowire | [Mock host port allocator races between managers; tests serialise around it](#issue-kuestenlogik-bowire-1104) | ⬜ Backlog |  |
-| [1105](https://github.com/Kuestenlogik/Bowire/issues/1105) | Bowire | [MCP bowire.mock.start cannot start a schema mock: no schema source reaches it](#issue-kuestenlogik-bowire-1105) | ⬜ Backlog |  |
-| [1106](https://github.com/Kuestenlogik/Bowire/issues/1106) | Bowire | [Keyring test races the 5 s CLI timeout with a dotnet start on a loaded machine](#issue-kuestenlogik-bowire-1106) | ⬜ Backlog |  |
 | [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
@@ -54,7 +51,10 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1094](https://github.com/Kuestenlogik/Bowire/issues/1094) | Bowire | [A plugin's schema hints never reach the annotation store in a host that maps Bowire](#issue-kuestenlogik-bowire-1094) | ✅ Done |  |
 | [1096](https://github.com/Kuestenlogik/Bowire/issues/1096) | Bowire | [Mock with state: data buckets and CRUD routes](#issue-kuestenlogik-bowire-1096) | ✅ Done |  |
 | [1097](https://github.com/Kuestenlogik/Bowire/issues/1097) | Bowire | [Mock configuration from the Mocks rail and MCP](#issue-kuestenlogik-bowire-1097) | ✅ Done |  |
+| [1098](https://github.com/Kuestenlogik/Bowire/issues/1098) | Bowire | [Mock buckets derived from an OpenAPI schema](#issue-kuestenlogik-bowire-1098) | ✅ Done |  |
 | [1100](https://github.com/Kuestenlogik/Bowire/issues/1100) | Bowire | [Mock admin API: bucket state, routes on and off, reload](#issue-kuestenlogik-bowire-1100) | ✅ Done |  |
+| [1105](https://github.com/Kuestenlogik/Bowire/issues/1105) | Bowire | [MCP bowire.mock.start cannot start a schema mock: no schema source reaches it](#issue-kuestenlogik-bowire-1105) | ✅ Done |  |
+| [1106](https://github.com/Kuestenlogik/Bowire/issues/1106) | Bowire | [Keyring test races the 5 s CLI timeout with a dotnet start on a loaded machine](#issue-kuestenlogik-bowire-1106) | ✅ Done |  |
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -303,10 +303,6 @@ In a full IntegrationTests run on a loaded machine (other builds running alongsi
 
 #1048 asked that the sequence view work on a recorded stream as well as a live one. The view reads frames from `ctx.frames$` whatever their source, but replaying a recording in the workbench was not checked in the browser when #1048 shipped. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1095)
 
-#### <a id="issue-kuestenlogik-bowire-1098"></a>⬜ Backlog · [#1098](https://github.com/Kuestenlogik/Bowire/issues/1098) Mock buckets derived from an OpenAPI schema
-
-Part of #683, slice 3. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1098)
-
 #### <a id="issue-kuestenlogik-bowire-1099"></a>⬜ Backlog · [#1099](https://github.com/Kuestenlogik/Bowire/issues/1099) Mock templating: request-aware helpers in overrides and rules, deterministic under a seed
 
 Part of #683, slice 4. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1099)
@@ -326,14 +322,6 @@ A mock configuration's `auth` block (#562) is enforced only when the workbench a
 #### <a id="issue-kuestenlogik-bowire-1104"></a>⬜ Backlog · [#1104](https://github.com/Kuestenlogik/Bowire/issues/1104) Mock host port allocator races between managers; tests serialise around it
 
 `BowireMockHostManager.AllocateFreePort` probes 5180..5199 with a `TcpListener` and releases the port; `MockServer` binds it later. Two managers (or a manager and anything else) can probe the same free port and one of them fails with "address already in use". [[more]](https://github.com/Kuestenlogik/Bowire/issues/1104)
-
-#### <a id="issue-kuestenlogik-bowire-1105"></a>⬜ Backlog · [#1105](https://github.com/Kuestenlogik/Bowire/issues/1105) MCP bowire.mock.start cannot start a schema mock: no schema source reaches it
-
-`bowire.mock.start` with `schema`, `grpcSchema` or `graphqlSchema` builds `MockServerOptions` without `SchemaSources`, `LiveSchemaHandlers` or `HostingExtensions`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1105)
-
-#### <a id="issue-kuestenlogik-bowire-1106"></a>⬜ Backlog · [#1106](https://github.com/Kuestenlogik/Bowire/issues/1106) Keyring test races the 5 s CLI timeout with a dotnet start on a loaded machine
-
-`OsKeyringBackendSeamTests.DefaultRunProcess_RealCommand_ReturnsExitCodeAndStdout` failed once in a full gate run (Bowire.Tests took 271 s, the machine under memory pressure) and passes on its own. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1106)
 
 #### <a id="issue-kuestenlogik-bowire-1048"></a>✅ Done · [#1048](https://github.com/Kuestenlogik/Bowire/issues/1048) Timeline and sequence view for streams: who sent what to whom, in time
 
@@ -397,9 +385,21 @@ Part of #683, slice 1. [[more]](https://github.com/Kuestenlogik/Bowire/issues/10
 
 Part of #683, slice 2. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1097)
 
+#### <a id="issue-kuestenlogik-bowire-1098"></a>✅ Done · [#1098](https://github.com/Kuestenlogik/Bowire/issues/1098) Mock buckets derived from an OpenAPI schema
+
+Part of #683, slice 3. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1098)
+
 #### <a id="issue-kuestenlogik-bowire-1100"></a>✅ Done · [#1100](https://github.com/Kuestenlogik/Bowire/issues/1100) Mock admin API: bucket state, routes on and off, reload
 
 Part of #683, slice 5. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1100)
+
+#### <a id="issue-kuestenlogik-bowire-1105"></a>✅ Done · [#1105](https://github.com/Kuestenlogik/Bowire/issues/1105) MCP bowire.mock.start cannot start a schema mock: no schema source reaches it
+
+`bowire.mock.start` with `schema`, `grpcSchema` or `graphqlSchema` builds `MockServerOptions` without `SchemaSources`, `LiveSchemaHandlers` or `HostingExtensions`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1105)
+
+#### <a id="issue-kuestenlogik-bowire-1106"></a>✅ Done · [#1106](https://github.com/Kuestenlogik/Bowire/issues/1106) Keyring test races the 5 s CLI timeout with a dotnet start on a loaded machine
+
+`OsKeyringBackendSeamTests.DefaultRunProcess_RealCommand_ReturnsExitCodeAndStdout` failed once in a full gate run (Bowire.Tests took 271 s, the machine under memory pressure) and passes on its own. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1106)
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
