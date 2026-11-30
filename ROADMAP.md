@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**36/46 done** · 10 backlog
+**36/47 done** · 11 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -26,6 +26,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1111](https://github.com/Kuestenlogik/Bowire/issues/1111) | Bowire | [Script ctx: sendRequest and scoped variables](#issue-kuestenlogik-bowire-1111) | ⬜ Backlog |  |
 | [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ⬜ Backlog |  |
+| [1114](https://github.com/Kuestenlogik/Bowire/issues/1114) | Bowire | [Workbench start hangs for minutes when started from the home directory (recursive config watcher)](#issue-kuestenlogik-bowire-1114) | ⬜ Backlog |  |
 | [683](https://github.com/Kuestenlogik/Bowire/issues/683) | Bowire | [Mock with state: data buckets, CRUD routes, request-aware templating, admin API](#issue-kuestenlogik-bowire-683) | ✅ Done | `area:mock` |
 | [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
 | [1058](https://github.com/Kuestenlogik/Bowire/issues/1058) | Bowire | [Scripts on flow steps, in the workbench and bowire test](#issue-kuestenlogik-bowire-1058) | ✅ Done | `area:workbench` |
@@ -280,6 +281,10 @@ Follow-up of #1061, which shipped the further assertions, log levels and `ctx.ve
 #### <a id="issue-kuestenlogik-bowire-1112"></a>⬜ Backlog · [#1112](https://github.com/Kuestenlogik/Bowire/issues/1112) Protocol.Mcp.Tests: one unexplained failure in a full gate run
 
 In the full gate of 3fef049c (#1071) the suite Kuestenlogik.Bowire.Protocol.Mcp.Tests failed once; the gate script did not keep the output, so the failing test is unknown. Ten runs since (one alone, five in a row, three while Bowire.Tests ran alongside, one inside a second full gate) passed 108/108. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1112)
+
+#### <a id="issue-kuestenlogik-bowire-1114"></a>⬜ Backlog · [#1114](https://github.com/Kuestenlogik/Bowire/issues/1114) Workbench start hangs for minutes when started from the home directory (recursive config watcher)
+
+Found while checking #1073 on Linux (Xfce panel in WSL). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1114)
 
 #### <a id="issue-kuestenlogik-bowire-683"></a>✅ Done · [#683](https://github.com/Kuestenlogik/Bowire/issues/683) Mock with state: data buckets, CRUD routes, request-aware templating, admin API
 
