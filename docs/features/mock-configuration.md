@@ -32,6 +32,7 @@ A mock configuration is a JSON document:
   - `jsonPath` — the path into the response body, in the syntax [test assertions](test-assertions.md#jsonpath) use: `$.status`, `user.role`, `items[0].sku`. On a plain path, missing intermediate objects are created; an out-of-range array index is a no-op (arrays are never grown). A query (`$.items[?(@.done == true)].status`, `$.items[*].sku`) sets every value it selects and creates nothing. A `null` / absent value, or a path that does not parse, is a no-op.
   - `value` — the override value, as arbitrary JSON (string, number, object, array).
 - **`conditionalRules`** — per-method `request-predicate → response-variant` rules, evaluated by the conditional-rules editor.
+- **`seed`** — a whole number that makes the generated values of every answer reproducible: `{{uuid}}`, `{{random}}` and `{{faker.*}}` follow from it and the request ([#1099](https://github.com/Kuestenlogik/Bowire/issues/1099), see [dynamic values](mock-server.md#dynamic-values-in-response-bodies)). Override values and rule responses carry the same tokens, `{{request.*}}` included. The Mocks rail's **Reproducible values** card sets it.
 - **`auth`** — the auth-requirement block: `required` (bool), `scheme` (`bearer` / `basic` / `apikey`, default bearer), `credential` (the exact accepted value; empty = presence-only), `header` (the header to read; default `Authorization`), and `authRecordingId` (resolves to a captured credential from the auth-recording store, [#563](https://github.com/Kuestenlogik/Bowire/issues/563)). Enforced by the auth gate: when `required`, an HTTP/WebSocket request that presents no credential — or the wrong one — gets a **401 before replay**.
 
 ## Using it
@@ -44,7 +45,7 @@ $ curl -s localhost:6000/orders | jq .status
 "shipped"          # the override wins over the schema-typed default
 ```
 
-The override reaches the schema-only modes (`--schema` / `--grpc-schema` / `--graphql-schema`). A recording-file mock (`--recording`) mounts its middleware straight from disk for hot-reload, so overrides don't apply there in this slice.
+The overrides and conditional rules reach the schema-only modes (`--schema` / `--grpc-schema` / `--graphql-schema`); rules are compiled into higher-priority stubs at start, as the workbench's apply compiles them ([#1109](https://github.com/Kuestenlogik/Bowire/issues/1109)). A recording-file mock (`--recording`) mounts its middleware straight from disk for hot-reload, so overrides don't apply there in this slice.
 
 **From the workbench** ([#560](https://github.com/Kuestenlogik/Bowire/issues/560)) — the Mocks rail has a **Start a schema mock** card: pick a kind (OpenAPI / GraphQL), paste the schema, and Start. It POSTs the `{ schemaKind, schemaInline }` shape to `POST /api/mocks` (the same `MockServer` schema-load path the CLI uses), and on success seeds the mock's configuration artifact so the refinement editors have a target. The started mock shows up in the rail alongside recording-derived mocks. The DI wiring gives the workbench the plugin-contributed schema sources **and** hosting extensions, so a workbench-started mock is reachable at CLI parity (gRPC reflection, REST schema-discovery endpoints).
 

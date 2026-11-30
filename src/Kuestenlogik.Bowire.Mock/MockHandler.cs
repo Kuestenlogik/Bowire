@@ -32,6 +32,10 @@ public sealed class MockHandler
     // #1101 — the latency and faults the configuration gives single routes.
     private volatile MockRouteFaults _routeFaults = MockRouteFaults.None;
 
+    // #1099 — the seed generated values follow from (a boxed long, so it swaps
+    // as one reference); null for fresh values.
+    private volatile object? _seed;
+
     /// <summary>The mock's data buckets (#1096); null when the configuration declares no CRUD route.</summary>
     public State.MockBucketStore? Buckets => _crud?.Store;
     private readonly ILogger _logger;
@@ -85,6 +89,7 @@ public sealed class MockHandler
             _crud = BuildCrud(config, carryFrom: null);
             _routeFaults = BuildRouteFaults(config, _crud);
         }
+        _seed = options.Seed ?? options.MockConfig?.Seed;
         _currentSelect = options.Select;
     }
 
@@ -137,6 +142,7 @@ public sealed class MockHandler
         var faults = BuildRouteFaults(config, crud);
         _crud = crud;
         _routeFaults = faults;
+        _seed = _options.Seed ?? config.Seed;
     }
 
     /// <summary>
@@ -794,6 +800,14 @@ public sealed class MockHandler
         // Stash the step id so the OnCompleted observer in HandleAsync can
         // tag the request-log entry with which recorded step replied.
         ctx.Items[MatchedStepIdItemKey] = step.Id;
+
+        // #1099: under a seed, the values this answer generates follow from
+        // the seed and the request, so the same request answers the same way.
+        if (_seed is long seed)
+        {
+            MockRandom.Use(MockRandom.ForRequest(seed, step.Id, ctx.Request.Method,
+                ctx.Request.Path.Value, ctx.Request.QueryString.Value));
+        }
 
         // #407: a stub can forward to a real upstream instead of replaying —
         // partial mocking (mock some endpoints, proxy the rest).

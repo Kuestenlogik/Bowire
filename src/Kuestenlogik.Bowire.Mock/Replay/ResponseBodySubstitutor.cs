@@ -16,6 +16,9 @@ namespace Kuestenlogik.Bowire.Mock.Replay;
 /// <para>Value tokens (leaf generators):</para>
 /// <list type="bullet">
 /// <item><c>{{uuid}}</c> — fresh UUID v4 per substitution.</item>
+/// <item>Under a seed (#1099) <c>uuid</c>, <c>random</c> and <c>faker.*</c> follow
+/// from the seed and the request (<see cref="MockRandom"/>); <c>now</c> and
+/// <c>timestamp</c> stay the clock.</item>
 /// <item><c>{{now}}</c> / <c>{{nowMs}}</c> — current Unix timestamp (s / ms).</item>
 /// <item><c>{{now+N}}</c> / <c>{{now-N}}</c> — <c>{{now}}</c> shifted by <c>N</c> seconds.</item>
 /// <item><c>{{timestamp}}</c> — current UTC time as ISO 8601.</item>
@@ -209,11 +212,11 @@ public static class ResponseBodySubstitutor
     {
         return token switch
         {
-            "uuid" => Guid.NewGuid().ToString(),
+            "uuid" => MockRandom.Current.NextGuid().ToString(),
             "now" => DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
             "nowMs" => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture),
             "timestamp" => DateTimeOffset.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
-            "random" => RandomUInt32().ToString(CultureInfo.InvariantCulture),
+            "random" => MockRandom.Current.NextUInt32().ToString(CultureInfo.InvariantCulture),
             _ when token.StartsWith("faker.", StringComparison.Ordinal) => MockFaker.Generate(token[6..]),
             _ when token.StartsWith("now+", StringComparison.Ordinal) => NowOffset(token[4..], sign: 1),
             _ when token.StartsWith("now-", StringComparison.Ordinal) => NowOffset(token[4..], sign: -1),
@@ -230,14 +233,5 @@ public static class ResponseBodySubstitutor
             return null;
         var shifted = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + (sign * (long)seconds);
         return shifted.ToString(CultureInfo.InvariantCulture);
-    }
-
-    private static uint RandomUInt32()
-    {
-        // Full uint32 range from a crypto RNG — avoids the non-crypto-random
-        // analyzer flag without a suppression (the value isn't a secret).
-        Span<byte> b = stackalloc byte[4];
-        System.Security.Cryptography.RandomNumberGenerator.Fill(b);
-        return System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(b);
     }
 }

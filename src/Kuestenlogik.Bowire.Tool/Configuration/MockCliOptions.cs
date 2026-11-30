@@ -90,6 +90,9 @@ internal sealed class MockCliOptions
     /// <summary>#1098: derive buckets and CRUD routes from the resources an OpenAPI schema (--schema) makes obvious.</summary>
     public bool DeriveBuckets { get; set; }
 
+    /// <summary>#1099: the seed generated response values follow from, so the same request gets the same answer on every run.</summary>
+    public long? Seed { get; set; }
+
     /// <summary>Target file for captured misses (Phase 3c).</summary>
     public string? CaptureMissPath { get; set; }
 

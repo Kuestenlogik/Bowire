@@ -2719,6 +2719,11 @@
   "mocks.routeFaultStep": "Step",
   "mocks.routeFaultCrud": "CRUD route",
   "mocks.ph.httpMethod": "HTTP method (empty = any)",
+  "mocks.seed": "Reproducible values",
+  "mocks.seedOff": "off",
+  "mocks.seedBody": "With a seed, {{uuid}}, {{random}} and {{faker.*}} follow from it and the request: the same request gets the same answer on every run, which keeps CI fixtures stable. {{now}} and {{timestamp}} stay the clock. Empty for fresh values each time.",
+  "mocks.ph.seed": "seed, e.g. 42",
+  "mocks.seedInvalid": "The seed must be a whole number.",
 
   // render-main.js: the workspace and environment panes, the first-run cards,
   // the stream toolbar and the response surface.
@@ -4458,6 +4463,7 @@
   "cli.bowire-cli.capture-miss": "Persist unmatched requests to this file.",
   "cli.bowire-cli.mock-config": "Path to a mock-configuration JSON: per-field response overrides, rules and an auth gate refining a mock, and data buckets with CRUD routes, which on their own are a mock too.",
   "cli.bowire-cli.derive-buckets": "Derive a bucket and a CRUD route for every resource the OpenAPI schema (--schema) makes obvious: a collection path and an item path under it with an id parameter, over the same shape. Seeded with records of that shape; buckets and routes in --mock-config win on a name or path.",
+  "cli.bowire-cli.seed": "Make generated response values reproducible: {{uuid}}, {{random}} and {{faker.*}} follow from this number and the request, so the same request gets the same answer on every run. Wins over the seed of --mock-config.",
   "cli.bowire-cli.control-token": "Auth token for the runtime-scenario-switch control endpoint.",
   "cli.bowire-cli.require-auth": "Require a bearer token equal to this value on every HTTP/WebSocket mocked request (401 otherwise). Plugin transports (MQTT/DIS/…) are not gated.",
   "cli.bowire-cli.path": "Path to a Bowire .bwr recording. Equivalent to --recording <path>; convenient for one-shot replay. See docs/recordings/bwr-format.md for the file format.",

@@ -204,6 +204,13 @@ public sealed class MockOptions
     public string? MockConfigPath { get; set; }
 
     /// <summary>
+    /// #1099: the seed generated response values follow from, so the same
+    /// request gets the same answer on every run. Wins over the
+    /// configuration's <c>seed</c>; null leaves that one, or fresh values.
+    /// </summary>
+    public long? Seed { get; set; }
+
+    /// <summary>
     /// The buckets and routes derived from the schema (#1098), so a reload of
     /// <see cref="MockConfigPath"/> keeps them under the file's own. Null when
     /// nothing was derived.

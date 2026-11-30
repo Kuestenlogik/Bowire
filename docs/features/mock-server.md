@@ -141,7 +141,7 @@ Recorded REST response bodies can carry placeholders that the mock substitutes p
 | `{{now+N}}` / `{{now-N}}` | `{{now}}` shifted by `N` seconds (e.g. `{{now+3600}}` = one hour ahead) |
 | `{{timestamp}}` | Current UTC time as ISO 8601 (`2026-04-22T14:35:12.478Z`) |
 | `{{random}}` | Random `uint32`, rendered in decimal |
-| `{{faker.*}}` | Fake data: `name` / `firstName` / `lastName` / `email` / `city` / `country` / `word` / `bool` / `date`, plus `int(min,max)` and `lorem(n)` |
+| `{{faker.*}}` | Fake data: `name` / `firstName` / `lastName` / `email` / `phone` / `company`, addresses (`address` / `streetAddress` / `street` / `zip` / `city` / `country`), `id` / `id(min,max)` / `uuid`, `date` / `dateTime`, `word` / `bool`, plus `int(min,max)` and `lorem(n)` |
 | `{{request.*}}` | Inbound-request values — `{{request.path}}`, `{{request.query.NAME}}`, `{{request.header.NAME}}`, `{{request.body.a.b}}` |
 
 **Expression helpers** (the argument is substituted first, so helpers nest value tokens):
@@ -153,7 +153,9 @@ Recorded REST response bodies can carry placeholders that the mock substitutes p
 | `{{upper:X}}` / `{{lower:X}}` | Case folding |
 | `{{default:X\|Y}}` | `X` unless empty, else `Y` |
 
-Each occurrence resolves independently, so `{"a":"{{uuid}}","b":"{{uuid}}"}` yields two different UUIDs. `{{{{name}}}}` escapes to a literal `{{name}}`. Unknown tokens are left verbatim. Loops / block templates aren't supported by this flat syntax yet.
+Each occurrence resolves independently, so `{"a":"{{uuid}}","b":"{{uuid}}"}` yields two different UUIDs. The tokens work in a [mock configuration](mock-configuration.md)'s field-override values and rule responses as well.
+
+**Reproducible values** ([#1099](https://github.com/Kuestenlogik/Bowire/issues/1099)) — `--seed 42` (or `"seed": 42` in the mock configuration, or `Bowire:Mock:Seed`) makes `{{uuid}}`, `{{random}}` and `{{faker.*}}` follow from the seed and the request (step, method, path, query). The same request gets the same answer, byte for byte, on every run and alongside any other traffic, so a mock in CI produces stable fixtures. A seeded `faker.date` counts from a fixed day instead of today. `{{now}}` and `{{timestamp}}` stay the clock. `--seed` wins over the configuration's seed. `{{{{name}}}}` escapes to a literal `{{name}}`. Unknown tokens are left verbatim. Loops / block templates aren't supported by this flat syntax yet.
 
 > **Deprecated:** the legacy `${name}` dollar syntax is still resolved (leaf tokens only — no helpers) for recordings authored before the move to `{{name}}`, but it is **deprecated and slated for removal in v3.0**. Author new recordings with `{{name}}`.
 

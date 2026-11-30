@@ -120,6 +120,20 @@ public sealed class BowireCliPhase3PolishTests
         Assert.DoesNotContain('\x1b', err);
     }
 
+    [Fact]
+    public async Task Mock_seed_must_be_a_whole_number()
+    {
+        // #1099 — --seed is a mock option, and a seed is an integer.
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
+
+        string[] args = ["mock", "--seed", "forty-two"];
+        var rc = await BowireCli.RunAsync(args, EmptyConfig(), plugins: TestPluginLoaders.None(), stdout, stderr, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, rc);
+        Assert.Contains("forty-two", stderr.ToString(), StringComparison.Ordinal);
+    }
+
     // ---------------- CliErrorRenderer unit ----------------
 
     [Fact]

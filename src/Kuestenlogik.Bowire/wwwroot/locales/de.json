@@ -2716,6 +2716,11 @@
   "mocks.routeFaultStep": "Step",
   "mocks.routeFaultCrud": "CRUD-Route",
   "mocks.ph.httpMethod": "HTTP-Methode (leer = alle)",
+  "mocks.seed": "Reproduzierbare Werte",
+  "mocks.seedOff": "aus",
+  "mocks.seedBody": "Mit einem Seed ergeben sich {{uuid}}, {{random}} und {{faker.*}} aus ihm und der Anfrage: Dieselbe Anfrage bekommt bei jedem Lauf dieselbe Antwort, und Testdaten in der CI bleiben stabil. {{now}} und {{timestamp}} folgen weiter der Uhr. Leer lassen für jedes Mal neue Werte.",
+  "mocks.ph.seed": "Seed, z. B. 42",
+  "mocks.seedInvalid": "Der Seed muss eine ganze Zahl sein.",
 
   // Arbeitsbereich, Umgebung, Quelle, Geheimnis - wie der Katalog sie fuehrt.
   // UDP, MCP, Ctrl+L und die Kopfzeilennamen benennen fremde Dinge.
@@ -4457,6 +4462,7 @@
   "cli.bowire-cli.capture-miss": "Anfragen ohne Treffer in dieser Datei speichern.",
   "cli.bowire-cli.mock-config": "Pfad zu einer Mock-Konfiguration als JSON: Feldwerte, Regeln und eine Anmeldepflicht, die einen Mock verfeinern, und Daten-Buckets mit CRUD-Routen, die auch allein einen Mock ergeben.",
   "cli.bowire-cli.derive-buckets": "Für jede Ressource, die das OpenAPI-Schema (--schema) erkennen lässt, einen Bucket mit CRUD-Route ableiten: ein Sammlungspfad und darunter ein Datensatzpfad mit ID-Parameter, beide mit derselben Struktur. Startdaten sind Datensätze dieser Struktur; Buckets und Routen aus --mock-config haben bei gleichem Namen oder Pfad Vorrang.",
+  "cli.bowire-cli.seed": "Erzeugte Antwortwerte reproduzierbar machen: {{uuid}}, {{random}} und {{faker.*}} ergeben sich aus dieser Zahl und der Anfrage, sodass dieselbe Anfrage bei jedem Lauf dieselbe Antwort bekommt. Hat Vorrang vor dem Seed aus --mock-config.",
   "cli.bowire-cli.control-token": "Auth-Token für den Steuer-Endpunkt, der Szenarien zur Laufzeit umschaltet.",
   "cli.bowire-cli.require-auth": "Für jede gemockte HTTP/WebSocket-Anfrage einen Bearer-Token mit genau diesem Wert verlangen (sonst 401). Plugin-Transporte (MQTT/DIS/…) sind davon ausgenommen.",
   "cli.bowire-cli.path": "Pfad zu einer Bowire-Aufzeichnung (.bwr). Entspricht --recording <path>; praktisch für eine einmalige Wiedergabe. Das Dateiformat beschreibt docs/recordings/bwr-format.md.",

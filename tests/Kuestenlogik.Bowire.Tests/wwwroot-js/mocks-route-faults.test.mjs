@@ -14,7 +14,7 @@ const appended = `
         Object.keys(attrs || {}).forEach(function (k) { if (attrs[k] != null) node.attrs[k] = attrs[k]; });
         return node;
     }
-    return { normalize: normalizeMockConfig, serialize: serializeMockConfig, state: mockConfigState, select: faultSelect };
+    return { normalize: normalizeMockConfig, serialize: serializeMockConfig, state: mockConfigState, select: faultSelect, parseSeed: parseSeed };
 `;
 
 const load = compileFragment(
@@ -72,4 +72,23 @@ test('a fault dropdown marks its choice as an attribute, so a re-render keeps it
     const sel = api().select('error', [{ value: 'latency-only', label: 'a' }, { value: 'error', label: 'b' }], () => {});
 
     assert.deepEqual(sel.children.map((o) => [o.attrs.value, o.attrs.selected]), [['latency-only', undefined], ['error', 'selected']]);
+});
+
+test('a seed survives an apply, and none is not sent (#1099)', () => {
+    const a = api();
+    const st = a.state('m4');
+    st.config = a.normalize({ seed: 42 });
+    assert.equal(JSON.parse(a.serialize(st)).seed, 42);
+
+    st.config.seed = a.parseSeed('  ');
+    assert.equal('seed' in JSON.parse(a.serialize(st)), false);
+});
+
+test('only a whole number is a seed (#1099)', () => {
+    const a = api();
+
+    assert.equal(a.parseSeed('-7'), -7);
+    assert.equal(a.parseSeed(''), null);
+    assert.ok(Number.isNaN(a.parseSeed('4.2')));
+    assert.ok(Number.isNaN(a.parseSeed('abc')));
 });

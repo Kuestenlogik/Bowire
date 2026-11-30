@@ -336,4 +336,12 @@ public sealed class MockServerOptions
     /// mock derives. CLI: <c>--derive-buckets</c>.
     /// </summary>
     public bool DeriveBuckets { get; init; }
+
+    /// <summary>
+    /// #1099: the seed generated response values (<c>{{uuid}}</c>,
+    /// <c>{{random}}</c>, <c>{{faker.*}}</c>) follow from, so the same request
+    /// gets the same answer on every run. Wins over the configuration's
+    /// <c>seed</c>. CLI: <c>--seed</c>.
+    /// </summary>
+    public long? Seed { get; init; }
 }

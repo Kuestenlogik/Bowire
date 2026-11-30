@@ -369,8 +369,20 @@ public sealed class MockServer : IAsyncDisposable
                 opts.RequestObserver = _options.RequestObserver;
                 opts.MockConfig = mockConfig; // #1096: buckets and CRUD routes, #1098: derived ones
                 opts.DerivedData = derived;
+                opts.Seed = _options.Seed; // #1099
                 opts.MockConfigPath = _options.MockConfigPath; // #1100: reload
-                opts.OnHandlerCreated = h => Handler = h; // #404: capture for per-stub CRUD
+                opts.OnHandlerCreated = h =>
+                {
+                    Handler = h; // #404: capture for per-stub CRUD
+                    // #1109: the configuration's conditional rules become
+                    // higher-priority stubs, as the workbench's live apply
+                    // makes them. The baseline stays without them, so a later
+                    // apply recomputes from it rather than stacking rules.
+                    if (!hasRecording && mockConfig is { ConditionalRules.Count: > 0 } withRules)
+                    {
+                        h.ReplaceStubs(MockConfigApplier.ApplyToStubs(h.BaselineStubs(), withRules));
+                    }
+                };
             };
 
             // Live-schema handlers (GraphQL today) sit in front of the

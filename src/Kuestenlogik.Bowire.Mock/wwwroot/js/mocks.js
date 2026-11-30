@@ -660,6 +660,8 @@ el('span', { className: 'bowire-home-section-count',
         wrap.appendChild(renderDataCard(selected));
         // #1101 — latency and faults of single routes, steps and CRUD routes alike.
         wrap.appendChild(renderRouteFaultsCard(selected));
+        // #1099 — a seed makes the generated values of every answer reproducible.
+        wrap.appendChild(renderSeedCard(selected));
         wrap.appendChild(renderFaultCard(selected, url));
         pane.appendChild(wrap);
         return pane;
@@ -714,7 +716,8 @@ el('span', { className: 'bowire-home-section-count',
             auth: data.auth,
             dataRows: dataParts.rows,
             extraRoutes: dataParts.extraRoutes,
-            routeFaults: routeFaults
+            routeFaults: routeFaults,
+            seed: typeof data.seed === 'number' ? data.seed : null
         };
     }
 
@@ -834,7 +837,8 @@ el('span', { className: 'bowire-home-section-count',
                 else when.equals = w.equals != null ? w.equals : '';
                 return { service: r.service, method: r.method, when: when, response: parseJsonLoose(r._responseText) };
             }),
-            routeFaults: (st.config.routeFaults || []).map(serializeRouteFault)
+            routeFaults: (st.config.routeFaults || []).map(serializeRouteFault),
+            seed: st.config.seed == null ? undefined : st.config.seed
         });
     }
 
@@ -1036,6 +1040,55 @@ el('span', { className: 'bowire-home-section-count',
         row.appendChild(cfgInput(rule._responseText, t('mocks.ph.response'), function (v) { var r = findRow(st.config.conditionalRules, rid); if (r) { r._responseText = v; markDirty(st); } }));
         row.appendChild(cfgRemoveBtn(function () { st.config.conditionalRules = st.config.conditionalRules.filter(function (x) { return x._rid !== rid; }); markDirty(st); render(); }));
         return row;
+    }
+
+    // ---------- #1099 reproducible generated values ----------
+    // One number: under it {{uuid}}, {{random}} and {{faker.*}} follow from the
+    // seed and the request. Part of the configuration, applied like the rest.
+
+    // The seed the operator typed: a whole number, or null for none. NaN for
+    // anything else, so the apply can say so.
+    function parseSeed(text) {
+        var v = (text == null ? '' : String(text)).trim();
+        if (!v) return null;
+        return /^-?\d+$/.test(v) ? Number(v) : NaN;
+    }
+
+    function renderSeedCard(selected) {
+        var st = mockConfigState(selected.mockId);
+        var card = el('div', { className: 'bowire-mocks-log-card bowire-mocks-seed', style: 'margin-top:16px' });
+        card.appendChild(el('div', { className: 'bowire-sources-section', style: 'display:flex;align-items:center;gap:8px' },
+            el('span', { textContent: t('mocks.seed') }),
+            el('span', { className: 'bowire-home-section-count',
+                textContent: st.config.seed == null ? t('mocks.seedOff') : String(st.config.seed) }),
+            (function () {
+                var b = el('button', { className: 'bowire-empty-card-action', textContent: st.seedOpen ? t('mocks.hide') : t('mocks.edit') });
+                b.onclick = function () {
+                    st.seedOpen = !st.seedOpen;
+                    if (st.seedOpen && !st.loaded) loadMockConfig(selected.mockId).then(render);
+                    render();
+                };
+                return b;
+            })()));
+        if (!st.seedOpen) return card;
+        if (!st.loaded) { card.appendChild(el('p', { className: 'bowire-sources-hint', textContent: t('settings.loading') })); return card; }
+        if (st.error) card.appendChild(el('p', { className: 'bowire-sources-hint', style: 'color:var(--bowire-danger)', textContent: st.error }));
+        card.appendChild(el('p', { className: 'bowire-sources-hint', textContent: t('mocks.seedBody') }));
+        var row = el('div', { style: 'display:flex;gap:8px;align-items:center;margin-top:6px' });
+        row.appendChild(cfgInput(st.config.seed == null ? '' : String(st.config.seed), t('mocks.ph.seed'), function (v) {
+            st.config.seed = parseSeed(v); markDirty(st);
+        }));
+        var applyBtn = el('button', { className: 'bowire-empty-card-action bowire-empty-card-action-primary', textContent: t('mocks.apply') });
+        applyBtn.onclick = function () {
+            if (typeof st.config.seed === 'number' && isNaN(st.config.seed)) {
+                st.error = t('mocks.seedInvalid'); render(); return;
+            }
+            applyMockConfig(selected.mockId);
+        };
+        row.appendChild(applyBtn);
+        if (st.dirty) row.appendChild(el('span', { className: 'bowire-sources-hint', textContent: t('mocks.unsaved') }));
+        card.appendChild(row);
+        return card;
     }
 
     // ---------- #1101 latency and faults per route ----------

@@ -83,6 +83,15 @@ public sealed class MockConfiguration
     [JsonPropertyName("routeFaults")]
     public IList<MockRouteFault> RouteFaults { get; init; } = new List<MockRouteFault>();
 
+    /// <summary>
+    /// Makes generated response values reproducible (#1099): under a seed,
+    /// <c>{{uuid}}</c>, <c>{{random}}</c> and <c>{{faker.*}}</c> follow from
+    /// it and the request, so the same request gets the same answer on every
+    /// run. Null for fresh values each time.
+    /// </summary>
+    [JsonPropertyName("seed")]
+    public long? Seed { get; set; }
+
     private static readonly JsonSerializerOptions SerOptions = new()
     {
         PropertyNameCaseInsensitive = true,
