@@ -399,6 +399,9 @@ internal static class TestRunner
         var discovery = new RunDiscovery();
         // #672 — the pre/post-request scripts of the run, one captured bag for all its tests.
         var scripts = BowireScriptSession.FromConfiguration(cli.Configuration);
+        // #1111 — a script's ctx.sendRequest goes through the same plugins.
+        scripts.SendRequest = BowireScriptSender.Through(registry);
+        scripts.CollectionVarsJson = collection.Vars?.ToJsonString() ?? "{}";
         // Don't initialize protocols with a service provider — standalone mode
 
         await stdout.WriteLineAsync().ConfigureAwait(false);
@@ -652,7 +655,7 @@ internal static class TestRunner
         var sharedEnvironment = collection.Environment ??= new Dictionary<string, string>(StringComparer.Ordinal);
         if (!string.IsNullOrWhiteSpace(test.PreScript))
         {
-            var failure = scripts.RunPre(test.PreScript, protocol.Id, test.Service, test.Method, scriptRequest, environment, result.ScriptLog);
+            var failure = await scripts.RunPreAsync(test.PreScript, protocol.Id, test.Service, test.Method, scriptRequest, environment, result.ScriptLog).ConfigureAwait(false);
             WriteBack(environment, sharedEnvironment, test.Environment);
             if (failure is not null)
             {
@@ -704,7 +707,7 @@ internal static class TestRunner
                 DurationMs = result.DurationMs,
                 Headers = invocation.Metadata ?? new Dictionary<string, string>(),
             };
-            var failure = scripts.RunPost(test.PostScript, protocol.Id, test.Service, test.Method, scriptRequest, response, environment, result.ScriptLog);
+            var failure = await scripts.RunPostAsync(test.PostScript, protocol.Id, test.Service, test.Method, scriptRequest, response, environment, result.ScriptLog).ConfigureAwait(false);
             WriteBack(environment, sharedEnvironment, test.Environment);
             result.Assertions.Add(new AssertionResult
             {
@@ -1062,6 +1065,10 @@ internal sealed class TestCollection
     public string? Protocol { get; set; }
     public Dictionary<string, string>? Environment { get; set; }
     public List<TestEntry> Tests { get; set; } = [];
+
+    // #1111 — ctx.vars.collection as the workbench stores it with the
+    // collection; a run starts from it and does not write it back.
+    public System.Text.Json.Nodes.JsonObject? Vars { get; init; }
 }
 
 internal sealed class TestEntry

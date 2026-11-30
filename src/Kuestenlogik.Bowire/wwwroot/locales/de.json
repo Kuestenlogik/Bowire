@@ -2913,6 +2913,8 @@
   "scripts.stopped.timeout": "das Skript lief länger als {seconds} s und wurde angehalten",
   "scripts.stopped.memory": "das Skript belegte mehr als {mb} MB und wurde angehalten",
   "scripts.stopped.stack": "das Skript war zu tief verschachtelt und wurde angehalten",
+  "scripts.stopped.requests": "das Skript schickte mehr als {count} Anfragen mit ctx.sendRequest und wurde angehalten",
+  "scripts.stopped.stalled": "das Skript wartete auf etwas, das nie kam, und wurde angehalten",
   "scripts.hint.queryWs": "Nur für REST — die Verbindungs-URL für WebSocket steht in der URL-Leiste",
   "sidebar.urlLocked": "Die URL ist über --url festgelegt",
   "sidebar.urlHint": "URL zum Erkunden — gRPC-Server, OpenAPI-Dokument, SignalR-Hub, …",

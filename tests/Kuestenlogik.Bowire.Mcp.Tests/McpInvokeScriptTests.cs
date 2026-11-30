@@ -110,6 +110,25 @@ public sealed class McpInvokeScriptTests : IAsyncDisposable
         Assert.Null(_echo.LastBody);
     }
 
+    [Fact]
+    public async Task A_Scripts_Own_Request_Is_Held_To_The_Allowlist()
+    {
+        // #1111 — a script cannot reach a URL the agent could not.
+        WriteScripts("await ctx.sendRequest({ protocol: 'echo', serverUrl: 'http://elsewhere.local', service: 'S', method: 'M' });", "");
+        var registry = new BowireProtocolRegistry();
+        registry.Register(_echo);
+        var tools = new BowireMcpTools(registry, _mocks, new BowireMcpConfirmationStore(),
+            new Kuestenlogik.Bowire.Recording.BowireRecordingSession(),
+            Options.Create(new BowireMcpOptions { AllowArbitraryUrls = false, AllowedServerUrls = { Url }, LoadAllowlistFromEnvironments = false, RequireConfirmationForMutations = false }),
+            NullLogger<BowireMcpTools>.Instance);
+
+        var json = await tools.Invoke(Url, "Orders", "Get", protocol: "echo", workspaceId: "ws1", ct: TestContext.Current.CancellationToken);
+
+        var error = JsonDocument.Parse(json).RootElement.GetProperty("scriptError").GetString();
+        Assert.Contains("elsewhere.local", error, StringComparison.Ordinal);
+        Assert.Null(_echo.LastBody);
+    }
+
     // Answers every call with OK and keeps what it was sent.
     private sealed class EchoProtocol : IBowireProtocol
     {

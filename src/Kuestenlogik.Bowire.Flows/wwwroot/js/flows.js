@@ -444,6 +444,9 @@
         flowRunFlowId = id;
         flowVars = {};        // reset per-run vars; the Watch-Panel reflects this
         flowCapturedBag = {}; // #1058 - ctx.vars.captured starts empty each run
+        // #1111 - ctx.vars.collection: kept with the flow, across runs.
+        if (!flow.vars || typeof flow.vars !== 'object') flow.vars = {};
+        flowCollectionVars = flow.vars;
         render();
 
         try {
@@ -727,6 +730,9 @@
     // #1058 - the values a run's step scripts share (ctx.vars.captured),
     // reset when a run starts.
     var flowCapturedBag = {};
+    // #1111 - the running flow's ctx.vars.collection (flow.vars), saved with
+    // the flow after a step whose script ran.
+    var flowCollectionVars = {};
 
     function stepHasScript(node) {
         return !!((node.preScript && String(node.preScript).trim()) || (node.postScript && String(node.postScript).trim()));
@@ -764,16 +770,23 @@
         var scriptRequest = { body: substituteVars(node.body || '{}'), headers: {}, query: {},
             method: node.method || '', url: node.serverUrl || '' };
         var onEnvSet = function (k, v) { flowVars[k] = v; };
-        if (node.preScript && String(node.preScript).trim()) {
-            if (typeof runSandboxedPreScript !== 'function') {
-                return Promise.resolve(stepScriptFailure('pre', t('flows.scriptsUnavailable')));
-            }
-            var pre = runSandboxedPreScript({
-                source: node.preScript, protocolShape: shape, service: node.service, method: node.method,
-                request: scriptRequest, env: stepScriptEnv(), onEnvSet: onEnvSet, captured: flowCapturedBag
-            });
-            if (!pre.ok) return Promise.resolve(stepScriptFailure('pre', pre.error));
+        // #1111 - ctx.vars.request lives from this step's pre-request to its
+        // post-response script.
+        var requestVars = {};
+        var hasPre = !!(node.preScript && String(node.preScript).trim());
+        if (hasPre && typeof runSandboxedPreScript !== 'function') {
+            return Promise.resolve(stepScriptFailure('pre', t('flows.scriptsUnavailable')));
         }
+        var preRun = hasPre
+            ? runSandboxedPreScript({
+                source: node.preScript, protocolShape: shape, service: node.service, method: node.method,
+                request: scriptRequest, env: stepScriptEnv(), onEnvSet: onEnvSet, captured: flowCapturedBag,
+                requestVars: requestVars, collectionVars: flowCollectionVars
+            })
+            : Promise.resolve(null);
+        return preRun.then(function (pre) {
+        if (pre) persistFlows();
+        if (pre && !pre.ok) return stepScriptFailure('pre', pre.error);
         var messages = [scriptRequest.body];
         var metadata = scriptRequest.headers && Object.keys(scriptRequest.headers).length > 0 ? scriptRequest.headers : null;
         var url = config.prefix + '/api/invoke'
@@ -808,14 +821,25 @@
                     if (typeof runSandboxedPostScript !== 'function') {
                         return stepScriptFailure('post', t('flows.scriptsUnavailable'), json.duration_ms, json.response);
                     }
-                    var post = runSandboxedPostScript({
+                    return runSandboxedPostScript({
                         source: node.postScript, protocolShape: shape, service: node.service, method: node.method,
                         request: { body: messages[0], headers: metadata || {}, query: {} },
                         response: { body: envelope.response, status: baseStatus, durationMs: json.duration_ms || 0, headers: headerMap },
-                        env: stepScriptEnv(), onEnvSet: onEnvSet, captured: flowCapturedBag
+                        env: stepScriptEnv(), onEnvSet: onEnvSet, captured: flowCapturedBag,
+                        requestVars: requestVars, collectionVars: flowCollectionVars
+                    }).then(function (post) {
+                        persistFlows();
+                        if (!post.ok) return stepScriptFailure('post', post.error, json.duration_ms, json.response);
+                        return finishStep(json, envelope, baseOk, baseStatus, errorTitle, messages);
                     });
-                    if (!post.ok) return stepScriptFailure('post', post.error, json.duration_ms, json.response);
                 }
+                return finishStep(json, envelope, baseOk, baseStatus, errorTitle, messages);
+            });
+        });
+        });
+
+        // The step's expectations and its MCP App, once its scripts ran.
+        function finishStep(json, envelope, baseOk, baseStatus, errorTitle, messages) {
                 var assertionResults = evaluateAssertions(node.assertions || [], envelope);
                 if (node.app && baseOk) {
                     var parsedArgs = {};
@@ -846,8 +870,7 @@
                     error: errorTitle,
                     assertions: assertionResults,
                 };
-            });
-        });
+        }
     }
 
     /**

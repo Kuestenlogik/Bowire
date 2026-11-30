@@ -29,6 +29,14 @@ public sealed class FlowDefinition
     [JsonPropertyName("nodes")]
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2227:Collection properties should be read only", Justification = "System.Text.Json populates the collection via the setter at deserialisation time.")]
     public List<FlowStep> Nodes { get; set; } = new();
+
+    /// <summary>
+    /// #1111 — the flow's <c>ctx.vars.collection</c>, as the workbench stores
+    /// it with the flow. <c>bowire test</c> starts a run from it and does not
+    /// write it back.
+    /// </summary>
+    [JsonPropertyName("vars")]
+    public System.Text.Json.Nodes.JsonObject? Vars { get; init; }
 }
 
 /// <summary>

@@ -78,3 +78,118 @@ test('a collection run executes its items\' scripts under the page\'s policy', a
 
     expect(cspViolations).toEqual([]);
 });
+
+// #1111 — a script awaits a request of its own: it goes out through
+// /api/invoke like any other call of the workbench, the script continues with
+// its answer, the request scope reaches the post-response script, and the
+// collection scope is stored with the collection.
+test('a script awaits ctx.sendRequest, and its scopes carry and are stored', async ({ page, baseURL }) => {
+    const cspViolations: string[] = [];
+    page.on('console', (msg) => {
+        if (/Content Security Policy/i.test(msg.text())) cspViolations.push(msg.text());
+    });
+
+    await bootFresh(page);
+    await page.locator('#bowire-welcome-create-btn').click();
+    await createWorkspaceViaDialog(page, 'Scripts async', 'empty');
+    await expect(page.locator('.bowire-ws-create-dialog')).toHaveCount(0);
+    const wsId = await readActiveWorkspaceId(page);
+    expect(wsId).toBeTruthy();
+
+    const target = new URL('/api/project', baseURL).toString();
+    const put = await page.request.put(`/api/collections?workspaceId=${encodeURIComponent(wsId!)}`, {
+        data: {
+            collections: [{
+                id: 'col_async', name: 'Async check', vars: { runs: 4 }, items: [{
+                    id: 'ci_async', name: 'logs in first', protocol: 'rest', service: '', method: 'GET', methodType: 'Unary',
+                    serverUrl: target, urlMode: 'inline', messages: [''], body: '', metadata: {}, kind: 'request-builder',
+                    preScript: "var login = await ctx.sendRequest({ url: '" + target + "?login=1' });"
+                        + " ctx.request.headers.set('X-Login', String(login.json().found));"
+                        + " ctx.vars.request.loginStatus = login.status;"
+                        + " ctx.vars.collection.runs = ctx.vars.collection.runs + 1;",
+                    postScript: "ctx.assert.equal(ctx.vars.request.loginStatus, '200', 'login status');",
+                }],
+            }],
+        },
+    });
+    expect(put.ok()).toBeTruthy();
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#bowire-app.bowire-app-ready');
+
+    const invokes: string[] = [];
+    page.on('request', (req) => {
+        if (new URL(req.url()).pathname.endsWith('/api/invoke')) invokes.push(decodeURIComponent(req.url()) + ' ' + (req.postData() || ''));
+    });
+
+    await openRail(page, 'workspaces');
+    await page.getByText('Async check', { exact: true }).first().click();
+    await page.getByRole('button', { name: 'Run All' }).click();
+
+    await expect(page.getByText('1 / 1 passed')).toBeVisible({ timeout: 15_000 });
+
+    // The script's own request first, then the item's call with its header.
+    expect(invokes).toHaveLength(2);
+    expect(invokes[0]).toContain('login=1');
+    expect(invokes[1]).toContain('"X-Login":"false"');
+
+    // The collection scope, stored with the collection.
+    await expect.poll(async () => {
+        const res = await page.request.get(`/api/collections?workspaceId=${encodeURIComponent(wsId!)}`);
+        const doc = await res.json();
+        return doc.collections?.find((c: { id: string }) => c.id === 'col_async')?.vars?.runs;
+    }, { timeout: 10_000 }).toBe(5);
+
+    expect(cspViolations).toEqual([]);
+});
+
+// #1111 — the same in a flow: the step's pre-request script awaits its own
+// request, the request scope reaches the step's post-response script, and
+// ctx.vars.collection is stored with the flow.
+test('a flow step\'s script awaits ctx.sendRequest, and the flow keeps its scope', async ({ page, baseURL }) => {
+    await bootFresh(page);
+    await page.locator('#bowire-welcome-create-btn').click();
+    await createWorkspaceViaDialog(page, 'Flow scripts async', 'empty');
+    await expect(page.locator('.bowire-ws-create-dialog')).toHaveCount(0);
+    const wsId = await readActiveWorkspaceId(page);
+    expect(wsId).toBeTruthy();
+
+    const target = new URL('/api/project', baseURL).toString();
+    const put = await page.request.put(`/api/flows?workspaceId=${encodeURIComponent(wsId!)}`, {
+        data: {
+            flows: [{
+                id: 'flow_async', name: 'Async flow', vars: { runs: 1 }, nodes: [{
+                    id: 'n1', type: 'request', protocol: 'rest', service: '', method: 'GET', serverUrl: target, body: '',
+                    preScript: "var login = await ctx.sendRequest({ url: '" + target + "?login=1' });"
+                        + " ctx.request.headers.set('X-Login', String(login.json().found));"
+                        + " ctx.vars.request.loginStatus = login.status;"
+                        + " ctx.vars.collection.runs = ctx.vars.collection.runs + 1;",
+                    postScript: "ctx.assert.equal(ctx.vars.request.loginStatus, '200', 'login status');",
+                }],
+            }],
+        },
+    });
+    expect(put.ok()).toBeTruthy();
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#bowire-app.bowire-app-ready');
+
+    const invokes: string[] = [];
+    page.on('request', (req) => {
+        if (new URL(req.url()).pathname.endsWith('/api/invoke')) invokes.push(decodeURIComponent(req.url()) + ' ' + (req.postData() || ''));
+    });
+
+    await openRail(page, 'flows');
+    await page.locator('#bowire-flow-item-flow_async').click();
+    await page.getByRole('button', { name: 'Run', exact: true }).first().click();
+
+    await expect.poll(() => invokes.length, { timeout: 15_000 }).toBe(2);
+    expect(invokes[0]).toContain('login=1');
+    expect(invokes[1]).toContain('"X-Login":"false"');
+
+    await expect.poll(async () => {
+        const res = await page.request.get(`/api/flows?workspaceId=${encodeURIComponent(wsId!)}`);
+        const doc = await res.json();
+        return doc.flows?.find((f: { id: string }) => f.id === 'flow_async')?.vars?.runs;
+    }, { timeout: 10_000 }).toBe(2);
+});

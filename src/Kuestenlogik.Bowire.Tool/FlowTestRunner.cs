@@ -344,6 +344,10 @@ internal static class FlowTestRunner
         // #1058 — the steps' scripts, one runtime for the run, so
         // ctx.vars.captured carries from step to step.
         var scripts = BowireScriptSession.FromConfiguration(cli.Configuration);
+        // #1111 — ctx.sendRequest through the run's plugins; ctx.vars.collection
+        // from what the workbench stored with the flow.
+        scripts.SendRequest = BowireScriptSender.Through(registry);
+        scripts.CollectionVarsJson = flow.Vars?.ToJsonString() ?? "{}";
         // #1071 — the MCP Apps of the run's steps, in a browser started on the
         // first app step and stopped with the run.
         await using var apps = new FlowAppRuns(registry, cli);
@@ -617,8 +621,8 @@ internal static class FlowTestRunner
         var scriptRequest = new BowireScriptRequest { Url = serverUrl, Method = step.Method!, Body = resolvedBody };
         if (!string.IsNullOrWhiteSpace(step.PreScript))
         {
-            var failure = scripts.RunPre(step.PreScript, protocolId ?? protocol.Id, step.Service ?? "", step.Method!,
-                scriptRequest, env, result.ScriptLog);
+            var failure = await scripts.RunPreAsync(step.PreScript, protocolId ?? protocol.Id, step.Service ?? "", step.Method!,
+                scriptRequest, env, result.ScriptLog).ConfigureAwait(false);
             if (failure is not null)
             {
                 result.Error = failure;
@@ -679,8 +683,8 @@ internal static class FlowTestRunner
                 DurationMs = result.LatencyMs,
                 Headers = headers,
             };
-            var failure = scripts.RunPost(step.PostScript, protocolId ?? protocol.Id, step.Service ?? "", step.Method!,
-                scriptRequest, response, env, result.ScriptLog);
+            var failure = await scripts.RunPostAsync(step.PostScript, protocolId ?? protocol.Id, step.Service ?? "", step.Method!,
+                scriptRequest, response, env, result.ScriptLog).ConfigureAwait(false);
             if (failure is not null)
             {
                 result.Error = failure;

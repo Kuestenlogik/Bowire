@@ -177,7 +177,7 @@ internal static class BowireHtmlGenerator
         // #1062 — the script sandbox's limits, as whole numbers the page
         // hands QuickJS directly.
         var scriptLimits = string.Create(System.Globalization.CultureInfo.InvariantCulture,
-            $"{{ timeoutMs: {(long)options.ScriptLimits.Timeout.TotalMilliseconds}, memoryBytes: {options.ScriptLimits.MemoryBytes} }}");
+            $"{{ timeoutMs: {(long)options.ScriptLimits.Timeout.TotalMilliseconds}, memoryBytes: {options.ScriptLimits.MemoryBytes}, maxRequests: {options.ScriptLimits.MaxRequests} }}");
         var mapBasemap = string.IsNullOrEmpty(options.MapBasemap)
             ? "null"
             : "\"" + EscapeJs(options.MapBasemap) + "\"";

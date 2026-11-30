@@ -30,6 +30,19 @@ public interface IBowireScriptRunner
 
     /// <summary>Run a post-response script against <see cref="BowireScriptCall.Response"/>.</summary>
     BowireScriptResult RunPostResponse(BowireScriptCall script);
+
+    /// <summary>
+    /// #1111 — run a pre-request script that may await: a
+    /// <c>ctx.sendRequest</c> goes out through <see cref="BowireScriptCall.SendRequest"/>
+    /// while the script waits. The default runs it as <see cref="RunPreRequest"/>,
+    /// for a runner that predates awaiting scripts.
+    /// </summary>
+    ValueTask<BowireScriptResult> RunPreRequestAsync(BowireScriptCall script, CancellationToken ct = default)
+        => ValueTask.FromResult(RunPreRequest(script));
+
+    /// <summary>#1111 — <see cref="RunPostResponse"/> for a script that may await.</summary>
+    ValueTask<BowireScriptResult> RunPostResponseAsync(BowireScriptCall script, CancellationToken ct = default)
+        => ValueTask.FromResult(RunPostResponse(script));
 }
 
 /// <summary>One script run: the script, the request it belongs to and the scope it may read and write.</summary>
@@ -62,8 +75,69 @@ public sealed class BowireScriptCall
     /// </summary>
     public string CapturedJson { get; set; } = "{}";
 
+    /// <summary>
+    /// #1111 — <c>ctx.vars.request</c>: values from the pre-request to the
+    /// post-response script of one call, as a JSON object. The caller hands
+    /// the pre-request script's result to the post-response script.
+    /// </summary>
+    public string RequestVarsJson { get; set; } = "{}";
+
+    /// <summary>
+    /// #1111 — <c>ctx.vars.collection</c>: values stored with the collection
+    /// or flow the call belongs to, as a JSON object. Written back after the run.
+    /// </summary>
+    public string CollectionVarsJson { get; set; } = "{}";
+
+    /// <summary>
+    /// #1111 — how a <c>ctx.sendRequest</c> of the script goes out: the host's
+    /// invoke path (the protocol plugins for <c>bowire test</c>). Null: the
+    /// script's request fails, saying it is not available here.
+    /// </summary>
+    public Func<BowireScriptSendRequest, CancellationToken, Task<BowireScriptSendResponse>>? SendRequest { get; init; }
+
     /// <summary>How long and how much the script may run.</summary>
     public BowireScriptLimits Limits { get; init; } = new();
+}
+
+/// <summary>#1111 — a request a script sends with <c>ctx.sendRequest</c>.</summary>
+public sealed class BowireScriptSendRequest
+{
+    /// <summary>The protocol plugin's id; <c>rest</c> for a request by URL.</summary>
+    public string Protocol { get; init; } = "rest";
+
+    /// <summary>The server URL, or for a REST request by URL the URL itself.</summary>
+    public string ServerUrl { get; init; } = "";
+
+    /// <summary>The service, empty for a REST request by URL.</summary>
+    public string Service { get; init; } = "";
+
+    /// <summary>The method, the HTTP verb for a REST request by URL.</summary>
+    public string Method { get; init; } = "";
+
+    /// <summary>Headers or metadata.</summary>
+    public IReadOnlyDictionary<string, string> Headers { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>The body, as the wire takes it.</summary>
+    public string Body { get; init; } = "";
+}
+
+/// <summary>#1111 — what a <c>ctx.sendRequest</c> came back with.</summary>
+public sealed class BowireScriptSendResponse
+{
+    /// <summary>The protocol's status (an HTTP status name, a gRPC code).</summary>
+    public string? Status { get; init; }
+
+    /// <summary>The response body.</summary>
+    public string? Body { get; init; }
+
+    /// <summary>Response headers or metadata.</summary>
+    public IReadOnlyDictionary<string, string> Headers { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>How long the call took.</summary>
+    public long DurationMs { get; init; }
+
+    /// <summary>Why the request could not be made at all; the script's call then fails with it.</summary>
+    public string? Error { get; init; }
 }
 
 /// <summary>
@@ -83,6 +157,9 @@ public sealed record BowireScriptLimits
     /// <summary>Statements the script may execute.</summary>
     public int MaxStatements { get; init; } = 10_000_000;
 
+    /// <summary>#1111 — how many <c>ctx.sendRequest</c> calls one script may make.</summary>
+    public int MaxRequests { get; init; } = 10;
+
     /// <summary>
     /// The limits <c>Bowire:Scripting:TimeoutMs</c>, <c>MemoryMb</c> and
     /// <c>MaxStatements</c> set, the defaults for any left out. One reader for
@@ -99,6 +176,8 @@ public sealed record BowireScriptLimits
             limits = limits with { MemoryBytes = mb * 1024 * 1024 };
         if (int.TryParse(cfg["Bowire:Scripting:MaxStatements"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var max) && max > 0)
             limits = limits with { MaxStatements = max };
+        if (int.TryParse(cfg["Bowire:Scripting:MaxRequests"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var requests) && requests > 0)
+            limits = limits with { MaxRequests = requests };
         return limits;
     }
 }

@@ -777,6 +777,10 @@
             || ((typeof window !== 'undefined' && window.__bowire_captured)
                 ? window.__bowire_captured
                 : (window.__bowire_captured = {}));
+        // #1111 — ctx.vars.request, from this step's pre-request to its
+        // post-response script.
+        var requestVars = {};
+        var preRun = Promise.resolve(null);
         if (step.scripts && step.scripts.preScript && step.scripts.preScript.trim()
             && typeof runSandboxedPreScript === 'function') {
             var shape = (typeof detectScriptProtocolShape === 'function')
@@ -790,25 +794,32 @@
                 url: step.serverUrl || ''
             };
             var envSnapshot = (typeof getMergedVars === 'function') ? getMergedVars() : {};
-            var preResult = runSandboxedPreScript({
+            preRun = runSandboxedPreScript({
                 source: step.scripts.preScript,
                 protocolShape: shape,
                 service: step.service,
                 method: step.method,
                 request: preRef,
                 env: envSnapshot,
-                captured: capturedBag
+                captured: capturedBag,
+                requestVars: requestVars
+            }).then(function (preResult) {
+                if (preResult.ok) {
+                    substitutedMessages[0] = preRef.body;
+                    substitutedMeta = preRef.headers;
+                }
+                return preResult;
             });
-            if (!preResult.ok) {
-                return Promise.resolve({
-                    pass: false,
-                    status: 'ScriptError',  // i18n-exempt: replay status, written into the exported HTML report and the generated assertions
-                    durationMs: 0,
-                    error: 'Pre-request script failed: ' + preResult.error
-                });
-            }
-            substitutedMessages[0] = preRef.body;
-            substitutedMeta = preRef.headers;
+        }
+
+        return preRun.then(function (preResult) {
+        if (preResult && !preResult.ok) {
+            return {
+                pass: false,
+                status: 'ScriptError',  // i18n-exempt: replay status, written into the exported HTML report and the generated assertions
+                durationMs: 0,
+                error: 'Pre-request script failed: ' + preResult.error
+            };
         }
 
         // Server URL: prefer the step's recorded origin URL when present, else
@@ -860,7 +871,7 @@
                             ? window.__bowire_captured
                             : (window.__bowire_captured = {}));
                     var postEnv = (typeof getMergedVars === 'function') ? getMergedVars() : {};
-                    var postResult = runSandboxedPostScript({
+                    return runSandboxedPostScript({
                         source: step.scripts.postScript,
                         protocolShape: shape,
                         service: step.service,
@@ -877,27 +888,35 @@
                             headers: json.metadata || {}
                         },
                         env: postEnv,
-                        captured: bag
+                        captured: bag,
+                        requestVars: requestVars
+                    }).then(function (postResult) {
+                        if (!postResult.ok) {
+                            return {
+                                pass: false,
+                                status: 'ScriptAssertFailed',  // i18n-exempt: replay status, written into the exported HTML report and the generated assertions
+                                durationMs: json.duration_ms || 0,
+                                response: json.response,
+                                error: 'Post-response script failed: ' + postResult.error
+                            };
+                        }
+                        return replayResult(json, ok);
                     });
-                    if (!postResult.ok) {
-                        return {
-                            pass: false,
-                            status: 'ScriptAssertFailed',  // i18n-exempt: replay status, written into the exported HTML report and the generated assertions
-                            durationMs: json.duration_ms || 0,
-                            response: json.response,
-                            error: 'Post-response script failed: ' + postResult.error
-                        };
-                    }
                 }
-                return {
-                    pass: ok,
-                    status: json.status || (ok ? 'OK' : 'Error'),  // i18n-exempt: replay status, written into the exported HTML report and the generated assertions
-                    durationMs: json.duration_ms || 0,
-                    response: json.response,
-                    error: json.title || null
-                };
+                return replayResult(json, ok);
             });
         });
+        });
+
+        function replayResult(json, ok) {
+            return {
+                pass: ok,
+                status: json.status || (ok ? 'OK' : 'Error'),  // i18n-exempt: replay status, written into the exported HTML report and the generated assertions
+                durationMs: json.duration_ms || 0,
+                response: json.response,
+                error: json.title || null
+            };
+        }
     }
 
     // ---- Export: Bowire JSON ----

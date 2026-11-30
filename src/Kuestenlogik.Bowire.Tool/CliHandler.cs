@@ -563,6 +563,8 @@ internal static class CliHandler
         // call goes out with; without the scripting runtime a call with a
         // script fails, saying so, rather than going out without it.
         var session = scripts.Any ? Kuestenlogik.Bowire.Scripting.BowireScriptSession.FromConfiguration(cli.Configuration) : null;
+        // #1111 — a script's ctx.sendRequest goes through the loaded plugins.
+        if (session is not null) session.SendRequest = Kuestenlogik.Bowire.Scripting.BowireScriptSender.Through(registry);
         var scriptEnv = env ?? new Dictionary<string, string>(StringComparer.Ordinal);
         var scriptLog = new List<string>();
         var scriptRequest = new Kuestenlogik.Bowire.Scripting.BowireScriptRequest
@@ -574,7 +576,7 @@ internal static class CliHandler
         if (metadata is not null) foreach (var (k, v) in metadata) scriptRequest.Headers[k] = v;
         if (session is not null && !string.IsNullOrWhiteSpace(scripts.PreScript))
         {
-            var failure = session.RunPre(scripts.PreScript, protocol.Id, serviceName, methodName, scriptRequest, scriptEnv, scriptLog);
+            var failure = await session.RunPreAsync(scripts.PreScript, protocol.Id, serviceName, methodName, scriptRequest, scriptEnv, scriptLog, ct).ConfigureAwait(false);
             WriteScriptLog(io, scriptLog);
             if (failure is not null)
             {
@@ -629,7 +631,7 @@ internal static class CliHandler
                 DurationMs = result.DurationMs,
                 Headers = result.Metadata,
             };
-            var failure = session.RunPost(scripts.PostScript, protocol.Id, serviceName, methodName, scriptRequest, response, scriptEnv, scriptLog);
+            var failure = await session.RunPostAsync(scripts.PostScript, protocol.Id, serviceName, methodName, scriptRequest, response, scriptEnv, scriptLog, ct).ConfigureAwait(false);
             if (result.Response is not null) WriteJsonResponse(io, result.Response, cli.Compact);
             WriteScriptLog(io, scriptLog);
             if (failure is not null)

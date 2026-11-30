@@ -27,10 +27,14 @@ public sealed class ScriptConformanceTests
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public void The_server_engine_reaches_the_expected_outcome(string name)
+    public async Task The_server_engine_reaches_the_expected_outcome(string name)
     {
         var c = s_cases.First(x => x!["name"]!.GetValue<string>() == name)!.AsObject();
         var request = c["request"]!.AsObject();
+        // #1111 — the host side of ctx.sendRequest, as the fixture says: its
+        // canned answers in order, and what the script sent kept.
+        var answers = new Queue<JsonNode?>(c["sendResponses"] as JsonArray ?? []);
+        var sent = new JsonArray();
         var script = new BowireScriptCall
         {
             Source = c["source"]!.GetValue<string>(),
@@ -54,10 +58,34 @@ public sealed class ScriptConformanceTests
             } : null,
             Environment = Map(c["env"]),
             CapturedJson = c["captured"]?.ToJsonString() ?? "{}",
+            RequestVarsJson = c["requestVars"]?.ToJsonString() ?? "{}",
+            CollectionVarsJson = c["collectionVars"]?.ToJsonString() ?? "{}",
+            SendRequest = (req, _) =>
+            {
+                sent.Add(new JsonObject
+                {
+                    ["protocol"] = req.Protocol, ["serverUrl"] = req.ServerUrl, ["service"] = req.Service,
+                    ["method"] = req.Method, ["headers"] = ToObject(req.Headers), ["body"] = req.Body,
+                });
+                var a = answers.Count > 0 ? answers.Dequeue() as JsonObject : null;
+                return Task.FromResult(a is null
+                    ? new BowireScriptSendResponse { Error = "no response left in the fixture" }
+                    : new BowireScriptSendResponse
+                    {
+                        Error = a["error"] is { } err ? err.GetValue<string>() : null,
+                        Status = a["status"] is { } st ? st.GetValue<string>() : null,
+                        Body = a["body"] is { } b ? b.GetValue<string>() : null,
+                        Headers = Map(a["headers"]).ToDictionary(),
+                        DurationMs = a["durationMs"]?.GetValue<long>() ?? 0,
+                    });
+            },
         };
 
         var runner = new JintScriptRunner();
-        var result = c["phase"]!.GetValue<string>() == "pre" ? runner.RunPreRequest(script) : runner.RunPostResponse(script);
+        var ct = TestContext.Current.CancellationToken;
+        var result = c["phase"]!.GetValue<string>() == "pre"
+            ? await runner.RunPreRequestAsync(script, ct)
+            : await runner.RunPostResponseAsync(script, ct);
 
         var e = c["expect"]!.AsObject();
         Assert.Equal(e["ok"]!.GetValue<bool>(), result.Ok);
@@ -83,6 +111,19 @@ public sealed class ScriptConformanceTests
             Assert.True(JsonNode.DeepEquals(captured, JsonNode.Parse(script.CapturedJson)), script.CapturedJson);
         if (e["log"] is JsonArray log)
             Assert.Equal(log.Select(x => x!.GetValue<string>()), result.Log.Take(log.Count));
+        if (e["requestVars"] is { } requestVars)
+            Assert.True(JsonNode.DeepEquals(requestVars, JsonNode.Parse(script.RequestVarsJson)), script.RequestVarsJson);
+        if (e["collectionVars"] is { } collectionVars)
+            Assert.True(JsonNode.DeepEquals(collectionVars, JsonNode.Parse(script.CollectionVarsJson)), script.CollectionVarsJson);
+        if (e["sent"] is { } expectedSent)
+            Assert.True(JsonNode.DeepEquals(expectedSent, sent), sent.ToJsonString());
+    }
+
+    private static JsonObject ToObject(IEnumerable<KeyValuePair<string, string>> pairs)
+    {
+        var obj = new JsonObject();
+        foreach (var (k, v) in pairs) obj[k] = v;
+        return obj;
     }
 
     [Fact]

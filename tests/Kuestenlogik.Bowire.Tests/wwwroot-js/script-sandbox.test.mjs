@@ -34,7 +34,7 @@ function loadSandbox() {
     return fakeWindow.__bowireScripts;
 }
 
-test('detectProtocolShape maps known protocol ids', () => {
+test('detectProtocolShape maps known protocol ids', async () => {
     const sb = loadSandbox();
     assert.equal(sb.detectProtocolShape('rest'), 'rest');
     assert.equal(sb.detectProtocolShape('graphql'), 'rest');
@@ -49,12 +49,12 @@ test('detectProtocolShape maps known protocol ids', () => {
     assert.equal(sb.detectProtocolShape(null, null), 'rest');
 });
 
-test('REST pre-script can mutate request headers + query', () => {
+test('REST pre-script can mutate request headers + query', async () => {
     const sb = loadSandbox();
     const req = { body: '{}', headers: {}, query: {} };
     const env = { TOKEN: 'abc' };
     const captured = {};
-    const r = sb.runPreScript({
+    const r = await sb.runPreScript({
         source: [
             'ctx.request.headers.set("Authorization", "Bearer " + ctx.env.get("TOKEN"));',
             'ctx.request.query.set("trace", "xyz");',
@@ -70,10 +70,10 @@ test('REST pre-script can mutate request headers + query', () => {
     assert.equal(captured.startTime, 12345);
 });
 
-test('gRPC pre-script can set metadata + deadline', () => {
+test('gRPC pre-script can set metadata + deadline', async () => {
     const sb = loadSandbox();
     const req = { body: '{}', headers: {}, query: {} };
-    const r = sb.runPreScript({
+    const r = await sb.runPreScript({
         source: [
             'ctx.metadata.set("authorization", "Bearer t");',
             'ctx.deadline.setSeconds(7);'
@@ -88,10 +88,10 @@ test('gRPC pre-script can set metadata + deadline', () => {
     assert.equal(req.deadlineSeconds, 7);
 });
 
-test('MQTT pre-script can set QoS + retain on the publish struct', () => {
+test('MQTT pre-script can set QoS + retain on the publish struct', async () => {
     const sb = loadSandbox();
     const req = { body: 'msg', headers: {}, query: {} };
-    const r = sb.runPreScript({
+    const r = await sb.runPreScript({
         source: 'ctx.publish.qos = 2; ctx.publish.retain = true;',
         protocolShape: 'mqtt',
         service: 'S', method: 'M',
@@ -102,11 +102,11 @@ test('MQTT pre-script can set QoS + retain on the publish struct', () => {
     assert.equal(req.publish.retain, true);
 });
 
-test('ctx.env.set invokes the persistence callback', () => {
+test('ctx.env.set invokes the persistence callback', async () => {
     const sb = loadSandbox();
     const calls = [];
     const env = { EXISTING: 'old' };
-    const r = sb.runPreScript({
+    const r = await sb.runPreScript({
         source: 'ctx.env.set("token", "new-token");',
         protocolShape: 'rest',
         service: 'S', method: 'M',
@@ -119,9 +119,9 @@ test('ctx.env.set invokes the persistence callback', () => {
     assert.deepEqual(calls, [['token', 'new-token']]);
 });
 
-test('ctx.assert.equal failure surfaces ok:false + assertFail flag', () => {
+test('ctx.assert.equal failure surfaces ok:false + assertFail flag', async () => {
     const sb = loadSandbox();
-    const r = sb.runPreScript({
+    const r = await sb.runPreScript({
         source: 'ctx.assert.equal(1, 2, "intentional");',
         protocolShape: 'rest',
         service: 'S', method: 'M',
@@ -134,9 +134,9 @@ test('ctx.assert.equal failure surfaces ok:false + assertFail flag', () => {
     assert.ok(r.error.includes('intentional'), r.error);
 });
 
-test('ctx.assert.deepEqual passes on equivalent shapes, fails on diff', () => {
+test('ctx.assert.deepEqual passes on equivalent shapes, fails on diff', async () => {
     const sb = loadSandbox();
-    const okR = sb.runPreScript({
+    const okR = await sb.runPreScript({
         source: 'ctx.assert.deepEqual({ a: 1, b: [2, 3] }, { a: 1, b: [2, 3] });',
         protocolShape: 'rest',
         service: 'S', method: 'M',
@@ -144,7 +144,7 @@ test('ctx.assert.deepEqual passes on equivalent shapes, fails on diff', () => {
         env: {}, captured: {}
     });
     assert.ok(okR.ok, okR.error);
-    const badR = sb.runPreScript({
+    const badR = await sb.runPreScript({
         source: 'ctx.assert.deepEqual({ a: 1 }, { a: 2 });',
         protocolShape: 'rest',
         service: 'S', method: 'M',
@@ -155,9 +155,9 @@ test('ctx.assert.deepEqual passes on equivalent shapes, fails on diff', () => {
     assert.equal(badR.assertFail, true);
 });
 
-test('ctx.log() writes to per-method ring buffer', () => {
+test('ctx.log() writes to per-method ring buffer', async () => {
     const sb = loadSandbox();
-    sb.runPreScript({
+    await sb.runPreScript({
         source: 'ctx.log("hello", { x: 1 });',
         protocolShape: 'rest',
         service: 'Svc', method: 'Mth',
@@ -171,10 +171,10 @@ test('ctx.log() writes to per-method ring buffer', () => {
     assert.equal(entries[0].message, 'hello {"x":1}');
 });
 
-test('ctx.log() ring buffer caps at SCRIPT_CONSOLE_CAP', () => {
+test('ctx.log() ring buffer caps at SCRIPT_CONSOLE_CAP', async () => {
     const sb = loadSandbox();
     const N = sb.SCRIPT_CONSOLE_CAP + 50;
-    sb.runPreScript({
+    await sb.runPreScript({
         source: 'for (var i = 0; i < ' + N + '; i++) ctx.log("row", i);',
         protocolShape: 'rest',
         service: 'CapSvc', method: 'CapMth',
@@ -187,10 +187,10 @@ test('ctx.log() ring buffer caps at SCRIPT_CONSOLE_CAP', () => {
     assert.ok(entries[entries.length - 1].message.endsWith(String(N - 1)));
 });
 
-test('post-script sees ctx.response with body / status / durationMs + json()', () => {
+test('post-script sees ctx.response with body / status / durationMs + json()', async () => {
     const sb = loadSandbox();
     let result = null;
-    const r = sb.runPostScript({
+    const r = await sb.runPostScript({
         source: [
             'var b = ctx.response.json();',
             'ctx.vars.captured.id = b && b.id;',
@@ -213,9 +213,9 @@ test('post-script sees ctx.response with body / status / durationMs + json()', (
     assert.equal(result.status, 'OK');
 });
 
-test('post-script ctx.request is frozen (REST)', () => {
+test('post-script ctx.request is frozen (REST)', async () => {
     const sb = loadSandbox();
-    const r = sb.runPostScript({
+    const r = await sb.runPostScript({
         source: 'try { ctx.request.headers.foo = "bar"; ctx.vars.captured.threw = false; } catch (e) { ctx.vars.captured.threw = true; }',
         protocolShape: 'rest',
         service: 'S', method: 'M',
@@ -226,7 +226,7 @@ test('post-script ctx.request is frozen (REST)', () => {
     assert.ok(r.ok, r.error);
 });
 
-test('lintScriptForShape flags wrong-protocol surfaces (REST)', () => {
+test('lintScriptForShape flags wrong-protocol surfaces (REST)', async () => {
     const sb = loadSandbox();
     const warns = sb.lintScriptForShape(
         'ctx.metadata.set("x", "y"); ctx.publish.qos = 1;',
@@ -236,7 +236,7 @@ test('lintScriptForShape flags wrong-protocol surfaces (REST)', () => {
     assert.deepEqual(members, ['ctx.metadata', 'ctx.publish']);
 });
 
-test('lintScriptForShape flags wrong-protocol surfaces (gRPC)', () => {
+test('lintScriptForShape flags wrong-protocol surfaces (gRPC)', async () => {
     const sb = loadSandbox();
     const warns = sb.lintScriptForShape(
         'ctx.request.headers.set("x", "y"); ctx.publish.qos = 1;',
@@ -246,7 +246,7 @@ test('lintScriptForShape flags wrong-protocol surfaces (gRPC)', () => {
     assert.deepEqual(members, ['ctx.publish', 'ctx.request.headers']);
 });
 
-test('lintScriptForShape flags wrong-protocol surfaces (MQTT)', () => {
+test('lintScriptForShape flags wrong-protocol surfaces (MQTT)', async () => {
     const sb = loadSandbox();
     const warns = sb.lintScriptForShape(
         'ctx.metadata.set("x", "y"); ctx.request.headers.set("a", "b");',
@@ -256,7 +256,7 @@ test('lintScriptForShape flags wrong-protocol surfaces (MQTT)', () => {
     assert.deepEqual(members, ['ctx.metadata', 'ctx.request.headers']);
 });
 
-test('lintScriptForShape lets always-available surface through unwarned', () => {
+test('lintScriptForShape lets always-available surface through unwarned', async () => {
     const sb = loadSandbox();
     const warns = sb.lintScriptForShape(
         'ctx.log("hi"); ctx.env.set("K", "V"); ctx.vars.captured.X = 1; ctx.assert.equal(1, 1);',
@@ -265,9 +265,9 @@ test('lintScriptForShape lets always-available surface through unwarned', () => 
     assert.deepEqual(warns, []);
 });
 
-test('runtime error in pre-script is caught and reported (not thrown out)', () => {
+test('runtime error in pre-script is caught and reported (not thrown out)', async () => {
     const sb = loadSandbox();
-    const r = sb.runPreScript({
+    const r = await sb.runPreScript({
         source: 'undefinedFunction();',
         protocolShape: 'rest',
         service: 'E', method: 'E',
@@ -279,9 +279,9 @@ test('runtime error in pre-script is caught and reported (not thrown out)', () =
     assert.ok(r.error);
 });
 
-test('empty source is a no-op success (no work, no console)', () => {
+test('empty source is a no-op success (no work, no console)', async () => {
     const sb = loadSandbox();
-    const r = sb.runPreScript({
+    const r = await sb.runPreScript({
         source: '   ',
         protocolShape: 'rest',
         service: 'E2', method: 'E2',
@@ -293,9 +293,9 @@ test('empty source is a no-op success (no work, no console)', () => {
     assert.equal(entries.length, 0);
 });
 
-test('clearScriptConsole drops the buffer for a given method', () => {
+test('clearScriptConsole drops the buffer for a given method', async () => {
     const sb = loadSandbox();
-    sb.runPreScript({
+    await sb.runPreScript({
         source: 'ctx.log("a"); ctx.log("b");',
         protocolShape: 'rest',
         service: 'CS', method: 'CSM',

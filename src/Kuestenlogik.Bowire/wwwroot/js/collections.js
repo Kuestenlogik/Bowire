@@ -652,7 +652,7 @@
                 ? item.service + '/' + item.method : null)))
                 || ('item ' + (srcIdx + 1));
             try {
-                var r = await runCollectionItem(item, { capturedBag: session.captured });
+                var r = await runCollectionItem(item, { capturedBag: session.captured, collectionVars: _collectionVars(col) });
                 r.stepIndex = srcIdx;
                 r.stepLabel = stepLabel;
                 results.push(r);
@@ -1310,7 +1310,7 @@
 
                     var item = col.items[i];
                     try {
-                        var result = await runCollectionItem(item);
+                        var result = await runCollectionItem(item, { collectionVars: _collectionVars(col) });
                         collectionRunState.results.push({
                             itemId: item.id,
                             pass: result.pass,
@@ -1378,6 +1378,15 @@
         }
         box.appendChild(list);
         return box;
+    }
+
+    // #1111 — ctx.vars.collection: the values a collection's scripts keep,
+    // stored with the collection in the workspace store. The scripts change
+    // the object in place; it is saved after each item that has a script.
+    function _collectionVars(col) {
+        if (!col) return {};
+        if (!col.vars || typeof col.vars !== 'object') col.vars = {};
+        return col.vars;
     }
 
     function runCollectionItem(item, opts) {
@@ -1459,8 +1468,13 @@
             method: item.httpMethod || item.method || '',
             url: sentUrl || ''
         };
-        if (preSource) {
-            var pre = runSandboxedPreScript({
+        // #1111 — the request scope lives from this item's pre-request to its
+        // post-response script; the collection scope is the collection's.
+        var requestVars = {};
+        var collectionVars = (opts && opts.collectionVars) || {};
+        var hasScript = !!(preSource || postSource);
+        var preRun = preSource
+            ? runSandboxedPreScript({
                 source: preSource,
                 protocolShape: shape,
                 service: item.service,
@@ -1468,16 +1482,23 @@
                 request: scriptRequest,
                 env: (typeof getMergedVars === 'function') ? getMergedVars() : {},
                 captured: capturedBag,
+                requestVars: requestVars,
+                collectionVars: collectionVars,
                 onEnvSet: writeScriptEnvVar
-            });
-            if (!pre.ok) {
-                return Promise.resolve({
-                    pass: false,
-                    status: 'ScriptError',  // i18n-exempt: status label, carried on the console entry and the run summary
-                    durationMs: 0,
-                    error: t('execute.script.preError', { reason: pre.error })
-                });
-            }
+            })
+            : Promise.resolve(null);
+
+        return preRun.then(function (pre) {
+        if (pre && !pre.ok) {
+            if (hasScript && typeof persistCollections === 'function') persistCollections();
+            return {
+                pass: false,
+                status: 'ScriptError',  // i18n-exempt: status label, carried on the console entry and the run summary
+                durationMs: 0,
+                error: t('execute.script.preError', { reason: pre.error })
+            };
+        }
+        if (pre) {
             substituted[0] = scriptRequest.body;
             body.messages = substituted;
             body.metadata = scriptRequest.headers;
@@ -1510,7 +1531,7 @@
                 if (ok && postSource) {
                     var parsed = json.response;
                     try { parsed = JSON.parse(json.response); } catch (_) { /* not JSON: the script gets the text */ }
-                    var post = runSandboxedPostScript({
+                    return runSandboxedPostScript({
                         source: postSource,
                         protocolShape: shape,
                         service: item.service,
@@ -1524,15 +1545,22 @@
                         },
                         env: (typeof getMergedVars === 'function') ? getMergedVars() : {},
                         captured: capturedBag,
+                        requestVars: requestVars,
+                        collectionVars: collectionVars,
                         onEnvSet: writeScriptEnvVar
+                    }).then(function (post) {
+                        if (!post.ok) {
+                            result.pass = false;
+                            result.error = t('execute.script.postError', { reason: post.error });
+                        }
+                        if (typeof persistCollections === 'function') persistCollections();
+                        return result;
                     });
-                    if (!post.ok) {
-                        result.pass = false;
-                        result.error = t('execute.script.postError', { reason: post.error });
-                    }
                 }
+                if (hasScript && typeof persistCollections === 'function') persistCollections();
                 return result;
             });
+        });
         });
     }
 

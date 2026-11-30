@@ -4,6 +4,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Jint;
+using Jint.Native;
 using Jint.Runtime;
 
 namespace Kuestenlogik.Bowire.Scripting;
@@ -38,13 +39,38 @@ public sealed class JintScriptRunner : IBowireScriptRunner
 
     // The runtime's own entry for an engine of its own: JSON in, JSON out.
     // QuickJS in the workbench calls the same function (#1062).
-    private const string Bridge = "(function (inputJson) { return window.__bowireScripts.runJson(inputJson); })";
+    // #1111 — the script may await, so the entry leaves its JSON in
+    // globalThis.__bowireDone once the script settles; the runner drives the
+    // engine's jobs until then.
+    private const string Bridge = "(function (inputJson) { window.__bowireScripts.runJsonInto(inputJson); })";
 
-    public BowireScriptResult RunPreRequest(BowireScriptCall script) => Run(script, "pre");
+    public BowireScriptResult RunPreRequest(BowireScriptCall script) => Run(script, "pre", send: null, CancellationToken.None);
 
-    public BowireScriptResult RunPostResponse(BowireScriptCall script) => Run(script, "post");
+    /// <inheritdoc/>
+    public BowireScriptResult RunPostResponse(BowireScriptCall script) => Run(script, "post", send: null, CancellationToken.None);
 
-    private static BowireScriptResult Run(BowireScriptCall call, string phase)
+    /// <inheritdoc/>
+    public ValueTask<BowireScriptResult> RunPreRequestAsync(BowireScriptCall script, CancellationToken ct = default)
+        => RunOnOwnThread(script, "pre", ct);
+
+    /// <inheritdoc/>
+    public ValueTask<BowireScriptResult> RunPostResponseAsync(BowireScriptCall script, CancellationToken ct = default)
+        => RunOnOwnThread(script, "post", ct);
+
+    // Jint settles a promise only on the thread its engine runs on, so an
+    // awaiting script runs on a thread of its own, and waiting for a
+    // ctx.sendRequest blocks that thread, never the caller.
+    private static ValueTask<BowireScriptResult> RunOnOwnThread(BowireScriptCall script, string phase, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(script);
+        if (string.IsNullOrWhiteSpace(script.Source)) return ValueTask.FromResult(new BowireScriptResult(true, null, false, []));
+        return new ValueTask<BowireScriptResult>(Task.Factory.StartNew(
+            () => Run(script, phase, script.SendRequest, ct),
+            ct, TaskCreationOptions.LongRunning, TaskScheduler.Default));
+    }
+
+    private static BowireScriptResult Run(BowireScriptCall call, string phase,
+        Func<BowireScriptSendRequest, CancellationToken, Task<BowireScriptSendResponse>>? send, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(call);
         if (string.IsNullOrWhiteSpace(call.Source)) return new BowireScriptResult(true, null, false, []);
@@ -56,12 +82,55 @@ public sealed class JintScriptRunner : IBowireScriptRunner
             .MaxStatements(limits.MaxStatements)
             .LimitRecursion(256));
 
+        var pending = new List<(string Spec, Action<JsValue> Resolve)>();
+        engine.SetValue("__bowireSendRequest", new Func<string, JsValue>(spec =>
+        {
+            var promise = engine.Advanced.RegisterPromise();
+            pending.Add((spec, promise.Resolve));
+            return promise.Promise;
+        }));
+
+        // The time limit is the script's own running: the engine's interval
+        // is reset for each slice, and the slices are summed here, so a
+        // script waiting for a request is not counted while it waits.
+        var used = TimeSpan.Zero;
+        var sent = 0;
         string resultJson;
         try
         {
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
             engine.Execute(s_runtime.Value);
             var bridge = engine.Evaluate(Bridge);
-            resultJson = engine.Invoke(bridge, InputJson(call, phase)).AsString();
+            engine.Invoke(bridge, InputJson(call, phase));
+            engine.Advanced.ProcessTasks();
+            used += System.Diagnostics.Stopwatch.GetElapsedTime(started);
+
+            while (true)
+            {
+                if (engine.GetValue("__bowireDone") is { } done && done.IsString())
+                {
+                    resultJson = done.AsString();
+                    break;
+                }
+                if (pending.Count == 0) return Stopped("the script waited for something that never came and was stopped");
+                if (used >= limits.Timeout) throw new TimeoutException();
+
+                var batch = pending.ToList();
+                pending.Clear();
+                foreach (var (spec, resolve) in batch)
+                {
+                    sent++;
+                    var answer = sent > limits.MaxRequests
+                        ? new BowireScriptSendResponse { Error = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"the script sent more than {limits.MaxRequests} requests with ctx.sendRequest and was stopped") }
+                        : Send(send, spec, ct);
+                    resolve(AnswerJson(answer));
+                }
+
+                started = System.Diagnostics.Stopwatch.GetTimestamp();
+                engine.Constraints.Reset();
+                engine.Advanced.ProcessTasks();
+                used += System.Diagnostics.Stopwatch.GetElapsedTime(started);
+            }
         }
         catch (TimeoutException)
         {
@@ -84,6 +153,54 @@ public sealed class JintScriptRunner : IBowireScriptRunner
         }
 
         return Apply(call, JsonNode.Parse(resultJson)!.AsObject());
+    }
+
+    // One ctx.sendRequest, through the caller's invoke path. Blocks the
+    // script's own thread (see RunOnOwnThread); a failure is the script's
+    // to see, as the request's error.
+    private static BowireScriptSendResponse Send(
+        Func<BowireScriptSendRequest, CancellationToken, Task<BowireScriptSendResponse>>? send, string specJson, CancellationToken ct)
+    {
+        if (send is null) return new BowireScriptSendResponse { Error = "ctx.sendRequest is not available in this host" };
+        BowireScriptSendRequest request;
+        try
+        {
+            var spec = JsonNode.Parse(specJson)!.AsObject();
+            var headers = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (spec["headers"] is JsonObject h) foreach (var (k, v) in h) headers[k] = Text(v) ?? "";
+            request = new BowireScriptSendRequest
+            {
+                Protocol = Text(spec["protocol"]) ?? "rest",
+                ServerUrl = Text(spec["serverUrl"]) ?? "",
+                Service = Text(spec["service"]) ?? "",
+                Method = Text(spec["method"]) ?? "",
+                Headers = headers,
+                Body = Text(spec["body"]) ?? "",
+            };
+        }
+        catch (JsonException ex)
+        {
+            return new BowireScriptSendResponse { Error = "the request is not valid: " + ex.Message };
+        }
+        try
+        {
+            return send(request, ct).GetAwaiter().GetResult();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return new BowireScriptSendResponse { Error = ex.Message };
+        }
+    }
+
+    private static string AnswerJson(BowireScriptSendResponse answer)
+    {
+        var json = new JsonObject();
+        if (answer.Error is not null) json["error"] = answer.Error;
+        if (answer.Status is not null) json["status"] = answer.Status;
+        json["body"] = answer.Body ?? "";
+        json["headers"] = ToObject(answer.Headers);
+        json["durationMs"] = answer.DurationMs;
+        return json.ToJsonString();
     }
 
     private static BowireScriptResult Stopped(string why) => new(false, why, false, []);
@@ -123,6 +240,8 @@ public sealed class JintScriptRunner : IBowireScriptRunner
             ["response"] = response,
             ["env"] = ToObject(call.Environment),
             ["captured"] = captured,
+            ["requestVars"] = ParseObject(call.RequestVarsJson),
+            ["collectionVars"] = ParseObject(call.CollectionVarsJson),
         }.ToJsonString();
     }
 
@@ -143,6 +262,8 @@ public sealed class JintScriptRunner : IBowireScriptRunner
         }
         Replace(call.Environment, result["env"] as JsonObject);
         call.CapturedJson = result["captured"]?.ToJsonString() ?? "{}";
+        if (result["requestVars"] is JsonObject requestVars) call.RequestVarsJson = requestVars.ToJsonString();
+        if (result["collectionVars"] is JsonObject collectionVars) call.CollectionVarsJson = collectionVars.ToJsonString();
 
         var log = (result["log"] as JsonArray ?? []).Select(e => Text(e?["message"]) ?? "").ToList();
         return new BowireScriptResult(
@@ -150,6 +271,12 @@ public sealed class JintScriptRunner : IBowireScriptRunner
             Text(result["error"]),
             result["assertFail"]?.GetValue<bool>() ?? false,
             log);
+    }
+
+    private static JsonObject ParseObject(string? json)
+    {
+        try { return JsonNode.Parse(string.IsNullOrWhiteSpace(json) ? "{}" : json) as JsonObject ?? new JsonObject(); }
+        catch (JsonException) { return new JsonObject(); }
     }
 
     private static JsonObject ToObject(IEnumerable<KeyValuePair<string, string>> pairs)

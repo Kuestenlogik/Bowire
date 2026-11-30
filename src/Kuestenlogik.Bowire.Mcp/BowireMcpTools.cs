@@ -344,7 +344,12 @@ public sealed class BowireMcpTools
         }
         var session = string.IsNullOrWhiteSpace(pre) && string.IsNullOrWhiteSpace(post)
             ? null
-            : new BowireScriptSession(_options.ScriptLimits ?? new BowireScriptLimits(), BowireScriptRunners.Find());
+            : new BowireScriptSession(_options.ScriptLimits ?? new BowireScriptLimits(), BowireScriptRunners.Find())
+            {
+                // #1111 — a script's ctx.sendRequest goes through the same
+                // plugins, and past the same allowlist as this call.
+                SendRequest = AllowlistedSender(BowireScriptSender.Through(_registry)),
+            };
         var environment = new Dictionary<string, string>(StringComparer.Ordinal);
         var log = new List<string>();
         var request = new BowireScriptRequest { Url = url, Method = method, Body = body };
@@ -352,7 +357,7 @@ public sealed class BowireMcpTools
 
         if (session is not null && !string.IsNullOrWhiteSpace(pre))
         {
-            var failure = session.RunPre(pre, plugin.Id, service, method, request, environment, log);
+            var failure = await session.RunPreAsync(pre, plugin.Id, service, method, request, environment, log, ct).ConfigureAwait(false);
             if (failure is not null)
                 return JsonSerializer.Serialize(new { protocol = plugin.Id, service, method, scriptError = failure, scriptLog = log }, JsonOpts);
             body = request.Body;
@@ -365,13 +370,13 @@ public sealed class BowireMcpTools
         string? postFailure = null;
         if (session is not null && !string.IsNullOrWhiteSpace(post))
         {
-            postFailure = session.RunPost(post, plugin.Id, service, method, request, new BowireScriptResponse
+            postFailure = await session.RunPostAsync(post, plugin.Id, service, method, request, new BowireScriptResponse
             {
                 Body = result.Response,
                 Status = result.Status,
                 DurationMs = result.DurationMs,
                 Headers = result.Metadata,
-            }, environment, log);
+            }, environment, log, ct).ConfigureAwait(false);
         }
 
         return JsonSerializer.Serialize(new
@@ -386,6 +391,14 @@ public sealed class BowireMcpTools
             scriptLog = session is null ? null : log,
         }, JsonOpts);
     }
+
+    // #1111 — a script's own request is held to the allowlist the tool
+    // call is: a script cannot reach a URL the agent could not.
+    private Func<BowireScriptSendRequest, CancellationToken, Task<BowireScriptSendResponse>> AllowlistedSender(
+        Func<BowireScriptSendRequest, CancellationToken, Task<BowireScriptSendResponse>> inner)
+        => (request, ct) => IsUrlAllowed(request.ServerUrl)
+            ? inner(request, ct)
+            : Task.FromResult(new BowireScriptSendResponse { Error = AllowlistDeniedMessage(request.ServerUrl) });
 
     [McpServerTool(Name = "bowire.subscribe")]
     [Description("Subscribe to a streaming method (server-streaming, SSE, MQTT topic, websocket) and return collected frames after the sample window elapses. Frames are returned as raw strings; the agent decodes them in follow-up reasoning.")]

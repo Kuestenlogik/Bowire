@@ -30,11 +30,13 @@ public sealed class ScriptLimitsConfigurationTests
         var limits = BowireScriptLimits.FromConfiguration(Config(
             ("Bowire:Scripting:TimeoutMs", "250"),
             ("Bowire:Scripting:MemoryMb", "16"),
-            ("Bowire:Scripting:MaxStatements", "-3")));
+            ("Bowire:Scripting:MaxStatements", "-3"),
+            ("Bowire:Scripting:MaxRequests", "3")));
 
         Assert.Equal(TimeSpan.FromMilliseconds(250), limits.Timeout);
         Assert.Equal(16L * 1024 * 1024, limits.MemoryBytes);
         Assert.Equal(new BowireScriptLimits().MaxStatements, limits.MaxStatements);
+        Assert.Equal(3, limits.MaxRequests);
     }
 
     [Fact]
@@ -42,9 +44,10 @@ public sealed class ScriptLimitsConfigurationTests
     {
         var html = BowireHtmlGenerator.GenerateIndexHtml(new BowireOptions
         {
-            ScriptLimits = new BowireScriptLimits { Timeout = TimeSpan.FromMilliseconds(1500), MemoryBytes = 32L * 1024 * 1024 },
+            ScriptLimits = new BowireScriptLimits { Timeout = TimeSpan.FromMilliseconds(1500), MemoryBytes = 32L * 1024 * 1024, MaxRequests = 4 },
         }, new Microsoft.AspNetCore.Http.DefaultHttpContext().Request, "nonce");
 
-        Assert.Contains("scriptLimits: { timeoutMs: 1500, memoryBytes: 33554432 }", html, StringComparison.Ordinal);
+        // #1111 — with the cap on ctx.sendRequest calls per script.
+        Assert.Contains("scriptLimits: { timeoutMs: 1500, memoryBytes: 33554432, maxRequests: 4 }", html, StringComparison.Ordinal);
     }
 }

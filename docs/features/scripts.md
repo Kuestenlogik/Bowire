@@ -20,10 +20,14 @@ Available in every script:
 |---|---|
 | `ctx.env.get(name)`, `ctx.env.set(name, value)`, `ctx.env.keys()` | Read the environment; `set` writes the value into it, so later requests see it. |
 | `ctx.vars.captured` | An object scripts share across the requests of a session or a run. |
+| `ctx.vars.request` | An object that lives from a call's pre-request script to its post-response script ([#1111](https://github.com/Kuestenlogik/Bowire/issues/1111)). |
+| `ctx.vars.collection` | An object stored with the collection or flow the call belongs to, kept from run to run in the workbench. `bowire test` starts from what is stored and does not write it back. |
+| `ctx.vars.environment` | `ctx.env`, under its scope's name. |
+| `await ctx.sendRequest({...})` | A request of the script's own, before or after the call (below). |
 | `ctx.assert.ok(value, message)`, `equal(actual, expected, message)`, `notEqual`, `deepEqual` | Stop the script with a failure. |
 | `ctx.assert.exists(value)`, `contains(haystack, needle)`, `match(value, pattern)`, `greater(actual, limit)`, `less(actual, limit)`, `type(value, 'string' \| 'number' \| 'boolean' \| 'object' \| 'array' \| 'null' \| 'undefined')`, `fail(message)` | More checks ([#1061](https://github.com/Kuestenlogik/Bowire/issues/1061)), each with an optional message last; a failure names the value it saw. `contains` looks into a string or an array. |
 | `ctx.log(...)`, `ctx.log.debug/info/warn/error(...)` | A line in the script's log, with its level; objects are written as JSON. |
-| `ctx.version` | The version of this surface, `2` since #1061. A member added later raises it; none is taken away. |
+| `ctx.version` | The version of this surface: `2` since #1061, `3` since #1111. A member added later raises it; none is taken away. |
 | `ctx.protocol`, `ctx.service`, `ctx.method` | What the request is. |
 
 What the request looks like depends on its protocol:
@@ -45,6 +49,26 @@ var order = ctx.response.json();
 ctx.assert.equal(ctx.response.status, 'OK');
 ctx.vars.captured.orderId = order.id;
 ```
+
+## A request of the script's own
+
+A script may send a request of its own and wait for the answer — a login that is not one of the built-in auth types, a lookup the call needs, a check after it. Scripts may `await`:
+
+```js
+// Pre-request: log in, then send the call with the token.
+var login = await ctx.sendRequest({
+    url: ctx.env.get('authUrl') + '/token',
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: { user: ctx.env.get('user'), password: ctx.env.get('password') }
+});
+ctx.assert.equal(login.status, '200', 'login');
+ctx.request.headers.set('Authorization', 'Bearer ' + login.json().access_token);
+```
+
+A request by `url` is an HTTP request (`method` defaults to `GET`; a `body` object is sent as JSON). Any other protocol is named like a call: `{ protocol: 'grpc', serverUrl, service, method, body, headers }`. The answer has `status`, `body`, `headers`, `durationMs` and `json()`; a request that could not be made at all fails the script with the reason.
+
+The request takes the path every call takes: in the workbench `/api/invoke`, with its target policy, recording and redaction; in `bowire test` and `bowire call` the loaded protocol plugins; over MCP the same plugins, held to the tool's allowlist. A script may send up to `Bowire:Scripting:MaxRequests` of them (10). The time limit counts the script's own running, not the wait for an answer.
 
 ## In `bowire test`
 
@@ -113,6 +137,7 @@ The scripts run in a sandbox: no file system, no process, no network, and limits
 | `Bowire:Scripting:TimeoutMs` | 5000 |
 | `Bowire:Scripting:MemoryMb` | 64 |
 | `Bowire:Scripting:MaxStatements` | 10000000 |
+| `Bowire:Scripting:MaxRequests` | 10 (`ctx.sendRequest` calls per script) |
 
 The script engine is the package `Kuestenlogik.Bowire.Scripting`, which the `bowire` tool ships. A host that embeds Bowire without it gains no JavaScript engine; there, a test with a script fails, saying the package is not installed, rather than running without its script.
 

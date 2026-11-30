@@ -2915,6 +2915,8 @@
   "scripts.stopped.timeout": "the script ran longer than {seconds} s and was stopped",
   "scripts.stopped.memory": "the script allocated more than {mb} MB and was stopped",
   "scripts.stopped.stack": "the script recursed too deeply and was stopped",
+  "scripts.stopped.requests": "the script sent more than {count} requests with ctx.sendRequest and was stopped",
+  "scripts.stopped.stalled": "the script waited for something that never came and was stopped",
   "scripts.hint.queryWs": "REST-only — WebSocket connect-URL is set in the URL bar",
   "sidebar.urlLocked": "URL is fixed via --url parameter",
   "sidebar.urlHint": "Discovery URL — gRPC server, OpenAPI doc, SignalR hub, ...",

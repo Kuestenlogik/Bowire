@@ -150,7 +150,8 @@
         window.__bowire_captured = window.__bowire_captured || {};
         var capturedBag = window.__bowire_captured;
         if (scripts.preScript && scripts.preScript.trim()) {
-            // #1062 — the sandbox loads once; every later run is synchronous.
+            // #1062 — the sandbox loads once; #1111 — each run is awaited, as
+            // the script may await a ctx.sendRequest.
             await ensureScriptSandbox();
             var shape = (typeof detectScriptProtocolShape === 'function')
                 ? detectScriptProtocolShape(selectedService.source, selectedProtocol)
@@ -173,7 +174,10 @@
             // beyond this request.
             var envSnapshot = (typeof getMergedVars === 'function') ? getMergedVars() : {};
             var onEnvSet = writeScriptEnvVar;
-            var preResult = runSandboxedPreScript({
+            // #1111 — ctx.vars.request, carried to this call's post-response
+            // script on the request snapshot.
+            var requestVars = {};
+            var preResult = await runSandboxedPreScript({
                 source: scripts.preScript,
                 protocolShape: shape,
                 service: selectedService.name,
@@ -181,6 +185,7 @@
                 request: requestRef,
                 env: envSnapshot,
                 captured: capturedBag,
+                requestVars: requestVars,
                 onEnvSet: onEnvSet
             });
             if (!preResult.ok) {
@@ -200,7 +205,8 @@
                 method: requestRef.method,
                 url: requestRef.url,
                 publish: requestRef.publish ? Object.assign({}, requestRef.publish) : null,
-                protocolShape: shape
+                protocolShape: shape,
+                requestVars: requestVars
             };
         } else {
             window.__bowire_request_snapshot = null;
@@ -271,7 +277,7 @@
             durationMs: (extraResponseInfo && extraResponseInfo.durationMs) || 0,
             headers: (extraResponseInfo && extraResponseInfo.headers) || {}
         };
-        var postResult = runSandboxedPostScript({
+        runSandboxedPostScript({
             source: scripts.postScript,
             protocolShape: shape,
             service: service,
@@ -280,11 +286,13 @@
             response: responseRef,
             env: envSnapshot,
             captured: capturedBag,
+            requestVars: (snapshot && snapshot.requestVars) || {},
             onEnvSet: onEnvSet
+        }).then(function (postResult) {
+            if (!postResult.ok) {
+                toast(t('execute.script.postError', { reason: postResult.error }), 'error');
+            }
         });
-        if (!postResult.ok) {
-            toast(t('execute.script.postError', { reason: postResult.error }), 'error');
-        }
     }
 
     // ---- Keyboard Shortcuts Overlay ----

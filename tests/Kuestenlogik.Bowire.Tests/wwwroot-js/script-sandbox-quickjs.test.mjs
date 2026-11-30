@@ -39,14 +39,21 @@ const { api } = await sandbox();
 
 fixtures.cases.forEach((c, index) => {
     if (c.serverOnly) return;
-    test(`conformance in QuickJS: ${c.name}`, () => {
+    test(`conformance in QuickJS: ${c.name}`, async () => {
         const request = structuredClone(c.request);
         const env = structuredClone(c.env || {});
         const captured = structuredClone(c.captured || {});
+        const requestVars = structuredClone(c.requestVars || {});
+        const collectionVars = structuredClone(c.collectionVars || {});
+        const answers = [...(c.sendResponses || [])];
+        const sent = [];
         const svc = 'conformance-qjs', mth = String(index);
-        const result = api.run(c.phase, {
+        const result = await api.run(c.phase, {
             source: c.source, protocolShape: c.shape, service: svc, method: mth,
             request, response: c.response ? structuredClone(c.response) : undefined, env, captured,
+            requestVars, collectionVars,
+            // #1111 — the host side of ctx.sendRequest, as the fixture says.
+            sendRequest: (spec) => { sent.push(spec); return Promise.resolve(answers.shift() || { error: 'no response left in the fixture' }); },
         });
         const e = c.expect;
         assert.equal(!!result.ok, e.ok);
@@ -60,13 +67,16 @@ fixtures.cases.forEach((c, index) => {
         }
         if (e.env) assert.deepEqual(env, e.env);
         if (e.captured) assert.deepEqual(captured, e.captured);
+        if (e.requestVars) assert.deepEqual(requestVars, e.requestVars);
+        if (e.collectionVars) assert.deepEqual(collectionVars, e.collectionVars);
+        if (e.sent) assert.deepEqual(sent, e.sent);
         const log = api.consoleOf(svc, mth).map((x) => x.message);
         if (e.log) assert.deepEqual(log.slice(0, e.log.length), e.log);
     });
 });
 
-test('a script cannot reach the page: no window of the page, no fetch, no storage', () => {
-    const r = api.run('pre', {
+test('a script cannot reach the page: no window of the page, no fetch, no storage', async () => {
+    const r = await api.run('pre', {
         source: "ctx.log(typeof fetch, typeof localStorage, typeof document, typeof XMLHttpRequest, typeof window.BowireQuickJS);",
         protocolShape: 'rest', service: 'reach', method: 'm', request: { headers: {}, query: {} }, env: {}, captured: {},
     });
@@ -74,11 +84,11 @@ test('a script cannot reach the page: no window of the page, no fetch, no storag
     assert.deepEqual(api.consoleOf('reach', 'm').map((x) => x.message), ['undefined undefined undefined undefined undefined']);
 });
 
-test('env writes go through onEnvSet, the captured bag changes in place', () => {
+test('env writes go through onEnvSet, the captured bag changes in place', async () => {
     const writes = [];
     const captured = { keep: 1 };
     const bag = captured;
-    const r = api.run('post', {
+    const r = await api.run('post', {
         source: "ctx.env.set('token', 'abc'); ctx.vars.captured.id = ctx.response.json().id; delete ctx.vars.captured.keep;",
         protocolShape: 'rest', service: 's', method: 'm',
         request: { headers: {}, query: {} }, response: { body: '{"id":"o-1"}', status: 'OK', headers: {} },
@@ -93,7 +103,7 @@ test('env writes go through onEnvSet, the captured bag changes in place', () => 
 test('a runaway loop is stopped at the configured time', async () => {
     const { api: fast } = await sandbox({ scriptLimits: { timeoutMs: 200, memoryBytes: 64 * 1024 * 1024 } });
     const started = Date.now();
-    const r = fast.run('pre', { source: 'for (;;) {}', service: 'loop', method: 'm', request: { headers: {}, query: {} } });
+    const r = await fast.run('pre', { source: 'for (;;) {}', service: 'loop', method: 'm', request: { headers: {}, query: {} } });
     assert.equal(r.ok, false);
     assert.equal(r.error, 'the script ran longer than 0.2 s and was stopped');
     assert.ok(Date.now() - started < 5000);
@@ -101,7 +111,7 @@ test('a runaway loop is stopped at the configured time', async () => {
 
 test('an allocation storm is stopped at the memory ceiling', async () => {
     const { api: small } = await sandbox({ scriptLimits: { timeoutMs: 5000, memoryBytes: 8 * 1024 * 1024 } });
-    const r = small.run('pre', {
+    const r = await small.run('pre', {
         // Doubling an array reaches 8 MB in a couple of dozen steps, so the
         // memory ceiling is what stops it, never the clock. (A doubling
         // string hits QuickJS's string length limit first.)
@@ -119,13 +129,13 @@ test('unbounded recursion fails the script; after the handshake the next one run
     const { api: own } = await sandbox({}, (url, init) => { fetches++; return counting(url, init); });
     assert.equal(fetches, 2);
 
-    const r = own.run('pre', { source: 'function f() { return f() + 1; } f();', service: 'rec', method: 'm', request: { headers: {}, query: {} } });
+    const r = await own.run('pre', { source: 'function f() { return f() + 1; } f();', service: 'rec', method: 'm', request: { headers: {}, query: {} } });
     assert.equal(r.ok, false);
     assert.match(r.error, /stack overflow|recursed too deeply/);
 
     // The callers' handshake: await the sandbox, then run.
     assert.ok(await own.ensure());
-    const next = own.run('pre', { source: "ctx.log('fine');", service: 'rec2', method: 'm', request: { headers: {}, query: {} } });
+    const next = await own.run('pre', { source: "ctx.log('fine');", service: 'rec2', method: 'm', request: { headers: {}, query: {} } });
     assert.equal(next.ok, true);
     assert.equal(fetches, 2);
 });
@@ -133,12 +143,48 @@ test('unbounded recursion fails the script; after the handshake the next one run
 test('a sandbox that did not load fails the script and says why', async () => {
     const { api: broken, ready } = await sandbox({}, () => Promise.resolve({ ok: false, status: 503 }));
     assert.equal(ready, null);
-    const r = broken.run('pre', { source: "ctx.log('x');", service: 'nl', method: 'm', request: { headers: {}, query: {} } });
+    const r = await broken.run('pre', { source: "ctx.log('x');", service: 'nl', method: 'm', request: { headers: {}, query: {} } });
     assert.equal(r.ok, false);
     assert.equal(r.error, 'The script sandbox could not be loaded: quickjs.wasm: HTTP 503');
     assert.deepEqual(broken.consoleOf('nl', 'm').map((x) => x.message), [r.error]);
 });
 
-test('an empty script is not run', () => {
-    assert.deepEqual(api.run('pre', { source: '   ', request: {} }), { ok: true });
+test('an empty script is not run', async () => {
+    assert.deepEqual(await api.run('pre', { source: '   ', request: {} }), { ok: true });
+});
+
+// ---- #1111: a script that awaits ----
+
+test('waiting for a ctx.sendRequest does not count against the time limit', async () => {
+    const { api: fast } = await sandbox({ scriptLimits: { timeoutMs: 200, memoryBytes: 64 * 1024 * 1024 } });
+    const slow = () => new Promise((resolve) => setTimeout(() => resolve({ status: 'OK', body: '{"token":"t"}', headers: {}, durationMs: 400 }), 400));
+    const request = { headers: {}, query: {} };
+    const r = await fast.run('pre', {
+        source: "var res = await ctx.sendRequest({ url: 'http://auth.local/token', method: 'POST' }); ctx.request.headers.set('Authorization', res.json().token);",
+        service: 'slow', method: 'm', request, sendRequest: slow,
+    });
+    assert.equal(r.ok, true, r.error);
+    assert.equal(request.headers.Authorization, 't');
+});
+
+test('a script that sends more requests than allowed is stopped', async () => {
+    const { api: capped } = await sandbox({ scriptLimits: { timeoutMs: 5000, memoryBytes: 64 * 1024 * 1024, maxRequests: 2 } });
+    let sent = 0;
+    const r = await capped.run('pre', {
+        source: "for (var i = 0; i < 3; i++) await ctx.sendRequest({ url: 'http://api.local/' + i });",
+        service: 'cap', method: 'm', request: { headers: {}, query: {} },
+        sendRequest: () => { sent++; return Promise.resolve({ status: 'OK', body: '{}', headers: {} }); },
+    });
+    assert.equal(r.ok, false);
+    assert.equal(sent, 2);
+    assert.equal(r.error, 'ctx.sendRequest failed: the script sent more than 2 requests with ctx.sendRequest and was stopped');
+});
+
+test('a script that waits for something that never comes is stopped and says so', async () => {
+    const r = await api.run('pre', {
+        source: "await new Promise(function () {});",
+        service: 'stall', method: 'm', request: { headers: {}, query: {} },
+    });
+    assert.equal(r.ok, false);
+    assert.equal(r.error, 'the script waited for something that never came and was stopped');
 });
