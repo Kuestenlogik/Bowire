@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**22/42 done** · 20 backlog
+**24/42 done** · 18 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -33,9 +33,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ⬜ Backlog | `area:cli` |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1095](https://github.com/Kuestenlogik/Bowire/issues/1095) | Bowire | [Sequence view on a recorded stream: check it draws on replay](#issue-kuestenlogik-bowire-1095) | ⬜ Backlog |  |
-| [1099](https://github.com/Kuestenlogik/Bowire/issues/1099) | Bowire | [Mock templating: request-aware helpers in overrides and rules, deterministic under a seed](#issue-kuestenlogik-bowire-1099) | ⬜ Backlog |  |
 | [1102](https://github.com/Kuestenlogik/Bowire/issues/1102) | Bowire | [A GitHub Action that runs bowire mock as a service](#issue-kuestenlogik-bowire-1102) | ⬜ Backlog |  |
-| [1109](https://github.com/Kuestenlogik/Bowire/issues/1109) | Bowire | [Mock: conditional rules of --mock-config are dropped on a CLI or MCP start](#issue-kuestenlogik-bowire-1109) | ⬜ Backlog |  |
 | [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
@@ -50,6 +48,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1096](https://github.com/Kuestenlogik/Bowire/issues/1096) | Bowire | [Mock with state: data buckets and CRUD routes](#issue-kuestenlogik-bowire-1096) | ✅ Done |  |
 | [1097](https://github.com/Kuestenlogik/Bowire/issues/1097) | Bowire | [Mock configuration from the Mocks rail and MCP](#issue-kuestenlogik-bowire-1097) | ✅ Done |  |
 | [1098](https://github.com/Kuestenlogik/Bowire/issues/1098) | Bowire | [Mock buckets derived from an OpenAPI schema](#issue-kuestenlogik-bowire-1098) | ✅ Done |  |
+| [1099](https://github.com/Kuestenlogik/Bowire/issues/1099) | Bowire | [Mock templating: request-aware helpers in overrides and rules, deterministic under a seed](#issue-kuestenlogik-bowire-1099) | ✅ Done |  |
 | [1100](https://github.com/Kuestenlogik/Bowire/issues/1100) | Bowire | [Mock admin API: bucket state, routes on and off, reload](#issue-kuestenlogik-bowire-1100) | ✅ Done |  |
 | [1101](https://github.com/Kuestenlogik/Bowire/issues/1101) | Bowire | [Mock: latency and faults per route](#issue-kuestenlogik-bowire-1101) | ✅ Done |  |
 | [1103](https://github.com/Kuestenlogik/Bowire/issues/1103) | Bowire | [bowire mock --mock-config and MCP mockConfig ignore the configuration's auth block](#issue-kuestenlogik-bowire-1103) | ✅ Done |  |
@@ -58,6 +57,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1106](https://github.com/Kuestenlogik/Bowire/issues/1106) | Bowire | [Keyring test races the 5 s CLI timeout with a dotnet start on a loaded machine](#issue-kuestenlogik-bowire-1106) | ✅ Done |  |
 | [1107](https://github.com/Kuestenlogik/Bowire/issues/1107) | Bowire | [Mocks rail: fault editors' dropdowns go blank after a re-render](#issue-kuestenlogik-bowire-1107) | ✅ Done |  |
 | [1108](https://github.com/Kuestenlogik/Bowire/issues/1108) | Bowire | [Mocks rail: the fault-injection card counts its rules in English only](#issue-kuestenlogik-bowire-1108) | ✅ Done |  |
+| [1109](https://github.com/Kuestenlogik/Bowire/issues/1109) | Bowire | [Mock: conditional rules of --mock-config are dropped on a CLI or MCP start](#issue-kuestenlogik-bowire-1109) | ✅ Done |  |
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -317,17 +317,9 @@ In a full IntegrationTests run on a loaded machine (other builds running alongsi
 
 #1048 asked that the sequence view work on a recorded stream as well as a live one. The view reads frames from `ctx.frames$` whatever their source, but replaying a recording in the workbench was not checked in the browser when #1048 shipped. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1095)
 
-#### <a id="issue-kuestenlogik-bowire-1099"></a>⬜ Backlog · [#1099](https://github.com/Kuestenlogik/Bowire/issues/1099) Mock templating: request-aware helpers in overrides and rules, deterministic under a seed
-
-Part of #683, slice 4. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1099)
-
 #### <a id="issue-kuestenlogik-bowire-1102"></a>⬜ Backlog · [#1102](https://github.com/Kuestenlogik/Bowire/issues/1102) A GitHub Action that runs bowire mock as a service
 
 Part of #683, slice 7. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1102)
-
-#### <a id="issue-kuestenlogik-bowire-1109"></a>⬜ Backlog · [#1109](https://github.com/Kuestenlogik/Bowire/issues/1109) Mock: conditional rules of --mock-config are dropped on a CLI or MCP start
-
-A schema mock started with `bowire mock --schema … --mock-config cfg.json`, MCP `bowire.mock.start` or `MockServer` applies the configuration's `fieldOverrides` but not its `conditionalRules`: a request the rule matches gets the schema's default answer. Only the workbench's live apply compiles rules into stubs. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1109)
 
 #### <a id="issue-kuestenlogik-bowire-1048"></a>✅ Done · [#1048](https://github.com/Kuestenlogik/Bowire/issues/1048) Timeline and sequence view for streams: who sent what to whom, in time
 
@@ -395,6 +387,10 @@ Part of #683, slice 2. [[more]](https://github.com/Kuestenlogik/Bowire/issues/10
 
 Part of #683, slice 3. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1098)
 
+#### <a id="issue-kuestenlogik-bowire-1099"></a>✅ Done · [#1099](https://github.com/Kuestenlogik/Bowire/issues/1099) Mock templating: request-aware helpers in overrides and rules, deterministic under a seed
+
+Part of #683, slice 4. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1099)
+
 #### <a id="issue-kuestenlogik-bowire-1100"></a>✅ Done · [#1100](https://github.com/Kuestenlogik/Bowire/issues/1100) Mock admin API: bucket state, routes on and off, reload
 
 Part of #683, slice 5. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1100)
@@ -426,6 +422,10 @@ The selects of the mock fault-rule editor (kind, latency distribution) lose thei
 #### <a id="issue-kuestenlogik-bowire-1108"></a>✅ Done · [#1108](https://github.com/Kuestenlogik/Bowire/issues/1108) Mocks rail: the fault-injection card counts its rules in English only
 
 The head of the Mocks rail's fault-injection card builds its count as `activeCount + ' rule' + (activeCount === 1 ? '' : 's')`, so a German workbench reads "0 rules" next to translated headings. The other config cards use `mocks.countUnit` with a translated unit.
+
+#### <a id="issue-kuestenlogik-bowire-1109"></a>✅ Done · [#1109](https://github.com/Kuestenlogik/Bowire/issues/1109) Mock: conditional rules of --mock-config are dropped on a CLI or MCP start
+
+A schema mock started with `bowire mock --schema … --mock-config cfg.json`, MCP `bowire.mock.start` or `MockServer` applies the configuration's `fieldOverrides` but not its `conditionalRules`: a request the rule matches gets the schema's default answer. Only the workbench's live apply compiles rules into stubs. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1109)
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
