@@ -96,6 +96,8 @@
       "request": { "url": "http://api.local", "method": "GET", "body": "{}", "headers": {}, "query": {} },
       "expect": { "ok": true, "log": ["undefined undefined undefined undefined"] },
       "serverOnly": true
-    }
+    },
+    {"name": "a flow step's post-response script hands a value to the next step (#1058)", "phase": "post", "shape": "rest", "source": "var o = ctx.response.json(); ctx.env.set('orderId', o.id); ctx.vars.captured.orders = (ctx.vars.captured.orders || 0) + 1;", "request": {"url": "http://api.local/orders", "method": "POST", "body": "{\"item\":\"x\"}", "headers": {}, "query": {}}, "response": {"body": "{\"id\":\"o-7\"}", "status": "OK", "durationMs": 3, "headers": {}}, "env": {"base": "http://api.local"}, "captured": {"orders": 0}, "expect": {"ok": true, "env": {"base": "http://api.local", "orderId": "o-7"}, "captured": {"orders": 1}}},
+    {"name": "a flow step's pre-request script reads what an earlier step set (#1058)", "phase": "pre", "shape": "rest", "source": "ctx.request.body = JSON.stringify({ id: ctx.env.get('orderId'), seen: ctx.vars.captured.orders });", "request": {"url": "http://api.local/orders", "method": "GET", "body": "{}", "headers": {}, "query": {}}, "env": {"base": "http://api.local", "orderId": "o-7"}, "captured": {"orders": 1}, "expect": {"ok": true, "request": {"body": "{\"id\":\"o-7\",\"seen\":1}"}}}
   ]
 }

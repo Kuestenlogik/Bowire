@@ -317,6 +317,7 @@ internal static class TestRunner
                 DataPath = cli.DataPath,
                 FailFast = cli.FailFast,
                 OnReport = cli.OnReport,
+                Configuration = cli.Configuration,
             };
             if (!string.IsNullOrEmpty(cli.OnlyTest))
             {

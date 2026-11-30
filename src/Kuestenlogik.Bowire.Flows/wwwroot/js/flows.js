@@ -443,6 +443,7 @@
         flowRunStatus = 'running';
         flowRunFlowId = id;
         flowVars = {};        // reset per-run vars; the Watch-Panel reflects this
+        flowCapturedBag = {}; // #1058 - ctx.vars.captured starts empty each run
         render();
 
         try {
@@ -684,8 +685,97 @@
         };
     }
 
+    // #1058 - a request step's script editor, as the Scripts tab shows one:
+    // the protocol's example as placeholder, its hint, and the lint warnings
+    // for members the protocol's ctx does not have.
+    function renderStepScriptEditor(node, phase) {
+        var key = phase === 'pre' ? 'preScript' : 'postScript';
+        var shape = (typeof detectScriptProtocolShape === 'function')
+            ? detectScriptProtocolShape(node.protocol || '', node.protocol || '') : 'rest';
+        var row = el('div', { className: 'bowire-flow-field bowire-flow-step-script bowire-flow-step-script-' + phase });
+        row.appendChild(el('label', { className: 'bowire-flow-field-label',
+            textContent: t(phase === 'pre' ? 'main.script.pre' : 'main.script.post') }));
+        if (typeof _scriptHintFor === 'function') {
+            row.appendChild(el('div', { className: 'bowire-script-hint', textContent: _scriptHintFor(shape, phase) }));
+        }
+        var warnings = el('div', { className: 'bowire-script-warnings' });
+        function lint(source) {
+            warnings.innerHTML = '';
+            if (typeof lintScriptForShape !== 'function') return;
+            lintScriptForShape(source || '', shape).forEach(function (w) {
+                warnings.appendChild(el('div', { className: 'bowire-script-warning', textContent: w.member + ' \u2014 ' + w.hint }));
+            });
+        }
+        var area = el('textarea', {
+            className: 'bowire-script-editor bowire-flow-step-script-editor',
+            placeholder: typeof _scriptExampleFor === 'function' ? _scriptExampleFor(shape, phase) : '',
+            value: node[key] || '',
+            spellcheck: 'false',
+            rows: '5',
+            onInput: function (e) {
+                node[key] = e.target.value;
+                lint(e.target.value);
+                persistFlows();
+            }
+        });
+        row.appendChild(area);
+        row.appendChild(warnings);
+        lint(node[key]);
+        return row;
+    }
+
+    // #1058 - the values a run's step scripts share (ctx.vars.captured),
+    // reset when a run starts.
+    var flowCapturedBag = {};
+
+    function stepHasScript(node) {
+        return !!((node.preScript && String(node.preScript).trim()) || (node.postScript && String(node.postScript).trim()));
+    }
+
+    // ctx.env over the flow's environment: the active environment with the
+    // run's variables on top. What a script sets there, the later steps see.
+    function stepScriptEnv() {
+        var env = Object.assign({}, (typeof getMergedVars === 'function') ? getMergedVars() : {});
+        Object.keys(flowVars).forEach(function (k) { env[k] = String(flowVars[k]); });
+        return env;
+    }
+
+    function stepScriptFailure(phase, message, durationMs, response) {
+        return {
+            pass: false,
+            status: phase === 'pre' ? 'ScriptFailed' : 'ScriptAssertFailed',  // i18n-exempt: a step status, as the replay's
+            durationMs: durationMs || 0,
+            response: response,
+            error: t(phase === 'pre' ? 'flows.preScriptFailed' : 'flows.postScriptFailed', { message: message })
+        };
+    }
+
     function executeFlowRequest(node) {
-        var messages = [substituteVars(node.body || '{}')];
+        // A step with a script waits for the script sandbox once; without
+        // it, the step fails saying so rather than going out unscripted.
+        if (stepHasScript(node) && typeof ensureScriptSandbox === 'function' && !node.__sandboxAwaited) {
+            return ensureScriptSandbox().catch(function () { return null; }).then(function () {
+                node.__sandboxAwaited = true;
+                try { return executeFlowRequest(node); } finally { delete node.__sandboxAwaited; }
+            });
+        }
+        var shape = (typeof detectScriptProtocolShape === 'function')
+            ? detectScriptProtocolShape(node.protocol || '', node.protocol || '') : 'rest';
+        var scriptRequest = { body: substituteVars(node.body || '{}'), headers: {}, query: {},
+            method: node.method || '', url: node.serverUrl || '' };
+        var onEnvSet = function (k, v) { flowVars[k] = v; };
+        if (node.preScript && String(node.preScript).trim()) {
+            if (typeof runSandboxedPreScript !== 'function') {
+                return Promise.resolve(stepScriptFailure('pre', t('flows.scriptsUnavailable')));
+            }
+            var pre = runSandboxedPreScript({
+                source: node.preScript, protocolShape: shape, service: node.service, method: node.method,
+                request: scriptRequest, env: stepScriptEnv(), onEnvSet: onEnvSet, captured: flowCapturedBag
+            });
+            if (!pre.ok) return Promise.resolve(stepScriptFailure('pre', pre.error));
+        }
+        var messages = [scriptRequest.body];
+        var metadata = scriptRequest.headers && Object.keys(scriptRequest.headers).length > 0 ? scriptRequest.headers : null;
         var url = config.prefix + '/api/invoke'
             + (node.serverUrl ? '?serverUrl=' + encodeURIComponent(node.serverUrl) : '');
         return fetch(url, {
@@ -695,6 +785,7 @@
                 service: node.service,
                 method: node.method,
                 messages: messages,
+                metadata: metadata,
                 protocol: node.protocol || null
             })
         }).then(function (resp) {
@@ -713,6 +804,18 @@
                     response: tryParseAsJson(json.response),
                     headers: headerMap,
                 };
+                if (node.postScript && String(node.postScript).trim()) {
+                    if (typeof runSandboxedPostScript !== 'function') {
+                        return stepScriptFailure('post', t('flows.scriptsUnavailable'), json.duration_ms, json.response);
+                    }
+                    var post = runSandboxedPostScript({
+                        source: node.postScript, protocolShape: shape, service: node.service, method: node.method,
+                        request: { body: messages[0], headers: metadata || {}, query: {} },
+                        response: { body: envelope.response, status: baseStatus, durationMs: json.duration_ms || 0, headers: headerMap },
+                        env: stepScriptEnv(), onEnvSet: onEnvSet, captured: flowCapturedBag
+                    });
+                    if (!post.ok) return stepScriptFailure('post', post.error, json.duration_ms, json.response);
+                }
                 var assertionResults = evaluateAssertions(node.assertions || [], envelope);
                 var allAssertionsPassed = assertionResults.every(function (a) { return a.pass; });
                 return {
@@ -1775,6 +1878,10 @@
                         editor.appendChild(renderServiceMethodPicker(node));
                         editor.appendChild(flowField(t('flows.fieldServerUrl'), 'text', node.serverUrl || '', function (v) { node.serverUrl = v; persistFlows(); }));
                         editor.appendChild(flowField(t('flows.fieldBody'), 'textarea', node.body || '{}', function (v) { node.body = v; persistFlows(); }));
+                        // #1058 - the step's own pre-request and post-response
+                        // scripts, the Scripts tab's ctx surface.
+                        editor.appendChild(renderStepScriptEditor(node, 'pre'));
+                        editor.appendChild(renderStepScriptEditor(node, 'post'));
                         // Inline assertions: turn the request-node into
                         // a fully-validated probe without an extra chain
                         // of downstream Condition-nodes.

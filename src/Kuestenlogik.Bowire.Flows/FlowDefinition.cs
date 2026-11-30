@@ -69,6 +69,21 @@ public sealed class FlowStep
     public string? Body { get; set; }
 
     /// <summary>
+    /// The pre-request script of a request step (#1058): the <c>ctx</c>
+    /// surface of the Scripts tab, run before the call; it may change the
+    /// body and headers. Null or empty for none.
+    /// </summary>
+    [JsonPropertyName("preScript")]
+    public string? PreScript { get; set; }
+
+    /// <summary>
+    /// The post-response script of a request step (#1058), run against the
+    /// response; a failed <c>ctx.assert</c> fails the step. Null or empty for none.
+    /// </summary>
+    [JsonPropertyName("postScript")]
+    public string? PostScript { get; set; }
+
+    /// <summary>
     /// Snapshot baseline config (#171). Null → no snapshotting for this
     /// step; presence opts the step into capture-once / diff-on-change.
     /// </summary>

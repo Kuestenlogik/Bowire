@@ -41,6 +41,10 @@
                 // attributes are skipped; everything else still stringifies,
                 // which is what enumerated attributes need.
                 else if (v === false && BOOLEAN_ATTRS.has(k.toLowerCase())) continue;
+                // #1110 — a textarea's text is its value property; a `value`
+                // attribute is ignored, so the box showed empty, and morphdom
+                // syncs a re-rendered one from that property.
+                else if (k === 'value' && e.tagName === 'TEXTAREA') e.value = v;
                 else e.setAttribute(k, v);
             }
         }

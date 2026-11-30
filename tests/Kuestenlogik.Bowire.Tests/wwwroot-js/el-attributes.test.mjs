@@ -147,3 +147,17 @@ test('a zero or an empty string is still set — only false is special', () => {
     assert.equal(el('input', { size: 0 }).attrs.size, '0');
     assert.equal(el('input', { value: '' }).attrs.value, '');
 });
+
+// #1110 — a textarea shows its value property, not a `value` attribute; set
+// as an attribute, the box stayed empty. An input keeps the attribute, which
+// is its default value.
+test('a textarea gets its value as the property, an input as the attribute', () => {
+    const el = makeEl();
+
+    const area = el('textarea', { value: '{"id":1}' });
+    const input = el('input', { value: 'x' });
+
+    assert.equal(area.value, '{"id":1}');
+    assert.equal(area.attrs.value, undefined);
+    assert.equal(input.attrs.value, 'x');
+});

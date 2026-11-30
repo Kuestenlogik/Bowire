@@ -67,6 +67,8 @@ ctx.vars.captured.orderId = order.id;
 - `ctx.env.set` carries a value to the tests after it, and `ctx.vars.captured` is shared by every test of the run.
 - `ctx.log` lines are printed under the test.
 
+The request steps of a [flow](flows.md#request-req) carry the same two scripts (`preScript`, `postScript` on the step), and `bowire test` on a flow runs them the same way: a failure fails the step with its message, `ctx.env` is the flow's environment and `ctx.vars.captured` is shared by the steps of the run ([#1058](https://github.com/Kuestenlogik/Bowire/issues/1058)).
+
 The scripts run in a sandbox: no file system, no process, no network, and limits on time, memory and statements. A script that reaches one is stopped and fails its test; the run goes on. The limits come from configuration:
 
 | Setting | Default |

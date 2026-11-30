@@ -58,7 +58,11 @@ Code export offers curl, Python (requests), C# (HttpClient) and PowerShell for S
 ### GraphQL scaffolds in Go and Rust (#1070)
 `bowire scaffold --protocol graphql` now writes its stub in Go too, on graph-gophers/graphql-go resolving the embedded `schema.graphql`, and in Rust, on async-graphql with axum, so GraphQL comes in all five languages REST and gRPC do; `scripts/scaffold/verify.mjs` runs both smoke tests green.
 
+### Scripts on flow steps (#1058)
+A flow's request step carries a pre-request and a post-response script, edited in the step panel with the Scripts tab's `ctx`; the workbench's flow runner and `bowire test` run them alike, with the flow's environment as `ctx.env` and `ctx.vars.captured` shared across the run.
+
 ### Fixes
+- A text box the workbench builds shows its text again (the flow step body, the Scripts tab editors, benchmark and intercept bodies, GraphQL query and variables): its value was set as an attribute a textarea ignores (#1110).
 - A schema mock started from the CLI or MCP with `--mock-config` applies the configuration's conditional rules, not only its field overrides (#1109).
 - The dropdowns of the Mocks rail's fault editors keep their value when the card renders again, instead of going blank (#1107); the fault-injection card counts its rules in the workbench's language (#1108).
 - The `auth` block of a mock configuration guards a mock started with `bowire mock --mock-config` or MCP `bowire.mock.start mockConfig`, not only one started from the workbench; an auth recording it names is resolved first, and `--require-auth` together with an auth block is a usage error (#1103).

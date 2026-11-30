@@ -12,6 +12,7 @@ using Kuestenlogik.Bowire.Flows.Expectations;
 using Kuestenlogik.Bowire.Keyring;
 using Kuestenlogik.Bowire.DataSets.V1;
 using Kuestenlogik.Bowire.Models;
+using Kuestenlogik.Bowire.Scripting;
 
 namespace Kuestenlogik.Bowire.App;
 
@@ -340,6 +341,9 @@ internal static class FlowTestRunner
         var sw = Stopwatch.StartNew();
         var anyError = false;
         var anyExpectationFailed = false;
+        // #1058 — the steps' scripts, one runtime for the run, so
+        // ctx.vars.captured carries from step to step.
+        var scripts = TestScripts.FromConfiguration(cli.Configuration);
 
         var snapshotDir = SnapshotDirFor(cli.FlowPath, cli.FlowId);
         var flowDir = Path.GetDirectoryName(Path.GetFullPath(cli.FlowPath)) ?? ".";
@@ -367,7 +371,7 @@ internal static class FlowTestRunner
             if (cli.Progress is not null)
                 await cli.Progress($"step {stepNumber}/{totalSteps} · {(string.IsNullOrEmpty(step.Method) ? step.Id : step.Service + "/" + step.Method)}" + (label is null ? "" : $" ({label})")).ConfigureAwait(false);
 
-            var stepResult = await RunStepAsync(step, stepEnv, registry, discovery, cli.BaseUrl, label, ct).ConfigureAwait(false);
+            var stepResult = await RunStepAsync(step, stepEnv, registry, discovery, cli.BaseUrl, label, scripts, ct).ConfigureAwait(false);
             if (dataSet is not null)
             {
                 stepResult.Iteration = currentRow.Iteration;
@@ -542,7 +546,7 @@ internal static class FlowTestRunner
 
     private static async Task<FlowStepRunResult> RunStepAsync(
         FlowStep step, Dictionary<string, string> env, BowireProtocolRegistry registry, RunDiscovery discovery,
-        string? baseUrl, string? rowLabel, CancellationToken ct)
+        string? baseUrl, string? rowLabel, TestScripts scripts, CancellationToken ct)
     {
         var baseId = string.IsNullOrEmpty(step.Id) ? "(unnamed)" : step.Id;
         var result = new FlowStepRunResult
@@ -604,6 +608,24 @@ internal static class FlowTestRunner
             return result;
         }
 
+        // #1058 — the step's pre-request script, with ctx.env over the
+        // flow's environment; what it sets there the later steps see. It may
+        // change the body and the headers the call goes out with.
+        var scriptRequest = new BowireScriptRequest { Url = serverUrl, Method = step.Method!, Body = resolvedBody };
+        if (!string.IsNullOrWhiteSpace(step.PreScript))
+        {
+            var failure = scripts.RunPre(step.PreScript, protocolId ?? protocol.Id, step.Service ?? "", step.Method!,
+                scriptRequest, env, result.ScriptLog);
+            if (failure is not null)
+            {
+                result.Error = failure;
+                return result;
+            }
+        }
+        var metadata = scriptRequest.Headers.Count == 0
+            ? null
+            : new Dictionary<string, string>(scriptRequest.Headers, StringComparer.Ordinal);
+
         InvokeResult? invocation;
         var sw = Stopwatch.StartNew();
         try
@@ -612,9 +634,9 @@ internal static class FlowTestRunner
                 serverUrl,
                 step.Service!,
                 step.Method!,
-                new List<string> { resolvedBody },
+                new List<string> { scriptRequest.Body },
                 showInternalServices: false,
-                metadata: null,
+                metadata: metadata,
                 ct: ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (PluginBoundary.NonFatal(ex))
@@ -642,6 +664,26 @@ internal static class FlowTestRunner
             Headers = headers,
             LatencyMs = result.LatencyMs,
         };
+
+        // #1058 — the post-response script; a failure (a ctx.assert among
+        // them) fails the step with its message.
+        if (!string.IsNullOrWhiteSpace(step.PostScript))
+        {
+            var response = new BowireScriptResponse
+            {
+                Body = invocation.Response,
+                Status = invocation.Status,
+                DurationMs = result.LatencyMs,
+                Headers = headers,
+            };
+            var failure = scripts.RunPost(step.PostScript, protocolId ?? protocol.Id, step.Service ?? "", step.Method!,
+                scriptRequest, response, env, result.ScriptLog);
+            if (failure is not null)
+            {
+                result.Error = failure;
+                return result;
+            }
+        }
 
         // Evaluate the merged v2.2 + v2.1-legacy expectation list. Empty
         // expectation list → step still "passes" (vacuously true) so a
@@ -900,6 +942,10 @@ internal static class FlowTestRunner
         var marker = passed ? Green("PASS", useColor) : Red("FAIL", useColor);
         var endpoint = string.IsNullOrEmpty(step.Service) ? "" : $"{step.Service} / {step.Method}";
         await stdout.WriteLineAsync($"  {marker}  {step.StepId}   {endpoint}   {step.Status ?? ""} · {step.LatencyMs}ms").ConfigureAwait(false);
+        foreach (var line in step.ScriptLog)
+        {
+            await stdout.WriteLineAsync($"        log: {redactor.Redact(line)}").ConfigureAwait(false);
+        }
         if (!string.IsNullOrEmpty(step.Error))
         {
             await stdout.WriteLineAsync($"        {Red("error: " + redactor.Redact(step.Error), useColor)}").ConfigureAwait(false);
@@ -973,6 +1019,9 @@ internal sealed class FlowTestCliOptions
     /// </summary>
     public string? AiSeed { get; set; }
 
+    /// <summary>#1058: the configuration the step scripts' sandbox limits are read from (<c>Bowire:Scripting:*</c>).</summary>
+    public Microsoft.Extensions.Configuration.IConfiguration? Configuration { get; set; }
+
     /// <summary>
     /// #361 — <c>--secret KEY</c> (repeatable): names of variables whose
     /// resolved values are masked in every CI output sink.
@@ -1039,4 +1088,6 @@ internal sealed class FlowStepRunResult
     public int Iteration { get; set; }
     /// <summary>#946: where the iteration's row came from (<c>rows.csv line 3</c>); <c>null</c> without a data set.</summary>
     public string? Source { get; set; }
+    /// <summary>#1058: what the step's scripts wrote with <c>ctx.log</c>, in order.</summary>
+    public List<string> ScriptLog { get; } = new();
 }
