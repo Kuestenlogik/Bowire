@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**19/39 done** · 20 backlog
+**19/40 done** · 21 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -36,6 +36,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1099](https://github.com/Kuestenlogik/Bowire/issues/1099) | Bowire | [Mock templating: request-aware helpers in overrides and rules, deterministic under a seed](#issue-kuestenlogik-bowire-1099) | ⬜ Backlog |  |
 | [1101](https://github.com/Kuestenlogik/Bowire/issues/1101) | Bowire | [Mock: latency and faults per route](#issue-kuestenlogik-bowire-1101) | ⬜ Backlog |  |
 | [1102](https://github.com/Kuestenlogik/Bowire/issues/1102) | Bowire | [A GitHub Action that runs bowire mock as a service](#issue-kuestenlogik-bowire-1102) | ⬜ Backlog |  |
+| [1107](https://github.com/Kuestenlogik/Bowire/issues/1107) | Bowire | [Mocks rail: fault editors' dropdowns go blank after a re-render](#issue-kuestenlogik-bowire-1107) | ⬜ Backlog |  |
 | [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
@@ -106,6 +107,14 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [997](https://github.com/Kuestenlogik/Bowire/issues/997) | Bowire | [AOT and trimming readiness: explicit plugin registration, annotated reflection paths](#issue-kuestenlogik-bowire-997) | ⬜ Backlog | `area:plugin-sdk` |
 | [215](https://github.com/Kuestenlogik/Bowire/issues/215) | Bowire | [Test infra: IProcessLauncher seam in PluginManager to cover dotnet-shell-out paths](#issue-kuestenlogik-bowire-215) | ✅ Done | `area:plugin-sdk` |
 
+### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
+
+**0/1 done** · 1 backlog
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [126](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/126) | Protocol.Akka | [Move to Bowire 2.12: stream samples over MCP, parallel host tests, no detector workaround](#issue-kuestenlogik-bowire-protocol-akka-126) | ⬜ Backlog |  |
+
 ### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
 
 **0/8 done** · 8 backlog
@@ -166,11 +175,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Surgewave v0.2 — Typed produce through the Schema Registry
 
-**3/4 done** · 1 backlog
+**3/6 done** · 3 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [85](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/85) | Protocol.Surgewave | [Typed produce through the Schema Registry: field shapes and Avro / Protobuf encoding](#issue-kuestenlogik-bowire-protocol-surgewave-85) | ⬜ Backlog | `area:plugin-sdk` |
+| [97](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/97) | Protocol.Surgewave | [Typed produce and consume decode for Protobuf subjects](#issue-kuestenlogik-bowire-protocol-surgewave-97) | ⬜ Backlog |  |
+| [98](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/98) | Protocol.Surgewave | [Check a JSON Schema produce against the subject's schema](#issue-kuestenlogik-bowire-protocol-surgewave-98) | ⬜ Backlog |  |
 | [86](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/86) | Protocol.Surgewave | [Produce sends none of the call's metadata as record headers, although the code says it does](#issue-kuestenlogik-bowire-protocol-surgewave-86) | ✅ Done |  |
 | [87](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/87) | Protocol.Surgewave | [Describe the hand-entry form: produce and consume, topic, key and partition](#issue-kuestenlogik-bowire-protocol-surgewave-87) | ✅ Done |  |
 | [88](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/88) | Protocol.Surgewave | [?protocol=kafka fails: the plugin does not ship the Kafka wire transport](#issue-kuestenlogik-bowire-protocol-surgewave-88) | ✅ Done |  |
@@ -205,6 +216,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
+| [100](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100) | Protocol.Kafka | [Consuming an Avro decimal likely ends the process with a stack overflow](#issue-kuestenlogik-bowire-protocol-kafka-100) | ⬜ Backlog |  |
 | [999](https://github.com/Kuestenlogik/Bowire/issues/999) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-999) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ⬜ Backlog |  |
 | [1047](https://github.com/Kuestenlogik/Bowire/issues/1047) | Bowire | [Winget: notice when a submitted PR is refused by validation](#issue-kuestenlogik-bowire-1047) | ⬜ Backlog |  |
@@ -314,6 +326,10 @@ Part of #683, slice 6. [[more]](https://github.com/Kuestenlogik/Bowire/issues/11
 #### <a id="issue-kuestenlogik-bowire-1102"></a>⬜ Backlog · [#1102](https://github.com/Kuestenlogik/Bowire/issues/1102) A GitHub Action that runs bowire mock as a service
 
 Part of #683, slice 7. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1102)
+
+#### <a id="issue-kuestenlogik-bowire-1107"></a>⬜ Backlog · [#1107](https://github.com/Kuestenlogik/Bowire/issues/1107) Mocks rail: fault editors' dropdowns go blank after a re-render
+
+The selects of the mock fault-rule editor (kind, latency distribution) lose their value as soon as the card renders again, for example after picking a latency shape: every select shows blank (selectedIndex -1). Saving then still sends the right values, but the editor no longer shows them. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1107)
 
 #### <a id="issue-kuestenlogik-bowire-1048"></a>✅ Done · [#1048](https://github.com/Kuestenlogik/Bowire/issues/1048) Timeline and sequence view for streams: who sent what to whom, in time
 
@@ -613,6 +629,12 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 
 > **Status:** obsolete, not done. The premise no longer holds — the body below records why; the original proposal is in the issue history. [[more]](https://github.com/Kuestenlogik/Bowire/issues/215)
 
+### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-126"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#126](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/126) Move to Bowire 2.12: stream samples over MCP, parallel host tests, no detector workaround
+
+Several pieces of v1.3 wait on Bowire 2.12, which is not published yet. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/126)
+
 ### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
 
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-111"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#111](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/111) Cluster membership: nodes, roles, status, leader and reachability, live
@@ -755,6 +777,14 @@ Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand 
 
 Same gap as the Kafka plugin: produce sends the value as UTF-8 only, and the Schema Registry (`SurgewaveSchemaRegistry.cs:10-21`) is used to summarise and to decode on consume, not to describe or encode a produce. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/85)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-surgewave-97"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Surgewave#97](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/97) Typed produce and consume decode for Protobuf subjects
+
+#85 ships typed produce for Avro and JSON Schema subjects. A subject whose schema is Protobuf is refused on produce with a message naming this issue, and consume still shows such a payload as base64. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/97)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-surgewave-98"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Surgewave#98](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/98) Check a JSON Schema produce against the subject's schema
+
+#85 encodes a produce to a JSON Schema subject in the Confluent wire format, but only checks that the value is JSON. A document that breaks the schema's rules (a missing required property, a wrong type) still goes out under the schema's id, and every consumer that validates refuses it. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/98)
+
 #### <a id="issue-kuestenlogik-bowire-protocol-surgewave-86"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Surgewave#86](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/86) Produce sends none of the call's metadata as record headers, although the code says it does
 
 Same as the Kafka plugin: the security config and `BowireSurgewaveProtocol.cs:212,221` say the remaining metadata goes out as Kafka headers, but produce sets no headers on the message; only `key` and `partition` are read (`:264,274`). [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/86)
@@ -798,6 +828,10 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
 
 ### Backlog (not yet scheduled)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-kafka-100"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Kafka#100](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100) Consuming an Avro decimal likely ends the process with a stack overflow
+
+`AvroValueToJson.ToJsonNode` renders a value it has no case for with `Convert.ToString(value, CultureInfo.InvariantCulture)` (the `default:` branch). … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100)
 
 #### <a id="issue-kuestenlogik-bowire-999"></a>⬜ Backlog · [#999](https://github.com/Kuestenlogik/Bowire/issues/999) roadmap-release-field publish is failing
 
