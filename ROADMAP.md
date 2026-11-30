@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**22/41 done** · 19 backlog
+**22/42 done** · 20 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -35,6 +35,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1095](https://github.com/Kuestenlogik/Bowire/issues/1095) | Bowire | [Sequence view on a recorded stream: check it draws on replay](#issue-kuestenlogik-bowire-1095) | ⬜ Backlog |  |
 | [1099](https://github.com/Kuestenlogik/Bowire/issues/1099) | Bowire | [Mock templating: request-aware helpers in overrides and rules, deterministic under a seed](#issue-kuestenlogik-bowire-1099) | ⬜ Backlog |  |
 | [1102](https://github.com/Kuestenlogik/Bowire/issues/1102) | Bowire | [A GitHub Action that runs bowire mock as a service](#issue-kuestenlogik-bowire-1102) | ⬜ Backlog |  |
+| [1109](https://github.com/Kuestenlogik/Bowire/issues/1109) | Bowire | [Mock: conditional rules of --mock-config are dropped on a CLI or MCP start](#issue-kuestenlogik-bowire-1109) | ⬜ Backlog |  |
 | [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
@@ -323,6 +324,10 @@ Part of #683, slice 4. [[more]](https://github.com/Kuestenlogik/Bowire/issues/10
 #### <a id="issue-kuestenlogik-bowire-1102"></a>⬜ Backlog · [#1102](https://github.com/Kuestenlogik/Bowire/issues/1102) A GitHub Action that runs bowire mock as a service
 
 Part of #683, slice 7. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1102)
+
+#### <a id="issue-kuestenlogik-bowire-1109"></a>⬜ Backlog · [#1109](https://github.com/Kuestenlogik/Bowire/issues/1109) Mock: conditional rules of --mock-config are dropped on a CLI or MCP start
+
+A schema mock started with `bowire mock --schema … --mock-config cfg.json`, MCP `bowire.mock.start` or `MockServer` applies the configuration's `fieldOverrides` but not its `conditionalRules`: a request the rule matches gets the schema's default answer. Only the workbench's live apply compiles rules into stubs. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1109)
 
 #### <a id="issue-kuestenlogik-bowire-1048"></a>✅ Done · [#1048](https://github.com/Kuestenlogik/Bowire/issues/1048) Timeline and sequence view for streams: who sent what to whom, in time
 
