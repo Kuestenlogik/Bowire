@@ -268,5 +268,9 @@
          here so only the Security.Scanner package inherits it; Core
          has no DNS surface and must not grow one. -->
     <PackageVersion Include="DnsClient" Version="1.8.0" />
+    <!-- #1073: the D-Bus client of the Linux tray (StatusNotifierItem +
+         com.canonical.dbusmenu), only in Kuestenlogik.Bowire.Desktop. 0.92.0+
+         carries the fix for GHSA-xrw6-gwf8-vvr9. -->
+    <PackageVersion Include="Tmds.DBus.Protocol" Version="0.95.2" />
   </ItemGroup>
 </Project>

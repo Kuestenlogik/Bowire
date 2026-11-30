@@ -193,6 +193,7 @@ internal static class BowireCli
         root.Add(new Option<string>("--title") { Description = BowireLocale.T("cli.bowire-cli.title") });
         root.Add(new Option<string>("--description") { Description = BowireLocale.T("cli.bowire-cli.description") });
         root.Add(new Option<bool>("--no-browser") { Description = BowireLocale.T("cli.bowire-cli.no-browser") });
+        root.Add(new Option<bool>("--tray") { Description = BowireLocale.T("cli.bowire-cli.tray") });
         root.Add(new Option<bool>("--enable-mcp-adapter") { Description = BowireLocale.T("cli.bowire-cli.enable-mcp-adapter") });
         root.Add(new Option<bool>("--auto-create-initial-workspace") { Description = BowireLocale.T("cli.bowire-cli.auto-create-initial-workspace") });
         root.Add(new Option<bool>("--update-check") { Description = BowireLocale.T("cli.bowire-cli.update-check") });

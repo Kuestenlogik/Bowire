@@ -28,9 +28,11 @@ internal static class DesktopTray
     /// windowed launch, a platform without one, or the desktop package not
     /// deployed, in which case the tool runs exactly as it did without it.
     /// </summary>
-    public static IDisposable? TryStart(string url, IHostApplicationLifetime lifetime, Func<string, CancellationToken, Task> openBrowser, Action<string>? report = null)
+    public static IDisposable? TryStart(string url, IHostApplicationLifetime lifetime, Func<string, CancellationToken, Task> openBrowser, bool requested = false, Action<string>? report = null)
     {
-        if (!IsWindowedLaunch) return null;
+        // #1073: on Linux a menu launch cannot be told from a terminal, so
+        // only --tray (the desktop entry's) shows the item there.
+        if (!requested && !IsWindowedLaunch) return null;
         try
         {
             var tray = Start(url, lifetime, openBrowser);
@@ -63,7 +65,32 @@ internal static class DesktopTray
             StartAtLogin = OperatingSystem.IsWindows() && Environment.ProcessPath is { } path
                 ? StartAtLoginFor(path)
                 : null,
+            LoginEntry = OperatingSystem.IsLinux() && Environment.ProcessPath is { } linuxPath
+                ? new XdgAutostart("bowire.desktop", DesktopExec(linuxPath) + " --tray")
+                : null,
         };
+    }
+
+    private static readonly System.Buffers.SearchValues<char> s_reservedInExec =
+        System.Buffers.SearchValues.Create(" \t\n\"'\\><~|&;$*?#()`");
+
+    /// <summary>
+    /// <paramref name="path"/> as the program of a desktop entry's
+    /// <c>Exec</c> line: quoted when it holds a character the Desktop Entry
+    /// specification reserves, with its escapes, and the backslashes doubled
+    /// again for the entry's string type.
+    /// </summary>
+    internal static string DesktopExec(string path)
+    {
+        if (path.AsSpan().IndexOfAny(s_reservedInExec) < 0) return path;
+        var quoted = new System.Text.StringBuilder("\"");
+        foreach (var c in path)
+        {
+            if (c is '"' or '`' or '$' or '\\') quoted.Append('\\');
+            quoted.Append(c);
+        }
+        quoted.Append('"');
+        return quoted.ToString().Replace("\\", "\\\\", StringComparison.Ordinal);
     }
 
     // #1076: a start-at-login entry 2.11 wrote names bowirew.exe beside this

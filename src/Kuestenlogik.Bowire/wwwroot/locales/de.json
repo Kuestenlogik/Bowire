@@ -4371,6 +4371,7 @@
   "cli.bowire-cli.title": "Titel des Browser-Tabs. Standard: \"Bowire\".",
   "cli.bowire-cli.description": "Untertitel unter dem Titel.",
   "cli.bowire-cli.no-browser": "Nicht automatisch ein Browserfenster öffnen.",
+  "cli.bowire-cli.tray": "Das Tray-Symbol zeigen: die laufende Workbench im Infobereich, mit Öffnen, Bei Anmeldung starten und Beenden. Ein Start vom Windows-Desktop zeigt es ohnehin; der Linux-Desktop-Eintrag übergibt diesen Schalter.",
   "cli.bowire-cli.enable-mcp-adapter": "Gefundene Dienste als MCP-Tools bereitstellen.",
   "cli.bowire-cli.auto-create-initial-workspace": "Beim ersten Start einen Standard-Arbeitsbereich \"Personal\" anlegen, statt die leere Startseite mit der Aufforderung zum Anlegen eines Arbeitsbereichs zu zeigen. Eigenständig gestartet bleibt das standardmäßig aus, damit der Betreiber das Konzept der Arbeitsbereiche gleich kennenlernt; eingebettete Hosts legen automatisch einen an. Entspricht Bowire:AutoCreateInitialWorkspace=true.",
   "cli.bowire-cli.update-check": "Die tägliche Suche nach Plugin-Updates einschalten (standardmäßig aus). Bowire fragt einmal am Tag bei nuget.org nach neueren Versionen aller installierten Plugins und zeigt ihre Anzahl als Badge in der Seitenleiste. Entspricht Bowire:PluginUpdateCheck:Enabled=true.",

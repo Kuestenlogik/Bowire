@@ -4372,6 +4372,7 @@
   "cli.bowire-cli.title": "Browser tab title. Default \"Bowire\".",
   "cli.bowire-cli.description": "Subtitle shown below the title.",
   "cli.bowire-cli.no-browser": "Don't auto-open a browser window.",
+  "cli.bowire-cli.tray": "Show the tray item: the running workbench in the notification area, with Open, Start at login and Quit. A launch from the Windows desktop shows it anyway; the Linux desktop entry passes this flag.",
   "cli.bowire-cli.enable-mcp-adapter": "Expose discovered services as MCP tools.",
   "cli.bowire-cli.auto-create-initial-workspace": "Seed a default \"Personal\" workspace on first run instead of the empty Home + Create-Workspace CTA. Standalone leaves this off by default so the operator meets the workspace concept up front; embedded hosts seed one automatically. Equivalent to Bowire:AutoCreateInitialWorkspace=true.",
   "cli.bowire-cli.update-check": "Opt in to the daily plugin-update check (off by default). Bowire queries nuget.org once per day for newer versions of every installed sibling plugin and surfaces a count badge in the sidebar. Equivalent to Bowire:PluginUpdateCheck:Enabled=true.",

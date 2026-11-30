@@ -49,11 +49,15 @@ Every installer puts Bowire in the place your desktop already looks:
 
 Clicking any of those starts the workbench and **opens your browser at it**. There is no separate app window: the browser tab *is* the UI.
 
-On Windows the Start-menu entry and the desktop icon start `bowire.exe` without a console window. A **Bowire icon in the notification area** shows that the workbench runs and on which port. Click it to open the workbench; right-click it for **Open Bowire**, **Start at login** (off until you tick it) and **Quit**, which shuts Bowire down cleanly. In a terminal the same `bowire.exe` is a console program: <kbd>Ctrl</kbd>+<kbd>C</kbd> stops it, and it shows no icon. On Windows 11 24H2 and later no console window appears at all; on an older Windows one flashes briefly when Bowire starts from the desktop, and closes once the icon is there. On Linux and macOS a menu launch has no terminal at all.
+On Windows the Start-menu entry and the desktop icon start `bowire.exe` without a console window. A **Bowire icon in the notification area** shows that the workbench runs and on which port. Click it to open the workbench; right-click it for **Open Bowire**, **Start at login** (off until you tick it) and **Quit**, which shuts Bowire down cleanly. In a terminal the same `bowire.exe` is a console program: <kbd>Ctrl</kbd>+<kbd>C</kbd> stops it, and it shows no icon. On Windows 11 24H2 and later no console window appears at all; on an older Windows one flashes briefly when Bowire starts from the desktop, and closes once the icon is there.
+
+On Linux the application-menu entry starts `bowire --tray`, which puts the same **Bowire icon in the panel's notification area** ([#1073](https://github.com/Kuestenlogik/Bowire/issues/1073)): click it to open the workbench, open its menu for **Open Bowire**, **Start at login** and **Quit**. **Start at login** writes `~/.config/autostart/bowire.desktop` (or under `$XDG_CONFIG_HOME`), and ticking it again removes the file. The icon is a StatusNotifierItem, which KDE Plasma, Xfce, Cinnamon, MATE, LXQt and most panels show; on GNOME it needs the *AppIndicator and KStatusNotifierItem Support* extension (Ubuntu ships it). A desktop that shows none starts Bowire all the same, without the icon. From a terminal, `bowire` shows no icon unless you add `--tray`.
+
+On macOS a menu launch has no terminal and no icon yet.
 
 ### After a reboot
 
-**Nothing is running.** Bowire is not a service and does not start with your machine — it runs only while you have it open, unless you ticked **Start at login** in its notification-area menu on Windows. Start it again the same way: Start menu, application menu, Launchpad, desktop icon or `bowire`.
+**Nothing is running.** Bowire is not a service and does not start with your machine — it runs only while you have it open, unless you ticked **Start at login** in its notification-area menu (Windows and Linux). Start it again the same way: Start menu, application menu, Launchpad, desktop icon or `bowire`.
 
 Clicking again while it is already running does not start a second copy: Bowire notices the first one and opens your browser at it.
 

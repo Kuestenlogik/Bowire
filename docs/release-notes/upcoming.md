@@ -67,7 +67,11 @@ A flow step runs the MCP App its tool shows, with the call's input and result, a
 ### A method's scripts, wherever it is called (#1059)
 The Scripts tab saves into the workspace's `scripts.json` (in a git-native workspace's checkout, so a clone carries them), and scripts kept in the browser before move there on the first open. `bowire call --workspace-id <id>` runs a method with them, `--pre-script` / `--post-script` run a file instead and `--no-scripts` none; a failing script ends the call with exit code 2. MCP `bowire.invoke` takes `workspaceId` and `scripts`, and answers with `scriptError` and `scriptLog`.
 
+### The tray item on Linux (#1073)
+Started from the application menu, Bowire puts its icon in the panel's notification area as a StatusNotifierItem (KDE, Xfce, Cinnamon, MATE, LXQt, GNOME with the AppIndicator extension): click it to open the workbench, or open its menu for **Open Bowire**, **Start at login** (an XDG autostart file) and **Quit**. The desktop entry runs `bowire --tray` (`Bowire:Tray`); a desktop without a StatusNotifierWatcher runs Bowire as before, without the icon. `BowireTrayOptions.LoginEntry` takes any `ILoginEntry`, of which `XdgAutostart` is the Linux one.
+
 ### Fixes
+- Bowire started from the home directory, as a desktop launcher starts it, or from a large checkout listens at once again: the hosts it builds no longer watch the working directory and everything below it for configuration changes, which took minutes (#1114).
 - A standalone workbench started with `--url` no longer logs a 502 from `/api/services` on every load: the url-less discovery request answers an empty list, as the configured URLs are discovered by their own requests (#1113).
 - A text box the workbench builds shows its text again (the flow step body, the Scripts tab editors, benchmark and intercept bodies, GraphQL query and variables): its value was set as an attribute a textarea ignores (#1110).
 - A schema mock started from the CLI or MCP with `--mock-config` applies the configuration's conditional rules, not only its field overrides (#1109).

@@ -15,7 +15,7 @@ namespace Kuestenlogik.Bowire.Desktop;
 /// <param name="command">What Windows runs at login: the executable, quoted.</param>
 /// <param name="keyPath">The key under HKEY_CURRENT_USER; tests pass a scratch key.</param>
 [SupportedOSPlatform("windows")]
-public sealed class StartAtLogin(string valueName, string command, string keyPath = StartAtLogin.RunKey)
+public sealed class StartAtLogin(string valueName, string command, string keyPath = StartAtLogin.RunKey) : ILoginEntry
 {
     /// <summary>Where Windows looks for what to start when this user logs in.</summary>
     public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -29,6 +29,9 @@ public sealed class StartAtLogin(string valueName, string command, string keyPat
             return key?.GetValue(valueName) is string value && string.Equals(value, command, StringComparison.OrdinalIgnoreCase);
         }
     }
+
+    /// <inheritdoc/>
+    public void SetEnabled(bool enabled) => Set(enabled);
 
     /// <summary>Add or remove the value.</summary>
     public void Set(bool enabled)

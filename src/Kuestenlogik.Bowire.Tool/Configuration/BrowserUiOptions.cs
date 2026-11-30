@@ -132,6 +132,13 @@ internal sealed class BrowserUiOptions
     public bool NoBrowser { get; set; }
 
     /// <summary>
+    /// #1073 — show the tray item although the process has a console. A
+    /// launch from the Windows desktop shows it anyway; on Linux nothing tells
+    /// a menu launch from a terminal, so the desktop entry asks for it.
+    /// </summary>
+    public bool Tray { get; set; }
+
+    /// <summary>
     /// Expose the discovered services as MCP tools at
     /// <c>/bowire/mcp</c> (opt-in — off by default so a Bowire pointed
     /// at an internal API isn't silently reachable by local MCP clients).

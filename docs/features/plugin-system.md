@@ -215,6 +215,7 @@ The browser-UI mode (plain `bowire` without a subcommand) also reads its own opt
 | `--title` | `Bowire:Title` | `"Bowire"` |
 | `--url`, `-u` (repeatable) | `Bowire:ServerUrl`, `Bowire:ServerUrls` (array) | empty |
 | `--no-browser` | `Bowire:NoBrowser` | `false` |
+| `--tray` | `Bowire:Tray` | `false` (a launch from the Windows desktop shows the tray item anyway) |
 | `--enable-mcp-adapter` | `Bowire:EnableMcpAdapter` | `false` |
 
 ```json

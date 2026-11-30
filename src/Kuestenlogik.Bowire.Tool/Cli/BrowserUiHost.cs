@@ -911,8 +911,9 @@ internal static class BrowserUiHost
 
         // #687 - a desktop launch has no console to show or stop it by (#1076);
         // the tray item is both. Quit ends WaitForShutdownAsync like Ctrl+C.
-        using var tray = DesktopTray.TryStart(boundUrl, app.Lifetime, OpenBrowserAsync,
-            reason => app.Logger.LogWarning("Started from the desktop but no tray item: {Reason}. Stop Bowire from the Task Manager.", reason));
+        using var tray = DesktopTray.TryStart(boundUrl, app.Lifetime, OpenBrowserAsync, ui.Tray,
+            reason => app.Logger.LogWarning("Started from the desktop but no tray item: {Reason}. Stop Bowire {How}.", reason,
+                OperatingSystem.IsWindows() ? "from the Task Manager" : "with Ctrl+C in its terminal, or by ending its process"));
 
         await app.WaitForShutdownAsync(ct).ConfigureAwait(false);
         return 0;

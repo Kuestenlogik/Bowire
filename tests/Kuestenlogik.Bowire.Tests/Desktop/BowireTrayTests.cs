@@ -19,6 +19,9 @@ public sealed class BowireTrayTests
     public void On_A_Platform_Without_A_Tray_Start_Answers_Null_And_Nothing_Breaks()
     {
         if (OperatingSystem.IsWindows()) return;
+        // A Linux session bus may well have a watcher; Kuestenlogik.Bowire.Desktop.Tests
+        // covers that with a bus of its own (#1073).
+        if (OperatingSystem.IsLinux() && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DBUS_SESSION_BUS_ADDRESS"))) return;
         Assert.Null(BowireTray.Start(new BowireTrayOptions { Status = "Bowire", Open = () => { }, Quit = () => { } }));
     }
 

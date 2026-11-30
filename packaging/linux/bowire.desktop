@@ -9,13 +9,15 @@
 # the entry keeps working if the install layout ever moves.
 #
 # Terminal=false is the point of the file: launched from a menu, Bowire opens
-# the browser itself and needs no terminal of its own.
+# the browser itself and needs no terminal of its own. --tray (#1073) puts it
+# in the notification area, the one place to see that it runs and to quit it;
+# a desktop without a StatusNotifierWatcher shows nothing and Bowire runs on.
 Type=Application
 Version=1.0
 Name=Bowire
 GenericName=API workbench
 Comment=The API workbench that embeds in your own service.
-Exec=/usr/bin/bowire
+Exec=/usr/bin/bowire --tray
 Icon=bowire
 Terminal=false
 StartupNotify=true

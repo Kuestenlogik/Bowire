@@ -62,6 +62,7 @@ internal static class BowireConfiguration
         ["--url"] = "Bowire:ServerUrl",
         ["-u"] = "Bowire:ServerUrl",
         ["--no-browser"] = "Bowire:NoBrowser",
+        ["--tray"] = "Bowire:Tray",
         ["--enable-mcp-adapter"] = "Bowire:EnableMcpAdapter",
         ["--auto-create-initial-workspace"] = "Bowire:AutoCreateInitialWorkspace",
         ["--update-check"] = "Bowire:PluginUpdateCheck:Enabled",
@@ -117,6 +118,7 @@ internal static class BowireConfiguration
     private static readonly HashSet<string> s_booleanFlags = new(StringComparer.Ordinal)
     {
         "--no-browser",
+        "--tray",
         "--enable-mcp-adapter",
         "--auto-create-initial-workspace",
         "--update-check",

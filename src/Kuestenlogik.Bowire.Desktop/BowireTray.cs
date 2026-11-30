@@ -21,6 +21,16 @@ public sealed class BowireTrayOptions
     /// <summary>The login entry the menu toggles; null leaves the item out.</summary>
     public StartAtLogin? StartAtLogin { get; init; }
 
+    /// <summary>
+    /// #1073 — the login entry on any platform (an <see cref="XdgAutostart"/>
+    /// on Linux); wins over <see cref="StartAtLogin"/>. Null with no
+    /// <see cref="StartAtLogin"/> either leaves the item out.
+    /// </summary>
+    public ILoginEntry? LoginEntry { get; init; }
+
+    /// <summary>The entry the menu toggles.</summary>
+    internal ILoginEntry? Login => LoginEntry ?? StartAtLogin;
+
     /// <summary>The icon: a file whose first icon is taken; null takes the running executable's.</summary>
     public string? IconPath { get; init; }
 
@@ -43,13 +53,14 @@ public sealed class BowireTrayOptions
 public static class BowireTray
 {
     /// <summary>
-    /// Show the item. Null on a platform without one (today: everything but
-    /// Windows), or when the shell refuses the icon; the caller runs on as
-    /// before. Dispose to remove it.
+    /// Show the item. Null on a platform without one, on a Linux desktop with
+    /// no StatusNotifierWatcher (#1073), or when the shell refuses the icon;
+    /// the caller runs on as before. Dispose to remove it.
     /// </summary>
     public static IDisposable? Start(BowireTrayOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
+        if (OperatingSystem.IsLinux()) return LinuxTray.TryStart(options, busAddress: null);
         if (!OperatingSystem.IsWindows()) return null;
         var tray = new WindowsTray(options);
         return tray.WaitShown() ? tray : DisposeAndNull(tray);
@@ -229,7 +240,7 @@ internal sealed unsafe class WindowsTray : IDisposable
             Win32.AppendMenuW(menu, Win32.MF_STRING | Win32.MF_GRAYED, CmdStatus, _options.Status);
             Win32.AppendMenuW(menu, Win32.MF_SEPARATOR, 0, null);
             Win32.AppendMenuW(menu, Win32.MF_STRING, CmdOpen, _options.OpenLabel);
-            if (_options.StartAtLogin is { } login)
+            if (_options.Login is { } login)
                 Win32.AppendMenuW(menu, Win32.MF_STRING | (login.IsEnabled ? Win32.MF_CHECKED : 0), CmdStartAtLogin, _options.StartAtLoginLabel);
             Win32.AppendMenuW(menu, Win32.MF_SEPARATOR, 0, null);
             Win32.AppendMenuW(menu, Win32.MF_STRING, CmdQuit, _options.QuitLabel);
@@ -254,8 +265,8 @@ internal sealed unsafe class WindowsTray : IDisposable
             case CmdOpen:
                 _options.Open();
                 break;
-            case CmdStartAtLogin when _options.StartAtLogin is { } login:
-                login.Set(!login.IsEnabled);
+            case CmdStartAtLogin when _options.Login is { } login:
+                login.SetEnabled(!login.IsEnabled);
                 break;
             case CmdQuit:
                 _options.Quit();

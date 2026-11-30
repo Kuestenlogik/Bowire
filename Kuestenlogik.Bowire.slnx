@@ -89,6 +89,7 @@
     <Project Path="tests/Kuestenlogik.Bowire.Recordings.Tests/Kuestenlogik.Bowire.Recordings.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Oast.Tests/Kuestenlogik.Bowire.Oast.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Tests/Kuestenlogik.Bowire.Tests.csproj" />
+    <Project Path="tests/Kuestenlogik.Bowire.Desktop.Tests/Kuestenlogik.Bowire.Desktop.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.IntegrationTests/Kuestenlogik.Bowire.IntegrationTests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Mock.Tests/Kuestenlogik.Bowire.Mock.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.AsyncApi.Tests/Kuestenlogik.Bowire.AsyncApi.Tests.csproj" />

@@ -48,8 +48,31 @@ public sealed class DesktopTrayTests
         // no tray, nothing reported.
         var reported = false;
         Assert.False(DesktopTray.IsWindowedLaunch);
-        Assert.Null(DesktopTray.TryStart("http://localhost:5080/", new RecordingLifetime(), (_, _) => Task.CompletedTask, _ => reported = true));
+        Assert.Null(DesktopTray.TryStart("http://localhost:5080/", new RecordingLifetime(), (_, _) => Task.CompletedTask, report: _ => reported = true));
         Assert.False(reported);
+    }
+
+    // #1073 — the Exec line of the Linux autostart entry names this executable,
+    // quoted as the Desktop Entry specification wants when its path needs it.
+    [Theory]
+    [InlineData("/opt/bowire/bowire", "/opt/bowire/bowire")]
+    [InlineData("/home/a b/bowire", "\"/home/a b/bowire\"")]
+    // "$" is escaped as \$ inside the quotes, and the entry's string type
+    // doubles that backslash: \\$ in the file.
+    [InlineData("/tmp/$x/bowire", "\"/tmp/\\\\$x/bowire\"")]
+    public void The_Autostart_Exec_Line_Quotes_A_Path_That_Needs_It(string path, string expected)
+        => Assert.Equal(expected, DesktopTray.DesktopExec(path));
+
+    [Fact]
+    public void Requested_Shows_The_Tray_Path_Even_Without_A_Desktop_Launch()
+    {
+        // --tray asks for the item; where there is none (here: no watcher, or
+        // a platform without one) the reason is reported and the tool runs on.
+        if (OperatingSystem.IsWindows()) return;
+        string? reason = null;
+        var tray = DesktopTray.TryStart("http://localhost:5080/", new RecordingLifetime(), (_, _) => Task.CompletedTask, requested: true, report: r => reason = r);
+        if (tray is not null) { tray.Dispose(); return; }
+        Assert.NotNull(reason);
     }
 
     // #1076 — one executable: the console it was started with tells a desktop
