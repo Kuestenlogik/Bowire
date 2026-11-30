@@ -37,6 +37,7 @@ The Mocks rail starts a mock from a pasted configuration and edits any running m
 While the mock runs, a test reads, sets and resets its buckets, switches routes off and on and reloads the configuration's buckets and routes: under `/__bowire/mock/*` behind the control token, with `bowire mock-data`, in the Mocks rail and through MCP `bowire.mock.data` (#1100).
 A route can carry its own latency and fault in the configuration's `routeFaults`: a step by service and method, or a CRUD route by its path, for every verb or one. It wins over the mock-wide fault rules and is edited in the Mocks rail's **Route faults** card (#1101).
 `--seed` (or `seed` in the configuration) makes `{{uuid}}`, `{{random}}` and `{{faker.*}}` follow from the seed and the request, so a mock in CI answers byte-identically across runs; the tokens, `{{request.*}}` included, also work in field overrides and rule responses, and faker knows addresses, phone numbers, companies, ids and date-times (#1099).
+The **bowire-mock** GitHub Action runs the mock as a service of a CI job: it starts `bowire mock` from a recording, schema or configuration, waits for its ready line, hands on `url` and `port`, and stops it when the job ends (#1102).
 
 ### Who sent what to whom: the sequence view (#1048)
 A stream whose frames name a sender and a recipient can now be read as a sequence diagram: lifelines per party, an arrow per message, and a reply paired with its request and the time between them.

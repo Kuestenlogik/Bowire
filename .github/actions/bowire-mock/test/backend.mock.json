@@ -1,0 +1,5 @@
+{
+  "buckets": [ { "name": "todos", "data": [ { "id": 1, "title": "Ship it" } ] } ],
+  "crudRoutes": [ { "path": "/api/todos", "bucket": "todos" } ],
+  "routeFaults": [ { "crudRoute": "/api/todos", "httpMethod": "DELETE", "kind": "error", "errorStatusCode": 503 } ]
+}

@@ -1,0 +1,103 @@
+name: 'Bowire mock service'
+description: 'Start `bowire mock` from a recording, a schema or a mock configuration for the rest of a CI job, wait until it answers, and stop it when the job ends.'
+author: 'Küstenlogik'
+branding:
+  icon: 'server'
+  color: 'blue'
+
+# #1102 — the mock as a service a test job talks to:
+#
+#   - uses: actions/checkout@v7
+#   - uses: actions/setup-dotnet@v6
+#     with:
+#       dotnet-version: '10.0.x'
+#   - id: backend
+#     uses: Kuestenlogik/Bowire/.github/actions/bowire-mock@<ref>
+#     with:
+#       schema: api/orders.openapi.yaml
+#       mock-config: api/orders.mock.json
+#       port: '5300'
+#       seed: '42'
+#   - run: npm test
+#     env:
+#       ORDERS_API: ${{ steps.backend.outputs.url }}
+#
+# The step ends once the mock has logged that it listens (a handshake on its
+# own ready line, not a probe loop); a mock that exits first, or stays silent
+# past `timeout-seconds`, fails the step with its log. The post step stops the
+# mock and prints its log in a collapsed group.
+
+inputs:
+  recording:
+    description: 'A recording (.bwr / .json) to replay.'
+    required: false
+    default: ''
+  schema:
+    description: 'An OpenAPI schema to answer from.'
+    required: false
+    default: ''
+  grpc-schema:
+    description: 'A protobuf FileDescriptorSet to answer from.'
+    required: false
+    default: ''
+  graphql-schema:
+    description: 'A GraphQL SDL schema to answer from.'
+    required: false
+    default: ''
+  mock-config:
+    description: 'A mock configuration: overrides, rules, auth, data buckets with CRUD routes, route faults, seed. Alone it is enough for a CRUD backend.'
+    required: false
+    default: ''
+  host:
+    description: 'Address the mock binds. Default: bowire mock''s own (127.0.0.1, or Bowire:Mock:Host).'
+    required: false
+    default: ''
+  port:
+    description: "Port the mock listens on. Default: bowire mock's own (6000, or Bowire:Mock:Port). The `url` and `port` outputs carry the one it listens on."
+    required: false
+    default: ''
+  seed:
+    description: 'Makes generated values ({{uuid}}, {{random}}, {{faker.*}}) reproducible: the same request gets the same answer on every run.'
+    required: false
+    default: ''
+  control-token:
+    description: 'Opens the control surface (/__bowire/mock/*: scenarios, data buckets, verify) to requests that carry this token in X-Bowire-Mock-Token.'
+    required: false
+    default: ''
+  args:
+    description: "Further `bowire mock` arguments, e.g. `--chaos latency:50-150 --faults faults.json`. Whitespace separates, quotes keep a word together."
+    required: false
+    default: ''
+  timeout-seconds:
+    description: 'How long to wait for the mock to answer before the step fails.'
+    required: false
+    default: '60'
+  log-file:
+    description: "Where the mock's output goes; printed by the post step."
+    required: false
+    default: 'bowire-mock.log'
+  install:
+    description: "Install Kuestenlogik.Bowire.Tool ('true') or use the `bowire` already on PATH ('false'). Needs .NET 10 on PATH, e.g. from actions/setup-dotnet."
+    required: false
+    default: 'true'
+  tool-version:
+    description: 'Version of Kuestenlogik.Bowire.Tool to install. Default: the latest published.'
+    required: false
+    default: ''
+  tool-source:
+    description: 'An extra NuGet source (a URL or a directory of .nupkg files) to install the tool from.'
+    required: false
+    default: ''
+
+outputs:
+  url:
+    description: 'Base URL of the running mock, e.g. http://127.0.0.1:5300.'
+  port:
+    description: 'Port the mock listens on.'
+  pid:
+    description: "Process id of the mock."
+
+runs:
+  using: 'node24'
+  main: 'main.js'
+  post: 'post.js'

@@ -1,0 +1,91 @@
+name: "Mock action: smoke"
+
+# Self-smoke for the bowire-mock action (.github/actions/bowire-mock, #1102):
+# the action starts the mock, the step after it talks to the mock at the URL
+# the action hands on, and the post step stops it.
+#
+#   - source: the tool built from this commit, so the smoke covers what the
+#     action and the mock do today (a configuration alone, a seed, a route
+#     fault), on Linux and Windows.
+#   - published: the tool from nuget.org, so the install path stays working.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/actions/bowire-mock/**'
+      - '.github/workflows/mock-action-smoke.yml'
+  pull_request:
+    paths:
+      - '.github/actions/bowire-mock/**'
+      - '.github/workflows/mock-action-smoke.yml'
+  schedule:
+    - cron: '41 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    name: source tool (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build the tool
+        shell: bash
+        run: |
+          dotnet build src/Kuestenlogik.Bowire.Tool -c Release
+          echo "$GITHUB_WORKSPACE/artifacts/bin/Kuestenlogik.Bowire.Tool/release" >> "$GITHUB_PATH"
+
+      - id: mock
+        uses: ./.github/actions/bowire-mock
+        with:
+          mock-config: .github/actions/bowire-mock/test/backend.mock.json
+          port: '5300'
+          seed: '42'
+          install: 'false'
+
+      - name: Talk to the mock
+        shell: bash
+        env:
+          URL: ${{ steps.mock.outputs.url }}
+        run: |
+          set -euo pipefail
+          test "$URL" = "http://127.0.0.1:5300"
+          curl -fsS "$URL/api/todos" | grep -q 'Ship it'
+          curl -fsS -X POST -H 'Content-Type: application/json' -d '{"title":"from CI"}' "$URL/api/todos" | grep -q 'from CI'
+          curl -fsS "$URL/api/todos" | grep -q 'from CI'
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "$URL/api/todos/1")
+          test "$status" = "503"
+
+  published:
+    name: published tool
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - id: mock
+        uses: ./.github/actions/bowire-mock
+        with:
+          recording: .github/actions/bowire-mock/test/orders.bwr.json
+
+      - name: Talk to the mock
+        env:
+          URL: ${{ steps.mock.outputs.url }}
+        run: |
+          set -euo pipefail
+          curl -fsS "$URL/api/orders" | grep -q '"customer"'

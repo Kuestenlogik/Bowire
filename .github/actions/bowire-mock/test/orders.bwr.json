@@ -1,0 +1,18 @@
+{
+  "id": "rec_action_smoke",
+  "name": "bowire-mock action smoke",
+  "recordingFormatVersion": 2,
+  "steps": [
+    {
+      "id": "step_list_orders",
+      "protocol": "rest",
+      "service": "Orders",
+      "method": "ListOrders",
+      "methodType": "Unary",
+      "httpVerb": "GET",
+      "httpPath": "/api/orders",
+      "status": "OK",
+      "response": "[{\"id\":\"{{uuid}}\",\"customer\":\"{{faker.name}}\"}]"
+    }
+  ]
+}

@@ -677,16 +677,45 @@ bowire mock --recording session.json --port 6000
 
 ### CI fixtures
 
-Check recording files into the repo and spin up a mock in CI for deterministic integration tests:
+Check recordings, schemas and mock configurations into the repo and run the mock as a service of the test job. The **bowire-mock** action ([#1102](https://github.com/Kuestenlogik/Bowire/issues/1102)) installs the tool, starts `bowire mock`, waits until the mock has logged that it listens, hands on its URL, and stops it when the job ends:
 
 ```yaml
-- name: Start mock server
-  run: bowire mock --recording fixtures/api-smoke.json --port 6000 &
+- uses: actions/checkout@v7
+- uses: actions/setup-dotnet@v6
+  with:
+    dotnet-version: '10.0.x'
+
+- id: backend
+  uses: Kuestenlogik/Bowire/.github/actions/bowire-mock@main
+  with:
+    schema: api/orders.openapi.yaml
+    mock-config: api/orders.mock.json   # overrides, rules, buckets, route faults
+    port: '6000'
+    seed: '42'                          # the same request, the same answer, every run
 
 - name: Run integration tests
   run: dotnet test --filter Category=Integration
   env:
-    API_URL: http://localhost:6000
+    API_URL: ${{ steps.backend.outputs.url }}
+```
+
+| Input | Meaning |
+|---|---|
+| `recording`, `schema`, `grpc-schema`, `graphql-schema`, `mock-config` | What the mock answers from; at least one. A configuration with buckets and CRUD routes is enough alone. |
+| `host`, `port` | Where it listens; `bowire mock`'s own defaults when empty (`127.0.0.1:6000`). |
+| `seed` | Reproducible generated values (see [dynamic values](#dynamic-values-in-response-bodies)). |
+| `control-token` | Opens `/__bowire/mock/*` (scenarios, data buckets, verify) to the test. |
+| `args` | Further `bowire mock` arguments, e.g. `--chaos latency:50-150`. |
+| `timeout-seconds` | How long to wait for the mock to answer (default 60). |
+| `install`, `tool-version`, `tool-source` | Install `Kuestenlogik.Bowire.Tool` (default), a given version, from an extra feed; `install: 'false'` uses the `bowire` already on `PATH`. |
+
+Outputs: `url`, `port`, `pid`. A mock that exits before it answers, or stays silent past the timeout, fails the step with its log; the post step prints the log of a mock that ran, in a collapsed group.
+
+Without the action, start the mock in the background and wait for it the same way, on its ready line:
+
+```bash
+bowire mock --recording fixtures/api-smoke.json --port 6000 > mock.log 2>&1 &
+timeout 60 grep -q -m1 "Bowire mock listening on" <(tail -f mock.log)
 ```
 
 ### Demos and presentations
