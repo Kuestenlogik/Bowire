@@ -326,4 +326,14 @@ public sealed class MockServerOptions
     /// again while the mock runs. CLI: the <c>--mock-config</c> path.
     /// </summary>
     public string? MockConfigPath { get; init; }
+
+    /// <summary>
+    /// #1098: derive a bucket and a CRUD route for every resource the OpenAPI
+    /// schema makes obvious — a collection path answering a list and an item
+    /// path under it with one id parameter, over the same shape — seeded with
+    /// records of that shape. The operator's own buckets and routes in
+    /// <see cref="MockConfig"/> win on a name or path. Only a <see cref="SchemaPath"/>
+    /// mock derives. CLI: <c>--derive-buckets</c>.
+    /// </summary>
+    public bool DeriveBuckets { get; init; }
 }

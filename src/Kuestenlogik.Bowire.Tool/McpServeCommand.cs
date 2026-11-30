@@ -81,6 +81,7 @@ internal static class McpServeCommand
     /// <param name="AttachEndpoint">Forwarder target; <c>null</c> disables forwarder mode.</param>
     /// <param name="AttachToken">Bearer token sent to the parent during forwarding.</param>
     /// <param name="ServerToken">Bearer token expected on inbound requests in <c>--bind http</c>.</param>
+    /// <param name="MockSources">The loaded plugins' mock contributions for <c>bowire.mock.start</c> (#1105); null when no loader was passed.</param>
     internal sealed record McpServeConfig(
         Action<BowireMcpOptions> ConfigureOptions,
         int Port,
@@ -92,7 +93,8 @@ internal static class McpServeCommand
         Uri? AttachEndpoint = null,
         string? AttachToken = null,
         string? ServerToken = null,
-        bool PortExplicit = false);
+        bool PortExplicit = false,
+        BowireMcpMockSources? MockSources = null);
 
     public static Task<int> RunAsync(string bind, int port, bool allowArbitraryUrls, bool noEnvAllowlist)
         => RunAsync(bind, port, allowArbitraryUrls, noEnvAllowlist,
@@ -112,6 +114,7 @@ internal static class McpServeCommand
         bool allowInvoke = false, bool noConfirm = false,
         TextWriter? stdout = null, TextWriter? stderr = null,
         string? attach = null, string? attachToken = null, string? token = null,
+        Kuestenlogik.Bowire.App.Plugins.IBowirePluginLoader? plugins = null,
         CancellationToken ct = default)
     {
         Action<BowireMcpOptions> configureOpts = o =>
@@ -149,7 +152,13 @@ internal static class McpServeCommand
             AttachEndpoint: attachUri,
             AttachToken: string.IsNullOrEmpty(attachToken) ? null : attachToken,
             ServerToken: string.IsNullOrEmpty(token) ? null : token,
-            PortExplicit: port.HasValue);
+            PortExplicit: port.HasValue,
+            // #1105 — the loaded plugins' mock contributions, so
+            // bowire.mock.start can start a schema mock as `bowire mock --schema` does.
+            MockSources: plugins is null ? null : new BowireMcpMockSources(
+                plugins.EnumerateServices<Kuestenlogik.Bowire.Mocking.IBowireMockSchemaSource>(),
+                plugins.EnumerateServices<Kuestenlogik.Bowire.Mocking.IBowireMockLiveSchemaHandler>(),
+                plugins.EnumerateServices<Kuestenlogik.Bowire.Mocking.IBowireMockHostingExtension>()));
 
         return bind switch
         {
@@ -191,6 +200,7 @@ internal static class McpServeCommand
             builder.Services.AddSingleton<Kuestenlogik.Bowire.Mocking.IAuthFlowCapturer, Kuestenlogik.Bowire.App.Cli.AuthFlowCapturer>();
             // #802 — bowire.test.run runs what `bowire test` runs; the runner lives here.
             builder.Services.AddSingleton<Kuestenlogik.Bowire.Mcp.Tasks.IBowireTestRunner, Kuestenlogik.Bowire.App.Cli.McpTestRunner>();
+            if (cfg.MockSources is { } mockSources) builder.Services.AddSingleton(mockSources);
             builder.Services
                 .AddBowireMcp(cfg.ConfigureOptions)
                 .WithStdioServerTransport()
@@ -247,6 +257,7 @@ internal static class McpServeCommand
             // #563 — flow-capture seam (see the stdio path).
             builder.Services.AddSingleton<Kuestenlogik.Bowire.Mocking.IAuthFlowCapturer, Kuestenlogik.Bowire.App.Cli.AuthFlowCapturer>();
             builder.Services.AddSingleton<Kuestenlogik.Bowire.Mcp.Tasks.IBowireTestRunner, Kuestenlogik.Bowire.App.Cli.McpTestRunner>();
+            if (cfg.MockSources is { } mockSources) builder.Services.AddSingleton(mockSources);
             builder.Services
                 .AddBowireMcp(cfg.ConfigureOptions)
                 .WithHttpTransport(o => o.Stateless = true)

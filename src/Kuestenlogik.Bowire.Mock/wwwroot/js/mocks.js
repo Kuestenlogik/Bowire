@@ -26,7 +26,7 @@
     var mockFaultState = {};
     // #560 schema-mock start draft — module-scope so the paste survives a
     // re-render (log polling / list refresh) instead of clearing mid-edit.
-    var schemaMockDraft = { kind: 'openapi', text: '', open: false };
+    var schemaMockDraft = { kind: 'openapi', text: '', open: false, derive: false };
 
     function loadMocks() {
         if (mocksLoadInFlight) return Promise.resolve(mocksList);
@@ -124,7 +124,7 @@
     // no recording needed. POSTs the { schemaKind, schemaInline } start
     // shape to the same /api/mocks endpoint, then seeds the mock-config
     // artifact so the refinement editors (#561) have a target.
-    function startMockFromSchema(schemaKind, schemaInline, port) {
+    function startMockFromSchema(schemaKind, schemaInline, port, deriveBuckets) {
         if (!schemaKind) {
             if (typeof toast === 'function') toast(t('mocks.pickSchemaKind'), 'error');
             return Promise.reject(new Error('Pick a schema kind'));
@@ -136,7 +136,8 @@
         return fetch(config.prefix + '/api/mocks', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ schemaKind: schemaKind, schemaInline: schemaInline, port: port || 0 })
+            body: JSON.stringify({ schemaKind: schemaKind, schemaInline: schemaInline, port: port || 0,
+                deriveBuckets: !!deriveBuckets && schemaKind === 'openapi' })
         }).then(function (r) {
             if (!r.ok) {
                 return r.json().catch(function () {
@@ -150,7 +151,19 @@
             mockSelectedId = summary.mockId;
             // Seed the config artifact (records the schema provenance) so the
             // per-field / conditional editors have a target. Non-fatal.
-            seedMockConfig(summary.mockId, schemaKind);
+            // #1098 — a start that derived buckets answers with the
+            // configuration the mock runs with; keep that as the mock's own,
+            // so the data card shows the buckets.
+            if (summary.config) {
+                var derived = summary.config;
+                derived.source = { kind: schemaKind };
+                persistMockConfig(summary.mockId, derived);
+                var dst = mockConfigState(summary.mockId);
+                dst.config = normalizeMockConfig(derived); dst.loaded = true;
+                dst.dataOpen = !!(summary.derivedRoutes && summary.derivedRoutes.length);
+            } else {
+                seedMockConfig(summary.mockId, schemaKind);
+            }
             if (typeof window !== 'undefined'
                 && typeof window.bowireFireTourEvent === 'function') {
                 window.bowireFireTourEvent('mock-started', { mockId: summary.mockId, port: summary.port });
@@ -362,6 +375,8 @@
         kindSel.onchange = function () {
             schemaMockDraft.kind = kindSel.value;
             ta.placeholder = schemaMockDraft.kind === 'config' ? t('mocks.configPlaceholder') : t('mocks.schemaPlaceholder');
+            var derive = card.querySelector('.bowire-mocks-derive');
+            if (derive) derive.style.display = schemaMockDraft.kind === 'openapi' ? 'flex' : 'none';
         };
 
         var ta = el('textarea', {
@@ -383,7 +398,7 @@
             // swallow it here so it doesn't bubble as an unhandled rejection.
             var started = schemaMockDraft.kind === 'config'
                 ? startMockFromConfig(ta.value)
-                : startMockFromSchema(schemaMockDraft.kind, ta.value);
+                : startMockFromSchema(schemaMockDraft.kind, ta.value, 0, schemaMockDraft.derive);
             started.catch(function () { });
         };
 
@@ -391,6 +406,15 @@
             el('span', { style: 'display:block;font-size:12px;margin-bottom:2px', textContent: t('mocks.schemaKind') }),
             kindSel));
         card.appendChild(ta);
+        // #1098 — an OpenAPI schema's resources as buckets with CRUD routes.
+        var deriveLabel = el('label', { className: 'bowire-mocks-derive', style: 'display:flex;align-items:center;gap:6px;margin-top:6px' });
+        var deriveCheck = el('input', { type: 'checkbox' });
+        deriveCheck.checked = !!schemaMockDraft.derive;
+        deriveCheck.onchange = function () { schemaMockDraft.derive = deriveCheck.checked; };
+        deriveLabel.appendChild(deriveCheck);
+        deriveLabel.appendChild(el('span', { textContent: t('mocks.deriveBuckets') }));
+        deriveLabel.style.display = schemaMockDraft.kind === 'openapi' ? 'flex' : 'none';
+        card.appendChild(deriveLabel);
         card.appendChild(startBtn);
         return card;
     }

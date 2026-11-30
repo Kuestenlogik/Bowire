@@ -44,6 +44,22 @@ public sealed class MockCrudConfigCliTests : IDisposable
     }
 
     [Fact]
+    public async Task Deriving_Buckets_Needs_An_OpenApi_Schema()
+    {
+        // #1098 — only an OpenAPI schema carries the resource shapes.
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
+        var path = Path.Combine(_dir, "rec.json");
+        await File.WriteAllTextAsync(path, """{ "id": "r", "name": "r", "steps": [] }""", TestContext.Current.CancellationToken);
+
+        var exit = await MockCommand.RunAsync(new MockCliOptions { RecordingPath = path, DeriveBuckets = true },
+            TestPluginLoaders.None(), stdout, stderr, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("--derive-buckets", stderr.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_Configuration_Without_Crud_Routes_Is_No_Source_Of_Its_Own()
     {
         var (exit, error) = await RunAsync("""{ "fieldOverrides": [] }""");

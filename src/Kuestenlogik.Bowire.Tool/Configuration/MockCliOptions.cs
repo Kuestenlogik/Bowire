@@ -87,6 +87,9 @@ internal sealed class MockCliOptions
     /// <summary>#558: path to a mock-configuration JSON (per-field response overrides + rules + auth) refining a schema mock. Parsed by <c>MockConfiguration.Parse</c>.</summary>
     public string? MockConfigPath { get; set; }
 
+    /// <summary>#1098: derive buckets and CRUD routes from the resources an OpenAPI schema (--schema) makes obvious.</summary>
+    public bool DeriveBuckets { get; set; }
+
     /// <summary>Target file for captured misses (Phase 3c).</summary>
     public string? CaptureMissPath { get; set; }
 

@@ -108,6 +108,7 @@ public sealed class MockHandler
     {
         if (string.IsNullOrEmpty(_options.MockConfigPath)) return false;
         var config = MockConfiguration.Parse(await File.ReadAllTextAsync(_options.MockConfigPath, ct).ConfigureAwait(false));
+        if (_options.DerivedData is { } derived) config = State.MockBucketDerivation.Merge(config, derived);
         ReplaceData(config);
         return true;
     }

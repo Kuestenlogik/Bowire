@@ -125,6 +125,21 @@ An object bucket (like `settings`) answers `GET`, `PUT`, `PATCH` and `DELETE` on
 
 **State** lives in memory: every request sees the changes of the ones before it, and a restart starts again from the configuration's `data`.
 
+### Buckets from an OpenAPI schema
+
+An OpenAPI schema often says what its resources are: `GET /pets` answers a list, `GET /pets/{petId}` one record of the same shape. With `--derive-buckets`, a schema mock turns every such pair into a bucket and a CRUD route, seeded with three records of that shape (ids `1` to `3`, as numbers or as text, as the schema has them), so the mock remembers what a `POST` created ([#1098](https://github.com/Kuestenlogik/Bowire/issues/1098)):
+
+```bash
+bowire mock --schema petstore.yaml --derive-buckets --port 5300
+curl -s -X POST -H 'Content-Type: application/json' -d '{"name":"Rex"}' localhost:5300/pets   # 201, id 4
+curl -s localhost:5300/pets/4                                                                 # {"id":4,"name":"Rex"}
+```
+
+- The record's own id field names the bucket's `idProperty` when it has one (`id`, or the path parameter's name); the bucket is named after the collection path's last segment (`/api/v1/ships` → `ships`).
+- Only a collection path that is one literal path is taken: `/owners/{ownerId}/pets` is not, because a CRUD route answers one path. A list and a record of different shapes are not taken either.
+- Every other operation answers from the schema as before. Buckets and routes in `--mock-config` win over a derived one with the same name or path, and a reload keeps the derived buckets under the file's own.
+- `Bowire:Mock:DeriveBuckets` sets the default. The Mocks rail offers **Derive buckets with CRUD routes from the schema's resources** when starting an OpenAPI schema mock, and the data card then shows the derived buckets; MCP `bowire.mock.start` takes `deriveBuckets` with `schema`.
+
 ### From the workbench and MCP
 
 The same configuration reaches the mocks the workbench and an agent run ([#1097](https://github.com/Kuestenlogik/Bowire/issues/1097)):

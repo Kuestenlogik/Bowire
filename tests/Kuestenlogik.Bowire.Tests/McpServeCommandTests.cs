@@ -90,6 +90,28 @@ public sealed class McpServeCommandTests
     }
 
     [Fact]
+    public async Task RunAsync_Hands_The_Plugins_Mock_Sources_To_The_Mcp_Host()
+    {
+        // #1105 — bowire.mock.start starts a schema mock with the same
+        // sources `bowire mock --schema` takes from the plugin loader.
+        var prevStdio = McpServeCommand.StdioRunner;
+        McpServeCommand.McpServeConfig? seen = null;
+        try
+        {
+            McpServeCommand.StdioRunner = (cfg, _) => { seen = cfg; return Task.FromResult(0); };
+
+            await McpServeCommand.RunAsync(bind: "stdio", port: null, allowArbitraryUrls: false, noEnvAllowlist: true,
+                plugins: Plugins.TestPluginLoaders.None(), ct: TestContext.Current.CancellationToken);
+
+            Assert.Contains(seen!.MockSources!.SchemaSources, s => s.Kind == "openapi");
+        }
+        finally
+        {
+            McpServeCommand.StdioRunner = prevStdio;
+        }
+    }
+
+    [Fact]
     public async Task RunAsync_HttpBind_PortPassed_IsMarkedExplicit()
     {
         // #635 — only a port the operator named may override the address

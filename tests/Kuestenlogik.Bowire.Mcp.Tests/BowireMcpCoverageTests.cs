@@ -81,7 +81,8 @@ public sealed class BowireMcpCoverageTests : IAsyncDisposable
 
     private BowireMcpTools BuildTools(
         BowireProtocolRegistry? registry = null,
-        BowireMcpOptions? options = null)
+        BowireMcpOptions? options = null,
+        BowireMcpMockSources? mockSources = null)
     {
         registry ??= new BowireProtocolRegistry();
         // Coverage tests pre-date the #37 two-step confirmation gate;
@@ -99,7 +100,71 @@ public sealed class BowireMcpCoverageTests : IAsyncDisposable
             new BowireMcpConfirmationStore(),
             new Kuestenlogik.Bowire.Recording.BowireRecordingSession(),
             Options.Create(options),
-            NullLogger<BowireMcpTools>.Instance);
+            NullLogger<BowireMcpTools>.Instance,
+            flowCapturer: null,
+            mockSources);
+    }
+
+    // A schema source that answers every schema with a small pets API, so the
+    // MCP tests need no OpenAPI plugin to see a schema mock start (#1105).
+    private sealed class PetsSchemaSource : Kuestenlogik.Bowire.Mocking.IBowireMockSchemaSource
+    {
+        public string Kind => "openapi";
+
+        public Task<Kuestenlogik.Bowire.Mocking.BowireRecording> BuildAsync(string path, CancellationToken ct)
+        {
+            var recording = new Kuestenlogik.Bowire.Mocking.BowireRecording { Id = "schema-only", Name = "pets" };
+            recording.Steps.Add(new Kuestenlogik.Bowire.Mocking.BowireRecordingStep
+            {
+                Id = "s1", Protocol = "rest", Service = "Pets", Method = "listPets", MethodType = "Unary",
+                HttpPath = "/pets", HttpVerb = "GET", Status = "OK", Response = """[ { "id": 0, "name": "string" } ]""",
+            });
+            recording.Steps.Add(new Kuestenlogik.Bowire.Mocking.BowireRecordingStep
+            {
+                Id = "s2", Protocol = "rest", Service = "Pets", Method = "getPet", MethodType = "Unary",
+                HttpPath = "/pets/{petId}", HttpVerb = "GET", Status = "OK", Response = """{ "id": 0, "name": "string" }""",
+            });
+            return Task.FromResult(recording);
+        }
+    }
+
+    private static BowireMcpMockSources PetsSources() => new([new PetsSchemaSource()], [], []);
+
+    [Fact]
+    public async Task MockStart_Starts_A_Schema_Mock_With_The_Hosts_Schema_Sources()
+    {
+        // #1105 — without the host's sources the schema mock could never start.
+        var dir = NewTempDir("mock-schema");
+        var schemaPath = SafePath.Combine(dir, "pets.yaml");
+        await File.WriteAllTextAsync(schemaPath, "openapi: 3.0.3", TestContext.Current.CancellationToken);
+        var ct = TestContext.Current.CancellationToken;
+
+        var without = await BuildTools().MockStart(schema: schemaPath, host: "127.0.0.1", ct: ct);
+        Assert.Contains("No IBowireMockSchemaSource", without, StringComparison.Ordinal);
+
+        var tools = BuildTools(mockSources: PetsSources());
+        using var started = JsonDocument.Parse(await tools.MockStart(schema: schemaPath, deriveBuckets: true, port: 0, host: "127.0.0.1", ct: ct));
+        var handle = started.RootElement.GetProperty("handle").GetString()!;
+        try
+        {
+            // #1098 — and its resources derived as buckets with CRUD routes.
+            Assert.Equal("/pets", started.RootElement.GetProperty("crudRoutes")[0].GetString());
+            using var http = new HttpClient();
+            var pets = await http.GetStringAsync(new Uri($"http://127.0.0.1:{started.RootElement.GetProperty("port").GetInt32()}/pets"), ct);
+            Assert.Equal("""[{"id":1,"name":"string"},{"id":2,"name":"string"},{"id":3,"name":"string"}]""", pets);
+        }
+        finally
+        {
+            await tools.MockStop(handle);
+        }
+    }
+
+    [Fact]
+    public async Task MockStart_Derives_Buckets_Only_From_A_Schema()
+    {
+        var result = await BuildTools().MockStart(recording: "rec.json", deriveBuckets: true, ct: TestContext.Current.CancellationToken);
+
+        Assert.Contains("deriveBuckets reads the resources of an OpenAPI schema", result, StringComparison.Ordinal);
     }
 
     // -------------------- Discover error branch --------------------

@@ -67,6 +67,7 @@ public sealed class BowireMcpTools
     private readonly BowireMcpOptions _options;
     private readonly ILogger<BowireMcpTools> _logger;
     private readonly Kuestenlogik.Bowire.Mocking.IAuthFlowCapturer? _flowCapturer;
+    private readonly BowireMcpMockSources? _mockSources;
 
     public BowireMcpTools(
         BowireProtocolRegistry registry,
@@ -76,7 +77,26 @@ public sealed class BowireMcpTools
         IOptions<BowireMcpOptions> options,
         ILogger<BowireMcpTools> logger,
         Kuestenlogik.Bowire.Mocking.IAuthFlowCapturer? flowCapturer = null)
+        : this(registry, mockHandles, confirmations, recordingSession, options, logger, flowCapturer, mockSources: null)
     {
+    }
+
+    /// <summary>
+    /// The tools with the plugins' mock contributions (#1105), so
+    /// <c>bowire.mock.start</c> can start a schema mock as
+    /// <c>bowire mock --schema</c> does.
+    /// </summary>
+    public BowireMcpTools(
+        BowireProtocolRegistry registry,
+        BowireMockHandleRegistry mockHandles,
+        BowireMcpConfirmationStore confirmations,
+        BowireRecordingSession recordingSession,
+        IOptions<BowireMcpOptions> options,
+        ILogger<BowireMcpTools> logger,
+        Kuestenlogik.Bowire.Mocking.IAuthFlowCapturer? flowCapturer,
+        BowireMcpMockSources? mockSources)
+    {
+        _mockSources = mockSources;
         _registry = registry;
         _mockHandles = mockHandles;
         _confirmations = confirmations;
@@ -925,7 +945,7 @@ public sealed class BowireMcpTools
     public Task<string> MockStart(
         string? recording, string? schema, string? grpcSchema, string? graphqlSchema,
         int port, string host, bool confirm, string? confirmationToken, McpServer? server, CancellationToken ct) =>
-        MockStart(recording, schema, grpcSchema, graphqlSchema, mockConfig: null,
+        MockStart(recording, schema, grpcSchema, graphqlSchema, mockConfig: null, deriveBuckets: false,
             port, host, confirm, confirmationToken, server, ct);
 
     [McpServerTool(Name = "bowire.mock.start")]
@@ -936,6 +956,7 @@ public sealed class BowireMcpTools
         [Description("Path to a protobuf FileDescriptorSet (.pb).")] string? grpcSchema = null,
         [Description("Path to a GraphQL SDL file.")] string? graphqlSchema = null,
         [Description("Path to a mock-configuration JSON (the file `bowire mock --mock-config` takes): field overrides, rules, data buckets and CRUD routes.")] string? mockConfig = null,
+        [Description("With `schema` (OpenAPI): derive a bucket and a CRUD route for every resource the schema makes obvious — a collection path and an item path under it with an id parameter, over the same shape — seeded with records of that shape. Buckets and routes in mockConfig win on a name or path.")] bool deriveBuckets = false,
         [Description("Listen port. 0 picks an OS-assigned port.")] int port = 0,
         [Description("Listen host. Default 'localhost'.")] string host = "localhost",
         [Description("Skip the pending-confirmation step. Equivalent to passing the confirmationToken from a prior call.")] bool confirm = false,
@@ -965,6 +986,8 @@ public sealed class BowireMcpTools
                 ? "bowire.mock.start: provide exactly one of recording / schema / grpcSchema / graphqlSchema, or a mockConfig with CRUD routes."
                 : "bowire.mock.start: recording / schema / grpcSchema / graphqlSchema are mutually exclusive — pick one.";
         var source = recording ?? schema ?? grpcSchema ?? graphqlSchema ?? mockConfig;
+        if (deriveBuckets && string.IsNullOrEmpty(schema))
+            return "bowire.mock.start: deriveBuckets reads the resources of an OpenAPI schema; pass it with `schema`.";
 
         // Confirmation gate. When the option is off the call falls
         // through unchanged (parity with the pre-#37 behaviour); when
@@ -982,8 +1005,12 @@ public sealed class BowireMcpTools
             SchemaPath = schema,
             GrpcSchemaPath = grpcSchema,
             GraphQlSchemaPath = graphqlSchema,
+            SchemaSources = _mockSources?.SchemaSources ?? [],
+            LiveSchemaHandlers = _mockSources?.LiveSchemaHandlers ?? [],
+            HostingExtensions = _mockSources?.HostingExtensions ?? [],
             MockConfig = config,
             MockConfigPath = config is null ? null : Path.GetFullPath(mockConfig!),
+            DeriveBuckets = deriveBuckets,
             Port = port,
             Host = host
         };
@@ -999,7 +1026,7 @@ public sealed class BowireMcpTools
                 host,
                 url = $"http://{host}:{mock.Port}",
                 source,
-                crudRoutes = config?.CrudRoutes.Select(r => r.Path).ToArray()
+                crudRoutes = mock.Handler?.CrudRoutes?.Describe().Select(r => r.Path).ToArray()
             }, JsonOpts);
         }
         catch (Exception ex)

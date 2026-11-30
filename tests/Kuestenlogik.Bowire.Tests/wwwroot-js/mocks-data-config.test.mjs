@@ -197,3 +197,39 @@ test("a refused data request carries the mock's reason", async () => {
 
     await assert.rejects(api.dataAdmin('m7', 'PUT', 'buckets/users', {}), /send a JSON array/);
 });
+
+test('a schema mock started with derived buckets keeps the configuration it runs with', async () => {
+    const calls = [];
+    const derived = { buckets: [{ name: 'pets', data: [{ id: 1 }] }], crudRoutes: [{ path: '/pets', bucket: 'pets' }] };
+    const { api } = fresh((url, init) => {
+        calls.push({ url, method: init && init.method, body: init && init.body ? JSON.parse(init.body) : null });
+        if (url === '/bowire/api/mocks') {
+            return Promise.resolve({ ok: true, status: 201, json: () => Promise.resolve(
+                { mockId: 'd1', port: 5182, config: derived, derivedRoutes: ['/pets'] }) });
+        }
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) });
+    });
+
+    await api.shim.startFromSchema('openapi', 'openapi: 3.0.3', 0, true);
+
+    assert.equal(calls[0].body.deriveBuckets, true);
+    const saved = calls.find((c) => c.method === 'PUT');
+    assert.equal(saved.url, '/bowire/api/mocks/d1/config?workspaceId=ws1');
+    assert.deepEqual(saved.body.source, { kind: 'openapi' });
+    assert.deepEqual(saved.body.crudRoutes, [{ path: '/pets', bucket: 'pets' }]);
+    const st = api.state('d1');
+    assert.equal(st.dataOpen, true);
+    assert.deepEqual(st.config.dataRows.map((r) => [r.name, r.path]), [['pets', '/pets']]);
+});
+
+test('only an OpenAPI schema asks for derived buckets', async () => {
+    const bodies = [];
+    const { api } = fresh((url, init) => {
+        bodies.push(JSON.parse(init.body));
+        return Promise.resolve({ ok: true, status: 201, json: () => Promise.resolve({ mockId: 'g1', port: 5183 }) });
+    });
+
+    await api.shim.startFromSchema('graphql', 'type Query { a: Int }', 0, true);
+
+    assert.equal(bodies[0].deriveBuckets, false);
+});

@@ -96,6 +96,13 @@ internal static class MockCommand
             await io.Err.WriteLineAsync(BowireLocale.T("cli.help.hint", ("command", "bowire mock"))).ConfigureAwait(false);
             return 2;
         }
+        // #1098 — only an OpenAPI schema carries the resource shapes to derive from.
+        if (cli.DeriveBuckets && !hasSchema)
+        {
+            await io.Err.WriteLineAsync(
+                "bowire mock: --derive-buckets reads the resources of an OpenAPI schema; use it with --schema <path>.").ConfigureAwait(false);
+            return 2;
+        }
 
 
         try
@@ -187,6 +194,7 @@ internal static class MockCommand
                 HostingExtensions = hostingExtensions,
                 MockConfig = mockConfig,
                 MockConfigPath = string.IsNullOrEmpty(cli.MockConfigPath) ? null : Path.GetFullPath(cli.MockConfigPath),
+                DeriveBuckets = cli.DeriveBuckets,
                 // #562: --require-auth <token> gates every HTTP/WebSocket mocked
                 // request behind a matching bearer token (plugin transports —
                 // MQTT/DIS/… — run on their own sockets and are not gated);

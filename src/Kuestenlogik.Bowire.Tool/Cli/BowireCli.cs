@@ -267,7 +267,7 @@ internal static class BowireCli
         root.Add(BuildCallCommand(cfg));
         root.Add(Send.SendCommand.Build(cfg));
         root.Add(BuildMockCommand(cfg, plugins));
-        root.Add(BuildMcpCommand());
+        root.Add(BuildMcpCommand(plugins));
         root.Add(BuildPluginCommand(cfg, pluginDir));
         root.Add(BuildTestCommand(cfg));
         root.Add(BuildImportCommand());
@@ -1237,6 +1237,11 @@ internal static class BowireCli
             Description = BowireLocale.T("cli.bowire-cli.capture-miss"),
             DefaultValueFactory = _ => cfg["Bowire:Mock:CaptureMissPath"]
         };
+        var deriveBuckets = new Option<bool>("--derive-buckets")
+        {
+            Description = BowireLocale.T("cli.bowire-cli.derive-buckets"),
+            DefaultValueFactory = _ => cfg.GetValue<bool>("Bowire:Mock:DeriveBuckets")
+        };
         var mockConfig = new Option<string?>("--mock-config")
         {
             Description = BowireLocale.T("cli.bowire-cli.mock-config"),
@@ -1289,7 +1294,7 @@ internal static class BowireCli
         cmd.Add(port); cmd.Add(host); cmd.Add(https); cmd.Add(httpsPort);
         cmd.Add(cert); cmd.Add(certPassword); cmd.Add(proxy); cmd.Add(proxyRecord); cmd.Add(select); cmd.Add(noWatch);
         cmd.Add(stateful); cmd.Add(statefulOnce); cmd.Add(loop); cmd.Add(loopInterval); cmd.Add(autoInstall);
-        cmd.Add(chaos); cmd.Add(faults); cmd.Add(captureMiss); cmd.Add(controlToken); cmd.Add(mockConfig); cmd.Add(requireAuth);
+        cmd.Add(chaos); cmd.Add(faults); cmd.Add(captureMiss); cmd.Add(controlToken); cmd.Add(mockConfig); cmd.Add(deriveBuckets); cmd.Add(requireAuth);
         cmd.SetAction(async (pr, ct) =>
         {
             var positional = pr.GetValue(positionalPath);
@@ -1350,6 +1355,7 @@ internal static class BowireCli
                 CaptureMissPath = pr.GetValue(captureMiss),
                 ControlToken = pr.GetValue(controlToken),
                 MockConfigPath = pr.GetValue(mockConfig),
+                DeriveBuckets = pr.GetValue(deriveBuckets),
                 RequireAuth = pr.GetValue(requireAuth)
             };
             return await MockCommand.RunAsync(options, plugins,
@@ -1360,7 +1366,7 @@ internal static class BowireCli
 
     // -------------------- mcp (typed since the SDK migration) --------------------
 
-    private static Command BuildMcpCommand()
+    private static Command BuildMcpCommand(IBowirePluginLoader plugins)
     {
         var bind = new Option<string>("--bind")
         {
@@ -1408,7 +1414,8 @@ internal static class BowireCli
             ct: ct,
             attach: pr.GetValue(attach),
             attachToken: pr.GetValue(attachToken),
-            token: pr.GetValue(token)).ConfigureAwait(false));
+            token: pr.GetValue(token),
+            plugins: plugins).ConfigureAwait(false));
 
         var mcp = new Command("mcp", BowireLocale.T("cli.bowire-cli.mcp.command"));
         mcp.Add(serve);

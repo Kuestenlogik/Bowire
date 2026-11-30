@@ -256,6 +256,17 @@ public sealed class MockServer : IAsyncDisposable
                 recording = MockConfigApplier.Apply(recording, _options.MockConfig);
             }
 
+            // #1098 — the resources the OpenAPI schema makes obvious become
+            // buckets with CRUD routes, under the operator's own.
+            var mockConfig = _options.MockConfig;
+            MockConfiguration? derived = null;
+            if (_options.DeriveBuckets && hasSchema)
+            {
+                derived = State.MockBucketDerivation.Derive(recording.Steps);
+                if (derived.CrudRoutes.Count > 0) mockConfig = State.MockBucketDerivation.Merge(mockConfig, derived);
+                else derived = null;
+            }
+
             var needsHttp2 = _options.HostingExtensions.Any(e => e.RequiresHttp2(recording));
 
             // #410: HTTPS listener. Source the cert once (supplied PFX/PEM, or a
@@ -356,7 +367,8 @@ public sealed class MockServer : IAsyncDisposable
                 opts.ProxyBaseUrl = _options.ProxyBaseUrl; // #407: forward-on-miss upstream
                 opts.ProxyRecordPath = _options.ProxyRecordPath; // #430: record-through capture
                 opts.RequestObserver = _options.RequestObserver;
-                opts.MockConfig = _options.MockConfig; // #1096: buckets and CRUD routes
+                opts.MockConfig = mockConfig; // #1096: buckets and CRUD routes, #1098: derived ones
+                opts.DerivedData = derived;
                 opts.MockConfigPath = _options.MockConfigPath; // #1100: reload
                 opts.OnHandlerCreated = h => Handler = h; // #404: capture for per-stub CRUD
             };
@@ -419,6 +431,16 @@ public sealed class MockServer : IAsyncDisposable
                     _options.Https ? "https" : "http", _options.Host, BoundPort, sourceLabel,
                     recording.Steps.Count,
                     hasRecording && _options.Watch);
+                if (derived is not null)
+                {
+                    logger.LogInformation(
+                        "Derived buckets with CRUD routes from the schema: {Routes}",
+                        string.Join(", ", derived.CrudRoutes.Select(r => r.Path + " → " + r.Bucket)));
+                }
+            }
+            if (_options.DeriveBuckets && hasSchema && derived is null && logger.IsEnabled(LogLevel.Warning))
+            {
+                logger.LogWarning("--derive-buckets: the schema makes no resource obvious (a collection path and an item path under it over the same shape).");
             }
 
             // Plugin-contributed transport hosts — MQTT broker since the

@@ -204,6 +204,13 @@ public sealed class MockOptions
     public string? MockConfigPath { get; set; }
 
     /// <summary>
+    /// The buckets and routes derived from the schema (#1098), so a reload of
+    /// <see cref="MockConfigPath"/> keeps them under the file's own. Null when
+    /// nothing was derived.
+    /// </summary>
+    public Kuestenlogik.Bowire.Mocking.MockConfiguration? DerivedData { get; set; }
+
+    /// <summary>
     /// #404: invoked with the <see cref="MockHandler"/> just after
     /// <c>UseBowireMock</c> creates it, so a host (e.g. the standalone
     /// <see cref="MockServer"/>) can capture the handler and expose per-stub

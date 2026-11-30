@@ -194,7 +194,29 @@ public static class BowireMockManagementEndpoints
             try
             {
                 var handle = await start();
+                // #1098 — an OpenAPI schema mock can derive its resources as
+                // buckets with CRUD routes; the operator's own config wins.
+                Kuestenlogik.Bowire.Mocking.MockConfiguration? derived = null;
+                if (req.DeriveBuckets == true
+                    && string.Equals(req.SchemaKind?.Trim(), "openapi", StringComparison.OrdinalIgnoreCase)
+                    && manager.GetHandler(handle.MockId) is { } handler)
+                {
+                    var found = State.MockBucketDerivation.Derive(handler.BaselineStubs());
+                    if (found.CrudRoutes.Count > 0)
+                    {
+                        mockConfig = State.MockBucketDerivation.Merge(mockConfig, found);
+                        derived = found;
+                    }
+                }
                 if (mockConfig is not null) manager.ApplyConfig(handle.MockId, mockConfig);
+                if (req.DeriveBuckets == true)
+                {
+                    // The rail keeps the configuration the mock now runs with,
+                    // so its data card shows the derived buckets.
+                    return Results.Json(new StartedWithData(MockSummary.From(handle),
+                        JsonSerializer.Deserialize<JsonElement>((mockConfig ?? new Kuestenlogik.Bowire.Mocking.MockConfiguration()).ToJson()),
+                        derived?.CrudRoutes.Select(r => r.Path).ToArray() ?? []), JsonOptions, statusCode: 201);
+                }
                 return Results.Json(MockSummary.From(handle), JsonOptions, statusCode: 201);
             }
             catch (Exception ex)
@@ -550,7 +572,25 @@ public static class BowireMockManagementEndpoints
         string? SchemaInline,
         string? SchemaPath,
         // #1097 — a mock configuration to start with.
-        JsonElement? Config = null);
+        JsonElement? Config = null,
+        // #1098 — derive buckets and CRUD routes from an OpenAPI schema's resources.
+        bool? DeriveBuckets = null);
+
+    // A start that derived buckets answers with the summary's fields plus the
+    // configuration the mock runs with and the routes it derived.
+    private sealed record StartedWithData(
+        [property: System.Text.Json.Serialization.JsonIgnore] MockSummary Summary,
+        JsonElement Config,
+        string[] DerivedRoutes)
+    {
+        public string MockId => Summary.MockId;
+        public string RecordingId => Summary.RecordingId;
+        public string RecordingName => Summary.RecordingName;
+        public string Label => Summary.Label;
+        public int Port => Summary.Port;
+        public string Url => Summary.Url;
+        public DateTime StartedAt => Summary.StartedAt;
+    }
 
     /// <summary>
     /// JSON-friendly projection of a <see cref="MockHostHandle"/>. Same

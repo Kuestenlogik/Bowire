@@ -224,6 +224,32 @@ public sealed class MockDataFromRailTests
     }
 
     [Fact]
+    public async Task A_Schema_Mock_Started_With_DeriveBuckets_Answers_With_The_Configuration_It_Runs()
+    {
+        // #1098 — the workbench start derives the schema's resources and hands
+        // the configuration back, so the rail keeps it as the mock's own.
+        using var host = await BuildHost();
+        var api = host.GetTestClient();
+        var body = $$"""{ "schemaKind": "openapi", "schemaInline": {{JsonSerializer.Serialize(MockDerivedBucketsTests.PetStore)}}, "deriveBuckets": true }""";
+        using var started = await Post(api, "/api/mocks", body);
+        Assert.Equal(HttpStatusCode.Created, started.StatusCode);
+        var answer = JsonNode.Parse(await started.Content.ReadAsStringAsync(Ct))!;
+        var mockId = answer["mockId"]!.GetValue<string>();
+
+        try
+        {
+            Assert.Equal("/pets", answer["derivedRoutes"]![0]!.GetValue<string>());
+            Assert.Equal("pets", answer["config"]!["buckets"]![0]!["name"]!.GetValue<string>());
+            using var mock = new HttpClient { BaseAddress = new Uri(answer["url"]!.GetValue<string>()) };
+            Assert.Equal(3, JsonNode.Parse(await mock.GetStringAsync(new Uri("/pets", UriKind.Relative), Ct))!.AsArray().Count);
+        }
+        finally
+        {
+            using var _ = await api.DeleteAsync(new Uri("/api/mocks/" + mockId, UriKind.Relative), Ct);
+        }
+    }
+
+    [Fact]
     public async Task A_Configuration_That_Does_Not_Add_Up_Changes_Nothing_On_A_Running_Mock()
     {
         using var host = await BuildHost();

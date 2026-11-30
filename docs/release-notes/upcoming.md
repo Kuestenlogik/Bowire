@@ -33,6 +33,7 @@ The mock configuration can now declare buckets, JSON that requests change, and C
 Collection reads filter (`field_op=value`), sort and page, with `X-Total-Count` and `X-Filtered-Count`; new records get the next numeric id or a UUID.
 `bowire mock --mock-config backend.json` runs on such a configuration alone; with a recording or schema, the CRUD routes answer first.
 The Mocks rail starts a mock from a pasted configuration and edits any running mock's buckets and routes live, keeping the data of a bucket that did not change; MCP `bowire.mock.start` takes `mockConfig`, and `POST /api/mocks` a `config` (#1097).
+`--derive-buckets` turns the resources an OpenAPI schema makes obvious (a list path and an item path under it over the same shape) into buckets with CRUD routes, seeded with records of that shape, in the CLI, the Mocks rail and MCP (#1098).
 While the mock runs, a test reads, sets and resets its buckets, switches routes off and on and reloads the configuration's buckets and routes: under `/__bowire/mock/*` behind the control token, with `bowire mock-data`, in the Mocks rail and through MCP `bowire.mock.data` (#1100).
 
 ### Who sent what to whom: the sequence view (#1048)
@@ -48,6 +49,7 @@ Defaults and caps come from `BowireMcpAdapterOptions` (`DefaultSampleWindow`, `M
 A tool's input schema now spells out nested messages with their own fields, and enums with their value names (#1090), so an agent sees the shape it has to send instead of a bare object.
 
 ### Fixes
+- MCP `bowire.mock.start` starts a schema mock: `bowire mcp serve` now hands the loaded plugins' mock schema sources to the tool, which before failed every `schema`, `grpcSchema` and `graphqlSchema` start with "No IBowireMockSchemaSource registered" (#1105).
 - The effective annotations of a method include a plugin's schema hints the first time the method is called, not only once another layer has seen it (#1082). `IAnnotationStore` gains `EnumerateEffective(service, method)`, with a default for other implementations.
 - A viewer no longer disappears when the appearance switches between light and dark (#1085).
 - A stream or channel in the second pane of a split work area follows new messages again, and scrolling its list pauses and resumes following as in the first pane (#1092). Lists that messages keep arriving in show a visible scrollbar.
