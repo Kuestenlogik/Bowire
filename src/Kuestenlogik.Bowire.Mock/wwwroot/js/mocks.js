@@ -831,6 +831,7 @@ el('span', { className: 'bowire-home-section-count',
                 .then(function (e) { throw new Error(e.error || t('mocks.saveFailed')); });
             st.dirty = false; st.error = '';
             if (typeof toast === 'function') toast(t('mocks.configApplied'), 'success');
+            if (st.dataOpen) return loadLiveData(mockId).then(render);
             render();
         }).catch(function (err) { st.error = err.message || String(err); render(); });
     }
@@ -1016,25 +1017,76 @@ el('span', { className: 'bowire-home-section-count',
             t(rows.length === 1 ? 'mocks.unitBucketOne' : 'mocks.unitBucketMany'), st.dataOpen, function () {
                 st.dataOpen = !st.dataOpen;
                 if (st.dataOpen && !st.loaded) loadMockConfig(selected.mockId).then(render);
+                if (st.dataOpen) loadLiveData(selected.mockId).then(render);
                 render();
             }));
         if (!st.dataOpen) return card;
+        // A card opened by a start (not by its toggle) has not asked the
+        // mock for its live state yet; ask once, the answer re-renders.
+        if (st.live === undefined) { st.live = null; loadLiveData(selected.mockId).then(render); }
         if (!st.loaded) { card.appendChild(el('p', { className: 'bowire-sources-hint', textContent: t('settings.loading') })); return card; }
         if (st.error) card.appendChild(el('p', { className: 'bowire-sources-hint', style: 'color:var(--bowire-danger)', textContent: st.error }));
         card.appendChild(el('p', { className: 'bowire-sources-hint', textContent: t('mocks.dataBody') }));
         if (!rows.length) {
             card.appendChild(el('p', { className: 'bowire-sources-hint', textContent: t('mocks.noBuckets') }));
         } else {
-            rows.forEach(function (row) { card.appendChild(renderDataRow(st, ridOf(row))); });
+            rows.forEach(function (row) { card.appendChild(renderDataRow(st, ridOf(row), selected.mockId)); });
         }
-        card.appendChild(cfgActions(st, selected.mockId, function () {
+        var actions = cfgActions(st, selected.mockId, function () {
             var row = { name: '', path: '', idProperty: '', _dataText: '[]' }; ridOf(row);
             st.config.dataRows.push(row); markDirty(st); render();
-        }, t('mocks.addBucket')));
+        }, t('mocks.addBucket'));
+        if (st.live && st.live.buckets.length) {
+            var resetAll = el('button', { className: 'bowire-empty-card-action', textContent: t('mocks.dataResetAll') });
+            resetAll.onclick = function () {
+                dataAdmin(selected.mockId, 'POST', 'buckets/reset').then(function () {  // i18n-exempt: an API path
+                    st.shown = {};
+                    if (typeof toast === 'function') toast(t('mocks.dataResetAllDone'), 'success');
+                    return loadLiveData(selected.mockId);
+                }).then(render, function (err) { st.error = err.message; render(); });
+            };
+            actions.insertBefore(resetAll, actions.children[1] || null);
+        }
+        card.appendChild(actions);
         return card;
     }
 
-    function renderDataRow(st, rid) {
+    // #1100 — the running mock's data, next to its configuration: how many
+    // records each bucket holds now, whether each route is on, and what a
+    // bucket holds when asked. Same operations as /__bowire/mock/* and
+    // `bowire mock-data`, through the workbench's /api/mocks/{id}/data/*.
+    function dataAdmin(mockId, method, sub, body) {
+        var init = { method: method };
+        if (body !== undefined) { init.headers = { 'Content-Type': 'application/json' }; init.body = JSON.stringify(body); }
+        return fetch(config.prefix + '/api/mocks/' + encodeURIComponent(mockId) + '/data/' + sub, init)
+            .then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (data) {
+                    if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+                    return data;
+                });
+            });
+    }
+
+    function loadLiveData(mockId) {
+        var st = mockConfigState(mockId);
+        return Promise.all([dataAdmin(mockId, 'GET', 'buckets'), dataAdmin(mockId, 'GET', 'routes')])
+            .then(function (both) {
+                st.live = { buckets: both[0].buckets || [], routes: both[1].routes || [] };
+                return st;
+            }, function () { st.live = null; return st; });
+    }
+
+    function liveBucket(st, name) {
+        return st.live ? st.live.buckets.find(function (b) { return b.name === name; }) : null;
+    }
+
+    function liveRoute(st, path) {
+        if (!st.live || !path) return null;
+        var p = path.charAt(0) === '/' ? path : '/' + path;
+        return st.live.routes.find(function (r) { return r.path === p.replace(/\/+$/, ''); }) || null;
+    }
+
+    function renderDataRow(st, rid, mockId) {
         var row = findRow(st.config.dataRows, rid);
         var edit = function (field) {
             return function (v) { var r = findRow(st.config.dataRows, rid); if (r) { r[field] = v; markDirty(st); } };
@@ -1060,6 +1112,59 @@ el('span', { className: 'bowire-home-section-count',
             if (r) { r._dataText = ta.value; markDirty(st); }
         };
         wrap.appendChild(ta);
+        var live = liveBucket(st, row.name);
+        if (live) wrap.appendChild(renderLiveRow(st, row, live, mockId));
+        return wrap;
+    }
+
+    function renderLiveRow(st, row, live, mockId) {
+        st.shown = st.shown || {};
+        var name = live.name;
+        var line = el('div', { className: 'bowire-mocks-data-live', style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px' });
+        line.appendChild(el('span', { className: 'bowire-home-section-count', textContent: t('mocks.countUnit', {
+            count: live.count,
+            unit: t(live.kind === 'array'
+                ? (live.count === 1 ? 'mocks.unitRecordOne' : 'mocks.unitRecordMany')
+                : (live.count === 1 ? 'mocks.unitFieldOne' : 'mocks.unitFieldMany'))
+        }) }));
+        var showBtn = el('button', { className: 'bowire-empty-card-action', textContent: st.shown[name] !== undefined ? t('mocks.dataHide') : t('mocks.dataShow') });
+        showBtn.onclick = function () {
+            if (st.shown[name] !== undefined) { delete st.shown[name]; render(); return; }
+            dataAdmin(mockId, 'GET', 'buckets/' + encodeURIComponent(name))
+                .then(function (content) { st.shown[name] = JSON.stringify(content, null, 2); render(); },
+                    function (err) { st.error = err.message; render(); });
+        };
+        line.appendChild(showBtn);
+        var resetBtn = el('button', { className: 'bowire-empty-card-action', textContent: t('mocks.dataReset') });
+        resetBtn.onclick = function () {
+            dataAdmin(mockId, 'POST', 'buckets/' + encodeURIComponent(name) + '/reset').then(function (content) {
+                if (st.shown[name] !== undefined) st.shown[name] = JSON.stringify(content, null, 2);
+                if (typeof toast === 'function') toast(t('mocks.dataResetDone', { name: name }), 'success');
+                return loadLiveData(mockId);
+            }).then(render, function (err) { st.error = err.message; render(); });
+        };
+        line.appendChild(resetBtn);
+        var route = liveRoute(st, row.path);
+        if (route) {
+            var label = el('label', { style: 'display:flex;align-items:center;gap:4px' });
+            var check = el('input', { type: 'checkbox' });
+            check.checked = !!route.enabled;
+            check.onchange = function () {
+                dataAdmin(mockId, 'POST', 'routes/enabled', { path: route.path, enabled: check.checked })  // i18n-exempt: an API path
+                    .then(function (data) { st.live.routes = data.routes || []; render(); },
+                        function (err) { st.error = err.message; render(); });
+            };
+            label.appendChild(check);
+            label.appendChild(el('span', { textContent: t('mocks.routeOn') }));
+            line.appendChild(label);
+        }
+        var wrap = el('div', {});
+        wrap.appendChild(line);
+        if (st.shown[name] !== undefined) {
+            wrap.appendChild(el('pre', { className: 'bowire-mocks-data-content',
+                style: 'margin:6px 0 0;max-height:240px;overflow:auto;font-size:12px;font-family:var(--bowire-font-mono)',
+                textContent: st.shown[name] }));
+        }
         return wrap;
     }
 

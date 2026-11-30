@@ -133,10 +133,39 @@ The same configuration reaches the mocks the workbench and an agent run ([#1097]
 - **MCP** — `bowire.mock.start` takes `mockConfig`, the path of the file `--mock-config` takes, alone or with `recording` / `schema` / `grpcSchema` / `graphqlSchema`. A configuration whose routes name a missing bucket is refused before anything starts.
 - **HTTP** — `POST /api/mocks` takes a `config` object, alone (`{ "config": {…}, "label": "backend" }`) or next to any other start shape; `POST /api/mocks/{mockId}/config/apply` takes buckets and routes live. A configuration that does not add up is a 400 that names what is wrong, and changes nothing.
 
+### Changing the data while the mock runs
+
+A test starts from a state it names: read, set and reset a bucket, switch a CRUD route off and on, and reload the configuration's buckets and routes, all while the mock runs ([#1100](https://github.com/Kuestenlogik/Bowire/issues/1100)).
+
+| Request (under `/__bowire/mock/`) | Answer |
+|---|---|
+| `GET buckets` | each bucket with its id property, `kind` (`array` or `object`) and how many records it holds now |
+| `GET buckets/{name}` | the bucket's content |
+| `PUT buckets/{name}` | the content replaced: an array of records, or one object for an object bucket; anything else is a 400 and changes nothing |
+| `POST buckets/{name}/reset`, `POST buckets/reset` | one bucket, or every bucket, back at its seed |
+| `GET routes` | each route with its bucket and whether it is on |
+| `POST routes/enabled` | `{ "path": "/api/todos", "enabled": false }`: a route that is off answers nothing, so its requests go on to the recording or schema |
+| `POST reload` | the buckets and routes of the `--mock-config` file read again; unchanged buckets keep their data, a route that was off stays off |
+
+This is the mock's control surface, so it answers only to a mock started with `--control-token` and only to requests that carry `X-Bowire-Mock-Token`. Reload takes buckets and routes; field overrides and rules are built into the mock when it starts and change on a restart.
+
+The same operations from the other surfaces:
+
+```bash
+bowire mock --mock-config backend.json --port 5300 --control-token s3cret
+bowire mock-data buckets --url http://localhost:5300 --control-token s3cret
+bowire mock-data set todos --file known-state.json --url http://localhost:5300 --control-token s3cret
+bowire mock-data disable /api/todos --url http://localhost:5300 --control-token s3cret
+bowire mock-data reset --url http://localhost:5300 --control-token s3cret     # every bucket
+```
+
+- **Mocks rail** — the **Data and CRUD routes** card shows, per bucket, how many records it holds now, **Show data**, **Reset** and a **Route on** switch, plus **Reset all data**. It goes through `/api/mocks/{mockId}/data/…`, the same operations behind the workbench instead of a control token.
+- **MCP** — `bowire.mock.data` with `action` `buckets`, `get`, `set`, `reset`, `reset-all`, `routes`, `enable-route`, `disable-route` or `reload`, for a mock started with `bowire.mock.start`.
+
 ## Not yet
 
 - The auth gate covers HTTP/WebSocket replay only; the plugin transports (MQTT, DIS, …) are not gated.
 - Flow capture runs the login chain **once** at capture time and stores the resulting token; it does not auto-refresh an expired token — re-run the capture when it expires.
 - The workbench schema-mock picker offers OpenAPI + GraphQL (paste); protobuf needs a binary `FileDescriptorSet`, reachable via `POST /api/mocks` with `schemaPath`. Conditional rules + overrides apply to the REST (OpenAPI) schema-mock path only.
 - Overriding a field *to* JSON `null` (or removing it) is not expressed — a `null` value is treated as "no override".
-- Bucket state cannot yet be read, set or reset on its own while the mock runs ([#1100](https://github.com/Kuestenlogik/Bowire/issues/1100)); applying a configuration with a changed seed is the way to reset a bucket.
+- Reloading a running mock takes the configuration's buckets and routes, not its field overrides and rules; those change on a restart.

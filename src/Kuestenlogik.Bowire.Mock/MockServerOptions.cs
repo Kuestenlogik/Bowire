@@ -319,4 +319,11 @@ public sealed class MockServerOptions
     /// </para>
     /// </summary>
     public MockConfiguration? MockConfig { get; init; }
+
+    /// <summary>
+    /// The file <see cref="MockConfig"/> was read from (#1100), so
+    /// <c>POST /__bowire/mock/reload</c> can read its buckets and CRUD routes
+    /// again while the mock runs. CLI: the <c>--mock-config</c> path.
+    /// </summary>
+    public string? MockConfigPath { get; init; }
 }

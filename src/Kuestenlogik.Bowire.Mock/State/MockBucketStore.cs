@@ -20,6 +20,7 @@ namespace Kuestenlogik.Bowire.Mock.State;
 public sealed class MockBucketStore
 {
     private readonly Dictionary<string, Bucket> _buckets = new(StringComparer.Ordinal);
+    private readonly List<string> _order = [];
 
     /// <summary>A store with the configuration's buckets at their seed.</summary>
     public MockBucketStore(IEnumerable<MockDataBucket> buckets)
@@ -48,6 +49,7 @@ public sealed class MockBucketStore
                 lock (previous.Gate) bucket.Content = previous.Content.DeepClone();
             }
             _buckets[b.Name] = bucket;
+            _order.Add(b.Name);
         }
     }
 
@@ -80,6 +82,64 @@ public sealed class MockBucketStore
         {
             lock (b.Gate) b.Reset();
         }
+    }
+
+    // ---- #1100: the admin view of the buckets ----
+
+    /// <summary>Every bucket with its id property, its shape and how many records it holds now, in configuration order.</summary>
+    public IReadOnlyList<MockBucketInfo> Describe() =>
+        _order.Select(name =>
+        {
+            var b = _buckets[name];
+            lock (b.Gate)
+            {
+                return b.Content is JsonArray records
+                    ? new MockBucketInfo(name, b.IdProperty, MockBucketInfo.ArrayKind, records.Count)
+                    : new MockBucketInfo(name, b.IdProperty, MockBucketInfo.ObjectKind, ((JsonObject)b.Content).Count);
+            }
+        }).ToArray();
+
+    /// <summary>A copy of the bucket's content as it is now; null for an unknown bucket.</summary>
+    public JsonNode? Read(string name)
+    {
+        if (!_buckets.TryGetValue(name, out var b)) return null;
+        lock (b.Gate) return b.Content.DeepClone();
+    }
+
+    /// <summary>
+    /// Replace the bucket's content, so a test starts from a state it names.
+    /// False for an unknown bucket; <see cref="ArgumentException"/> when the
+    /// content is not of the bucket's shape (records for a collection, one
+    /// object for an object bucket), because its routes answer by that shape.
+    /// </summary>
+    public bool Write(string name, JsonNode content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (!_buckets.TryGetValue(name, out var b)) return false;
+        lock (b.Gate)
+        {
+            if (b.Content is JsonArray)
+            {
+                if (content is not JsonArray records)
+                    throw new ArgumentException($"The bucket '{name}' holds records; send a JSON array.");
+                if (records.Any(r => r is not JsonObject))
+                    throw new ArgumentException($"The bucket '{name}' holds records; every element must be a JSON object.");
+            }
+            else if (content is not JsonObject)
+            {
+                throw new ArgumentException($"The bucket '{name}' is one object; send a JSON object.");
+            }
+            b.Content = content.DeepClone();
+        }
+        return true;
+    }
+
+    /// <summary>Put one bucket back to its seed. False for an unknown bucket.</summary>
+    public bool Reset(string name)
+    {
+        if (!_buckets.TryGetValue(name, out var b)) return false;
+        lock (b.Gate) b.Reset();
+        return true;
     }
 
     internal sealed class Bucket

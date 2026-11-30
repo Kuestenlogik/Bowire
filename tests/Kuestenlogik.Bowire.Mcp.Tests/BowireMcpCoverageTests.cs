@@ -388,6 +388,51 @@ public sealed class BowireMcpCoverageTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task MockData_Reads_Sets_Resets_Switches_And_Reloads_A_Mocks_Data()
+    {
+        // #1100 — bowire.mock.data over a mock the agent started with a mockConfig.
+        var dir = NewTempDir("mock-data");
+        var configPath = SafePath.Combine(dir, "backend.json");
+        await File.WriteAllTextAsync(configPath, """
+            {
+              "buckets": [ { "name": "users", "data": [ { "id": 1, "name": "Ada" } ] } ],
+              "crudRoutes": [ { "path": "/users", "bucket": "users" } ]
+            }
+            """, TestContext.Current.CancellationToken);
+        var tools = BuildTools();
+        using var started = JsonDocument.Parse(await tools.MockStart(mockConfig: configPath, port: 0, host: "127.0.0.1",
+            ct: TestContext.Current.CancellationToken));
+        var handle = started.RootElement.GetProperty("handle").GetString()!;
+        var ct = TestContext.Current.CancellationToken;
+        try
+        {
+            Assert.Contains("\"count\":1", await tools.MockData(handle, "buckets", ct: ct), StringComparison.Ordinal);
+            Assert.Equal("""[{"id":5,"name":"Set"}]""",
+                await tools.MockData(handle, "set", bucket: "users", content: """[{"id":5,"name":"Set"}]""", ct: ct));
+            Assert.Contains("JSON array", await tools.MockData(handle, "set", bucket: "users", content: "{}", ct: ct), StringComparison.Ordinal);
+            Assert.Equal("""[{"id":1,"name":"Ada"}]""", await tools.MockData(handle, "reset", bucket: "users", ct: ct));
+            Assert.Contains("\"enabled\":false", await tools.MockData(handle, "disable-route", path: "/users", ct: ct), StringComparison.Ordinal);
+            Assert.Contains("\"enabled\":true", await tools.MockData(handle, "enable-route", path: "/users", ct: ct), StringComparison.Ordinal);
+
+            await File.WriteAllTextAsync(configPath, """
+                {
+                  "buckets": [ { "name": "users", "data": [] }, { "name": "ships", "data": [] } ],
+                  "crudRoutes": [ { "path": "/users", "bucket": "users" }, { "path": "/ships", "bucket": "ships" } ]
+                }
+                """, ct);
+            Assert.Contains("\"ships\"", await tools.MockData(handle, "reload", ct: ct), StringComparison.Ordinal);
+
+            Assert.Contains("no bucket named 'boats'", await tools.MockData(handle, "get", bucket: "boats", ct: ct), StringComparison.Ordinal);
+            Assert.Contains("unknown action", await tools.MockData(handle, "drop", ct: ct), StringComparison.Ordinal);
+            Assert.Contains("no running mock", await tools.MockData("nope", "buckets", ct: ct), StringComparison.Ordinal);
+        }
+        finally
+        {
+            await tools.MockStop(handle);
+        }
+    }
+
+    [Fact]
     public async Task MockStart_Refuses_A_Configuration_That_Does_Not_Add_Up_Before_Starting()
     {
         var dir = NewTempDir("mock-config");

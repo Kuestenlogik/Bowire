@@ -33,6 +33,7 @@ The mock configuration can now declare buckets, JSON that requests change, and C
 Collection reads filter (`field_op=value`), sort and page, with `X-Total-Count` and `X-Filtered-Count`; new records get the next numeric id or a UUID.
 `bowire mock --mock-config backend.json` runs on such a configuration alone; with a recording or schema, the CRUD routes answer first.
 The Mocks rail starts a mock from a pasted configuration and edits any running mock's buckets and routes live, keeping the data of a bucket that did not change; MCP `bowire.mock.start` takes `mockConfig`, and `POST /api/mocks` a `config` (#1097).
+While the mock runs, a test reads, sets and resets its buckets, switches routes off and on and reloads the configuration's buckets and routes: under `/__bowire/mock/*` behind the control token, with `bowire mock-data`, in the Mocks rail and through MCP `bowire.mock.data` (#1100).
 
 ### Who sent what to whom: the sequence view (#1048)
 A stream whose frames name a sender and a recipient can now be read as a sequence diagram: lifelines per party, an arrow per message, and a reply paired with its request and the time between them.

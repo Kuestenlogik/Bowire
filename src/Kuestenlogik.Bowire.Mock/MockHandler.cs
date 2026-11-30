@@ -81,11 +81,35 @@ public sealed class MockHandler
         _currentSelect = options.Select;
     }
 
-    private static CrudState? BuildCrud(MockConfiguration config, State.MockBucketStore? carryFrom)
+    private static CrudState? BuildCrud(MockConfiguration config, CrudState? carryFrom)
     {
         if (config.CrudRoutes.Count == 0) return null;
-        var store = new State.MockBucketStore(config.Buckets, carryFrom);
-        return new CrudState(store, new State.MockCrudRoutes(store, config.CrudRoutes));
+        var store = new State.MockBucketStore(config.Buckets, carryFrom?.Store);
+        return new CrudState(store, new State.MockCrudRoutes(store, config.CrudRoutes, carryFrom?.Routes));
+    }
+
+    /// <summary>The mock's CRUD routes (#1100); null when the configuration declares none.</summary>
+    public State.MockCrudRoutes? CrudRoutes => _crud?.Routes;
+
+    /// <summary>The file the configuration was read from, for <see cref="ReloadDataAsync"/>; null when there is none.</summary>
+    public string? MockConfigPath => _options.MockConfigPath;
+
+    /// <summary>
+    /// #1100: read the configuration file again and take its buckets and CRUD
+    /// routes, as <see cref="ReplaceData"/> does: a bucket whose definition is
+    /// unchanged keeps its data, a route that was switched off stays off.
+    /// Field overrides and rules are part of the recording the mock was started
+    /// with and change on a restart. False when the mock has no configuration
+    /// file; <see cref="IOException"/>, <see cref="JsonException"/> or
+    /// <see cref="ArgumentException"/>, changing nothing, when it cannot be read
+    /// or does not add up.
+    /// </summary>
+    public async Task<bool> ReloadDataAsync(CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(_options.MockConfigPath)) return false;
+        var config = MockConfiguration.Parse(await File.ReadAllTextAsync(_options.MockConfigPath, ct).ConfigureAwait(false));
+        ReplaceData(config);
+        return true;
     }
 
     /// <summary>
@@ -98,7 +122,7 @@ public sealed class MockHandler
     public void ReplaceData(MockConfiguration config)
     {
         ArgumentNullException.ThrowIfNull(config);
-        _crud = BuildCrud(config, _crud?.Store);
+        _crud = BuildCrud(config, _crud);
     }
 
     /// <summary>
@@ -524,6 +548,14 @@ public sealed class MockHandler
         if (path == "/__bowire/mock/scenario" && ctx.Request.Method == "POST")
         {
             await HandleScenarioSwitchAsync(ctx);
+            return;
+        }
+        // #1100 — the data admin surface: buckets, CRUD routes, reload.
+        if (path.StartsWith("/__bowire/mock/buckets", StringComparison.Ordinal)
+            || path.StartsWith("/__bowire/mock/routes", StringComparison.Ordinal)
+            || path == "/__bowire/mock/reload")
+        {
+            await State.MockDataAdmin.HandleAsync(ctx, this, path["/__bowire/mock/".Length..]);
             return;
         }
 

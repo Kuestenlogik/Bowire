@@ -19,6 +19,8 @@ const appended = `
         normalize: normalizeMockConfig,
         serialize: serializeMockConfig,
         apply: applyMockConfig,
+        loadLive: loadLiveData,
+        dataAdmin: dataAdmin,
         state: mockConfigState,
         shim: window.__bowireMocks,
         selected: function () { return mockSelectedId; }
@@ -170,4 +172,28 @@ test('a configuration the mock took is saved after it', async () => {
 
     assert.deepEqual(calls, ['POST', 'PUT']);
     assert.equal(st.dirty, false);
+});
+
+test('the data card reads what the running mock holds now, through the workbench', async () => {
+    const calls = [];
+    const { api } = fresh((url, init) => {
+        calls.push(init.method + ' ' + url);
+        const body = url.endsWith('/buckets')
+            ? { buckets: [{ name: 'users', idProperty: 'id', kind: 'array', count: 2 }] }
+            : { routes: [{ path: '/users', bucket: 'users', enabled: false }] };
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) });
+    });
+
+    const st = await api.loadLive('m6');
+
+    assert.deepEqual(calls, ['GET /bowire/api/mocks/m6/data/buckets', 'GET /bowire/api/mocks/m6/data/routes']);
+    assert.equal(st.live.buckets[0].count, 2);
+    assert.equal(st.live.routes[0].enabled, false);
+});
+
+test("a refused data request carries the mock's reason", async () => {
+    const { api } = fresh(() => Promise.resolve({ ok: false, status: 400,
+        json: () => Promise.resolve({ error: "The bucket 'users' holds records; send a JSON array." }) }));
+
+    await assert.rejects(api.dataAdmin('m7', 'PUT', 'buckets/users', {}), /send a JSON array/);
 });

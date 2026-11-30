@@ -291,6 +291,7 @@ internal static class BowireCli
         root.Add(BenchCommand.Build());
         root.Add(ReportCommand.Build());
         root.Add(AuthRecordingCommand.Build());
+        root.Add(MockDataCommand.Build(cfg));
         root.Add(ProjectCommand.Build());
         // #117 - `bowire docs translations` scaffolds and checks a UI locale.
         root.Add(TranslationsCommand.Build());

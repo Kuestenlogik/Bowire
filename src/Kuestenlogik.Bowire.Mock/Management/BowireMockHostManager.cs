@@ -128,6 +128,12 @@ public sealed class BowireMockHostManager : IAsyncDisposable
     private MockHandler? HandlerFor(string mockId) =>
         _entries.TryGetValue(mockId, out var entry) ? entry.Server.Handler : null;
 
+    /// <summary>
+    /// The handler of a running mock (#1100), for its data admin surface.
+    /// Null when the mock id isn't running.
+    /// </summary>
+    public MockHandler? GetHandler(string mockId) => HandlerFor(mockId);
+
     /// <summary>List the stubs (recording steps) of a running mock.</summary>
     public IReadOnlyList<Mocking.BowireRecordingStep>? GetStubs(string mockId) => HandlerFor(mockId)?.ListStubs();
 

@@ -186,6 +186,7 @@ internal static class MockCommand
                 LiveSchemaHandlers = liveSchemaHandlers,
                 HostingExtensions = hostingExtensions,
                 MockConfig = mockConfig,
+                MockConfigPath = string.IsNullOrEmpty(cli.MockConfigPath) ? null : Path.GetFullPath(cli.MockConfigPath),
                 // #562: --require-auth <token> gates every HTTP/WebSocket mocked
                 // request behind a matching bearer token (plugin transports —
                 // MQTT/DIS/… — run on their own sockets and are not gated);

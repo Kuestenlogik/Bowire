@@ -357,6 +357,7 @@ public sealed class MockServer : IAsyncDisposable
                 opts.ProxyRecordPath = _options.ProxyRecordPath; // #430: record-through capture
                 opts.RequestObserver = _options.RequestObserver;
                 opts.MockConfig = _options.MockConfig; // #1096: buckets and CRUD routes
+                opts.MockConfigPath = _options.MockConfigPath; // #1100: reload
                 opts.OnHandlerCreated = h => Handler = h; // #404: capture for per-stub CRUD
             };
 

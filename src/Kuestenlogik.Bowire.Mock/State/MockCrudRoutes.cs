@@ -34,23 +34,56 @@ public sealed class MockCrudRoutes
     private const string JsonType = "application/json; charset=utf-8";
     private readonly MockBucketStore _store;
     private readonly List<(string Path, string Bucket)> _routes;
+    private readonly List<(string Path, string Bucket)> _declared;
+
+    // #1100 — the routes switched off while the mock runs, by path.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _disabled = new(StringComparer.Ordinal);
 
     /// <summary>The routes of a configuration over <paramref name="store"/>.</summary>
     public MockCrudRoutes(MockBucketStore store, IEnumerable<MockCrudRoute> routes)
+        : this(store, routes, carryFrom: null)
+    {
+    }
+
+    /// <summary>
+    /// The routes of a configuration applied to a running mock: a path that was
+    /// switched off in <paramref name="carryFrom"/> stays off (#1100).
+    /// </summary>
+    internal MockCrudRoutes(MockBucketStore store, IEnumerable<MockCrudRoute> routes, MockCrudRoutes? carryFrom)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(routes);
         _store = store;
-        _routes = [];
+        _declared = [];
         foreach (var r in routes)
         {
             var path = Normalise(r.Path);
             if (path.Length < 2) throw new ArgumentException($"A CRUD route needs a path, not '{r.Path}'.");
             if (!store.Contains(r.Bucket)) throw new ArgumentException($"The CRUD route '{r.Path}' names no bucket called '{r.Bucket}'.");
-            _routes.Add((path, r.Bucket));
+            _declared.Add((path, r.Bucket));
+            if (carryFrom is not null && carryFrom._disabled.ContainsKey(path)) _disabled[path] = 0;
         }
         // Longest first, so /api/users/roles is not read as a user of /api/users.
+        _routes = [.. _declared];
         _routes.Sort((a, b) => b.Path.Length.CompareTo(a.Path.Length));
+    }
+
+    /// <summary>Every route with its bucket and whether it is on, in configuration order (#1100).</summary>
+    public IReadOnlyList<MockCrudRouteInfo> Describe() =>
+        _declared.Select(r => new MockCrudRouteInfo(r.Path, r.Bucket, !_disabled.ContainsKey(r.Path))).ToArray();
+
+    /// <summary>
+    /// Switch a route on or off while the mock runs (#1100). A route that is off
+    /// answers nothing; its requests go on to the recording or schema. False
+    /// when no route has that path.
+    /// </summary>
+    public bool SetEnabled(string path, bool enabled)
+    {
+        var normalised = Normalise(path);
+        if (!_declared.Any(r => string.Equals(r.Path, normalised, StringComparison.Ordinal))) return false;
+        if (enabled) _disabled.TryRemove(normalised, out _);
+        else _disabled[normalised] = 0;
+        return true;
     }
 
     /// <summary>Whether any route is configured.</summary>
@@ -70,6 +103,7 @@ public sealed class MockCrudRoutes
         var path = Normalise(ctx.Request.Path.Value);
         foreach (var (route, bucket) in _routes)
         {
+            if (_disabled.ContainsKey(route)) continue;
             if (string.Equals(path, route, StringComparison.Ordinal))
             {
                 await CollectionAsync(ctx, route, bucket);

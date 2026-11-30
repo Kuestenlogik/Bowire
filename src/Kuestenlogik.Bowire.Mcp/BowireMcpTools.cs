@@ -983,6 +983,7 @@ public sealed class BowireMcpTools
             GrpcSchemaPath = grpcSchema,
             GraphQlSchemaPath = graphqlSchema,
             MockConfig = config,
+            MockConfigPath = config is null ? null : Path.GetFullPath(mockConfig!),
             Port = port,
             Host = host
         };
@@ -1005,6 +1006,69 @@ public sealed class BowireMcpTools
         {
             _logger.LogDebug(ex, "Mock server start failed");
             return $"bowire.mock.start failed: {ex.Message}";
+        }
+    }
+
+    [McpServerTool(Name = "bowire.mock.data")]
+    [Description("Read and change the data of a mock started by bowire.mock.start with a mockConfig, so a test starts from a known state. action: `buckets` (list with id property, kind and count), `get` (a bucket's content), `set` (replace a bucket's content with `content`, a JSON array of records or one object, as the bucket holds), `reset` (one bucket back to its seed), `reset-all`, `routes` (CRUD routes and whether each is on), `enable-route` / `disable-route` (by `path`; a route that is off lets its requests go on to the recording or schema), `reload` (read the configuration file's buckets and routes again; unchanged buckets keep their data).")]
+    public async Task<string> MockData(
+        [Description("Handle returned by bowire.mock.start.")] string handle,
+        [Description("buckets, get, set, reset, reset-all, routes, enable-route, disable-route or reload.")] string action,
+        [Description("The bucket, for get, set and reset.")] string? bucket = null,
+        [Description("The new content for set: a JSON array of records, or one JSON object for an object bucket.")] string? content = null,
+        [Description("The route's path, for enable-route and disable-route.")] string? path = null,
+        CancellationToken ct = default)
+    {
+        if (!_mockHandles.TryGet(handle, out var mock) || mock?.Handler is not { } handler)
+            return $"bowire.mock.data: no running mock with handle '{handle}'.";
+        var store = handler.Buckets;
+        object Buckets() => new { buckets = store?.Describe() ?? [] };
+        object Routes() => new { routes = handler.CrudRoutes?.Describe() ?? [] };
+        string NoBucket() => $"bowire.mock.data: no bucket named '{bucket}'.";
+
+        switch (action)
+        {
+            case "buckets":
+                return JsonSerializer.Serialize(Buckets(), JsonOpts);
+            case "routes":
+                return JsonSerializer.Serialize(Routes(), JsonOpts);
+            case "get":
+                return store?.Read(bucket ?? "") is { } current ? current.ToJsonString() : NoBucket();
+            case "set":
+            {
+                if (store is null || !store.Contains(bucket ?? "")) return NoBucket();
+                JsonNode? node;
+                try { node = JsonNode.Parse(content ?? ""); }
+                catch (JsonException ex) { return "bowire.mock.data: content is not JSON: " + ex.Message; }
+                if (node is null) return "bowire.mock.data: set needs content.";
+                try { store.Write(bucket!, node); }
+                catch (ArgumentException ex) { return "bowire.mock.data: " + ex.Message; }
+                return store.Read(bucket!)!.ToJsonString();
+            }
+            case "reset":
+                return store is not null && store.Reset(bucket ?? "") ? store.Read(bucket!)!.ToJsonString() : NoBucket();
+            case "reset-all":
+                store?.ResetAll();
+                return JsonSerializer.Serialize(Buckets(), JsonOpts);
+            case "enable-route":
+            case "disable-route":
+                if (handler.CrudRoutes is not { } routes || !routes.SetEnabled(path ?? "", action == "enable-route"))
+                    return $"bowire.mock.data: no CRUD route on '{path}'.";
+                return JsonSerializer.Serialize(Routes(), JsonOpts);
+            case "reload":
+                try
+                {
+                    if (!await handler.ReloadDataAsync(ct).ConfigureAwait(false))
+                        return "bowire.mock.data: this mock was not started with a mockConfig, so there is nothing to reload.";
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+                {
+                    return "bowire.mock.data: the configuration was not reloaded: " + ex.Message;
+                }
+                store = handler.Buckets;
+                return JsonSerializer.Serialize(new { buckets = store?.Describe() ?? [], routes = handler.CrudRoutes?.Describe() ?? [] }, JsonOpts);
+            default:
+                return $"bowire.mock.data: unknown action '{action}'. Use buckets, get, set, reset, reset-all, routes, enable-route, disable-route or reload.";
         }
     }
 

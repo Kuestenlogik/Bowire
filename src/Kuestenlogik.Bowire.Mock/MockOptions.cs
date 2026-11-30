@@ -196,6 +196,14 @@ public sealed class MockOptions
     public Kuestenlogik.Bowire.Mocking.MockConfiguration? MockConfig { get; set; }
 
     /// <summary>
+    /// The file <see cref="MockConfig"/> was read from (#1100), so the admin
+    /// surface can reload its buckets and CRUD routes while the mock runs
+    /// (<c>POST /__bowire/mock/reload</c>). Null when the configuration came
+    /// from somewhere else; reload then has nothing to read.
+    /// </summary>
+    public string? MockConfigPath { get; set; }
+
+    /// <summary>
     /// #404: invoked with the <see cref="MockHandler"/> just after
     /// <c>UseBowireMock</c> creates it, so a host (e.g. the standalone
     /// <see cref="MockServer"/>) can capture the handler and expose per-stub

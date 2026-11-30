@@ -183,6 +183,47 @@ public sealed class MockDataFromRailTests
     }
 
     [Fact]
+    public async Task The_Workbench_Reaches_A_Running_Mocks_Data_Without_A_Control_Token()
+    {
+        // #1100 — the same admin surface as /__bowire/mock/*, under the mock's
+        // management API; a manager mock has no control token and needs none.
+        using var host = await BuildHost();
+        var api = host.GetTestClient();
+        using var started = await Post(api, "/api/mocks", $$"""{ "config": {{Users}} }""");
+        var (mockId, url) = await SummaryOf(started);
+
+        try
+        {
+            using (var set = new HttpRequestMessage(HttpMethod.Put, new Uri($"/api/mocks/{mockId}/data/buckets/users", UriKind.Relative))
+                   { Content = new StringContent("""[ { "id": 9, "name": "Set" } ]""", Encoding.UTF8, "application/json") })
+            using (var response = await api.SendAsync(set, Ct))
+            {
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            }
+            using var mock = new HttpClient { BaseAddress = new Uri(url) };
+            Assert.Contains("\"Set\"", await mock.GetStringAsync(new Uri("/users", UriKind.Relative), Ct), StringComparison.Ordinal);
+
+            using var off = await Post(api, $"/api/mocks/{mockId}/data/routes/enabled", """{ "path": "/users", "enabled": false }""");
+            Assert.Equal(HttpStatusCode.OK, off.StatusCode);
+            using (var gone = await mock.GetAsync(new Uri("/users", UriKind.Relative), Ct))
+            {
+                Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
+            }
+
+            using var list = await api.GetAsync(new Uri($"/api/mocks/{mockId}/data/buckets", UriKind.Relative), Ct);
+            Assert.Contains("\"count\":1", await list.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+            using var reload = await Post(api, $"/api/mocks/{mockId}/data/reload", "{}");
+            Assert.Equal(HttpStatusCode.Conflict, reload.StatusCode);   // the workbench re-applies its stored configuration instead
+            using var unknown = await api.GetAsync(new Uri("/api/mocks/no-such-mock/data/buckets", UriKind.Relative), Ct);
+            Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        }
+        finally
+        {
+            using var _ = await api.DeleteAsync(new Uri("/api/mocks/" + mockId, UriKind.Relative), Ct);
+        }
+    }
+
+    [Fact]
     public async Task A_Configuration_That_Does_Not_Add_Up_Changes_Nothing_On_A_Running_Mock()
     {
         using var host = await BuildHost();

@@ -397,6 +397,22 @@ public static class BowireMockManagementEndpoints
                 : Results.NotFound(new { error = $"Mock {mockId} not running." });
         }).ExcludeFromDescription();
 
+        // #1100: the data admin surface of a RUNNING mock — the same
+        // operations its own /__bowire/mock/* control surface offers, here
+        // behind the workbench rather than a control token.
+        endpoints.MapMethods($"{basePath}/api/mocks/{{mockId}}/data/{{**rest}}", ["GET", "PUT", "POST"],
+            async (string mockId, string? rest, HttpContext ctx, BowireMockHostManager manager) =>
+        {
+            var handler = manager.GetHandler(mockId);
+            if (handler is null)
+            {
+                ctx.Response.StatusCode = 404;
+                await ctx.Response.WriteAsJsonAsync(new { error = $"Mock {mockId} not running." }, JsonOptions, ctx.RequestAborted);
+                return;
+            }
+            await State.MockDataAdmin.HandleAsync(ctx, handler, rest ?? "");
+        }).ExcludeFromDescription();
+
         // #408: named-scenario state on a RUNNING mock.
         endpoints.MapGet($"{basePath}/api/mocks/{{mockId}}/scenarios",
             (string mockId, BowireMockHostManager manager) =>
