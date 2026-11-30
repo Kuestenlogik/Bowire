@@ -72,7 +72,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
-**2/28 done** · 26 backlog
+**1/27 done** · 26 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -103,21 +103,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [782](https://github.com/Kuestenlogik/Bowire/issues/782) | Bowire | [Document the public API and drop the CS1591 suppression](#issue-kuestenlogik-bowire-782) | ⬜ Backlog |  |
 | [997](https://github.com/Kuestenlogik/Bowire/issues/997) | Bowire | [AOT and trimming readiness: explicit plugin registration, annotated reflection paths](#issue-kuestenlogik-bowire-997) | ⬜ Backlog | `area:plugin-sdk` |
 | [215](https://github.com/Kuestenlogik/Bowire/issues/215) | Bowire | [Test infra: IProcessLauncher seam in PluginManager to cover dotnet-shell-out paths](#issue-kuestenlogik-bowire-215) | ✅ Done | `area:plugin-sdk` |
-| [529](https://github.com/Kuestenlogik/Bowire/issues/529) | Bowire | [OData plugin: EDM functions and actions are never discovered (class doc claims they are)](#issue-kuestenlogik-bowire-529) | ✅ Done | `area:plugin-sdk` |
-
-### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
-
-**7/7 done**
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [100](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100) | Protocol.Akka | [Actor tree: the live actor hierarchy as a workbench view the plugin ships](#issue-kuestenlogik-bowire-protocol-akka-100) | ✅ Done | `area:workbench` |
-| [101](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/101) | Protocol.Akka | [Lifecycle and supervision: started, stopped, restarted, and the exception behind each restart](#issue-kuestenlogik-bowire-protocol-akka-101) | ✅ Done | `area:plugin-sdk` |
-| [102](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/102) | Protocol.Akka | [Log stream: the actor system's own log events, filterable by level, path and source](#issue-kuestenlogik-bowire-protocol-akka-102) | ✅ Done | `area:plugin-sdk` |
-| [103](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/103) | Protocol.Akka | [Mailbox wait and processing time per message](#issue-kuestenlogik-bowire-protocol-akka-103) | ✅ Done | `area:plugin-sdk` |
-| [104](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/104) | Protocol.Akka | [Ask from the workbench: send, wait for the reply, and see request and reply paired](#issue-kuestenlogik-bowire-protocol-akka-104) | ✅ Done | `area:plugin-sdk` |
-| [109](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/109) | Protocol.Akka | [Ask the actor system through MCP: tap, tree, lifecycle and throughput as tools](#issue-kuestenlogik-bowire-protocol-akka-109) | ✅ Done | `area:plugin-sdk` |
-| [124](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/124) | Protocol.Akka | [Actions from a tree node: watch its messages, open its mailbox, tell it](#issue-kuestenlogik-bowire-protocol-akka-124) | ✅ Done | `area:plugin-sdk` |
 
 ### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
 
@@ -179,22 +164,22 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Surgewave v0.2 — Typed produce through the Schema Registry
 
-**2/4 done** · 2 backlog
+**3/4 done** · 1 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [85](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/85) | Protocol.Surgewave | [Typed produce through the Schema Registry: field shapes and Avro / Protobuf encoding](#issue-kuestenlogik-bowire-protocol-surgewave-85) | ⬜ Backlog | `area:plugin-sdk` |
-| [87](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/87) | Protocol.Surgewave | [Describe the hand-entry form: produce and consume, topic, key and partition](#issue-kuestenlogik-bowire-protocol-surgewave-87) | ⬜ Backlog |  |
 | [86](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/86) | Protocol.Surgewave | [Produce sends none of the call's metadata as record headers, although the code says it does](#issue-kuestenlogik-bowire-protocol-surgewave-86) | ✅ Done |  |
+| [87](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/87) | Protocol.Surgewave | [Describe the hand-entry form: produce and consume, topic, key and partition](#issue-kuestenlogik-bowire-protocol-surgewave-87) | ✅ Done |  |
 | [88](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/88) | Protocol.Surgewave | [?protocol=kafka fails: the plugin does not ship the Kafka wire transport](#issue-kuestenlogik-bowire-protocol-surgewave-88) | ✅ Done |  |
 
 ### Samples v0.1.21 — Against Bowire 2.11
 
-**0/1 done** · 1 backlog
+**1/1 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [157](https://github.com/Kuestenlogik/Bowire.Samples/issues/157) | Samples | [harbor-demo: gRPC hosts that are discovered by URL must map reflection themselves from Bowire 2.11](#issue-kuestenlogik-bowire-samples-157) | ⬜ Backlog |  |
+| [157](https://github.com/Kuestenlogik/Bowire.Samples/issues/157) | Samples | [harbor-demo: gRPC hosts that are discovered by URL must map reflection themselves from Bowire 2.11](#issue-kuestenlogik-bowire-samples-157) | ✅ Done |  |
 
 ### Sdk.Go v0.2 — Windows in CI, against Bowire 2.11
 
@@ -203,14 +188,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [7](https://github.com/Kuestenlogik/Bowire.Sdk.Go/issues/7) | Sdk.Go | [e2e on Windows in CI, once Bowire 2.11 is released](#issue-kuestenlogik-bowire-sdk-go-7) | ⬜ Backlog |  |
-
-### Sdk.Python v0.5 — Duplex channels
-
-**1/1 done**
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [11](https://github.com/Kuestenlogik/Bowire.Sdk.Python/issues/11) | Sdk.Python | [Duplex channels: open_channel, channel.send and channel.close, owned by the session that opened them](#issue-kuestenlogik-bowire-sdk-python-11) | ✅ Done | `area:plugin-sdk` |
 
 ### Templates v1.1.17 — No warning suppressions *(due 2026-11-14)*
 
@@ -221,15 +198,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [24](https://github.com/Kuestenlogik/Bowire.Templates/issues/24) | Templates | [Warning suppressions: NU5128 on the template pack, CS1591 in the plugin template](#issue-kuestenlogik-bowire-templates-24) | 🟡 In progress | `area:plugin-sdk` |
 | [23](https://github.com/Kuestenlogik/Bowire.Templates/issues/23) | Templates | [Scaffolded plugins start without a known advisory: SignalR.Client and TestHost pins to 10.0.13](#issue-kuestenlogik-bowire-templates-23) | ✅ Done | `area:plugin-sdk` |
 | [25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) | Templates | [No suppression without a reason in the template package](#issue-kuestenlogik-bowire-templates-25) | ✅ Done |  |
-
-### VS Code v1.1 — Marketplace publish via Entra ID *(due 2026-11-30)*
-
-**2/2 done**
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [613](https://github.com/Kuestenlogik/Bowire/issues/613) | Bowire | [Move the VS Code Marketplace publish off PATs to Entra ID before 2026-12-01](#issue-kuestenlogik-bowire-613) | ✅ Done | `area:cli` |
-| [779](https://github.com/Kuestenlogik/Bowire/issues/779) | Bowire | [Revoke the old VSCE_PAT in Azure DevOps](#issue-kuestenlogik-bowire-779) | ✅ Done |  |
 
 ### Backlog (not yet scheduled)
 
@@ -635,56 +603,6 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 
 > **Status:** obsolete, not done. The premise no longer holds — the body below records why; the original proposal is in the issue history. [[more]](https://github.com/Kuestenlogik/Bowire/issues/215)
 
-#### <a id="issue-kuestenlogik-bowire-529"></a>✅ Done · [#529](https://github.com/Kuestenlogik/Bowire/issues/529) OData plugin: EDM functions and actions are never discovered (class doc claims they are)
-
-> `area:plugin-sdk`
-
-`BowireODataProtocol.DiscoverAsync` emits exactly five methods per entity set — GET, GET_BY_KEY, POST, PATCH, DELETE. EDM **functions and actions** are parsed into the model but never surfaced, so they cannot be invoked from the workbench. [[more]](https://github.com/Kuestenlogik/Bowire/issues/529)
-
-### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-100"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#100](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100) Actor tree: the live actor hierarchy as a workbench view the plugin ships
-
-> `area:workbench`
-
-To tap, filter or tell, a user has to know actor paths already. Nothing in the workbench shows what is running: which actors exist under `/user`, who supervises whom, which children come and go. A tree of the live hierarchy is the natural entry point to every other Akka feature, the way the map is for geodata. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/100)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-101"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#101](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/101) Lifecycle and supervision: started, stopped, restarted, and the exception behind each restart
-
-> `area:plugin-sdk`
-
-"Why does this actor keep restarting?" is the most common Akka debugging question, and the workbench cannot answer it: the tap sees messages, not lifecycle. Restarts and the exceptions that caused them are in the log at best. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/101)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-102"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#102](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/102) Log stream: the actor system's own log events, filterable by level, path and source
-
-> `area:plugin-sdk`
-
-Messages and logs of an actor system live in different tools. The workbench already streams the messages; the log events next to them would put cause and effect on one timeline. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/102)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-103"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#103](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/103) Mailbox wait and processing time per message
-
-> `area:plugin-sdk`
-
-The tap sees a message when it is enqueued. Whether an actor is slow because messages wait long in its mailbox or because handling each one takes long is not visible, and that is the question behind most throughput problems. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/103)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-104"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#104](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/104) Ask from the workbench: send, wait for the reply, and see request and reply paired
-
-> `area:plugin-sdk`
-
-`Tap/Tell` with `replyTimeoutMs` already waits for the first reply, but it is not an Ask: the reply is not tied to the request, and in the message stream nothing shows which reply answers which message. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/104)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-109"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#109](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/109) Ask the actor system through MCP: tap, tree, lifecycle and throughput as tools
-
-> `area:plugin-sdk`
-
-An agent investigating "why do dead letters increase?" or "which actor is the bottleneck?" needs the same views a person has in the workbench. Bowire already serves MCP; the Akka views should be reachable there as tools, with the same rights. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/109)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-124"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#124](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/124) Actions from a tree node: watch its messages, open its mailbox, tell it
-
-> `area:plugin-sdk`
-
-The actor tree (#100) shows what runs. A node's badges say whether the actor is tapped and whether Tell may reach it, but from a node you can't yet *do* anything: watch its messages, look into its mailbox, or send it a message. That was the rest of #100. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/124)
-
 ### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
 
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-111"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#111](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/111) Cluster membership: nodes, roles, status, leader and reachability, live
@@ -827,13 +745,13 @@ Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand 
 
 Same gap as the Kafka plugin: produce sends the value as UTF-8 only, and the Schema Registry (`SurgewaveSchemaRegistry.cs:10-21`) is used to summarise and to decode on consume, not to describe or encode a produce. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/85)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-surgewave-87"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Surgewave#87](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/87) Describe the hand-entry form: produce and consume, topic, key and partition
-
-Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand (Kuestenlogik/Bowire#995): `IBowireManualEntry` returns the call kinds (each with a method type and its `service` / `method` as templates over the fields) and the fields (each going into the templates or into the metadat … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/87)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-surgewave-86"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Surgewave#86](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/86) Produce sends none of the call's metadata as record headers, although the code says it does
 
 Same as the Kafka plugin: the security config and `BowireSurgewaveProtocol.cs:212,221` say the remaining metadata goes out as Kafka headers, but produce sets no headers on the message; only `key` and `partition` are read (`:264,274`). [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/86)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-surgewave-87"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Surgewave#87](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/87) Describe the hand-entry form: produce and consume, topic, key and partition
+
+Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand (Kuestenlogik/Bowire#995): `IBowireManualEntry` returns the call kinds (each with a method type and its `service` / `method` as templates over the fields) and the fields (each going into the templates or into the metadat … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/87)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-surgewave-88"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Surgewave#88](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/88) ?protocol=kafka fails: the plugin does not ship the Kafka wire transport
 
@@ -841,7 +759,7 @@ README and `docs/protocol.md` offer `surgewave://broker:9092?protocol=kafka` (th
 
 ### Samples v0.1.21 — Against Bowire 2.11
 
-#### <a id="issue-kuestenlogik-bowire-samples-157"></a>⬜ Backlog · [Kuestenlogik/Bowire.Samples#157](https://github.com/Kuestenlogik/Bowire.Samples/issues/157) harbor-demo: gRPC hosts that are discovered by URL must map reflection themselves from Bowire 2.11
+#### <a id="issue-kuestenlogik-bowire-samples-157"></a>✅ Done · [Kuestenlogik/Bowire.Samples#157](https://github.com/Kuestenlogik/Bowire.Samples/issues/157) harbor-demo: gRPC hosts that are discovered by URL must map reflection themselves from Bowire 2.11
 
 From Bowire 2.11, `MapBowire()` no longer maps the gRPC reflection endpoints (Kuestenlogik/Bowire#992). An embedded workbench reads the host's compiled descriptors instead, so each sample's own workbench keeps working. … [[more]](https://github.com/Kuestenlogik/Bowire.Samples/issues/157)
 
@@ -850,14 +768,6 @@ From Bowire 2.11, `MapBowire()` no longer maps the gRPC reflection endpoints (Ku
 #### <a id="issue-kuestenlogik-bowire-sdk-go-7"></a>⬜ Backlog · [Kuestenlogik/Bowire.Sdk.Go#7](https://github.com/Kuestenlogik/Bowire.Sdk.Go/issues/7) e2e on Windows in CI, once Bowire 2.11 is released
 
 The e2e job runs on Linux only. The example's manifest names its binary as a bare `echo`, and on Windows the host used to miss the shipped `echo.exe` and start the first `echo.exe` on PATH instead (Git's). … [[more]](https://github.com/Kuestenlogik/Bowire.Sdk.Go/issues/7)
-
-### Sdk.Python v0.5 — Duplex channels
-
-#### <a id="issue-kuestenlogik-bowire-sdk-python-11"></a>✅ Done · [Kuestenlogik/Bowire.Sdk.Python#11](https://github.com/Kuestenlogik/Bowire.Sdk.Python/issues/11) Duplex channels: open_channel, channel.send and channel.close, owned by the session that opened them
-
-> `area:plugin-sdk`
-
-The Python SDK has no duplex channels. A plugin cannot implement `open_channel`, the runtime answers `openChannel` / `channel.send` / `channel.close` with "method not found", and `initialize` reports `capabilities.channels: false` for every plugin. … [[more]](https://github.com/Kuestenlogik/Bowire.Sdk.Python/issues/11)
 
 ### Templates v1.1.17 — No warning suppressions *(due 2026-11-14)*
 
@@ -876,18 +786,6 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 #### <a id="issue-kuestenlogik-bowire-templates-25"></a>✅ Done · [Kuestenlogik/Bowire.Templates#25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) No suppression without a reason in the template package
 
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
-
-### VS Code v1.1 — Marketplace publish via Entra ID *(due 2026-11-30)*
-
-#### <a id="issue-kuestenlogik-bowire-613"></a>✅ Done · [#613](https://github.com/Kuestenlogik/Bowire/issues/613) Move the VS Code Marketplace publish off PATs to Entra ID before 2026-12-01
-
-> `area:cli`
-
-> **Hard deadline: 2026-12-01.** Azure DevOps stops supporting Personal Access Tokens scoped to *all accessible organizations* on that date. That scope is what `vsce publish` has traditionally required. [[more]](https://github.com/Kuestenlogik/Bowire/issues/613)
-
-#### <a id="issue-kuestenlogik-bowire-779"></a>✅ Done · [#779](https://github.com/Kuestenlogik/Bowire/issues/779) Revoke the old VSCE_PAT in Azure DevOps
-
-#613 moved the VS Code Marketplace publish to Microsoft Entra ID: 1.0.1 went out through the federated credential, the workflow no longer has a PAT path (d5291351) and the `VSCE_PAT` repository secret is deleted. [[more]](https://github.com/Kuestenlogik/Bowire/issues/779)
 
 ### Backlog (not yet scheduled)
 
