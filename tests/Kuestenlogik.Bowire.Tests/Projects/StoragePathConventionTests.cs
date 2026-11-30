@@ -55,6 +55,12 @@ public sealed class StoragePathConventionTests
         // which is a product decision rather than a cleanup — tracked on #616.
         Path.Combine("Kuestenlogik.Bowire.Benchmarking", "BowireBenchmarkScheduleStore.cs"),
         Path.Combine("Kuestenlogik.Bowire.Contracts", "ContractResultStore.cs"),
+
+        // Not Bowire's storage but the desktop's: the XDG autostart directory
+        // (#1073) is where the session looks at login, so a project opt-in, the
+        // machine scope or BOWIRE_INSTANCE must not move it — an entry anywhere
+        // else would never start.
+        Path.Combine("Kuestenlogik.Bowire.Desktop", "XdgAutostart.cs"),
     ];
 
     private static string? RepoRoot()
