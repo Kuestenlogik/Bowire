@@ -172,7 +172,7 @@ internal static class McpServeCommand
 
     private static async Task<int> DefaultServeStdio(McpServeConfig cfg, CancellationToken ct)
     {
-        var builder = Host.CreateApplicationBuilder();
+        var builder = Host.CreateApplicationBuilder(Kuestenlogik.Bowire.Hosting.BowireHostArgs.With());
 
         builder.Logging.ClearProviders();
         builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);
@@ -234,7 +234,7 @@ internal static class McpServeCommand
 
     private static async Task<int> DefaultServeHttp(McpServeConfig cfg, CancellationToken ct)
     {
-        var builder = WebApplication.CreateBuilder();
+        var builder = WebApplication.CreateBuilder(Kuestenlogik.Bowire.Hosting.BowireHostArgs.With());
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
 
         // #635 — the address, decided once and shared with the workbench host.

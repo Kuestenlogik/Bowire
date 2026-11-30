@@ -533,7 +533,7 @@ internal static class BrowserUiHost
     private static async Task<int> DefaultHostRunner(string[] args, BrowserUiOptions ui, IBowirePluginLoader plugins,
         Func<string, CancellationToken, Task> onListening, CancellationToken ct)
     {
-        var builder = Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder(args);
+        var builder = Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder(Kuestenlogik.Bowire.Hosting.BowireHostArgs.With(args));
         AddHostCommandLine(builder.Configuration, args);
         InferCatalogueProvider(builder.Configuration);
 

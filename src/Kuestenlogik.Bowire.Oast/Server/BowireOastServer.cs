@@ -87,7 +87,7 @@ public static class BowireOastServer
         void Log(string line) => stdout.WriteLine(line);
 
         // ---- HTTP catcher + API ----
-        var builder = WebApplication.CreateSlimBuilder();
+        var builder = WebApplication.CreateSlimBuilder(Kuestenlogik.Bowire.Hosting.BowireHostArgs.With());
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(k => k.Listen(listenIp, options.HttpPort));
         var app = builder.Build();

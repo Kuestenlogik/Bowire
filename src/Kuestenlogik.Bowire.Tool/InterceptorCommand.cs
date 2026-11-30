@@ -127,7 +127,7 @@ internal static class InterceptorCommand
         }
 
         // -------- sidecar API host for the workbench "Intercepted" rail --------
-        var apiBuilder = WebApplication.CreateSlimBuilder();
+        var apiBuilder = WebApplication.CreateSlimBuilder(Kuestenlogik.Bowire.Hosting.BowireHostArgs.With());
         apiBuilder.Logging.ClearProviders();
         apiBuilder.WebHost.ConfigureKestrel(o =>
         {

@@ -45,7 +45,7 @@ internal sealed class McpAppTestHost : IAsyncDisposable
                 : $"The browser '{browserPath}' (Bowire:Browser:Path) does not exist.");
 
         BowireEndpointHelpers.SetRegistry(registry);
-        var builder = WebApplication.CreateSlimBuilder();
+        var builder = WebApplication.CreateSlimBuilder(Kuestenlogik.Bowire.Hosting.BowireHostArgs.With());
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, 0));
         builder.Services.AddRouting();

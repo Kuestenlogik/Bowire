@@ -127,7 +127,7 @@ public sealed class BowireReverseProxyHost : IAsyncDisposable
     /// <summary>Start the edge listener. After this returns, <see cref="EdgePort"/> is bound.</summary>
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
-        var edgeBuilder = WebApplication.CreateSlimBuilder();
+        var edgeBuilder = WebApplication.CreateSlimBuilder(Kuestenlogik.Bowire.Hosting.BowireHostArgs.With());
         edgeBuilder.Logging.ClearProviders();
         edgeBuilder.WebHost.ConfigureKestrel(o =>
         {

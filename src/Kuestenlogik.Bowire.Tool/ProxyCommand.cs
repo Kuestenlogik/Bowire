@@ -115,7 +115,7 @@ internal static class ProxyCommand
         }
 
         // Sidecar HTTP API the workbench's "Proxy" tab polls/streams.
-        var apiBuilder = WebApplication.CreateSlimBuilder();
+        var apiBuilder = WebApplication.CreateSlimBuilder(Kuestenlogik.Bowire.Hosting.BowireHostArgs.With());
         apiBuilder.Logging.ClearProviders();
         apiBuilder.WebHost.ConfigureKestrel(o =>
         {

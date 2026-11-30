@@ -88,7 +88,7 @@ public sealed class MockServer : IAsyncDisposable
     /// </summary>
     public static async Task<MockServer> StartAsync(MockServerOptions options, CancellationToken ct)
     {
-        var builder = Host.CreateApplicationBuilder();
+        var builder = Host.CreateApplicationBuilder(Kuestenlogik.Bowire.Hosting.BowireHostArgs.With());
 
         if (options.LoggerFactory is not null)
         {
@@ -280,7 +280,7 @@ public sealed class MockServer : IAsyncDisposable
             }
             var bindPort = _options.Https ? (_options.HttpsPort ?? _options.Port) : _options.Port;
 
-            var builder = WebApplication.CreateBuilder();
+            var builder = WebApplication.CreateBuilder(Kuestenlogik.Bowire.Hosting.BowireHostArgs.With());
 
             builder.WebHost.ConfigureKestrel(opts =>
             {
