@@ -1,21 +1,20 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
-using Kuestenlogik.Bowire.Scripting;
-
-namespace Kuestenlogik.Bowire.App;
+namespace Kuestenlogik.Bowire.Scripting;
 
 /// <summary>
-/// The pre-request and post-response scripts of one <c>bowire test</c> run
-/// (#672): the runner, the values scripts share across the run
-/// (<c>ctx.vars.captured</c>) and the sandbox limits from configuration.
+/// The pre-request and post-response scripts of one run (#672): the runner,
+/// the values scripts share across the run (<c>ctx.vars.captured</c>) and the
+/// sandbox limits from configuration. Used by <c>bowire test</c>, and since
+/// #1059 by <c>bowire call</c> and the MCP tool <c>bowire.invoke</c>.
 /// </summary>
-internal sealed class TestScripts(BowireScriptLimits limits, IBowireScriptRunner? runner)
+public sealed class BowireScriptSession(BowireScriptLimits limits, IBowireScriptRunner? runner)
 {
     private string _capturedJson = "{}";
 
     /// <summary>The installed runner, with limits read from <c>Bowire:Scripting:*</c>.</summary>
-    public static TestScripts FromConfiguration(Microsoft.Extensions.Configuration.IConfiguration? cfg)
+    public static BowireScriptSession FromConfiguration(Microsoft.Extensions.Configuration.IConfiguration? cfg)
         => new(BowireScriptLimits.FromConfiguration(cfg), BowireScriptRunners.Find());
 
     /// <summary>
@@ -70,7 +69,7 @@ internal sealed class TestScripts(BowireScriptLimits limits, IBowireScriptRunner
 
     // The shapes scripts.js knows; everything else gets the REST surface,
     // as detectScriptProtocolShape does in the browser.
-    internal static string ShapeOf(string? protocol) => (protocol ?? "").ToUpperInvariant() switch
+    public static string ShapeOf(string? protocol) => (protocol ?? "").ToUpperInvariant() switch
     {
         "GRPC" or "GRPC-WEB" => "grpc",
         "MQTT" => "mqtt",

@@ -1047,8 +1047,26 @@ internal static class BowireCli
 
         var grpcDescriptorSet = GrpcDescriptorSetOption();
         var (negotiate, ntlm, digest) = HttpAuthOptions();
+        // #1059 - the method's scripts: the workspace's, files instead, or none.
+        var callWorkspace = new Option<string?>("--workspace-id")
+        {
+            Description = BowireLocale.T("cli.bowire-cli.call.workspace-id"),
+        };
+        var preScript = new Option<string?>("--pre-script")
+        {
+            Description = BowireLocale.T("cli.bowire-cli.call.pre-script"),
+        };
+        var postScript = new Option<string?>("--post-script")
+        {
+            Description = BowireLocale.T("cli.bowire-cli.call.post-script"),
+        };
+        var noScripts = new Option<bool>("--no-scripts")
+        {
+            Description = BowireLocale.T("cli.bowire-cli.call.no-scripts"),
+        };
         var cmd = new Command("call",
             BowireLocale.T("cli.bowire-cli.call.command"));
+        cmd.Add(callWorkspace); cmd.Add(preScript); cmd.Add(postScript); cmd.Add(noScripts);
         cmd.Add(target); cmd.Add(url); cmd.Add(plaintext); cmd.Add(verbose);
         cmd.Add(compact); cmd.Add(data); cmd.Add(headers);
         cmd.Add(protocol); cmd.Add(stream); cmd.Add(vars); cmd.Add(varFiles);
@@ -1083,6 +1101,11 @@ internal static class BowireCli
                 ApplyHttpAuth(pr.GetValue(negotiate), pr.GetValue(ntlm), pr.GetValue(digest), cli);
                 cli.Vars.AddRange(pr.GetValue(vars) ?? []);
                 cli.VarFiles.AddRange(pr.GetValue(varFiles) ?? []);
+                cli.WorkspaceId = pr.GetValue(callWorkspace) ?? cfg["Bowire:Call:WorkspaceId"];
+                cli.PreScriptPath = pr.GetValue(preScript);
+                cli.PostScriptPath = pr.GetValue(postScript);
+                cli.NoScripts = pr.GetValue(noScripts);
+                cli.Configuration = cfg;
                 var called = await CliHandler.CallAsync(cli,
                     pr.InvocationConfiguration.Output, pr.InvocationConfiguration.Error, ct).ConfigureAwait(false);
                 // #669 - once per machine, after a call that worked.

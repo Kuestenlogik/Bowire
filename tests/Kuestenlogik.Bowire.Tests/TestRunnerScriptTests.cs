@@ -145,7 +145,7 @@ public sealed class TestRunnerScriptTests : IDisposable
     [Fact]
     public void Without_A_Script_Engine_A_Script_Is_A_Failure_Not_A_Skip()
     {
-        var scripts = new TestScripts(new BowireScriptLimits(), runner: null);
+        var scripts = new BowireScriptSession(new BowireScriptLimits(), runner: null);
         var failure = scripts.RunPre("ctx.log(1)", "rest", "Svc", "Echo", new BowireScriptRequest(),
             new Dictionary<string, string>(), new List<string>());
         Assert.Equal(BowireScriptRunners.NotInstalled, failure);

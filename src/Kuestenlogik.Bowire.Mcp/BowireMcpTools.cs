@@ -16,6 +16,8 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using ModelContextProtocol.Protocol;
 
+using Kuestenlogik.Bowire.Scripting;
+
 namespace Kuestenlogik.Bowire.Mcp;
 
 /// <summary>
@@ -314,7 +316,7 @@ public sealed class BowireMcpTools
     }
 
     [McpServerTool(Name = "bowire.invoke")]
-    [Description("Invoke a unary method discovered via bowire.discover. body is a JSON string; metadata is a flat object of header / gRPC metadata key-value pairs.")]
+    [Description("Invoke a unary method discovered via bowire.discover. body is a JSON string; metadata is a flat object of header / gRPC metadata key-value pairs. With workspaceId the method runs with the pre-request and post-response scripts the workbench saved for it in that workspace (bowire://workspaces lists the ids); scripts: false runs it without them.")]
     public async Task<string> Invoke(
         [Description("Server URL.")] string url,
         [Description("Service name.")] string service,
@@ -322,6 +324,8 @@ public sealed class BowireMcpTools
         [Description("Optional protocol id; defaults to the first registered plugin.")] string? protocol = null,
         [Description("JSON request body (default: \"{}\").")] string body = "{}",
         [Description("Optional headers / gRPC metadata as a flat string-to-string map.")] Dictionary<string, string>? metadata = null,
+        [Description("Workspace id whose method scripts to run; omit to run none.")] string? workspaceId = null,
+        [Description("Run the workspace's scripts (default true).")] bool scripts = true,
         CancellationToken ct = default)
     {
         if (!IsUrlAllowed(url)) return AllowlistDeniedMessage(url);
@@ -329,8 +333,46 @@ public sealed class BowireMcpTools
         var plugin = ResolveProtocol(protocol);
         if (plugin is null) return "No protocol plugin matched.";
 
+        // #1059 — the method's scripts from the workspace's scripts.json, the
+        // file the workbench writes them to.
+        var (pre, post) = ("", "");
+        if (scripts && !string.IsNullOrWhiteSpace(workspaceId))
+        {
+            var path = McpPaths.WorkspaceConfig(workspaceId.Trim(), "scripts.json");
+            if (path is null) return $"No workspace with id '{workspaceId}'. Read bowire://workspaces for the ids that exist.";
+            (pre, post) = MethodScriptStore.FindInFile(path, service, method);
+        }
+        var session = string.IsNullOrWhiteSpace(pre) && string.IsNullOrWhiteSpace(post)
+            ? null
+            : new BowireScriptSession(_options.ScriptLimits ?? new BowireScriptLimits(), BowireScriptRunners.Find());
+        var environment = new Dictionary<string, string>(StringComparer.Ordinal);
+        var log = new List<string>();
+        var request = new BowireScriptRequest { Url = url, Method = method, Body = body };
+        if (metadata is not null) foreach (var (k, v) in metadata) request.Headers[k] = v;
+
+        if (session is not null && !string.IsNullOrWhiteSpace(pre))
+        {
+            var failure = session.RunPre(pre, plugin.Id, service, method, request, environment, log);
+            if (failure is not null)
+                return JsonSerializer.Serialize(new { protocol = plugin.Id, service, method, scriptError = failure, scriptLog = log }, JsonOpts);
+            body = request.Body;
+            metadata = request.Headers.Count == 0 ? null : new Dictionary<string, string>(request.Headers, StringComparer.Ordinal);
+        }
+
         var result = await plugin.InvokeAsync(
             url, service, method, [body], false, metadata, ct).ConfigureAwait(false);
+
+        string? postFailure = null;
+        if (session is not null && !string.IsNullOrWhiteSpace(post))
+        {
+            postFailure = session.RunPost(post, plugin.Id, service, method, request, new BowireScriptResponse
+            {
+                Body = result.Response,
+                Status = result.Status,
+                DurationMs = result.DurationMs,
+                Headers = result.Metadata,
+            }, environment, log);
+        }
 
         return JsonSerializer.Serialize(new
         {
@@ -339,7 +381,9 @@ public sealed class BowireMcpTools
             method,
             status = result.Status,
             durationMs = result.DurationMs,
-            response = result.Response
+            response = result.Response,
+            scriptError = postFailure,
+            scriptLog = session is null ? null : log,
         }, JsonOpts);
     }
 

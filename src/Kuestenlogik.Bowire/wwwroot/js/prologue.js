@@ -5206,9 +5206,10 @@
     }
 
     // ---- Per-method Scripts (pre-request / post-response) ----
-    // Persisted in localStorage so scripts survive page reloads — unlike
-    // request bodies, scripts are user-authored automation code that is
-    // painful to lose.
+    // #1059 — the workspace's scripts.json is the source of truth (served by
+    // /api/scripts), so `bowire call` and the MCP tool bowire.invoke run a
+    // method with the scripts written here. localStorage stays the cache the
+    // page reads synchronously and the copy that holds while offline.
     const METHOD_SCRIPTS_KEY = 'bowire_method_scripts';
 
     function loadAllMethodScripts() {
@@ -5216,8 +5217,49 @@
         catch { return {}; }
     }
 
+    function _methodScriptsWsQuery() {
+        var wsId = (typeof activeWorkspaceId === 'string' && activeWorkspaceId) ? activeWorkspaceId : '';
+        if (!wsId) return '';
+        var ws = (typeof activeWorkspace === 'function') ? activeWorkspace() : null;
+        return '?workspaceId=' + encodeURIComponent(wsId)
+            + (ws && ws.storageRoot ? '&storageRoot=' + encodeURIComponent(ws.storageRoot) : '');
+    }
+
+    var _methodScriptsSyncTimer = null;
+    function scheduleMethodScriptsDiskSync() {
+        if (_methodScriptsSyncTimer) clearTimeout(_methodScriptsSyncTimer);
+        _methodScriptsSyncTimer = setTimeout(function () {
+            _methodScriptsSyncTimer = null;
+            try {
+                fetch(config.prefix + '/api/scripts' + _methodScriptsWsQuery(), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ scripts: loadAllMethodScripts() })
+                }).catch(function () { /* offline — the browser copy still holds */ });
+            } catch { /* fetch threw synchronously */ }
+        }, 400);
+    }
+
     function saveAllMethodScripts(map) {
         try { localStorage.setItem(wsKey(METHOD_SCRIPTS_KEY), JSON.stringify(map)); } catch {}
+        scheduleMethodScriptsDiskSync();
+    }
+
+    // At boot: the file wins when it holds scripts; otherwise the scripts the
+    // browser held before #1059 are lifted into it, once.
+    function loadMethodScriptsFromDisk() {
+        return fetch(config.prefix + '/api/scripts' + _methodScriptsWsQuery())
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                var fromDisk = data && data.scripts && typeof data.scripts === 'object' ? data.scripts : null;
+                var local = loadAllMethodScripts();
+                if (fromDisk && (Object.keys(fromDisk).length > 0 || Object.keys(local).length === 0)) {
+                    try { localStorage.setItem(wsKey(METHOD_SCRIPTS_KEY), JSON.stringify(fromDisk)); } catch {}
+                } else if (Object.keys(local).length > 0) {
+                    scheduleMethodScriptsDiskSync();
+                }
+            })
+            .catch(function () { /* the browser copy stays */ });
     }
 
     function getMethodScripts(svcName, methodName) {

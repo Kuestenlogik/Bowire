@@ -343,7 +343,7 @@ internal static class FlowTestRunner
         var anyExpectationFailed = false;
         // #1058 — the steps' scripts, one runtime for the run, so
         // ctx.vars.captured carries from step to step.
-        var scripts = TestScripts.FromConfiguration(cli.Configuration);
+        var scripts = BowireScriptSession.FromConfiguration(cli.Configuration);
         // #1071 — the MCP Apps of the run's steps, in a browser started on the
         // first app step and stopped with the run.
         await using var apps = new FlowAppRuns(registry, cli);
@@ -549,7 +549,7 @@ internal static class FlowTestRunner
 
     private static async Task<FlowStepRunResult> RunStepAsync(
         FlowStep step, Dictionary<string, string> env, BowireProtocolRegistry registry, RunDiscovery discovery,
-        string? baseUrl, string? rowLabel, TestScripts scripts, FlowAppRuns apps, CancellationToken ct)
+        string? baseUrl, string? rowLabel, BowireScriptSession scripts, FlowAppRuns apps, CancellationToken ct)
     {
         var baseId = string.IsNullOrEmpty(step.Id) ? "(unnamed)" : step.Id;
         var result = new FlowStepRunResult

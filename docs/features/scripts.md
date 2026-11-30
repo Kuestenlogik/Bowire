@@ -71,6 +71,41 @@ ctx.vars.captured.orderId = order.id;
 
 The request steps of a [flow](flows.md#request-req) carry the same two scripts (`preScript`, `postScript` on the step), and `bowire test` on a flow runs them the same way: a failure fails the step with its message, `ctx.env` is the flow's environment and `ctx.vars.captured` is shared by the steps of the run ([#1058](https://github.com/Kuestenlogik/Bowire/issues/1058)).
 
+## Where a method's scripts are kept
+
+The scripts written in the Scripts tab belong to the workspace. They are saved in its `scripts.json`, next to `flows.json` and `collections.json`: under the workspace's folder, or in the checkout of a git-native workspace, where a clone carries them ([#1059](https://github.com/Kuestenlogik/Bowire/issues/1059)). The file is keyed by `service::method`:
+
+```json
+{
+  "scripts": {
+    "Orders::Create": {
+      "preScript": "ctx.request.headers.set('X-Signature', ctx.env.get('apiKey'));",
+      "postScript": "ctx.assert.equal(ctx.response.json().state, 'open');"
+    }
+  }
+}
+```
+
+The workbench reads and writes it through `GET` / `PUT /api/scripts?workspaceId=…`. Scripts saved by an earlier version, which kept them in the browser only, move into the file the first time the workspace opens.
+
+## In `bowire call` and over MCP
+
+A single call runs the scripts of its method when it names the workspace:
+
+```bash
+bowire call Orders/Create --url rest@https://api.example.com -d '{"item":"x"}' --workspace-id team
+```
+
+- `--workspace-id` takes the id `bowire workspace list` shows; `Bowire:Call:WorkspaceId` in configuration sets it for every call.
+- `--pre-script file.js` / `--post-script file.js` run a script from a file instead of the workspace's.
+- `--no-scripts` runs the call without any.
+
+The pre-request script shapes the request that goes out; the post-response script runs after the response is printed. Its `ctx.log` lines go to standard error, so standard output stays the response. A failure in either script (an assertion among them) ends the call with exit code 2 and the script's message.
+
+The MCP tool `bowire.invoke` takes the same `workspaceId`, and `scripts: false` to run none. Its answer carries `scriptError` and `scriptLog` beside the response.
+
+## The sandbox
+
 The scripts run in a sandbox: no file system, no process, no network, and limits on time, memory and statements. A script that reaches one is stopped and fails its test; the run goes on. The limits come from configuration:
 
 | Setting | Default |

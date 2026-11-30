@@ -203,6 +203,9 @@ internal static class McpServeCommand
             // #802 — bowire.test.run runs what `bowire test` runs; the runner lives here.
             builder.Services.AddSingleton<Kuestenlogik.Bowire.Mcp.Tasks.IBowireTestRunner, Kuestenlogik.Bowire.App.Cli.McpTestRunner>();
             if (cfg.MockSources is { } mockSources) builder.Services.AddSingleton(mockSources);
+            // #1059 - the limits of the scripts bowire.invoke runs.
+            builder.Services.PostConfigure<BowireMcpOptions>(o =>
+                o.ScriptLimits ??= Kuestenlogik.Bowire.Scripting.BowireScriptLimits.FromConfiguration(builder.Configuration));
             builder.Services
                 .AddBowireMcp(cfg.ConfigureOptions)
                 .WithStdioServerTransport()
@@ -260,6 +263,9 @@ internal static class McpServeCommand
             builder.Services.AddSingleton<Kuestenlogik.Bowire.Mocking.IAuthFlowCapturer, Kuestenlogik.Bowire.App.Cli.AuthFlowCapturer>();
             builder.Services.AddSingleton<Kuestenlogik.Bowire.Mcp.Tasks.IBowireTestRunner, Kuestenlogik.Bowire.App.Cli.McpTestRunner>();
             if (cfg.MockSources is { } mockSources) builder.Services.AddSingleton(mockSources);
+            // #1059 - the limits of the scripts bowire.invoke runs.
+            builder.Services.PostConfigure<BowireMcpOptions>(o =>
+                o.ScriptLimits ??= Kuestenlogik.Bowire.Scripting.BowireScriptLimits.FromConfiguration(builder.Configuration));
             builder.Services
                 .AddBowireMcp(cfg.ConfigureOptions)
                 .WithHttpTransport(o => o.Stateless = true)

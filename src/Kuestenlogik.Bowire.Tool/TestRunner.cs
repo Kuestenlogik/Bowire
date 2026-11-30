@@ -8,6 +8,7 @@ using System.Text.Json.Nodes;
 using Kuestenlogik.Bowire;
 using Kuestenlogik.Bowire.App.Configuration;
 using Kuestenlogik.Bowire.Models;
+using Kuestenlogik.Bowire.Scripting;
 using Kuestenlogik.Bowire.Paths;
 using Kuestenlogik.Bowire.DataSets;
 using Kuestenlogik.Bowire.DataSets.V1;
@@ -397,7 +398,7 @@ internal static class TestRunner
         var registry = BowireProtocolRegistry.Discover();
         var discovery = new RunDiscovery();
         // #672 — the pre/post-request scripts of the run, one captured bag for all its tests.
-        var scripts = TestScripts.FromConfiguration(cli.Configuration);
+        var scripts = BowireScriptSession.FromConfiguration(cli.Configuration);
         // Don't initialize protocols with a service provider — standalone mode
 
         await stdout.WriteLineAsync().ConfigureAwait(false);
@@ -588,7 +589,7 @@ internal static class TestRunner
 
     private static async Task<TestResult> RunTestAsync(
         TestEntry test, TestCollection collection, BowireProtocolRegistry registry, RunDiscovery discovery,
-        TestScripts scripts, IReadOnlyDictionary<string, string> iterationVars)
+        BowireScriptSession scripts, IReadOnlyDictionary<string, string> iterationVars)
     {
         var result = new TestResult
         {

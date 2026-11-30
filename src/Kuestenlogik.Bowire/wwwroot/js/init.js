@@ -825,6 +825,11 @@
         // once at boot is enough.
         loadHeaderLibrary();
 
+        // #1059 — the method scripts from the workspace's scripts.json.
+        if (typeof loadMethodScriptsFromDisk === 'function') {
+            loadMethodScriptsFromDisk().then(function () { render(); });
+        }
+
         // Load flows from localStorage. `loadFlows` lives in the Flows
         // package (Kuestenlogik.Bowire.Flows) — embedded hosts that
         // don't reference that package legitimately ship without it,

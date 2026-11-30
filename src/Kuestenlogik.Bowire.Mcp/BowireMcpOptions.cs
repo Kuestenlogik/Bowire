@@ -107,4 +107,10 @@ public sealed class BowireMcpOptions
     /// <c>~/.bowire/mcp-tasks</c>. Read once, when <c>AddBowireMcp</c> runs.
     /// </summary>
     public string? TaskStorePath { get; set; }
+
+    /// <summary>
+    /// #1059 — the sandbox limits of the method scripts <c>bowire.invoke</c>
+    /// runs, from <c>Bowire:Scripting:*</c>; null for the built-in limits.
+    /// </summary>
+    public Kuestenlogik.Bowire.Scripting.BowireScriptLimits? ScriptLimits { get; set; }
 }

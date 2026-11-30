@@ -365,6 +365,11 @@ internal static class CliHandler
         // without variables is byte-identical to what pre-#538 sent.
         var env = BuildCallVars(cli, io, out var envFileError);
         if (envFileError) return 2;
+
+        // #1059 — the method's scripts: from the workspace the workbench
+        // writes them to, or the files the call names; none with --no-scripts.
+        var scripts = await ResolveCallScriptsAsync(cli, io, serviceName, methodName, ct).ConfigureAwait(false);
+        if (scripts is null) return 2;
         for (var i = 0; i < messages.Count; i++)
             messages[i] = FlowVariableResolver.Resolve(messages[i], env);
         cli.Url = FlowVariableResolver.Resolve(cli.Url, env);
@@ -382,12 +387,13 @@ internal static class CliHandler
         // plainly as --protocol would, and the plugin that lists the service
         // from the file is the one that is asked to invoke it.
         var wantsRegistry = cli.Stream
+            || scripts.Value.Any
             || (cli.Protocol is not null
                 && !string.Equals(cli.Protocol, "grpc", StringComparison.OrdinalIgnoreCase))
             || SchemaUploadStore.ExplicitKinds().Any(kind =>
                 !string.Equals(kind, SchemaUploadStore.ProtoSetKind, StringComparison.OrdinalIgnoreCase));
         if (wantsRegistry)
-            return await InvokeViaRegistryAsync(cli, io, serviceName, methodName, messages, metadata, ct);
+            return await InvokeViaRegistryAsync(cli, io, serviceName, methodName, messages, metadata, ct, scripts.Value, env);
 
         // The fast path skips the plugin, so it also skipped the plugin's two
         // jobs around a supplied descriptor set: choosing it as the descriptor
@@ -462,11 +468,45 @@ internal static class CliHandler
     /// reason.
     /// </para>
     /// </summary>
+    // #1059 — the scripts a call runs, and the session that runs them.
+    internal readonly record struct CallScripts(string PreScript, string PostScript)
+    {
+        public bool Any => !string.IsNullOrWhiteSpace(PreScript) || !string.IsNullOrWhiteSpace(PostScript);
+    }
+
+    private static async Task<CallScripts?> ResolveCallScriptsAsync(
+        CliCommandOptions cli, CommandIo io, string serviceName, string methodName, CancellationToken ct)
+    {
+        if (cli.NoScripts) return new CallScripts("", "");
+        var (pre, post) = ("", "");
+        if (!string.IsNullOrWhiteSpace(cli.WorkspaceId))
+        {
+            var workspace = WorkbenchWorkspaces.All().FirstOrDefault(w => string.Equals(w.Id, cli.WorkspaceId, StringComparison.Ordinal));
+            if (workspace is null)
+            {
+                WriteError(io, $"No workspace '{cli.WorkspaceId}'; `bowire workspace list` shows the ids.");
+                return null;
+            }
+            (pre, post) = Kuestenlogik.Bowire.Scripting.MethodScriptStore.Find(workspace.Id, workspace.StorageRoot, serviceName, methodName);
+        }
+        try
+        {
+            if (!string.IsNullOrEmpty(cli.PreScriptPath)) pre = await File.ReadAllTextAsync(cli.PreScriptPath, ct).ConfigureAwait(false);
+            if (!string.IsNullOrEmpty(cli.PostScriptPath)) post = await File.ReadAllTextAsync(cli.PostScriptPath, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            WriteError(io, $"Failed to read a script file: {ex.Message}");
+            return null;
+        }
+        return new CallScripts(pre, post);
+    }
+
     private static async Task<int> InvokeViaRegistryAsync(
         CliCommandOptions cli, CommandIo io,
         string serviceName, string methodName,
         List<string> messages, Dictionary<string, string>? metadata,
-        CancellationToken ct)
+        CancellationToken ct, CallScripts scripts = default, Dictionary<string, string>? env = null)
     {
         // Plugin assemblies are already in the AppDomain: Program.cs runs
         // the injected IBowirePluginLoader before subcommand dispatch.
@@ -519,6 +559,32 @@ internal static class CliHandler
             return 2;
         }
 
+        // #1059 — the pre-request script may change the body and headers the
+        // call goes out with; without the scripting runtime a call with a
+        // script fails, saying so, rather than going out without it.
+        var session = scripts.Any ? Kuestenlogik.Bowire.Scripting.BowireScriptSession.FromConfiguration(cli.Configuration) : null;
+        var scriptEnv = env ?? new Dictionary<string, string>(StringComparer.Ordinal);
+        var scriptLog = new List<string>();
+        var scriptRequest = new Kuestenlogik.Bowire.Scripting.BowireScriptRequest
+        {
+            Url = cli.Url,
+            Method = methodName,
+            Body = messages.Count > 0 ? messages[0] : "{}",
+        };
+        if (metadata is not null) foreach (var (k, v) in metadata) scriptRequest.Headers[k] = v;
+        if (session is not null && !string.IsNullOrWhiteSpace(scripts.PreScript))
+        {
+            var failure = session.RunPre(scripts.PreScript, protocol.Id, serviceName, methodName, scriptRequest, scriptEnv, scriptLog);
+            WriteScriptLog(io, scriptLog);
+            if (failure is not null)
+            {
+                WriteError(io, failure);
+                return 2;
+            }
+            if (messages.Count > 0) messages[0] = scriptRequest.Body;
+            metadata = scriptRequest.Headers.Count == 0 ? null : new Dictionary<string, string>(scriptRequest.Headers, StringComparer.Ordinal);
+        }
+
         if (cli.Stream)
             return await StreamViaProtocolAsync(cli, io, protocol, serviceName, methodName, messages, metadata, ct);
 
@@ -551,7 +617,28 @@ internal static class CliHandler
             return 2;
         }
 
-        if (result.Response is not null)
+        // #1059 — the post-response script reads the response; a failure (a
+        // ctx.assert among them) fails the call after the response is shown.
+        if (session is not null && !string.IsNullOrWhiteSpace(scripts.PostScript))
+        {
+            scriptLog.Clear();
+            var response = new Kuestenlogik.Bowire.Scripting.BowireScriptResponse
+            {
+                Body = result.Response,
+                Status = result.Status,
+                DurationMs = result.DurationMs,
+                Headers = result.Metadata,
+            };
+            var failure = session.RunPost(scripts.PostScript, protocol.Id, serviceName, methodName, scriptRequest, response, scriptEnv, scriptLog);
+            if (result.Response is not null) WriteJsonResponse(io, result.Response, cli.Compact);
+            WriteScriptLog(io, scriptLog);
+            if (failure is not null)
+            {
+                WriteError(io, failure);
+                return 2;
+            }
+        }
+        else if (result.Response is not null)
             WriteJsonResponse(io, result.Response, cli.Compact);
 
         if (!ReferenceEquals(io.Err, Console.Error) || !Console.IsErrorRedirected)
@@ -699,6 +786,12 @@ internal static class CliHandler
         }
         pairs.AddRange(cli.Vars);
         return FlowTestRunner.MergeEnv(pairs);
+    }
+
+    // ctx.log lines go to stderr, so stdout stays the response alone.
+    private static void WriteScriptLog(CommandIo io, IEnumerable<string> lines)
+    {
+        foreach (var line in lines) WriteError(io, "log: " + line);
     }
 
     private static void WriteJsonResponse(CommandIo io, string json, bool compact)

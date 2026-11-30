@@ -114,4 +114,19 @@ internal sealed class CliCommandOptions
     /// overrides a file entry of the same name.
     /// </summary>
     public List<string> VarFiles { get; set; } = [];
+
+    /// <summary>#1059: the workspace whose method scripts the call runs (<c>--workspace-id</c>, else <c>Bowire:Call:WorkspaceId</c>); null for none.</summary>
+    public string? WorkspaceId { get; set; }
+
+    /// <summary>#1059: a pre-request script file that replaces the workspace's (<c>--pre-script</c>).</summary>
+    public string? PreScriptPath { get; set; }
+
+    /// <summary>#1059: a post-response script file that replaces the workspace's (<c>--post-script</c>).</summary>
+    public string? PostScriptPath { get; set; }
+
+    /// <summary>#1059: run the call without any script (<c>--no-scripts</c>).</summary>
+    public bool NoScripts { get; set; }
+
+    /// <summary>#1059: the configuration the script sandbox's limits are read from.</summary>
+    public Microsoft.Extensions.Configuration.IConfiguration? Configuration { get; set; }
 }

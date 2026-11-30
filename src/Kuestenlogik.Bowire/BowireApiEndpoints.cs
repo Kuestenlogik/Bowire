@@ -173,6 +173,7 @@ internal static class BowireApiEndpoints
             // core, where the CLI and the replay pipeline reach them.
             .MapBowireCollectionEndpoints(options, basePath)
             .MapBowireScriptSandboxEndpoints(basePath)
+            .MapBowireMethodScriptEndpoints(basePath)
             .MapBowireMcpAppEndpoints(basePath)
             .MapBowireMcpAppHarnessEndpoints(basePath)
             .MapBowireParallelEndpoints(basePath, options)

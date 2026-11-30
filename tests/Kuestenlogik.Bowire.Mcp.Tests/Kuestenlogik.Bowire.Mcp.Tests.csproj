@@ -13,6 +13,8 @@
     <ProjectReference Include="..\..\src\Kuestenlogik.Bowire\Kuestenlogik.Bowire.csproj" />
     <ProjectReference Include="..\..\src\Kuestenlogik.Bowire.Mcp\Kuestenlogik.Bowire.Mcp.csproj" />
     <ProjectReference Include="..\..\src\Kuestenlogik.Bowire.Mock\Kuestenlogik.Bowire.Mock.csproj" />
+    <!-- #1059 - the script engine bowire.invoke runs a workspace's scripts with. -->
+    <ProjectReference Include="..\..\src\Kuestenlogik.Bowire.Scripting\Kuestenlogik.Bowire.Scripting.csproj" />
     <ProjectReference Include="..\Kuestenlogik.Bowire.Testing\Kuestenlogik.Bowire.Testing.csproj" />
   </ItemGroup>
 </Project>
