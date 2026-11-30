@@ -55,13 +55,14 @@ const RUN = {
 const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
 const VENV_PYTHON = process.platform === 'win32' ? join('.venv', 'Scripts', 'python.exe') : join('.venv', 'bin', 'python');
 
-// What a gRPC stub needs before it starts: its dependencies, and for Go its
-// generated code. Each step is [command, args]; a failing step fails the
+// What a gRPC or GraphQL stub needs before it starts: its dependencies, and
+// for a gRPC stub in Go its generated code. Each step is [command, args]; a failing step fails the
 // combination with its output.
 const PREPARE = {
     'grpc/node': [['npm install --no-audit --no-fund', null]],
     'grpc/python': [[PYTHON, ['-m', 'venv', '.venv']], [VENV_PYTHON, ['-m', 'pip', 'install', '--quiet', '-r', 'requirements.txt']]],
     'grpc/go': [['go', ['generate', './...']], ['go', ['mod', 'tidy']]],
+    'graphql/go': [['go', ['mod', 'tidy']]],
     'graphql/node': [['npm install --no-audit --no-fund', null]],
     'graphql/python': [[PYTHON, ['-m', 'venv', '.venv']], [VENV_PYTHON, ['-m', 'pip', 'install', '--quiet', '-r', 'requirements.txt']]],
 };
@@ -70,7 +71,7 @@ const START = {
     'graphql/python': [VENV_PYTHON, ['server.py']],
 };
 // The languages each protocol has stubs in; the others are skipped.
-const AVAILABLE = { rest: ['csharp', 'go', 'node', 'python', 'rust'], grpc: ['csharp', 'go', 'node', 'python', 'rust'], graphql: ['csharp', 'node', 'python'] };
+const AVAILABLE = { rest: ['csharp', 'go', 'node', 'python', 'rust'], grpc: ['csharp', 'go', 'node', 'python', 'rust'], graphql: ['csharp', 'go', 'node', 'python', 'rust'] };
 
 // A spec that exercises what differs between languages: a required field,
 // numbers, a bool, and a field named like a keyword (type).

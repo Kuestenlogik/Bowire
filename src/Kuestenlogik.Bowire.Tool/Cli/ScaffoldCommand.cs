@@ -174,6 +174,7 @@ internal static class ScaffoldCommand
             ("graphql" or "grpc", "node") => "npm install && node server.mjs",
             ("graphql" or "grpc", "python") => "pip install -r requirements.txt && python server.py",
             ("grpc", "go") => "go generate ./... && go mod tidy && go run .",
+            ("graphql", "go") => "go mod tidy && go run .",
             (_, var lang) => lang switch
             {
                 "go" => "go run .",

@@ -43,10 +43,12 @@ Every gRPC stub serves reflection (v1alpha, which Bowire uses), answers `NOT_FOU
 | Language | GraphQL stub | Run |
 |---|---|---|
 | C# (default) | `Program.cs`, `<Service>.csproj` — Hot Chocolate, schema-first, introspection allowed outside Development | `dotnet run` |
+| Go | `main.go`, `go.mod` — graph-gophers/graphql-go, resolving the embedded `schema.graphql` | `go mod tidy`, `go run .` |
 | Node | `server.mjs`, `package.json` — graphql-js with graphql-http | `npm install`, `node server.mjs` |
 | Python | `server.py`, `requirements.txt` — graphql-core on `http.server` | `pip install -r requirements.txt`, `python server.py` |
+| Rust | `src/main.rs`, `Cargo.toml` — async-graphql on axum, its types named as in `schema.graphql` | `cargo run` |
 
-A GraphQL scaffold is schema first: `schema.graphql` has the entity type, `Query` with the list (`orders`) and a get by id (`order`), and `Mutation` with create, update and delete, their arguments flat and a required field non-null — so GraphQL itself refuses a create without it. The stub serves `/graphql`. GraphQL answers 200 for every operation, so its smoke test reads the body: the list is there, a create comes back with an id and the values sent, an unknown id is `null`, a create without its required arguments has `errors`. Go and Rust GraphQL stubs are not there yet (#1070).
+A GraphQL scaffold is schema first: `schema.graphql` has the entity type, `Query` with the list (`orders`) and a get by id (`order`), and `Mutation` with create, update and delete, their arguments flat and a required field non-null — so GraphQL itself refuses a create without it. The stub serves `/graphql`. GraphQL answers 200 for every operation, so its smoke test reads the body: the list is there, a create comes back with an id and the values sent, an unknown id is `null`, a create without its required arguments has `errors`. Every GraphQL stub allows introspection, which is how Bowire discovers it.
 
 The language comes from `--language` / `-l`, the dialog's language picker, `"language"` in the spec, or the sentence itself (`… in Go`, `… using Python`); the parameter wins over the sentence.
 
@@ -121,7 +123,3 @@ bowire test bowire/users.smoke-test.json
 | `language` | Default `csharp`; also `go`, `node`, `python`, `rust` (aliases such as `golang`, `js`, `py` are read too) |
 
 In the proto, `datetime` and `uuid` are strings (ISO 8601, UUID), and every scalar other than a string is `optional`, so a required number can be told apart from a zero.
-
-## Not yet
-
-GraphQL stubs in Go and Rust (#1070).

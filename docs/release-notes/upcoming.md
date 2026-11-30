@@ -55,6 +55,9 @@ A tool's input schema now spells out nested messages with their own fields, and 
 ### SOAP snippets (#1064)
 Code export offers curl, Python (requests), C# (HttpClient) and PowerShell for SOAP, sending the envelope the SOAP plugin builds from the WSDL with the content type of the SOAP version and `SOAPAction`. A plugin that builds its own requests can now prepare one without sending it (`IBowireRequestPreview`, `POST /api/invoke/prepare`).
 
+### GraphQL scaffolds in Go and Rust (#1070)
+`bowire scaffold --protocol graphql` now writes its stub in Go too, on graph-gophers/graphql-go resolving the embedded `schema.graphql`, and in Rust, on async-graphql with axum, so GraphQL comes in all five languages REST and gRPC do; `scripts/scaffold/verify.mjs` runs both smoke tests green.
+
 ### Fixes
 - A schema mock started from the CLI or MCP with `--mock-config` applies the configuration's conditional rules, not only its field overrides (#1109).
 - The dropdowns of the Mocks rail's fault editors keep their value when the card renders again, instead of going blank (#1107); the fault-injection card counts its rules in the workbench's language (#1108).

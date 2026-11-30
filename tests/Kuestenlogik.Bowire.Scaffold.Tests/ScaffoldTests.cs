@@ -469,14 +469,63 @@ public sealed class ScaffoldGraphQLTests
 
     [Theory]
     [InlineData("csharp", new[] { "Program.cs", "Orders.csproj" })]
+    [InlineData("go", new[] { "main.go", "go.mod" })]
     [InlineData("node", new[] { "server.mjs", "package.json" })]
     [InlineData("python", new[] { "server.py", "requirements.txt" })]
+    [InlineData("rust", new[] { "src/main.rs", "Cargo.toml" })]
     public void A_GraphQL_scaffold_has_the_schema_and_its_stub(string language, string[] stubs)
     {
         var files = ScaffoldGenerator.Generate(Orders(language));
+        Assert.Equal(files, ScaffoldGenerator.Generate(Orders(language)));
         Assert.Equal("schema.graphql", files.Single(f => f.Kind == "schema").Path);
         Assert.Equal(stubs, files.Where(f => f.Kind == "stub").Select(f => f.Path));
         Assert.DoesNotContain(files, f => f.Kind is "stub" or "schema" && f.Content.Contains("{{", StringComparison.Ordinal));
+        // The README tells how to run this stub.
+        var readme = files.Single(f => f.Path == "README.md").Content;
+        var run = language switch
+        {
+            "go" => "go mod tidy\ngo run .",
+            "node" => "npm install\nnode server.mjs",
+            "python" => "pip install -r requirements.txt\npython server.py",
+            "rust" => "cargo run",
+            _ => "dotnet run",
+        };
+        Assert.Contains("```bash\n" + run + "\n```", readme, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_Go_GraphQL_stub_embeds_the_schema_and_takes_required_arguments_by_value()
+    {
+        var main = ScaffoldGenerator.Generate(Orders("go")).Single(f => f.Path == "main.go").Content;
+        Assert.Contains("//go:embed schema.graphql", main, StringComparison.Ordinal);
+        Assert.Contains("graphql.MustParseSchema(sdl, ", main, StringComparison.Ordinal);
+        // graphql-go wants a non-null argument as a value and a nullable one
+        // as a pointer; Int is 32-bit, and a long is a Float.
+        Assert.Contains("\tCustomer string\n\tQuantity *int32\n\tTotal *float64\n", main, StringComparison.Ordinal);
+        Assert.Contains("\tCustomer *string\n", main, StringComparison.Ordinal);
+        Assert.Contains("func (r *resolver) Orders() []*Order {", main, StringComparison.Ordinal);
+        Assert.Contains("func (r *resolver) DeleteOrder(args struct{ ID graphql.ID }) bool {", main, StringComparison.Ordinal);
+        Assert.Contains("http.ListenAndServe(\"localhost:5000\", mux)", main, StringComparison.Ordinal);
+        var mod = ScaffoldGenerator.Generate(Orders("go")).Single(f => f.Path == "go.mod").Content;
+        Assert.Contains("require github.com/graph-gophers/graphql-go ", mod, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_Rust_GraphQL_stub_names_every_field_and_argument_as_the_schema_does()
+    {
+        var spec = Orders("rust") with
+        {
+            Fields = [new ScaffoldField("customer", "string", Required: true), new ScaffoldField("type", "string"), new ScaffoldField("total", "long")],
+        };
+        var main = ScaffoldGenerator.Generate(spec).Single(f => f.Path == "src/main.rs").Content;
+        Assert.Contains("    #[graphql(name = \"type\")]\n    r#type: Option<String>,", main, StringComparison.Ordinal);
+        Assert.Contains("    #[graphql(name = \"total\")]\n    total: Option<f64>,", main, StringComparison.Ordinal);
+        Assert.Contains("#[graphql(name = \"customer\")] customer: String,", main, StringComparison.Ordinal);
+        Assert.Contains("#[graphql(name = \"type\")] r#type: Option<String>,", main, StringComparison.Ordinal);
+        Assert.Contains("            customer: Some(customer),", main, StringComparison.Ordinal);
+        Assert.Contains("#[graphql(name = \"orders\")]", main, StringComparison.Ordinal);
+        Assert.Contains("#[graphql(name = \"deleteOrder\")]", main, StringComparison.Ordinal);
+        Assert.Contains("TcpListener::bind(\"localhost:5000\")", main, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -512,10 +561,14 @@ public sealed class ScaffoldGraphQLTests
     }
 
     [Fact]
-    public void GraphQL_in_Go_or_Rust_says_it_is_not_there_yet()
+    public void GraphQL_comes_in_every_language()
     {
-        var (spec, errors) = Orders("rust").Normalize();
-        Assert.Null(spec);
-        Assert.Contains(errors, e => e.Contains("a graphql stub is not available in rust yet; it is in csharp, node, python", StringComparison.Ordinal));
+        Assert.Equal(ScaffoldSpec.Languages, ScaffoldSpec.LanguagesByProtocol["graphql"]);
+        foreach (var language in ScaffoldSpec.Languages)
+        {
+            var (spec, errors) = Orders(language).Normalize();
+            Assert.Empty(errors);
+            Assert.Equal(language, spec!.Language);
+        }
     }
 }

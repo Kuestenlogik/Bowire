@@ -39,7 +39,7 @@ public sealed record ScaffoldSpec(
         {
             ["rest"] = Languages,
             ["grpc"] = Languages,
-            ["graphql"] = ["csharp", "node", "python"],
+            ["graphql"] = Languages,
         };
 
     /// <summary>The field types a spec may use.</summary>

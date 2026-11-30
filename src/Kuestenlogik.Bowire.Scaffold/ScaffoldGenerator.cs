@@ -54,6 +54,10 @@ public static class ScaffoldGenerator
             files.Add(new("schema.graphql", "schema", "graphql", Render("graphql/schema.graphql.tmpl", model)));
             switch (spec.Language)
             {
+                case "go":
+                    files.Add(new("main.go", "stub", "go", Render("graphql/go/main.go.tmpl", model)));
+                    files.Add(new("go.mod", "stub", "go", Render("graphql/go/go.mod.tmpl", model)));
+                    break;
                 case "node":
                     files.Add(new("server.mjs", "stub", "javascript", Render("graphql/node/server.mjs.tmpl", model)));
                     files.Add(new("package.json", "stub", "json", Render("graphql/node/package.json.tmpl", model)));
@@ -61,6 +65,10 @@ public static class ScaffoldGenerator
                 case "python":
                     files.Add(new("server.py", "stub", "python", Render("graphql/python/server.py.tmpl", model)));
                     files.Add(new("requirements.txt", "stub", "text", Render("graphql/python/requirements.txt.tmpl", model)));
+                    break;
+                case "rust":
+                    files.Add(new("src/main.rs", "stub", "rust", Render("graphql/rust/main.rs.tmpl", model)));
+                    files.Add(new("Cargo.toml", "stub", "toml", Render("graphql/rust/Cargo.toml.tmpl", model)));
                     break;
                 default:
                     files.Add(new("Program.cs", "stub", "csharp", Render("graphql/csharp/program-cs.tmpl", model)));
@@ -151,8 +159,10 @@ public static class ScaffoldGenerator
         var stubFiles = graphql
             ? spec.Language switch
             {
+                "go" => [Row("main.go", "graph-gophers/graphql-go server resolving the embedded schema, " + keeping), Row("go.mod", "The module")],
                 "node" => [Row("server.mjs", "graphql-http server resolving the schema, " + keeping), Row("package.json", "The package: graphql, graphql-http")],
                 "python" => [Row("server.py", "graphql-core on http.server, resolving the schema, " + keeping), Row("requirements.txt", "graphql-core")],
+                "rust" => [Row("src/main.rs", "async-graphql on axum, its types matching the schema, " + keeping), Row("Cargo.toml", "The crate")],
                 _ => new List<IReadOnlyDictionary<string, object?>>
                 {
                     Row("Program.cs", "Hot Chocolate server resolving the schema, " + keeping),
@@ -187,8 +197,10 @@ public static class ScaffoldGenerator
             };
         var (runCommand, runNote) = (grpc || graphql, spec.Language) switch
         {
+            (true, "go") when graphql => ("go mod tidy\ngo run .", "Go 1.22 or later; go mod tidy fetches graphql-go on its first run."),
             (true, "node") when graphql => ("npm install\nnode server.mjs", "Node.js 20 or later."),
             (true, "python") when graphql => ("pip install -r requirements.txt\npython server.py", "Python 3.10 or later; a virtual environment is a good idea."),
+            (true, "rust") when graphql => ("cargo run", "Rust 1.80 or later; cargo fetches async-graphql, axum, tokio and uuid on the first build."),
             (true, _) when graphql => ("dotnet run", ".NET 10 SDK; Hot Chocolate comes from NuGet."),
             (true, "go") => ("go generate ./...\ngo mod tidy\ngo run .", "Go 1.22 or later; go generate fetches buf and the protoc-gen-go plugins on its first run."),
             (true, "node") => ("npm install\nnode server.mjs", "Node.js 20 or later."),
@@ -252,6 +264,8 @@ public static class ScaffoldGenerator
             // GraphQL: the list field is the plural, unless the plural is the
             // singular (series), where it would clash with the get field.
             ["gqlList"] = GraphQLListField(entity, plural),
+            // graphql-go's root resolver method for the list field.
+            ["GqlList"] = ScaffoldSpec.Pascal(GraphQLListField(entity, plural)),
             ["gqlArgs"] = string.Join(", ", spec.Fields.Select(f => f.Name + ": " + GraphQLType(f.Type) + (f.Required ? "!" : ""))),
             ["entityRust"] = RustName(entitySnake),
         };
@@ -315,6 +329,10 @@ public static class ScaffoldGenerator
             // protoc-gen-go's name for the field: CamelCase of its proto name.
             ["goProtoName"] = ScaffoldSpec.Pascal(snake),
             ["gqlType"] = GraphQLType(f.Type),
+            // #1070 — the GraphQL type as the Go and Rust stubs hold it: Int is
+            // 32-bit, and a long is a Float, as in the schema.
+            ["gqlGoType"] = f.Type switch { "int" => "int32", "long" or "double" => "float64", "bool" => "bool", _ => "string" },
+            ["gqlRustType"] = f.Type switch { "int" => "i32", "long" or "double" => "f64", "bool" => "bool", _ => "String" },
             // A long is a GraphQL Float: Int is 32-bit.
             ["gqlCsType"] = f.Type switch { "int" => "int?", "long" or "double" => "double?", "bool" => "bool?", _ => "string?" },
             ["rustRename"] = snake is "self" or "super" or "crate" ? f.Name : "",

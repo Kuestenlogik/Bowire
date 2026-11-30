@@ -1,0 +1,103 @@
+// {{Service}} — scaffolded by Bowire from the spec in bowire-scaffold.json.
+// The resolvers keep {{plural}} in memory, so every restart starts empty:
+// replace the store with your own persistence and keep the schema.
+//
+// async-graphql builds its schema from the types below, which match
+// schema.graphql name for name: change both together.
+use std::collections::BTreeMap;
+use std::sync::{Mutex, MutexGuard};
+
+use async_graphql::{Context, EmptySubscription, Object, Schema, SimpleObject, ID};
+use async_graphql_axum::GraphQL;
+use axum::Router;
+
+/// A stored {{entityWords}}.
+#[derive(SimpleObject, Clone)]
+struct {{Entity}} {
+    id: ID,
+{{#fields}}    #[graphql(name = "{{name}}")]
+    {{rustName}}: Option<{{gqlRustType}}>,
+{{/fields}}}
+
+type Store = Mutex<BTreeMap<String, {{Entity}}>>;
+
+fn store<'a>(ctx: &Context<'a>) -> MutexGuard<'a, BTreeMap<String, {{Entity}}>> {
+    ctx.data_unchecked::<Store>().lock().unwrap()
+}
+
+struct Query;
+
+#[Object]
+impl Query {
+    /// Every {{entityWords}}, by id.
+    #[graphql(name = "{{gqlList}}")]
+    async fn list(&self, ctx: &Context<'_>) -> Vec<{{Entity}}> {
+        store(ctx).values().cloned().collect()
+    }
+
+    /// One {{entityWords}}, or null when there is none with that id.
+    #[graphql(name = "{{entity}}")]
+    async fn get(&self, ctx: &Context<'_>, id: ID) -> Option<{{Entity}}> {
+        store(ctx).get(id.as_str()).cloned()
+    }
+}
+
+struct Mutation;
+
+// A required argument is declared non-null (not an Option), so GraphQL
+// itself refuses an operation without it.
+#[Object]
+impl Mutation {
+    /// Create {{aEntity}}; a required field left out is refused.
+    #[graphql(name = "create{{Entity}}")]
+    async fn create(
+        &self,
+        ctx: &Context<'_>,
+{{#fields}}        #[graphql(name = "{{name}}")] {{rustName}}: {{#Required}}{{gqlRustType}}{{/Required}}{{^Required}}Option<{{gqlRustType}}>{{/Required}},
+{{/fields}}    ) -> {{Entity}} {
+        let item = {{Entity}} {
+            id: ID(uuid::Uuid::new_v4().simple().to_string()),
+{{#fields}}            {{rustName}}{{#Required}}: Some({{rustName}}){{/Required}},
+{{/fields}}        };
+        store(ctx).insert(item.id.to_string(), item.clone());
+        item
+    }
+
+    /// Replace {{aEntity}}; null when there is none with that id.
+    #[graphql(name = "update{{Entity}}")]
+    async fn update(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+{{#fields}}        #[graphql(name = "{{name}}")] {{rustName}}: {{#Required}}{{gqlRustType}}{{/Required}}{{^Required}}Option<{{gqlRustType}}>{{/Required}},
+{{/fields}}    ) -> Option<{{Entity}}> {
+        let mut store = store(ctx);
+        if !store.contains_key(id.as_str()) {
+            return None;
+        }
+        let item = {{Entity}} {
+            id: id.clone(),
+{{#fields}}            {{rustName}}{{#Required}}: Some({{rustName}}){{/Required}},
+{{/fields}}        };
+        store.insert(id.to_string(), item.clone());
+        Some(item)
+    }
+
+    /// Delete {{aEntity}}; false when there was none with that id.
+    #[graphql(name = "delete{{Entity}}")]
+    async fn delete(&self, ctx: &Context<'_>, id: ID) -> bool {
+        store(ctx).remove(id.as_str()).is_some()
+    }
+}
+
+#[tokio::main]
+async fn main() {
+    // Introspection is on, which is how Bowire discovers the schema.
+    let schema = Schema::build(Query, Mutation, EmptySubscription)
+        .data(Store::default())
+        .finish();
+    let app = Router::new().route_service("/graphql", GraphQL::new(schema));
+    let listener = tokio::net::TcpListener::bind("{{ListenAddress}}").await.expect("bind");
+    println!("listening on {{BaseUrl}}");
+    axum::serve(listener, app).await.expect("serve");
+}

@@ -1,0 +1,119 @@
+// {{Service}} — scaffolded by Bowire from the spec in bowire-scaffold.json.
+// The resolvers keep {{plural}} in memory, so every restart starts empty:
+// replace the store with your own persistence and keep the schema.
+package main
+
+import (
+	"crypto/rand"
+	_ "embed"
+	"encoding/hex"
+	"fmt"
+	"log"
+	"net/http"
+	"sort"
+	"sync"
+
+	graphql "github.com/graph-gophers/graphql-go"
+	"github.com/graph-gophers/graphql-go/relay"
+)
+
+// The contract. graphql-go checks the resolver below against it at start-up
+// and answers introspection from it, which is how Bowire discovers it.
+//
+//go:embed schema.graphql
+var sdl string
+
+// {{Entity}} is a stored {{entityWords}}; graphql-go reads its fields by name.
+type {{Entity}} struct {
+	ID graphql.ID
+{{#fields}}	{{Pascal}} *{{gqlGoType}}
+{{/fields}}}
+
+// {{Entity}}Args are the arguments of create{{Entity}}. A required argument
+// is declared non-null in the schema, so GraphQL itself refuses an operation
+// without it; the others may be null and are pointers.
+type {{Entity}}Args struct {
+{{#fields}}	{{Pascal}} {{^Required}}*{{/Required}}{{gqlGoType}}
+{{/fields}}}
+
+// update{{Entity}}Args are the arguments of update{{Entity}}: the id and the
+// same fields as a create.
+type update{{Entity}}Args struct {
+	ID graphql.ID
+{{#fields}}	{{Pascal}} {{^Required}}*{{/Required}}{{gqlGoType}}
+{{/fields}}}
+
+// resolver is the root resolver: one method per field of Query and Mutation.
+type resolver struct {
+	mu    sync.Mutex
+	store map[graphql.ID]*{{Entity}}
+}
+
+func (r *resolver) {{GqlList}}() []*{{Entity}} {
+	r.mu.Lock()
+	items := make([]*{{Entity}}, 0, len(r.store))
+	for _, item := range r.store {
+		items = append(items, item)
+	}
+	r.mu.Unlock()
+	sort.Slice(items, func(i, j int) bool { return items[i].ID < items[j].ID })
+	return items
+}
+
+func (r *resolver) {{Entity}}(args struct{ ID graphql.ID }) *{{Entity}} {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.store[args.ID]
+}
+
+func (r *resolver) Create{{Entity}}(args {{Entity}}Args) *{{Entity}} {
+	item := from(newID(), args)
+	r.mu.Lock()
+	r.store[item.ID] = item
+	r.mu.Unlock()
+	return item
+}
+
+func (r *resolver) Update{{Entity}}(args update{{Entity}}Args) *{{Entity}} {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, found := r.store[args.ID]; !found {
+		return nil
+	}
+	item := from(args.ID, {{Entity}}Args{
+{{#fields}}		{{Pascal}}: args.{{Pascal}},
+{{/fields}}	})
+	r.store[args.ID] = item
+	return item
+}
+
+func (r *resolver) Delete{{Entity}}(args struct{ ID graphql.ID }) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	_, found := r.store[args.ID]
+	delete(r.store, args.ID)
+	return found
+}
+
+func from(id graphql.ID, args {{Entity}}Args) *{{Entity}} {
+	return &{{Entity}}{
+		ID: id,
+{{#fields}}		{{Pascal}}: {{#Required}}&{{/Required}}args.{{Pascal}},
+{{/fields}}	}
+}
+
+func newID() graphql.ID {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return graphql.ID(hex.EncodeToString(b))
+}
+
+func main() {
+	schema := graphql.MustParseSchema(sdl, &resolver{store: map[graphql.ID]*{{Entity}}{}}, graphql.UseFieldResolvers())
+	mux := http.NewServeMux()
+	mux.Handle("POST /graphql", &relay.Handler{Schema: schema})
+	fmt.Println("listening on {{BaseUrl}}")
+	log.Fatal(http.ListenAndServe("{{ListenAddress}}", mux))
+}
