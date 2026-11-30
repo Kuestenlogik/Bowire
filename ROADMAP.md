@@ -224,12 +224,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### VS Code v1.1 — Marketplace publish via Entra ID *(due 2026-11-30)*
 
-**1/2 done** · 1 backlog
+**2/2 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [779](https://github.com/Kuestenlogik/Bowire/issues/779) | Bowire | [Revoke the old VSCE_PAT in Azure DevOps](#issue-kuestenlogik-bowire-779) | ⬜ Backlog |  |
 | [613](https://github.com/Kuestenlogik/Bowire/issues/613) | Bowire | [Move the VS Code Marketplace publish off PATs to Entra ID before 2026-12-01](#issue-kuestenlogik-bowire-613) | ✅ Done | `area:cli` |
+| [779](https://github.com/Kuestenlogik/Bowire/issues/779) | Bowire | [Revoke the old VSCE_PAT in Azure DevOps](#issue-kuestenlogik-bowire-779) | ✅ Done |  |
 
 ### Backlog (not yet scheduled)
 
@@ -879,15 +879,15 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 
 ### VS Code v1.1 — Marketplace publish via Entra ID *(due 2026-11-30)*
 
-#### <a id="issue-kuestenlogik-bowire-779"></a>⬜ Backlog · [#779](https://github.com/Kuestenlogik/Bowire/issues/779) Revoke the old VSCE_PAT in Azure DevOps
-
-#613 moved the VS Code Marketplace publish to Microsoft Entra ID: 1.0.1 went out through the federated credential, the workflow no longer has a PAT path (d5291351) and the `VSCE_PAT` repository secret is deleted. [[more]](https://github.com/Kuestenlogik/Bowire/issues/779)
-
 #### <a id="issue-kuestenlogik-bowire-613"></a>✅ Done · [#613](https://github.com/Kuestenlogik/Bowire/issues/613) Move the VS Code Marketplace publish off PATs to Entra ID before 2026-12-01
 
 > `area:cli`
 
 > **Hard deadline: 2026-12-01.** Azure DevOps stops supporting Personal Access Tokens scoped to *all accessible organizations* on that date. That scope is what `vsce publish` has traditionally required. [[more]](https://github.com/Kuestenlogik/Bowire/issues/613)
+
+#### <a id="issue-kuestenlogik-bowire-779"></a>✅ Done · [#779](https://github.com/Kuestenlogik/Bowire/issues/779) Revoke the old VSCE_PAT in Azure DevOps
+
+#613 moved the VS Code Marketplace publish to Microsoft Entra ID: 1.0.1 went out through the federated credential, the workflow no longer has a PAT path (d5291351) and the `VSCE_PAT` repository secret is deleted. [[more]](https://github.com/Kuestenlogik/Bowire/issues/779)
 
 ### Backlog (not yet scheduled)
 
