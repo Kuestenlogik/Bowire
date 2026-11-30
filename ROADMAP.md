@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**28/43 done** · 15 backlog
+**32/43 done** · 11 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -21,18 +21,17 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [670](https://github.com/Kuestenlogik/Bowire/issues/670) | Bowire | [Get listed where developers and models actually look](#issue-kuestenlogik-bowire-670) | ⬜ Backlog | `area:site` |
 | [682](https://github.com/Kuestenlogik/Bowire/issues/682) | Bowire | [Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password](#issue-kuestenlogik-bowire-682) | ⬜ Backlog | `area:workbench` |
 | [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
-| [1058](https://github.com/Kuestenlogik/Bowire/issues/1058) | Bowire | [Scripts on flow steps, in the workbench and bowire test](#issue-kuestenlogik-bowire-1058) | ⬜ Backlog | `area:workbench` |
 | [1059](https://github.com/Kuestenlogik/Bowire/issues/1059) | Bowire | [Scripts in bowire.invoke (MCP) and bowire call](#issue-kuestenlogik-bowire-1059) | ⬜ Backlog | `area:mcp` |
 | [1061](https://github.com/Kuestenlogik/Bowire/issues/1061) | Bowire | [Script ctx: sendRequest, scoped variables, more assertions, a versioned surface](#issue-kuestenlogik-bowire-1061) | ⬜ Backlog | `area:workbench` |
-| [1064](https://github.com/Kuestenlogik/Bowire/issues/1064) | Bowire | [Code export: SOAP snippets with the envelope the plugin sends](#issue-kuestenlogik-bowire-1064) | ⬜ Backlog | `area:workbench` |
-| [1070](https://github.com/Kuestenlogik/Bowire/issues/1070) | Bowire | [Scaffolding: GraphQL stubs in Go and Rust](#issue-kuestenlogik-bowire-1070) | ⬜ Backlog |  |
 | [1071](https://github.com/Kuestenlogik/Bowire/issues/1071) | Bowire | [MCP Apps: assert on an app's messages, record and replay its traffic](#issue-kuestenlogik-bowire-1071) | ⬜ Backlog |  |
 | [1073](https://github.com/Kuestenlogik/Bowire/issues/1073) | Bowire | [Tray item on Linux: StatusNotifierItem for the running workbench](#issue-kuestenlogik-bowire-1073) | ⬜ Backlog |  |
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
-| [1110](https://github.com/Kuestenlogik/Bowire/issues/1110) | Bowire | [Workbench: a textarea built with el() shows none of its text](#issue-kuestenlogik-bowire-1110) | ⬜ Backlog |  |
 | [683](https://github.com/Kuestenlogik/Bowire/issues/683) | Bowire | [Mock with state: data buckets, CRUD routes, request-aware templating, admin API](#issue-kuestenlogik-bowire-683) | ✅ Done | `area:mock` |
 | [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
+| [1058](https://github.com/Kuestenlogik/Bowire/issues/1058) | Bowire | [Scripts on flow steps, in the workbench and bowire test](#issue-kuestenlogik-bowire-1058) | ✅ Done | `area:workbench` |
+| [1064](https://github.com/Kuestenlogik/Bowire/issues/1064) | Bowire | [Code export: SOAP snippets with the envelope the plugin sends](#issue-kuestenlogik-bowire-1064) | ✅ Done | `area:workbench` |
+| [1070](https://github.com/Kuestenlogik/Bowire/issues/1070) | Bowire | [Scaffolding: GraphQL stubs in Go and Rust](#issue-kuestenlogik-bowire-1070) | ✅ Done |  |
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ✅ Done | `area:cli` |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
@@ -59,6 +58,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1107](https://github.com/Kuestenlogik/Bowire/issues/1107) | Bowire | [Mocks rail: fault editors' dropdowns go blank after a re-render](#issue-kuestenlogik-bowire-1107) | ✅ Done |  |
 | [1108](https://github.com/Kuestenlogik/Bowire/issues/1108) | Bowire | [Mocks rail: the fault-injection card counts its rules in English only](#issue-kuestenlogik-bowire-1108) | ✅ Done |  |
 | [1109](https://github.com/Kuestenlogik/Bowire/issues/1109) | Bowire | [Mock: conditional rules of --mock-config are dropped on a CLI or MCP start](#issue-kuestenlogik-bowire-1109) | ✅ Done |  |
+| [1110](https://github.com/Kuestenlogik/Bowire/issues/1110) | Bowire | [Workbench: a textarea built with el() shows none of its text](#issue-kuestenlogik-bowire-1110) | ✅ Done |  |
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -258,12 +258,6 @@ Bowire has the keyring — `{{keyring.*}}` resolves a secret from the machine's 
 
 Follow-up of #940, split out because it needs the apps installed and clicked through by a person. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1056)
 
-#### <a id="issue-kuestenlogik-bowire-1058"></a>⬜ Backlog · [#1058](https://github.com/Kuestenlogik/Bowire/issues/1058) Scripts on flow steps, in the workbench and bowire test
-
-> `area:workbench`
-
-Follow-up of #672, which made `bowire test` run the pre/post scripts of a test collection through `Kuestenlogik.Bowire.Scripting`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1058)
-
 #### <a id="issue-kuestenlogik-bowire-1059"></a>⬜ Backlog · [#1059](https://github.com/Kuestenlogik/Bowire/issues/1059) Scripts in bowire.invoke (MCP) and bowire call
 
 > `area:mcp`
@@ -275,16 +269,6 @@ Follow-up of #672. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1059)
 > `area:workbench`
 
 Follow-up of #672, the part of its `ctx` scope that did not ship with it. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1061)
-
-#### <a id="issue-kuestenlogik-bowire-1064"></a>⬜ Backlog · [#1064](https://github.com/Kuestenlogik/Bowire/issues/1064) Code export: SOAP snippets with the envelope the plugin sends
-
-> `area:workbench`
-
-Follow-up of #677, which gave every protocol at least three snippet targets beyond the Bowire CLI — except SOAP, which offers only the CLI. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1064)
-
-#### <a id="issue-kuestenlogik-bowire-1070"></a>⬜ Backlog · [#1070](https://github.com/Kuestenlogik/Bowire/issues/1070) Scaffolding: GraphQL stubs in Go and Rust
-
-Follow-up of #754, which added GraphQL to `bowire scaffold` with stubs in C# (Hot Chocolate), Node (graphql-js + graphql-http) and Python (graphql-core). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1070)
 
 #### <a id="issue-kuestenlogik-bowire-1071"></a>⬜ Backlog · [#1071](https://github.com/Kuestenlogik/Bowire/issues/1071) MCP Apps: assert on an app's messages, record and replay its traffic
 
@@ -302,10 +286,6 @@ Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`
 
 In a full IntegrationTests run on a loaded machine (other builds running alongside), two NATS round-trip tests failed: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1091)
 
-#### <a id="issue-kuestenlogik-bowire-1110"></a>⬜ Backlog · [#1110](https://github.com/Kuestenlogik/Bowire/issues/1110) Workbench: a textarea built with el() shows none of its text
-
-`el('textarea', { value })` sets `value` as an attribute (`setAttribute`), which a <textarea> ignores: its text is its content or its `value` property. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1110)
-
 #### <a id="issue-kuestenlogik-bowire-683"></a>✅ Done · [#683](https://github.com/Kuestenlogik/Bowire/issues/683) Mock with state: data buckets, CRUD routes, request-aware templating, admin API
 
 > `area:mock`
@@ -317,6 +297,22 @@ Bowire's mock is **replay-first**: a recording becomes an endpoint, a schema bec
 > `area:workbench`
 
 A stream in the workbench is a list of frames. For conversations between parties — actors, MQTT clients and topics, Kafka producers and consumers, SignalR hubs — a list hides the shape: who talks to whom, which reply answers which request, where time goes. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1048)
+
+#### <a id="issue-kuestenlogik-bowire-1058"></a>✅ Done · [#1058](https://github.com/Kuestenlogik/Bowire/issues/1058) Scripts on flow steps, in the workbench and bowire test
+
+> `area:workbench`
+
+Follow-up of #672, which made `bowire test` run the pre/post scripts of a test collection through `Kuestenlogik.Bowire.Scripting`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1058)
+
+#### <a id="issue-kuestenlogik-bowire-1064"></a>✅ Done · [#1064](https://github.com/Kuestenlogik/Bowire/issues/1064) Code export: SOAP snippets with the envelope the plugin sends
+
+> `area:workbench`
+
+Follow-up of #677, which gave every protocol at least three snippet targets beyond the Bowire CLI — except SOAP, which offers only the CLI. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1064)
+
+#### <a id="issue-kuestenlogik-bowire-1070"></a>✅ Done · [#1070](https://github.com/Kuestenlogik/Bowire/issues/1070) Scaffolding: GraphQL stubs in Go and Rust
+
+Follow-up of #754, which added GraphQL to `bowire scaffold` with stubs in C# (Hot Chocolate), Node (graphql-js + graphql-http) and Python (graphql-core). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1070)
 
 #### <a id="issue-kuestenlogik-bowire-1076"></a>✅ Done · [#1076](https://github.com/Kuestenlogik/Bowire/issues/1076) One executable on Windows: console allocation policy instead of bowirew.exe
 
@@ -431,6 +427,10 @@ The head of the Mocks rail's fault-injection card builds its count as `activeCou
 #### <a id="issue-kuestenlogik-bowire-1109"></a>✅ Done · [#1109](https://github.com/Kuestenlogik/Bowire/issues/1109) Mock: conditional rules of --mock-config are dropped on a CLI or MCP start
 
 A schema mock started with `bowire mock --schema … --mock-config cfg.json`, MCP `bowire.mock.start` or `MockServer` applies the configuration's `fieldOverrides` but not its `conditionalRules`: a request the rule matches gets the schema's default answer. Only the workbench's live apply compiles rules into stubs. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1109)
+
+#### <a id="issue-kuestenlogik-bowire-1110"></a>✅ Done · [#1110](https://github.com/Kuestenlogik/Bowire/issues/1110) Workbench: a textarea built with el() shows none of its text
+
+`el('textarea', { value })` sets `value` as an attribute (`setAttribute`), which a <textarea> ignores: its text is its content or its `value` property. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1110)
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
