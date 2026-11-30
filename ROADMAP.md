@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**19/40 done** · 21 backlog
+**19/41 done** · 22 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -37,6 +37,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1101](https://github.com/Kuestenlogik/Bowire/issues/1101) | Bowire | [Mock: latency and faults per route](#issue-kuestenlogik-bowire-1101) | ⬜ Backlog |  |
 | [1102](https://github.com/Kuestenlogik/Bowire/issues/1102) | Bowire | [A GitHub Action that runs bowire mock as a service](#issue-kuestenlogik-bowire-1102) | ⬜ Backlog |  |
 | [1107](https://github.com/Kuestenlogik/Bowire/issues/1107) | Bowire | [Mocks rail: fault editors' dropdowns go blank after a re-render](#issue-kuestenlogik-bowire-1107) | ⬜ Backlog |  |
+| [1108](https://github.com/Kuestenlogik/Bowire/issues/1108) | Bowire | [Mocks rail: the fault-injection card counts its rules in English only](#issue-kuestenlogik-bowire-1108) | ⬜ Backlog |  |
 | [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
@@ -330,6 +331,10 @@ Part of #683, slice 7. [[more]](https://github.com/Kuestenlogik/Bowire/issues/11
 #### <a id="issue-kuestenlogik-bowire-1107"></a>⬜ Backlog · [#1107](https://github.com/Kuestenlogik/Bowire/issues/1107) Mocks rail: fault editors' dropdowns go blank after a re-render
 
 The selects of the mock fault-rule editor (kind, latency distribution) lose their value as soon as the card renders again, for example after picking a latency shape: every select shows blank (selectedIndex -1). Saving then still sends the right values, but the editor no longer shows them. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1107)
+
+#### <a id="issue-kuestenlogik-bowire-1108"></a>⬜ Backlog · [#1108](https://github.com/Kuestenlogik/Bowire/issues/1108) Mocks rail: the fault-injection card counts its rules in English only
+
+The head of the Mocks rail's fault-injection card builds its count as `activeCount + ' rule' + (activeCount === 1 ? '' : 's')`, so a German workbench reads "0 rules" next to translated headings. The other config cards use `mocks.countUnit` with a translated unit.
 
 #### <a id="issue-kuestenlogik-bowire-1048"></a>✅ Done · [#1048](https://github.com/Kuestenlogik/Bowire/issues/1048) Timeline and sequence view for streams: who sent what to whom, in time
 
