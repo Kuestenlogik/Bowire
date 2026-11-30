@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**34/46 done** · 12 backlog
+**36/46 done** · 10 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -21,16 +21,15 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [670](https://github.com/Kuestenlogik/Bowire/issues/670) | Bowire | [Get listed where developers and models actually look](#issue-kuestenlogik-bowire-670) | ⬜ Backlog | `area:site` |
 | [682](https://github.com/Kuestenlogik/Bowire/issues/682) | Bowire | [Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password](#issue-kuestenlogik-bowire-682) | ⬜ Backlog | `area:workbench` |
 | [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
-| [1059](https://github.com/Kuestenlogik/Bowire/issues/1059) | Bowire | [Scripts in bowire.invoke (MCP) and bowire call](#issue-kuestenlogik-bowire-1059) | ⬜ Backlog | `area:mcp` |
 | [1073](https://github.com/Kuestenlogik/Bowire/issues/1073) | Bowire | [Tray item on Linux: StatusNotifierItem for the running workbench](#issue-kuestenlogik-bowire-1073) | ⬜ Backlog |  |
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1111](https://github.com/Kuestenlogik/Bowire/issues/1111) | Bowire | [Script ctx: sendRequest and scoped variables](#issue-kuestenlogik-bowire-1111) | ⬜ Backlog |  |
 | [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ⬜ Backlog |  |
-| [1113](https://github.com/Kuestenlogik/Bowire/issues/1113) | Bowire | [Standalone workbench started with --url logs a 502 from /api/services on every load](#issue-kuestenlogik-bowire-1113) | ⬜ Backlog |  |
 | [683](https://github.com/Kuestenlogik/Bowire/issues/683) | Bowire | [Mock with state: data buckets, CRUD routes, request-aware templating, admin API](#issue-kuestenlogik-bowire-683) | ✅ Done | `area:mock` |
 | [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
 | [1058](https://github.com/Kuestenlogik/Bowire/issues/1058) | Bowire | [Scripts on flow steps, in the workbench and bowire test](#issue-kuestenlogik-bowire-1058) | ✅ Done | `area:workbench` |
+| [1059](https://github.com/Kuestenlogik/Bowire/issues/1059) | Bowire | [Scripts in bowire.invoke (MCP) and bowire call](#issue-kuestenlogik-bowire-1059) | ✅ Done | `area:mcp` |
 | [1061](https://github.com/Kuestenlogik/Bowire/issues/1061) | Bowire | [Script ctx: sendRequest, scoped variables, more assertions, a versioned surface](#issue-kuestenlogik-bowire-1061) | ✅ Done | `area:workbench` |
 | [1064](https://github.com/Kuestenlogik/Bowire/issues/1064) | Bowire | [Code export: SOAP snippets with the envelope the plugin sends](#issue-kuestenlogik-bowire-1064) | ✅ Done | `area:workbench` |
 | [1070](https://github.com/Kuestenlogik/Bowire/issues/1070) | Bowire | [Scaffolding: GraphQL stubs in Go and Rust](#issue-kuestenlogik-bowire-1070) | ✅ Done |  |
@@ -62,6 +61,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1108](https://github.com/Kuestenlogik/Bowire/issues/1108) | Bowire | [Mocks rail: the fault-injection card counts its rules in English only](#issue-kuestenlogik-bowire-1108) | ✅ Done |  |
 | [1109](https://github.com/Kuestenlogik/Bowire/issues/1109) | Bowire | [Mock: conditional rules of --mock-config are dropped on a CLI or MCP start](#issue-kuestenlogik-bowire-1109) | ✅ Done |  |
 | [1110](https://github.com/Kuestenlogik/Bowire/issues/1110) | Bowire | [Workbench: a textarea built with el() shows none of its text](#issue-kuestenlogik-bowire-1110) | ✅ Done |  |
+| [1113](https://github.com/Kuestenlogik/Bowire/issues/1113) | Bowire | [Standalone workbench started with --url logs a 502 from /api/services on every load](#issue-kuestenlogik-bowire-1113) | ✅ Done |  |
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
@@ -261,12 +261,6 @@ Bowire has the keyring — `{{keyring.*}}` resolves a secret from the machine's 
 
 Follow-up of #940, split out because it needs the apps installed and clicked through by a person. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1056)
 
-#### <a id="issue-kuestenlogik-bowire-1059"></a>⬜ Backlog · [#1059](https://github.com/Kuestenlogik/Bowire/issues/1059) Scripts in bowire.invoke (MCP) and bowire call
-
-> `area:mcp`
-
-Follow-up of #672. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1059)
-
 #### <a id="issue-kuestenlogik-bowire-1073"></a>⬜ Backlog · [#1073](https://github.com/Kuestenlogik/Bowire/issues/1073) Tray item on Linux: StatusNotifierItem for the running workbench
 
 Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`, `bowirew.exe`). On Linux a menu launch has no terminal, so nothing shows that Bowire runs and nothing offers to stop it except the browser tab, which is not the process. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1073)
@@ -287,10 +281,6 @@ Follow-up of #1061, which shipped the further assertions, log levels and `ctx.ve
 
 In the full gate of 3fef049c (#1071) the suite Kuestenlogik.Bowire.Protocol.Mcp.Tests failed once; the gate script did not keep the output, so the failing test is unknown. Ten runs since (one alone, five in a row, three while Bowire.Tests ran alongside, one inside a second full gate) passed 108/108. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1112)
 
-#### <a id="issue-kuestenlogik-bowire-1113"></a>⬜ Backlog · [#1113](https://github.com/Kuestenlogik/Bowire/issues/1113) Standalone workbench started with --url logs a 502 from /api/services on every load
-
-Found while checking #1059 in the browser. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1113)
-
 #### <a id="issue-kuestenlogik-bowire-683"></a>✅ Done · [#683](https://github.com/Kuestenlogik/Bowire/issues/683) Mock with state: data buckets, CRUD routes, request-aware templating, admin API
 
 > `area:mock`
@@ -308,6 +298,12 @@ A stream in the workbench is a list of frames. For conversations between parties
 > `area:workbench`
 
 Follow-up of #672, which made `bowire test` run the pre/post scripts of a test collection through `Kuestenlogik.Bowire.Scripting`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1058)
+
+#### <a id="issue-kuestenlogik-bowire-1059"></a>✅ Done · [#1059](https://github.com/Kuestenlogik/Bowire/issues/1059) Scripts in bowire.invoke (MCP) and bowire call
+
+> `area:mcp`
+
+Follow-up of #672. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1059)
 
 #### <a id="issue-kuestenlogik-bowire-1061"></a>✅ Done · [#1061](https://github.com/Kuestenlogik/Bowire/issues/1061) Script ctx: sendRequest, scoped variables, more assertions, a versioned surface
 
@@ -446,6 +442,10 @@ A schema mock started with `bowire mock --schema … --mock-config cfg.json`, MC
 #### <a id="issue-kuestenlogik-bowire-1110"></a>✅ Done · [#1110](https://github.com/Kuestenlogik/Bowire/issues/1110) Workbench: a textarea built with el() shows none of its text
 
 `el('textarea', { value })` sets `value` as an attribute (`setAttribute`), which a <textarea> ignores: its text is its content or its `value` property. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1110)
+
+#### <a id="issue-kuestenlogik-bowire-1113"></a>✅ Done · [#1113](https://github.com/Kuestenlogik/Bowire/issues/1113) Standalone workbench started with --url logs a 502 from /api/services on every load
+
+Found while checking #1059 in the browser. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1113)
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
