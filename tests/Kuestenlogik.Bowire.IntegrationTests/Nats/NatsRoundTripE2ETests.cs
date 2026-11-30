@@ -222,7 +222,8 @@ public sealed class NatsRoundTripE2ETests : IClassFixture<NatsServerFixture>
             metadata: null,
             ct: ct);
 
-        Assert.Equal("OK", result.Status);
+        // #1091: a failure says what the plugin answered, not only that it was not OK.
+        Assert.True(result.Status == "OK", $"status {result.Status}, response {result.Response}");
         Assert.NotNull(result.Response);
         var doc = JsonDocument.Parse(result.Response!);
         Assert.Equal("EVENTS", doc.RootElement.GetProperty("name").GetString());
@@ -450,17 +451,24 @@ public sealed class NatsRoundTripE2ETests : IClassFixture<NatsServerFixture>
             },
             cancellationToken: ct);
 
-        // The Services API stays running for the lifetime of svcs;
-        // discovery should see it during the next pass.
+        // #1091: a PING round trip on the service's connection returns once
+        // the server has processed everything sent before it, so the
+        // service's $SRV subscriptions are in place before discovery asks.
+        await svcConn.PingAsync(ct);
+
         var plugin = new BowireNatsProtocol();
         var services = await plugin.DiscoverAsync(
             _broker.ServerUrl,
             showInternalServices: false,
             ct: ct);
 
-        var echoService = Assert.Single(services, s => s.Name == "Service:echo");
-        Assert.Contains(echoService.Methods,
-            m => m.FullName == "nats/services/echo/say");
+        // A failure lists what discovery did see: no echo service means the
+        // PING went unanswered in its window; an echo service without the
+        // endpoint means $SRV.INFO failed and the PING-only shape was used.
+        var seen = string.Join("; ", services.Select(s => s.Name + " [" + string.Join(", ", s.Methods.Select(m => m.FullName)) + "]"));
+        var echoService = services.SingleOrDefault(s => s.Name == "Service:echo");
+        Assert.True(echoService is not null, "discovered: " + seen);
+        Assert.True(echoService.Methods.Any(m => m.FullName == "nats/services/echo/say"), "discovered: " + seen);
     }
 
     // ----- helpers -----------------------------------------------------
