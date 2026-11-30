@@ -15,7 +15,12 @@ namespace Kuestenlogik.Bowire.Mcp;
 /// <param name="SchemaSources">Turn a schema file into a recording, by kind.</param>
 /// <param name="LiveSchemaHandlers">Answer a schema kind per request (GraphQL).</param>
 /// <param name="HostingExtensions">Services and endpoints a schema mock needs (gRPC reflection, the schema document).</param>
+/// <param name="AuthRecordings">
+/// Resolves an <c>authRecordingId</c> in a <c>mockConfig</c>'s auth block to its
+/// credential (#1103); null leaves such a configuration refused.
+/// </param>
 public sealed record BowireMcpMockSources(
     IReadOnlyList<IBowireMockSchemaSource> SchemaSources,
     IReadOnlyList<IBowireMockLiveSchemaHandler> LiveSchemaHandlers,
-    IReadOnlyList<IBowireMockHostingExtension> HostingExtensions);
+    IReadOnlyList<IBowireMockHostingExtension> HostingExtensions,
+    Kuestenlogik.Bowire.Mock.Management.IAuthRecordingResolver? AuthRecordings = null);

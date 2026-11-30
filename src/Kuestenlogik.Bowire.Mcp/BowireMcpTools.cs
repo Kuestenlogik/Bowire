@@ -979,6 +979,17 @@ public sealed class BowireMcpTools
             }
         }
 
+        // #1103 — the configuration's auth block guards the mock as in the workbench.
+        MockAuthGate authGate;
+        try
+        {
+            authGate = MockAuthGate.FromConfiguration(config, _mockSources?.AuthRecordings, workspaceId: null);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return $"bowire.mock.start: mockConfig: {ex.Message}";
+        }
+
         var sources = new[] { recording, schema, grpcSchema, graphqlSchema }.Count(s => !string.IsNullOrEmpty(s));
         var crudOnly = sources == 0 && config is { CrudRoutes.Count: > 0 };
         if (sources != 1 && !crudOnly)
@@ -1009,6 +1020,7 @@ public sealed class BowireMcpTools
             LiveSchemaHandlers = _mockSources?.LiveSchemaHandlers ?? [],
             HostingExtensions = _mockSources?.HostingExtensions ?? [],
             MockConfig = config,
+            AuthGate = authGate,
             MockConfigPath = config is null ? null : Path.GetFullPath(mockConfig!),
             DeriveBuckets = deriveBuckets,
             Port = port,

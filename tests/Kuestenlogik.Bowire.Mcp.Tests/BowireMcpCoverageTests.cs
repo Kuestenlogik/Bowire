@@ -160,6 +160,55 @@ public sealed class BowireMcpCoverageTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task MockStart_Guards_The_Mock_With_The_Configurations_Auth_Block()
+    {
+        // #1103 — the auth block guards an MCP-started mock as it does a workbench one.
+        var dir = NewTempDir("mock-auth");
+        var configPath = SafePath.Combine(dir, "guarded.json");
+        await File.WriteAllTextAsync(configPath, """
+            { "auth": { "required": true, "scheme": "bearer", "credential": "s3cret" },
+              "buckets": [ { "name": "u", "data": [] } ], "crudRoutes": [ { "path": "/u", "bucket": "u" } ] }
+            """, TestContext.Current.CancellationToken);
+        var tools = BuildTools();
+        var ct = TestContext.Current.CancellationToken;
+        using var started = JsonDocument.Parse(await tools.MockStart(mockConfig: configPath, port: 0, host: "127.0.0.1", ct: ct));
+        var handle = started.RootElement.GetProperty("handle").GetString()!;
+        try
+        {
+            var url = new Uri($"http://127.0.0.1:{started.RootElement.GetProperty("port").GetInt32()}/u");
+            using var http = new HttpClient();
+            using (var anonymous = await http.GetAsync(url, ct))
+            {
+                Assert.Equal(System.Net.HttpStatusCode.Unauthorized, anonymous.StatusCode);
+            }
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "s3cret");
+            using var authorised = await http.SendAsync(request, ct);
+            Assert.Equal(System.Net.HttpStatusCode.OK, authorised.StatusCode);
+        }
+        finally
+        {
+            await tools.MockStop(handle);
+        }
+    }
+
+    [Fact]
+    public async Task MockStart_Refuses_An_Auth_Recording_It_Cannot_Resolve()
+    {
+        var dir = NewTempDir("mock-auth");
+        var configPath = SafePath.Combine(dir, "ref.json");
+        await File.WriteAllTextAsync(configPath, """
+            { "auth": { "required": true, "authRecordingId": "staging" },
+              "buckets": [ { "name": "u", "data": [] } ], "crudRoutes": [ { "path": "/u", "bucket": "u" } ] }
+            """, TestContext.Current.CancellationToken);
+
+        var result = await BuildTools().MockStart(mockConfig: configPath, host: "127.0.0.1", ct: TestContext.Current.CancellationToken);
+
+        Assert.StartsWith("bowire.mock.start: mockConfig:", result, StringComparison.Ordinal);
+        Assert.Contains("staging", result, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task MockStart_Derives_Buckets_Only_From_A_Schema()
     {
         var result = await BuildTools().MockStart(recording: "rec.json", deriveBuckets: true, ct: TestContext.Current.CancellationToken);

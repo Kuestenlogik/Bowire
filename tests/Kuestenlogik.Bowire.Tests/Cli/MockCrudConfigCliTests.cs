@@ -44,6 +44,37 @@ public sealed class MockCrudConfigCliTests : IDisposable
     }
 
     [Fact]
+    public async Task An_Auth_Requirement_Named_Twice_Is_A_Usage_Error()
+    {
+        // #1103 — --require-auth and the auth block are two forms of one thing.
+        var path = Path.Combine(_dir, "auth.json");
+        await File.WriteAllTextAsync(path, """
+            { "auth": { "required": true, "credential": "a" },
+              "buckets": [ { "name": "u", "data": [] } ], "crudRoutes": [ { "path": "/u", "bucket": "u" } ] }
+            """, TestContext.Current.CancellationToken);
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
+
+        var exit = await MockCommand.RunAsync(new MockCliOptions { MockConfigPath = path, RequireAuth = "b" },
+            TestPluginLoaders.None(), stdout, stderr, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("keep one", stderr.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_Auth_Recording_That_Does_Not_Resolve_Is_A_Usage_Error()
+    {
+        var (exit, error) = await RunAsync("""
+            { "auth": { "required": true, "authRecordingId": "no-such-recording-1103" },
+              "buckets": [ { "name": "u", "data": [] } ], "crudRoutes": [ { "path": "/u", "bucket": "u" } ] }
+            """);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("no-such-recording-1103", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Deriving_Buckets_Needs_An_OpenApi_Schema()
     {
         // #1098 — only an OpenAPI schema carries the resource shapes.

@@ -83,6 +83,28 @@ internal static class MockCommand
             return 2;
         }
 
+        // #1103 — the configuration's auth block guards the mock as it does in
+        // the workbench. --require-auth is the flag form of the same thing, so
+        // naming a requirement both ways is a usage error, not a silent pick.
+        MockAuthGate authGate;
+        if (!string.IsNullOrEmpty(cli.RequireAuth) && mockConfig?.Auth is { Required: true })
+        {
+            await io.Err.WriteLineAsync(
+                "bowire mock: --require-auth and the auth block of --mock-config both name an auth requirement; keep one.").ConfigureAwait(false);
+            return 2;
+        }
+        try
+        {
+            authGate = !string.IsNullOrEmpty(cli.RequireAuth)
+                ? MockAuthGate.RequireBearer(cli.RequireAuth)
+                : MockAuthGate.FromConfiguration(mockConfig, new Kuestenlogik.Bowire.App.Cli.WorkbenchAuthRecordingResolver(), workspaceId: null);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await io.Err.WriteLineAsync("bowire mock: --mock-config: " + ex.Message).ConfigureAwait(false);
+            return 2;
+        }
+
         var sourceCount = (hasRecording ? 1 : 0) + (hasSchema ? 1 : 0)
             + (hasGrpcSchema ? 1 : 0) + (hasGraphQlSchema ? 1 : 0);
         // #1096 — a --mock-config with CRUD routes is a mock of its own.
@@ -198,8 +220,8 @@ internal static class MockCommand
                 // #562: --require-auth <token> gates every HTTP/WebSocket mocked
                 // request behind a matching bearer token (plugin transports —
                 // MQTT/DIS/… — run on their own sockets and are not gated);
-                // absent = no auth gate.
-                AuthGate = MockAuthGate.RequireBearer(cli.RequireAuth)
+                // #1103: so does the auth block of --mock-config. Neither = no gate.
+                AuthGate = authGate
                 // TransportPorts left at default — per-transport ports
                 // can be exposed as future CLI flags (e.g. --mqtt-port)
                 // routed into this dictionary, but for now every host

@@ -49,6 +49,7 @@ Defaults and caps come from `BowireMcpAdapterOptions` (`DefaultSampleWindow`, `M
 A tool's input schema now spells out nested messages with their own fields, and enums with their value names (#1090), so an agent sees the shape it has to send instead of a bare object.
 
 ### Fixes
+- The `auth` block of a mock configuration guards a mock started with `bowire mock --mock-config` or MCP `bowire.mock.start mockConfig`, not only one started from the workbench; an auth recording it names is resolved first, and `--require-auth` together with an auth block is a usage error (#1103).
 - MCP `bowire.mock.start` starts a schema mock: `bowire mcp serve` now hands the loaded plugins' mock schema sources to the tool, which before failed every `schema`, `grpcSchema` and `graphqlSchema` start with "No IBowireMockSchemaSource registered" (#1105).
 - The effective annotations of a method include a plugin's schema hints the first time the method is called, not only once another layer has seen it (#1082). `IAnnotationStore` gains `EnumerateEffective(service, method)`, with a default for other implementations.
 - A viewer no longer disappears when the appearance switches between light and dark (#1085).

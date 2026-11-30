@@ -42,6 +42,28 @@ public sealed class MockAuthGate
                 Current = new MockAuthRequirement { Required = true, Scheme = "bearer", Credential = credential },
             };
 
+    /// <summary>
+    /// #1103: the gate a mock configuration's <c>auth</c> block asks for, as a
+    /// CLI or MCP start applies it. An <c>authRecordingId</c> is resolved
+    /// through <paramref name="resolver"/> first; a reference that does not
+    /// resolve throws <see cref="InvalidOperationException"/> rather than
+    /// arming a weaker gate. An open gate when the configuration requires none.
+    /// </summary>
+    public static MockAuthGate FromConfiguration(MockConfiguration? config, Management.IAuthRecordingResolver? resolver, string? workspaceId)
+    {
+        if (config?.Auth is not { Required: true }) return new MockAuthGate();
+        switch (Management.MockAuthRecordingResolution.Apply(config, resolver, workspaceId))
+        {
+            case Management.MockAuthRecordingResolution.Outcome.NoResolver:
+                throw new InvalidOperationException(
+                    $"The auth block references the auth recording '{config.Auth.AuthRecordingId}', but this host has no auth-recording store to resolve it; set auth.credential directly.");
+            case Management.MockAuthRecordingResolution.Outcome.NotFound:
+                throw new InvalidOperationException(
+                    $"No auth recording '{config.Auth.AuthRecordingId}' with a credential; capture it with `bowire auth-recording capture --id {config.Auth.AuthRecordingId}`.");
+        }
+        return new MockAuthGate { Current = config.Auth };
+    }
+
     /// <summary>True when the request is authorized (or auth isn't required).</summary>
     public bool IsAuthorized(HttpContext ctx)
     {

@@ -158,7 +158,9 @@ internal static class McpServeCommand
             MockSources: plugins is null ? null : new BowireMcpMockSources(
                 plugins.EnumerateServices<Kuestenlogik.Bowire.Mocking.IBowireMockSchemaSource>(),
                 plugins.EnumerateServices<Kuestenlogik.Bowire.Mocking.IBowireMockLiveSchemaHandler>(),
-                plugins.EnumerateServices<Kuestenlogik.Bowire.Mocking.IBowireMockHostingExtension>()));
+                plugins.EnumerateServices<Kuestenlogik.Bowire.Mocking.IBowireMockHostingExtension>(),
+                // #1103 — the same store `bowire mock --mock-config` resolves auth recordings from.
+                new WorkbenchAuthRecordingResolver()));
 
         return bind switch
         {
