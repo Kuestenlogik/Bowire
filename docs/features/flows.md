@@ -26,6 +26,8 @@ Every flow is a linear sequence of nodes. Each node has a type and a badge shown
 
 Invokes a method on a server. Stores the protocol, service name, method name, server URL, and request body. Variable substitution runs on the body before execution, so `${baseUrl}`, `${response.id}`, and other placeholders work as expected.
 
+On a step that calls an MCP tool with an app, **Run the MCP App** runs the app with the call's input and result and expects a message from it, in the workbench's browser and, headless, in `bowire test` ([#1071](https://github.com/Kuestenlogik/Bowire/issues/1071), see [Running an MCP App in a test](../protocols/mcp.md#running-an-mcp-app-in-a-test)).
+
 A request step can carry a **pre-request** and a **post-response script** ([#1058](https://github.com/Kuestenlogik/Bowire/issues/1058)), edited in the step panel with the [`ctx` surface of the Scripts tab](scripts.md). The pre-request script may change the body and add headers; the post-response script reads the response, and a failed `ctx.assert` in it fails the step. `ctx.env` is the flow's environment, the active one with the run's variables on top, and what a script sets there the later steps see; `ctx.vars.captured` is shared by every step of the run. The workbench's runner and `bowire test` run them the same way, through the same runtime.
 
 ### Delay (WAIT)

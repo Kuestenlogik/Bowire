@@ -84,6 +84,13 @@ public sealed class FlowStep
     public string? PostScript { get; set; }
 
     /// <summary>
+    /// #1071: on a step that calls an MCP tool with an app, run the app with
+    /// the call's input and result and expect a message from it. Null for none.
+    /// </summary>
+    [JsonPropertyName("app")]
+    public FlowAppExpectation? App { get; set; }
+
+    /// <summary>
     /// Snapshot baseline config (#171). Null → no snapshotting for this
     /// step; presence opts the step into capture-once / diff-on-change.
     /// </summary>
@@ -158,4 +165,25 @@ public sealed class LegacyAssertionTuple
     /// <summary>Right-hand-side, stringly typed as in the legacy schema.</summary>
     [JsonPropertyName("value")]
     public string? Value { get; set; }
+}
+
+/// <summary>
+/// #1071 — what a step expects of the MCP App its tool shows: the app is run
+/// with the call's input and result, and the step passes when the app sends a
+/// message with <see cref="Method"/> whose params contain <see cref="Params"/>
+/// within <see cref="TimeoutMs"/>. A step that fails lists what the app sent.
+/// </summary>
+public sealed class FlowAppExpectation
+{
+    /// <summary>The JSON-RPC method the app must send, e.g. <c>tools/call</c> or <c>ui/message</c>.</summary>
+    [JsonPropertyName("method")]
+    public string Method { get; set; } = "tools/call";
+
+    /// <summary>Values the message's params must contain (objects by key, arrays by element, recursively); null for any.</summary>
+    [JsonPropertyName("params")]
+    public System.Text.Json.Nodes.JsonNode? Params { get; set; }
+
+    /// <summary>How long to wait for it; null for the configured default (<c>Bowire:McpApps:TimeoutMs</c>, 10 s).</summary>
+    [JsonPropertyName("timeoutMs")]
+    public int? TimeoutMs { get; set; }
 }

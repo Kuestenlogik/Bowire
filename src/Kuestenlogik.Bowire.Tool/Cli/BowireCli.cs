@@ -1663,6 +1663,14 @@ internal static class BowireCli
         {
             Description = BowireLocale.T("cli.bowire-cli.fail-fast"),
         };
+        // #1071 - where a step's MCP App runs: a headless browser (the default,
+        // for CI) or a visible window to watch it.
+        var appBrowser = new Option<string>("--app-browser")
+        {
+            Description = BowireLocale.T("cli.bowire-cli.app-browser"),
+            DefaultValueFactory = _ => cfg["Bowire:McpApps:Browser"] ?? "headless",
+        };
+        appBrowser.AcceptOnlyFromAmong("headless", "headed");
         var secretFile = new Option<string?>("--secret-file")
         {
             Description = BowireLocale.T("cli.bowire-cli.secret-file"),
@@ -1674,7 +1682,7 @@ internal static class BowireCli
         cmd.Add(sarif); cmd.Add(annotations); cmd.Add(updateSnapshots);
         cmd.Add(failOn); cmd.Add(workspaceDir); cmd.Add(workspaceId); cmd.Add(suite); cmd.Add(lintBaseline);
         cmd.Add(baseUrl); cmd.Add(env); cmd.Add(envFile); cmd.Add(keyring); cmd.Add(aiSeed);
-        cmd.Add(secret); cmd.Add(secretFile); cmd.Add(data); cmd.Add(failFast);
+        cmd.Add(secret); cmd.Add(secretFile); cmd.Add(data); cmd.Add(failFast); cmd.Add(appBrowser);
         // #991 — the steps of a run are calls, and a gRPC call to a server
         // without reflection needs the descriptor set named here.
         var schemaFiles = SchemaOption();
@@ -1715,6 +1723,7 @@ internal static class BowireCli
                 SecretFile = pr.GetValue(secretFile),
                 DataPath = pr.GetValue(data),
                 FailFast = pr.GetValue(failFast),
+                AppBrowserHeaded = string.Equals(pr.GetValue(appBrowser), "headed", StringComparison.Ordinal),
             };
             var stdout = pr.InvocationConfiguration.Output;
             var stderr = pr.InvocationConfiguration.Error;

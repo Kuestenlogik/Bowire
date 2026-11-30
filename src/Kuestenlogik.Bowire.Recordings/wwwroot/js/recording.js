@@ -2202,6 +2202,22 @@ toast(t(steps.length === 1 ? 'rec.importedOne' : 'rec.importedMany',
         // touching the recording itself; origin:'recording' on the
         // tab carries the breadcrumb back.
         var tools = el('div', { className: 'bowire-recording-step-tools' });
+        // #1071 - a recorded MCP App session replays in the harness, answered
+        // from the recording, with no server.
+        if (step.app && step.app.html && typeof replayRecordedMcpApp === 'function') {
+            tools.appendChild(el('button', {
+                className: 'bowire-recording-step-tool bowire-recording-step-app',
+                title: t('rec.replayApp'),
+                'aria-label': t('rec.replayApp'),
+                innerHTML: svgIcon('play'),
+                onClick: function (e) {
+                    e.stopPropagation();
+                    replayRecordedMcpApp(step.app).catch(function (err) {
+                        if (typeof toast === 'function') toast((err && err.message) || String(err), 'error');
+                    });
+                }
+            }));
+        }
         // #1095 - a step that recorded a stream shows its frames in the
         // response pane, with the viewers they call for, without a call.
         if (recordedFrameCount(step) > 0 && typeof playRecordedStream === 'function') {

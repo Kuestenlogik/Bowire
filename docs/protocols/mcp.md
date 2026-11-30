@@ -196,6 +196,33 @@ Assert on it in a `bowire test` collection or a flow like on any response. The c
 
 `bowire scan` checks the same apps for what they allow; see [MCP Apps in the OWASP suite](../security/owasp-api/index.md#protocol-specific-probes).
 
+#### Running an MCP App in a test
+
+The check above says the app loads. A flow step can also **run** it ([#1071](https://github.com/Kuestenlogik/Bowire/issues/1071)): on a step that calls the tool, `app` names a message the app must send, and the step passes when it does.
+
+```json
+{ "id": "board", "type": "request", "protocol": "mcp", "serverUrl": "http://localhost:3000/mcp",
+  "service": "Tools", "method": "dock_board", "body": "{\"berth\": 4}",
+  "app": { "method": "tools/call", "params": { "name": "reserve", "arguments": { "berth": 4 } }, "timeoutMs": 10000 } }
+```
+
+- The app runs with the call's input and result, hosted as the response pane hosts it: the same view URL, policy, sandbox and `AppBridge`, its own `tools/call` and `resources/read` going to the server through `/api/invoke`.
+- `params` is matched by containment: an object by the keys it names, an array by its elements, recursively; leave it out to accept any params.
+- The wait ends when the app sends the message, or at `timeoutMs` (default `Bowire:McpApps:TimeoutMs`, 10 s). A step that fails says what the app sent instead: `app did not send ui/message within 4 s; it sent: ui/initialize, ui/notifications/initialized, tools/call`.
+
+Where the app runs:
+
+| Runner | Browser |
+|---|---|
+| `bowire test` | A Chromium-based browser (Chrome, Edge, Chromium) the machine has, or the one `Bowire:Browser:Path` / `BOWIRE_BROWSER` names. Headless by default; `--app-browser headed` (or `Bowire:McpApps:Browser`) shows the window. Without a browser, the step fails saying so. |
+| The workbench's flow runner | The browser the workbench runs in: the app shows in a panel while the step waits for its message. |
+
+Both open the same harness page, `/api/ui/mcp-apps/harness?session=…`, and wait on the same session (`POST /api/ui/mcp-apps/sessions`, then `…/sessions/{id}/expect`).
+
+#### Recording and replaying an app session
+
+While a recording runs, an app shown in the response pane becomes a step `Apps/<tool>` next to its tool call: the app's document and policy, the call's input and result, its traffic, and the answers it got to its own `tools/call` and `resources/read`. In the Recordings rail such a step has a **play** button that replays the session in the harness **without its server**: the app gets the recorded answers. A call the recording has no answer for fails in the app with `The recording holds no tools answer for …`.
+
 **Limits of this release.** Views live in the host's memory for an hour, at most 128 at a time. `ui/message`, `ui/update-model-context` and sampling have no model to go to in a workbench and are not answered. The view shows in the response pane only; display modes (`fullscreen`, `pip`) are not offered.
 
 ### Sample target

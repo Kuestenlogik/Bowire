@@ -24,6 +24,7 @@
     // The MCP plugin's service names and the sandbox tokens: identifiers, not prose.
     var MCP_TOOLS = 'Tools';  // i18n-exempt: the MCP plugin's service name
     var MCP_RESOURCES = 'Resources';  // i18n-exempt: the MCP plugin's service name
+    var MCP_APPS = 'Apps';  // i18n-exempt: the MCP plugin's service name
     var MCP_APP_SANDBOX = 'allow-scripts allow-forms';  // i18n-exempt: iframe sandbox tokens
     var MCP_APP_LOG_CAP = 500;
     var _mcpAppRuns = new WeakMap();   // the result frame -> its run
@@ -94,15 +95,91 @@
     function mcpAppLog(run, direction, message) {
         var text = '';
         try { text = JSON.stringify(message); } catch { text = String(message); }
-        run.log.push({
+        var entry = {
             at: Math.round(performance.now() - run.startedAt),
             direction: direction,
             method: (message && message.method) || (message && message.error ? 'error' : 'response'),
             id: message && message.id !== undefined ? message.id : null,
             payload: text
-        });
+        };
+        run.log.push(entry);
         if (run.log.length > MCP_APP_LOG_CAP) run.log.splice(0, run.log.length - MCP_APP_LOG_CAP);
+        if (run.recorded) {
+            run.recorded.traffic.push(entry);
+            if (run.recorded.traffic.length > MCP_APP_LOG_CAP) run.recorded.traffic.splice(0, run.recorded.traffic.length - MCP_APP_LOG_CAP);
+            mcpAppRecordChanged();
+        }
         render();
+    }
+
+    // ---- #1071: recording an app session, and replaying it ----
+    // While the recorder runs, an app run becomes one step, Apps/<tool>, next
+    // to the tool call it belongs to: the app's document and policy, the
+    // call's input and result, the traffic, and the answers the app got to its
+    // own tools/call and resources/read. Those answers are what a replay gives
+    // the app instead of a server.
+    var _mcpAppRecordTimer = null;
+    function mcpAppRecordChanged() {
+        if (_mcpAppRecordTimer) return;
+        _mcpAppRecordTimer = setTimeout(function () {
+            _mcpAppRecordTimer = null;
+            if (typeof persistRecordings === 'function') persistRecordings();
+        }, 400);
+    }
+
+    function mcpAppStartRecording(run, html, ui) {
+        if (typeof isRecording !== 'function' || !isRecording() || typeof bowireCaptureStep !== 'function') return;
+        run.recorded = {
+            tool: run.tool,
+            resourceUri: run.resourceUri,
+            html: html,
+            ui: ui || {},
+            arguments: run.args,
+            result: run.result,
+            traffic: [],
+            answers: { tools: [], resources: [] }
+        };
+        bowireCaptureStep({
+            protocol: 'mcp',
+            service: MCP_APPS,
+            method: run.tool,
+            methodType: 'App',  // i18n-exempt: a step kind
+            serverUrl: run.serverUrl,
+            body: JSON.stringify(run.args || {}),
+            status: 'OK',  // i18n-exempt: a step status
+            app: run.recorded
+        });
+    }
+
+    function mcpAppRecordAnswer(run, kind, key, args, result) {
+        if (!run.recorded) return;
+        run.recorded.answers[kind].push({ key: key, arguments: args || {}, result: result });
+        mcpAppRecordChanged();
+    }
+
+    // Replay a recorded app session in this browser, with no server: the
+    // harness answers the app from the recording. The panel stays until closed.
+    function replayRecordedMcpApp(app) {
+        if (!app || !app.html) return Promise.resolve(false);
+        return fetch(config.prefix + '/api/ui/mcp-apps/sessions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tool: app.tool, html: app.html, ui: app.ui || {}, resourceUri: app.resourceUri,
+                arguments: app.arguments || {}, result: app.result || {}, replay: app.answers || { tools: [], resources: [] } })
+        }).then(function (r) { return r.json(); }).then(function (session) {
+            if (!session || !session.id) throw new Error((session && session.error) || 'no session');
+            var close = el('button', { className: 'bowire-empty-card-action bowire-flow-app-run-close', type: 'button', textContent: t('mcpApp.replayClose') });
+            var panel = el('div', { className: 'bowire-flow-app-run bowire-mcp-app-replay', role: 'dialog', 'aria-label': t('mcpApp.replayTitle', { tool: app.tool }) },
+                el('div', { className: 'bowire-flow-app-run-head' }, el('span', { textContent: t('mcpApp.replayTitle', { tool: app.tool }) }), close),
+                el('iframe', { className: 'bowire-flow-app-run-frame', src: config.prefix + session.url.replace(/^.*?\/api\//, '/api/'),
+                    title: t('mcpApp.replayTitle', { tool: app.tool }) }));
+            close.addEventListener('click', function () {
+                if (panel.parentNode) panel.parentNode.removeChild(panel);
+                fetch(config.prefix + '/api/ui/mcp-apps/sessions/' + encodeURIComponent(session.id), { method: 'DELETE' }).catch(function () { return null; });
+            });
+            document.body.appendChild(panel);
+            return true;
+        });
     }
 
     async function mcpAppStart(run, mount) {
@@ -115,6 +192,7 @@
             if (!html) throw new Error(t('mcpApp.noHtml', { uri: run.resourceUri }));
             var ui = (content._meta && content._meta.ui) || {};
             run.csp = ui.csp || null;
+            mcpAppStartRecording(run, html, ui);
 
             var viewResp = await fetch(config.prefix + '/api/ui/mcp-apps/views', {
                 method: 'POST',
@@ -149,10 +227,16 @@
                 sandbox: { csp: ui.csp || undefined, permissions: ui.permissions || undefined }
             });
             bridge.oncalltool = function (params) {
-                return mcpAppInvoke(run.serverUrl, MCP_TOOLS, params.name, params.arguments || {});
+                return mcpAppInvoke(run.serverUrl, MCP_TOOLS, params.name, params.arguments || {}).then(function (result) {
+                    mcpAppRecordAnswer(run, 'tools', params.name, params.arguments, result);
+                    return result;
+                });
             };
             bridge.onreadresource = function (params) {
-                return mcpAppInvoke(run.serverUrl, MCP_RESOURCES, params.uri, {});
+                return mcpAppInvoke(run.serverUrl, MCP_RESOURCES, params.uri, {}).then(function (result) {
+                    mcpAppRecordAnswer(run, 'resources', params.uri, {}, result);
+                    return result;
+                });
             };
             bridge.onsizechange = function (params) {
                 if (params && typeof params.height === 'number' && params.height > 0) frame.style.height = Math.ceil(params.height) + 'px';
@@ -193,6 +277,7 @@
         if (!run) {
             run = {
                 id: 'mcp-app-' + (++_mcpAppRunCounter),
+                tool: method.name,
                 serverUrl: (svc && svc.originUrl) || '',
                 resourceUri: method.uiResourceUri,
                 args: mcpAppArguments(S),

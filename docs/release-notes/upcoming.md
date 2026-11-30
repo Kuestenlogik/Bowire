@@ -61,6 +61,9 @@ Code export offers curl, Python (requests), C# (HttpClient) and PowerShell for S
 ### Scripts on flow steps (#1058)
 A flow's request step carries a pre-request and a post-response script, edited in the step panel with the Scripts tab's `ctx`; the workbench's flow runner and `bowire test` run them alike, with the flow's environment as `ctx.env` and `ctx.vars.captured` shared across the run. Every script gets more checks (`ctx.assert.exists`, `contains`, `match`, `greater`, `less`, `type`, `fail`), log levels (`ctx.log.warn(...)` and its siblings) and `ctx.version`, alike in the workbench and `bowire test` (#1061).
 
+### MCP Apps, run and replayed (#1071)
+A flow step runs the MCP App its tool shows, with the call's input and result, and expects a message from it (`tools/call` with given arguments, say); a step that fails lists what the app sent. `bowire test` runs the app in a headless Chromium (Chrome, Edge or Chromium on the machine, or `Bowire:Browser:Path`), `--app-browser headed` shows it; the workbench's flow runner runs it in its own browser. The recorder keeps an app session with its tool call, and the Recordings rail replays it with the server stopped, answering the app from the recording.
+
 ### Fixes
 - A text box the workbench builds shows its text again (the flow step body, the Scripts tab editors, benchmark and intercept bodies, GraphQL query and variables): its value was set as an attribute a textarea ignores (#1110).
 - A schema mock started from the CLI or MCP with `--mock-config` applies the configuration's conditional rules, not only its field overrides (#1109).

@@ -344,6 +344,9 @@ internal static class FlowTestRunner
         // #1058 — the steps' scripts, one runtime for the run, so
         // ctx.vars.captured carries from step to step.
         var scripts = TestScripts.FromConfiguration(cli.Configuration);
+        // #1071 — the MCP Apps of the run's steps, in a browser started on the
+        // first app step and stopped with the run.
+        await using var apps = new FlowAppRuns(registry, cli);
 
         var snapshotDir = SnapshotDirFor(cli.FlowPath, cli.FlowId);
         var flowDir = Path.GetDirectoryName(Path.GetFullPath(cli.FlowPath)) ?? ".";
@@ -371,7 +374,7 @@ internal static class FlowTestRunner
             if (cli.Progress is not null)
                 await cli.Progress($"step {stepNumber}/{totalSteps} · {(string.IsNullOrEmpty(step.Method) ? step.Id : step.Service + "/" + step.Method)}" + (label is null ? "" : $" ({label})")).ConfigureAwait(false);
 
-            var stepResult = await RunStepAsync(step, stepEnv, registry, discovery, cli.BaseUrl, label, scripts, ct).ConfigureAwait(false);
+            var stepResult = await RunStepAsync(step, stepEnv, registry, discovery, cli.BaseUrl, label, scripts, apps, ct).ConfigureAwait(false);
             if (dataSet is not null)
             {
                 stepResult.Iteration = currentRow.Iteration;
@@ -546,7 +549,7 @@ internal static class FlowTestRunner
 
     private static async Task<FlowStepRunResult> RunStepAsync(
         FlowStep step, Dictionary<string, string> env, BowireProtocolRegistry registry, RunDiscovery discovery,
-        string? baseUrl, string? rowLabel, TestScripts scripts, CancellationToken ct)
+        string? baseUrl, string? rowLabel, TestScripts scripts, FlowAppRuns apps, CancellationToken ct)
     {
         var baseId = string.IsNullOrEmpty(step.Id) ? "(unnamed)" : step.Id;
         var result = new FlowStepRunResult
@@ -693,6 +696,13 @@ internal static class FlowTestRunner
         foreach (var e in stepRollup.Evaluations)
         {
             result.Expectations.Add(e);
+        }
+
+        // #1071 — the app the tool shows, run with this call's input and
+        // result; it passes when the app sends the expected message.
+        if (step.App is { } app)
+        {
+            result.Expectations.Add(await apps.RunAsync(step, serverUrl, scriptRequest.Body, invocation.Response, app, ct).ConfigureAwait(false));
         }
 
         return result;
@@ -1021,6 +1031,9 @@ internal sealed class FlowTestCliOptions
 
     /// <summary>#1058: the configuration the step scripts' sandbox limits are read from (<c>Bowire:Scripting:*</c>).</summary>
     public Microsoft.Extensions.Configuration.IConfiguration? Configuration { get; set; }
+
+    /// <summary>#1071: run MCP Apps in a visible browser window (<c>--app-browser headed</c>) instead of headless.</summary>
+    public bool AppBrowserHeaded { get; set; }
 
     /// <summary>
     /// #361 — <c>--secret KEY</c> (repeatable): names of variables whose

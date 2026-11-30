@@ -817,6 +817,24 @@
                     if (!post.ok) return stepScriptFailure('post', post.error, json.duration_ms, json.response);
                 }
                 var assertionResults = evaluateAssertions(node.assertions || [], envelope);
+                if (node.app && baseOk) {
+                    var parsedArgs = {};
+                    try { parsedArgs = JSON.parse(messages[0] || '{}'); } catch (_) { parsedArgs = {}; }
+                    var parsedResult = {};
+                    try { parsedResult = typeof json.response === 'string' ? JSON.parse(json.response) : (json.response || {}); } catch (_) { parsedResult = {}; }
+                    return runFlowApp(node, parsedArgs, parsedResult).then(function (row) {
+                        var rows = assertionResults.concat([row]);
+                        var ok = rows.every(function (a) { return a.pass; });
+                        return {
+                            pass: baseOk && ok,
+                            status: baseStatus + ' \u00B7 ' + rows.filter(function (a) { return a.pass; }).length + '/' + rows.length + ' assertions',
+                            durationMs: json.duration_ms || 0,
+                            response: json.response,
+                            error: errorTitle,
+                            assertions: rows,
+                        };
+                    });
+                }
                 var allAssertionsPassed = assertionResults.every(function (a) { return a.pass; });
                 return {
                     pass: baseOk && allAssertionsPassed,
@@ -1890,6 +1908,8 @@
                         // rows. Authored here, consumed by `bowire test`;
                         // the in-browser runner ignores both for now.
                         editor.appendChild(renderSnapshotEditor(node));
+                        // #1071 - run the MCP App the tool shows and expect a message from it.
+                        if ((node.protocol || '') === 'mcp') editor.appendChild(renderAppExpectationEditor(node));
                         editor.appendChild(renderDataEditor(node));
                     } else if (node.type === 'delay') {
                         editor.appendChild(flowField(t('flows.fieldDelay'), 'number', String(node.delayMs || 1000), function (v) { node.delayMs = parseInt(v, 10) || 1000; persistFlows(); }));
@@ -2597,6 +2617,90 @@
      * until the operator opts in. Ignore paths are comma-separated in the
      * input, stored as an array.
      */
+    // #1071 - the MCP App expectation of a step that calls a tool with an app:
+    // the JSON-RPC method the app must send, the params it must contain, and
+    // how long to wait.
+    function renderAppExpectationEditor(node) {
+        var wrap = el('div', { className: 'bowire-flow-assertions bowire-flow-app-expectation' });
+        var on = !!node.app;
+        wrap.appendChild(el('div', { className: 'bowire-flow-assertions-header' },
+            el('label', { className: 'bowire-flow-assertions-title bowire-flow-toggle-title' },
+                el('input', {
+                    type: 'checkbox',
+                    checked: on ? 'checked' : undefined,
+                    onChange: function (e) {
+                        if (e.target.checked) node.app = node.app || { method: 'tools/call', timeoutMs: 10000 };
+                        else delete node.app;
+                        persistFlows();
+                        render();
+                    }
+                }),
+                el('span', { textContent: t('flows.appExpectation') })),
+            el('span', { className: 'bowire-flow-assertions-hint', textContent: t('flows.appExpectationHint') })));
+        if (!on) return wrap;
+        wrap.appendChild(flowField(t('flows.appMethod'), 'text', node.app.method || 'tools/call', function (v) {
+            node.app.method = v.trim() || 'tools/call';
+            persistFlows();
+        }));
+        wrap.appendChild(flowField(t('flows.appParams'), 'textarea',
+            node.app.params === undefined || node.app.params === null ? '' : JSON.stringify(node.app.params, null, 2),
+            function (v) {
+                if (!v.trim()) { delete node.app.params; persistFlows(); return; }
+                try { node.app.params = JSON.parse(v); persistFlows(); } catch (_) { /* kept until it parses */ }
+            }));
+        wrap.appendChild(flowField(t('flows.appTimeout'), 'number', String(node.app.timeoutMs || 10000), function (v) {
+            node.app.timeoutMs = parseInt(v, 10) || 10000;
+            persistFlows();
+        }));
+        return wrap;
+    }
+
+    // #1071 - run a step's MCP App in this browser: a session with the call's
+    // input and result, the harness shown in a panel above the page, and a
+    // wait for the expected message. Resolves to an assertion row.
+    function runFlowApp(node, args, result) {
+        var app = node.app;
+        var expected = app.method + (app.params ? ' ' + JSON.stringify(app.params) : '');
+        var panel = null;
+        return fetch(config.prefix + '/api/ui/mcp-apps/sessions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tool: node.method, serverUrl: node.serverUrl || '', arguments: args, result: result })
+        }).then(function (r) { return r.json(); }).then(function (session) {
+            if (!session || !session.id) throw new Error((session && session.error) || 'no session');
+            panel = el('div', { className: 'bowire-flow-app-run', role: 'dialog', 'aria-label': t('flows.appRunning', { tool: node.method }) },
+                el('div', { className: 'bowire-flow-app-run-head', textContent: t('flows.appRunning', { tool: node.method }) }),
+                el('iframe', { className: 'bowire-flow-app-run-frame', src: config.prefix + session.url.replace(/^.*?\/api\//, '/api/'),
+                    title: t('flows.appRunning', { tool: node.method }) }));
+            document.body.appendChild(panel);
+            return fetch(config.prefix + '/api/ui/mcp-apps/sessions/' + encodeURIComponent(session.id) + '/expect', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ method: app.method, params: app.params === undefined ? null : app.params, timeoutMs: app.timeoutMs || 10000 })
+            }).then(function (r) { return r.json(); }).then(function (outcome) {
+                fetch(config.prefix + '/api/ui/mcp-apps/sessions/' + encodeURIComponent(session.id), { method: 'DELETE' }).catch(function () { return null; });
+                return outcome;
+            });
+        }).then(function (outcome) {
+            var sent = (outcome.sent || []).map(function (m) { return (m && m.method) || 'response'; });  // i18n-exempt: the JSON-RPC term for a message without a method
+            var pass = !!outcome.matched;
+            return {
+                path: 'app', op: 'sends', expected: expected,
+                actual: pass ? JSON.stringify(outcome.message) : (outcome.error || sent.join(', ')),
+                pass: pass,
+                detail: pass ? t('flows.appSent', { method: app.method })
+                    : (outcome.error ? t('flows.appFailed', { reason: outcome.error })
+                        : t('flows.appNotSent', { expected: expected, sent: sent.length ? sent.join(', ') : t('flows.appSentNothing') }))
+            };
+        }).catch(function (err) {
+            return { path: 'app', op: 'sends', expected: expected, actual: '', pass: false,
+                detail: t('flows.appFailed', { reason: (err && err.message) || String(err) }) };
+        }).then(function (row) {
+            if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
+            return row;
+        });
+    }
+
     function renderSnapshotEditor(node) {
         var wrap = el('div', { className: 'bowire-flow-assertions' });
         var enabled = !!(node.snapshot && node.snapshot.enabled !== false);

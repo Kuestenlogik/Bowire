@@ -107,6 +107,10 @@
          by BowireMcpAppEndpoints and loaded only when an app is shown. -->
     <EmbeddedResource Include="wwwroot\vendor\mcp-apps\mcp-app-bridge.js" LogicalName="Kuestenlogik.Bowire.wwwroot.vendor.mcp-apps.mcp-app-bridge.js" />
     <EmbeddedResource Include="wwwroot\vendor\mcp-apps\LICENSE" LogicalName="Kuestenlogik.Bowire.wwwroot.vendor.mcp-apps.LICENSE" />
+    <!-- #1071 - the MCP App harness a test runs an app in, headless or in a
+         visible browser; served by BowireMcpAppHarnessEndpoints. -->
+    <EmbeddedResource Include="wwwroot\mcp-app-harness\harness.html" LogicalName="Kuestenlogik.Bowire.wwwroot.mcp-app-harness.harness.html" />
+    <EmbeddedResource Include="wwwroot\mcp-app-harness\harness.js" LogicalName="Kuestenlogik.Bowire.wwwroot.mcp-app-harness.harness.js" />
     <!--
       Phase 3-R — the MapLibre map widget moved to a separate package
       (Kuestenlogik.Bowire.Map). Its JS bundle + vendor

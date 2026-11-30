@@ -174,6 +174,7 @@ internal static class BowireApiEndpoints
             .MapBowireCollectionEndpoints(options, basePath)
             .MapBowireScriptSandboxEndpoints(basePath)
             .MapBowireMcpAppEndpoints(basePath)
+            .MapBowireMcpAppHarnessEndpoints(basePath)
             .MapBowireParallelEndpoints(basePath, options)
             .MapBowirePresetEndpoints(basePath)
             .MapBowireMockConfigEndpoints(basePath, options)

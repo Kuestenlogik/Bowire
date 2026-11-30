@@ -318,6 +318,7 @@ internal static class TestRunner
                 FailFast = cli.FailFast,
                 OnReport = cli.OnReport,
                 Configuration = cli.Configuration,
+                AppBrowserHeaded = cli.AppBrowserHeaded,
             };
             if (!string.IsNullOrEmpty(cli.OnlyTest))
             {

@@ -128,6 +128,12 @@ public enum FlowExpectationKind
     /// reporting as ordinary expectations.
     /// </summary>
     Snapshot,
+    /// <summary>
+    /// #1071 — synthetic kind for a step's MCP App expectation
+    /// (<see cref="Kuestenlogik.Bowire.Flows.FlowStep.App"/>): the app, run with
+    /// the call's input and result, sent the expected message.
+    /// </summary>
+    App,
 }
 
 /// <summary>How an expectation compares actual to expected.</summary>
