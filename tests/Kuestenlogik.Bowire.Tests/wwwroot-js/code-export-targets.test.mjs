@@ -93,6 +93,20 @@ const SCENARIOS = [
         methodFullName: 'socketio/chat/listen', bodyJsonRaw: '{}', metadataRaw: {}, serverStreaming: true } },
     { name: 'pulsar-produce', raw: { source: 'pulsar', serverUrl: 'pulsar://localhost:6650', service: 'orders', method: 'produce',
         methodFullName: 'pulsar/topic/persistent://public/default/orders/produce', bodyJsonRaw: '{"payload":"hello"}', metadataRaw: {} } },
+    // #1064 — SOAP sends the request its plugin prepared (/api/invoke/prepare):
+    // the envelope, the content type of the SOAP version, SOAPAction in 1.1.
+    { name: 'soap-11', raw: { source: 'soap', serverUrl: 'http://soap.example.com/calc.asmx?wsdl', service: 'Calculator', method: 'Add',
+        bodyJsonRaw: '{"a":2,"b":3}', metadataRaw: { Authorization: 'Bearer {{secret.token}}', soap_version: '1.1' },
+        prepared: { httpMethod: 'POST', url: 'http://soap.example.com/calc.asmx',
+            headers: { 'Content-Type': 'text/xml; charset=utf-8', SOAPAction: '"http://tempuri.org/Add"' },
+            body: '<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><Add xmlns="http://tempuri.org/"><a>2</a><b>3</b></Add></soap:Body></soap:Envelope>' } } },
+    { name: 'soap-12', raw: { source: 'soap', serverUrl: 'http://soap.example.com/calc.asmx?wsdl', service: 'Calculator', method: 'Add',
+        bodyJsonRaw: '{"a":2,"b":3}', metadataRaw: { soap_version: '1.2' },
+        prepared: { httpMethod: 'POST', url: 'http://soap.example.com/calc.asmx',
+            headers: { 'Content-Type': 'application/soap+xml; charset=utf-8; action="http://tempuri.org/Add"' },
+            body: '<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope"><soap:Body><Add xmlns="http://tempuri.org/"><a>2</a><b>3</b></Add></soap:Body></soap:Envelope>' } } },
+    { name: 'soap-pending', raw: { source: 'soap', serverUrl: 'http://soap.example.com/calc.asmx?wsdl', service: 'Calculator', method: 'Add',
+        bodyJsonRaw: '{"a":2}', metadataRaw: {} } },
 ];
 
 const api = load(BASE_VARS);
@@ -135,7 +149,7 @@ for (const [name, snippets] of Object.entries(ALL)) {
 
 test('every protocol offers at least three targets beyond the Bowire CLI', () => {
     for (const protocol of ['rest', 'odata', 'graphql', 'jsonrpc', 'mcp', 'sse', 'grpc', 'websocket', 'signalr',
-        'mqtt', 'nats', 'socketio', 'pulsar']) {
+        'mqtt', 'nats', 'socketio', 'pulsar', 'soap']) {
         const ids = api.targetsFor(protocol).map((t) => t.id).filter((id) => id !== 'bowire-cli');
         assert.ok(ids.length >= 3, `${protocol}: ${ids}`);
     }
@@ -168,6 +182,25 @@ test('a token fetched at request time is a note, not a header', () => {
         assert.match(text, /fetches its token at request time \(oauth2_cc\)/, id);
         assert.ok(!/Authorization/.test(text.split('\n').filter((l) => !/^\s*(#|\/\/)/.test(l)).join('\n')), id);
     }
+});
+
+test('SOAP sends the envelope its plugin prepared, with the content type and SOAPAction of its version', () => {
+    assert.deepEqual(api.targetsFor('soap').map((t) => t.id), ['curl', 'python', 'csharp-http', 'powershell', 'bowire-cli']);
+    const s11 = ALL['soap-11'];
+    assert.ok(s11.curl.includes("-H 'SOAPAction: \"http://tempuri.org/Add\"'"), s11.curl);
+    assert.ok(s11.curl.includes("-H 'Content-Type: text/xml; charset=utf-8'"), s11.curl);
+    assert.ok(s11.curl.includes('<Add xmlns="http://tempuri.org/"><a>2</a><b>3</b></Add>'), s11.curl);
+    assert.ok(s11.curl.includes("'http://soap.example.com/calc.asmx'"), s11.curl);
+    // The plugin's own settings are not headers; the caller's headers are.
+    for (const id of ['curl', 'python', 'csharp-http', 'powershell']) assert.ok(!s11[id].includes('soap_version'), s11[id]);
+    assert.ok(s11.curl.includes('Authorization: Bearer {{secret.token}}'), s11.curl);
+    assert.ok(s11['csharp-http'].includes('Encoding.UTF8, "text/xml");'), s11['csharp-http']);
+    assert.ok(!s11['csharp-http'].includes('MediaTypeHeaderValue'), s11['csharp-http']);
+    assert.ok(s11.powershell.includes("-ContentType 'text/xml; charset=utf-8'"), s11.powershell);
+    const s12 = ALL['soap-12'];
+    assert.ok(!s12.curl.includes('SOAPAction'), s12.curl);
+    assert.ok(s12['csharp-http'].includes('MediaTypeHeaderValue.Parse("application/soap+xml; charset=utf-8; action=\\"http://tempuri.org/Add\\"")'), s12['csharp-http']);
+    assert.match(ALL['soap-pending'].curl, /building the SOAP envelope from the WSDL/);
 });
 
 test('JSON-RPC and MCP send the envelope their plugin builds', () => {

@@ -32,7 +32,7 @@ namespace Kuestenlogik.Bowire.Protocol.Soap;
 /// streams + null channels accordingly.
 /// </para>
 /// </remarks>
-public sealed class BowireSoapProtocol : IBowireProtocol, IBowireManualEntry, Kuestenlogik.Bowire.Net.IBowireProxySupport, IBowireUploadedSchemaReader, IDisposable
+public sealed class BowireSoapProtocol : IBowireProtocol, IBowireManualEntry, Kuestenlogik.Bowire.Net.IBowireProxySupport, IBowireUploadedSchemaReader, IBowireRequestPreview, IDisposable
 {
     /// <summary>The stored kind of an uploaded WSDL (#994).</summary>
     internal const string WsdlKind = "wsdl";
@@ -254,17 +254,16 @@ public sealed class BowireSoapProtocol : IBowireProtocol, IBowireManualEntry, Ku
         }
     }
 
-    public async Task<InvokeResult> InvokeAsync(
+    // #1064 — what a call sends: the endpoint, the SOAP version and action,
+    // and the envelope. One place, so a code snippet (PrepareRequestAsync)
+    // sends exactly what InvokeAsync does.
+    private sealed record PreparedCall(Uri Endpoint, string SoapVersion, string SoapAction, string Envelope);
+
+    private async Task<PreparedCall?> PrepareCallAsync(
         string serverUrl, string service, string method,
-        List<string> jsonMessages, bool showInternalServices,
-        Dictionary<string, string>? metadata = null, CancellationToken ct = default)
+        IReadOnlyList<string> jsonMessages, IReadOnlyDictionary<string, string>? metadata)
     {
-        var startedAt = DateTime.UtcNow;
-        if (!TryResolveEndpointUri(serverUrl, out var endpoint))
-        {
-            return new InvokeResult(null, 0,
-                "Could not parse SOAP endpoint URL '" + serverUrl + "'", new());
-        }
+        if (!TryResolveEndpointUri(serverUrl, out var endpoint)) return null;
 
         // The user can override the wire endpoint via metadata (handy
         // when the WSDL was on host A but the actual service lives on
@@ -284,7 +283,7 @@ public sealed class BowireSoapProtocol : IBowireProtocol, IBowireManualEntry, Ku
         var soapAction = metadata?.GetValueOrDefault("soap_action");
         var targetNamespace = metadata?.GetValueOrDefault("target_namespace");
 
-        var bodyXml = jsonMessages.FirstOrDefault() ?? "";
+        var bodyXml = jsonMessages.Count > 0 ? jsonMessages[0] : "";
         var operation = ExtractOperationName(method);
 
         // #1000 - what the metadata does not say comes from the WSDL; what it
@@ -299,6 +298,43 @@ public sealed class BowireSoapProtocol : IBowireProtocol, IBowireManualEntry, Ku
         targetNamespace ??= "";
         var envelope = SoapEnvelopeBuilder.BuildRequestEnvelope(
             operation, targetNamespace, bodyXml, soapVersion);
+        return new PreparedCall(endpoint, soapVersion, soapAction, envelope);
+    }
+
+    /// <summary>
+    /// #1064 — the request a call would send, for a code snippet: the
+    /// envelope, its content type for the SOAP version and, in SOAP 1.1, the
+    /// <c>SOAPAction</c> header.
+    /// </summary>
+    public async Task<BowirePreparedRequest?> PrepareRequestAsync(
+        string serverUrl, string service, string method,
+        IReadOnlyList<string> jsonMessages, IReadOnlyDictionary<string, string>? metadata,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(jsonMessages);
+        var call = await PrepareCallAsync(serverUrl, service, method, jsonMessages, metadata).ConfigureAwait(false);
+        if (call is null) return null;
+        var headers = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Content-Type"] = SoapEnvelopeBuilder.ContentTypeFor(call.SoapVersion, call.SoapAction),
+        };
+        if (call.SoapVersion != "1.2") headers["SOAPAction"] = "\"" + call.SoapAction + "\"";
+        return new BowirePreparedRequest("POST", call.Endpoint.AbsoluteUri, headers, call.Envelope);
+    }
+
+    public async Task<InvokeResult> InvokeAsync(
+        string serverUrl, string service, string method,
+        List<string> jsonMessages, bool showInternalServices,
+        Dictionary<string, string>? metadata = null, CancellationToken ct = default)
+    {
+        var startedAt = DateTime.UtcNow;
+        var call = await PrepareCallAsync(serverUrl, service, method, jsonMessages, metadata).ConfigureAwait(false);
+        if (call is null)
+        {
+            return new InvokeResult(null, 0,
+                "Could not parse SOAP endpoint URL '" + serverUrl + "'", new());
+        }
+        var (endpoint, soapVersion, soapAction, envelope) = (call.Endpoint, call.SoapVersion, call.SoapAction, call.Envelope);
 
         using var content = new StringContent(envelope, SoapEnvelopeBuilder.Utf8NoBom);
         content.Headers.ContentType =

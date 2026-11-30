@@ -27,6 +27,11 @@ public sealed class SoapPluginIntegrationTests : IAsyncLifetime
     private WebApplication? _app;
     private string _baseUrl = "";
 
+    // #1064 — what the fixture last received, to compare with a prepared request.
+    private string? _lastBody;
+    private string? _lastSoapAction;
+    private string? _lastContentType;
+
     public async ValueTask InitializeAsync()
     {
         var builder = WebApplication.CreateBuilder();
@@ -49,6 +54,9 @@ public sealed class SoapPluginIntegrationTests : IAsyncLifetime
         {
             using var reader = new StreamReader(ctx.Request.Body);
             var body = await reader.ReadToEndAsync();
+            _lastBody = body;
+            _lastSoapAction = ctx.Request.Headers["SOAPAction"].ToString();
+            _lastContentType = ctx.Request.ContentType;
             ctx.Response.ContentType = "text/xml";
             ctx.Response.StatusCode = body.Contains("Boom", StringComparison.Ordinal)
                 ? StatusCodes.Status500InternalServerError
@@ -108,6 +116,38 @@ public sealed class SoapPluginIntegrationTests : IAsyncLifetime
         Assert.Equal("Echo", svc.Name);
         Assert.Contains(svc.Methods, m => m.Name == "Echo");
         Assert.Contains(svc.Methods, m => m.Name == "Boom");
+    }
+
+    [Fact]
+    public async Task A_Prepared_Request_Is_The_One_An_Invoke_Sends()
+    {
+        // #1064 — the code snippet's request and the wire request are one.
+        using var p = new BowireSoapProtocol();
+        var ct = TestContext.Current.CancellationToken;
+        await p.InvokeAsync(_baseUrl, "Echo", "Echo", ["{\"msg\":\"hi\"}"], showInternalServices: false, ct: ct);
+
+        var prepared = await p.PrepareRequestAsync(_baseUrl, "Echo", "Echo", ["{\"msg\":\"hi\"}"], metadata: null, ct);
+
+        Assert.NotNull(prepared);
+        Assert.Equal("POST", prepared.HttpMethod);
+        Assert.Equal(_baseUrl, prepared.Url);
+        Assert.Equal(_lastBody, prepared.Body);
+        Assert.Equal(_lastSoapAction, prepared.Headers["SOAPAction"]);
+        Assert.Equal(_lastContentType, prepared.Headers["Content-Type"]);
+    }
+
+    [Fact]
+    public async Task A_Soap_12_Request_Carries_Its_Action_In_The_Content_Type()
+    {
+        using var p = new BowireSoapProtocol();
+        var prepared = await p.PrepareRequestAsync(_baseUrl, "Echo", "Echo", ["{}"],
+            new Dictionary<string, string> { ["soap_version"] = "1.2", ["soap_action"] = "urn:echo" }, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(prepared);
+        Assert.False(prepared.Headers.ContainsKey("SOAPAction"));
+        Assert.Contains("application/soap+xml", prepared.Headers["Content-Type"], StringComparison.Ordinal);
+        Assert.Contains("urn:echo", prepared.Headers["Content-Type"], StringComparison.Ordinal);
+        Assert.Contains("http://www.w3.org/2003/05/soap-envelope", prepared.Body, StringComparison.Ordinal);
     }
 
     [Fact]

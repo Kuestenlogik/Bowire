@@ -26,6 +26,7 @@ namespace Kuestenlogik.Bowire.IntegrationTests;
 public sealed class SoapByHandInvokeTests : IDisposable
 {
     private static readonly string[] BodyParts = ["<a>1</a><b>2</b>"];
+    private static readonly string[] JsonArguments = ["{\"a\":1,\"b\":2}"];
 
     public void Dispose() => BowireEndpointHelpers.ResetRegistry();
 
@@ -96,5 +97,54 @@ public sealed class SoapByHandInvokeTests : IDisposable
         Assert.Contains("urn:calc", envelope, StringComparison.Ordinal);
         Assert.Contains("Add", envelope, StringComparison.Ordinal);
         Assert.Contains("\"status\":\"OK\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Prepare_Returns_The_Envelope_The_Plugin_Would_Send_And_Refuses_A_Plugin_Without_One()
+    {
+        // #1064 — the request a code snippet shows, from the plugin that sends it.
+        var ct = TestContext.Current.CancellationToken;
+        using var soap = new BowireSoapProtocol();
+        var registry = new BowireProtocolRegistry();
+        registry.Register(soap);
+        BowireEndpointHelpers.SetRegistry(registry);
+
+        using var host = new HostBuilder()
+            .ConfigureWebHost(web => web
+                .UseTestServer()
+                .Configure(app =>
+                {
+                    app.UseRouting();
+                    app.UseEndpoints(e => e.MapBowireInvokeEndpoints(new BowireOptions(), basePath: string.Empty));
+                })
+                .ConfigureServices(s => s.AddRouting()))
+            .Build();
+        await host.StartAsync(ct);
+        var client = host.GetTestClient();
+        const string endpoint = "http://127.0.0.1:9/calc";
+
+        using var soapRequest = new StringContent(JsonSerializer.Serialize(new
+        {
+            protocol = "soap",
+            service = "Calculator",
+            method = "Add",
+            messages = JsonArguments,
+            metadata = new Dictionary<string, string> { ["soap_action"] = "urn:calc/Add", ["target_namespace"] = "urn:calc" },
+        }), Encoding.UTF8, "application/json");
+        using var prepared = await client.PostAsync(
+            new Uri("/api/invoke/prepare?serverUrl=" + Uri.EscapeDataString(endpoint), UriKind.Relative), soapRequest, ct);
+        Assert.Equal(HttpStatusCode.OK, prepared.StatusCode);
+        var doc = JsonDocument.Parse(await prepared.Content.ReadAsStringAsync(ct)).RootElement;
+        Assert.Equal("POST", doc.GetProperty("httpMethod").GetString());
+        Assert.Equal(endpoint, doc.GetProperty("url").GetString());
+        Assert.Equal("\"urn:calc/Add\"", doc.GetProperty("headers").GetProperty("SOAPAction").GetString());
+        var envelope = doc.GetProperty("body").GetString()!;
+        Assert.Contains("<Add xmlns=\"urn:calc\">", envelope, StringComparison.Ordinal);
+        Assert.Contains("<a>1</a>", envelope, StringComparison.Ordinal);
+        Assert.Contains("<b>2</b>", envelope, StringComparison.Ordinal);
+
+        using var otherRequest = new StringContent("""{ "protocol": "rest", "service": "S", "method": "M" }""", Encoding.UTF8, "application/json");
+        using var refused = await client.PostAsync(new Uri("/api/invoke/prepare?serverUrl=" + Uri.EscapeDataString(endpoint), UriKind.Relative), otherRequest, ct);
+        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
     }
 }

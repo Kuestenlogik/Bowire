@@ -15,6 +15,7 @@ The request pane's **Code** tab renders the current request — body, metadata h
 |----------|---------|
 | REST, OData, GraphQL, JSON-RPC, MCP | curl, JS fetch, JS axios, Python (requests), Python (httpx), C# (HttpClient), C# (RestSharp), Go (net/http), Java (HttpClient), Java (OkHttp), Kotlin (OkHttp), PHP (cURL), Ruby (net/http), Rust (reqwest), Swift (URLSession), PowerShell, HTTPie, wget, .http (not MCP), Bowire CLI |
 | SSE | curl, JS EventSource, Python (httpx), C# (HttpClient), Bowire CLI |
+| SOAP | curl, Python (requests), C# (HttpClient), PowerShell, Bowire CLI |
 | gRPC | grpcurl, C# (Grpc.Net.Client), Go (grpc-go), Python (grpcio), Node (@grpc/grpc-js), Java (grpc-java), Bowire CLI |
 | WebSocket | wscat, JS WebSocket, Python (websockets), C# (ClientWebSocket), Bowire CLI |
 | SignalR | C# (HubConnection), JS (@microsoft/signalr), Java (signalr), Bowire CLI |
@@ -26,10 +27,10 @@ The request pane's **Code** tab renders the current request — body, metadata h
 
 Every snippet keeps the same rules:
 
-- **The request the workbench sends.** JSON-RPC and MCP snippets carry the envelope their plugin builds (`{"jsonrpc":"2.0","method":…}`, `tools/call` / `resources/read` / `prompts/get`); a broker snippet publishes to the topic or subject the method names, with its QoS, retain flag or JetStream publish; a gRPC snippet uses the call shape (unary, server-, client- or bidirectional streaming) of the method.
+- **The request the workbench sends.** A SOAP snippet carries the envelope the SOAP plugin builds from the WSDL, with the content type of the SOAP version and, in SOAP 1.1, the `SOAPAction` header: the workbench asks the plugin for the request without sending it (`POST /api/invoke/prepare`, [#1064](https://github.com/Kuestenlogik/Bowire/issues/1064)), so the snippet and an invoke send the same bytes. JSON-RPC and MCP snippets carry the envelope their plugin builds (`{"jsonrpc":"2.0","method":…}`, `tools/call` / `resources/read` / `prompts/get`); a broker snippet publishes to the topic or subject the method names, with its QoS, retain flag or JetStream publish; a gRPC snippet uses the call shape (unary, server-, client- or bidirectional streaming) of the method.
 - **Secrets stay references.** `{{secret.*}}` and `{{keyring.*}}` are left as they are, and a comment above the snippet says so; a credential never lands in copied text.
 - **What it cannot carry, it says.** A token the environment fetches at request time (OAuth, session, custom token, JWT), AWS SigV4 and client certificates are a comment, never a made-up header; so are the parts a library cannot express (a browser `EventSource` or `WebSocket` cannot send headers) and what a snippet expects from you (the client generated from your `.proto`, MCP's `initialize` handshake).
-- **Only what fits the protocol.** A broker is never offered a curl command. SOAP (whose envelope is built from the WSDL) and OTLP (where Bowire receives, it does not send) offer the Bowire CLI.
+- **Only what fits the protocol.** A broker is never offered a curl command. OTLP (where Bowire receives, it does not send) offers the Bowire CLI.
 
 A protocol plugin adds snippets of its own from its UI extension bundle, without a change to Bowire:
 

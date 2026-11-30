@@ -134,7 +134,7 @@
         }
 
         var env = (typeof getActiveEnv === 'function') ? getActiveEnv() : null;
-        return codeExportContextFrom({
+        var ctx = codeExportContextFrom({
             serverUrl: serverUrlForService(selectedService) || '',
             service: selectedService.name,
             method: selectedMethod.name,
@@ -160,6 +160,33 @@
             authKind: (env && env.auth && env.auth.type) || 'none',
             authLocation: (env && env.auth && env.auth.location) || ''
         });
+        if (ctx.source === 'soap') ctx.prepared = preparedRequestFor(ctx);
+        return ctx;
+    }
+
+    // #1064 — a SOAP request is built by its plugin: the envelope's namespace
+    // and SOAPAction come from the WSDL. The plugin prepares it without
+    // sending it (POST /api/invoke/prepare); the answer is kept per request,
+    // and the pane renders again when it arrives. Null until then.
+    var _preparedRequests = {};
+    function preparedRequestFor(ctx) {
+        var key = JSON.stringify([ctx.serverUrlResolved, ctx.service, ctx.method, ctx.bodyJson, ctx.metadata]);
+        var entry = _preparedRequests[key];
+        if (entry) return entry.request;
+        _preparedRequests[key] = { request: null };
+        var qs = ctx.serverUrlResolved ? '?serverUrl=' + encodeURIComponent(ctx.serverUrlResolved) : '';
+        fetch(config.prefix + '/api/invoke/prepare' + qs, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ protocol: ctx.source, service: ctx.service, method: ctx.method,
+                messages: [ctx.bodyJson], metadata: ctx.metadata })
+        }).then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; })
+            .then(function (prepared) {
+                _preparedRequests[key] = { request: prepared || { failed: true } };
+                if (typeof render === 'function') render();
+            });
+        return null;
     }
 
     // The context every target reads, from the raw request. Pure, so the
@@ -339,8 +366,45 @@
         return { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: ctx.method, arguments: args || {} } };
     }
 
+    // The metadata the SOAP plugin reads as settings, not as headers.
+    var SOAP_SETTINGS = ['endpoint_url', 'soap_version', 'soap_action', 'target_namespace'];
+
+    // #1064 — the request the SOAP plugin prepared, with the metadata's own
+    // headers added as every target adds them.
+    function soapRequestOf(ctx) {
+        var prepared = ctx.prepared;
+        if (!prepared || prepared.failed) {
+            ctx.notes.push(prepared && prepared.failed
+                ? 'Bowire could not build the SOAP envelope for this operation; check the endpoint and the WSDL.'  // i18n-exempt: a comment in the generated snippet, which stays English like the code
+                : 'Bowire is building the SOAP envelope from the WSDL; the snippet fills in when it is ready.');  // i18n-exempt: a comment in the generated snippet, which stays English like the code
+            return { verb: 'POST', url: ctx.serverUrl, headers: {}, body: null };
+        }
+        var headers = Object.assign({}, prepared.headers || {});
+        Object.keys(ctx.metadata || {}).forEach(function (k) {
+            if (SOAP_SETTINGS.indexOf(k.toLowerCase()) < 0) headers[k] = ctx.metadata[k];
+        });
+        return { verb: prepared.httpMethod || 'POST', url: prepared.url, headers: headers,
+            body: prepared.body == null ? null : String(prepared.body) };
+    }
+
+    // The media type a target hands its string-content API: the
+    // Content-Type header without its parameters, JSON when there is none.
+    function mediaTypeOf(req) {
+        var ct = null;
+        Object.keys(req.headers || {}).forEach(function (k) { if (k.toLowerCase() === 'content-type') ct = req.headers[k]; });
+        return ct ? String(ct).split(';')[0].trim() : 'application/json';
+    }
+
+    // The full Content-Type header, parameters included; null when none is set.
+    function contentTypeOf(req) {
+        var ct = null;
+        Object.keys(req.headers || {}).forEach(function (k) { if (k.toLowerCase() === 'content-type') ct = req.headers[k]; });
+        return ct;
+    }
+
     // { verb, url, headers, body } — body null when the verb sends none.
     function httpRequestOf(ctx) {
+        if (ctx.source === 'soap') return soapRequestOf(ctx);
         var verb = (ctx.source === 'graphql' || ctx.source === 'mcp' || ctx.source === 'jsonrpc')
             ? 'POST' : String(ctx.httpMethod || 'POST').toUpperCase();
         var body = null;

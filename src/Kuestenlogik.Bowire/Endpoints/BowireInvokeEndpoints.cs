@@ -314,6 +314,63 @@ internal static class BowireInvokeEndpoints
             }
         }).ExcludeFromDescription();
 
+        // #1064 — the request a plugin would send for an invoke, without
+        // sending it: the same body, target policy and URL handling as
+        // /api/invoke, then IBowireRequestPreview on the plugin. A code
+        // snippet for a protocol whose request only the plugin can build
+        // (SOAP's envelope) sends what an invoke sends.
+        endpoints.MapPost($"{basePath}/api/invoke/prepare", async (HttpContext ctx) =>
+        {
+            InvokeRequest? body;
+            try
+            {
+                body = await JsonSerializer.DeserializeAsync<InvokeRequest>(
+                    ctx.Request.Body, BowireEndpointHelpers.JsonOptions, ctx.RequestAborted);
+            }
+            catch (JsonException ex)
+            {
+                return BowireEndpointHelpers.Problem(
+                    type: "urn:bowire:invalid-input", title: "Request body isn't valid JSON",
+                    status: 400, detail: ex.Message, instance: "/api/invoke/prepare");
+            }
+            if (body is null || string.IsNullOrEmpty(body.Protocol))
+                return BowireEndpointHelpers.Problem(
+                    type: "urn:bowire:invalid-input", title: "Request body is missing or names no protocol",
+                    status: 400, detail: "The /api/invoke/prepare endpoint takes the /api/invoke body, with its protocol.",
+                    instance: "/api/invoke/prepare");
+
+            var rawServerUrl = ctx.Request.Query["serverUrl"].FirstOrDefault()
+                ?? BowireEndpointHelpers.ResolveServerUrl(options, ctx.Request);
+            if (BowireTargetPolicy.For(options, ctx.Request).Refuse(ctx, rawServerUrl) is { } refused)
+                return refused;
+            var (_, serverUrl) = BowireServerUrl.Parse(rawServerUrl);
+            (serverUrl, var metadata) = BowireEndpointHelpers.ApplyQueryAuthHints(serverUrl, body.Metadata);
+
+            var protocol = BowireEndpointHelpers.GetRegistry().GetById(body.Protocol);
+            if (protocol is not IBowireRequestPreview preview)
+                return BowireEndpointHelpers.Problem(
+                    type: "urn:bowire:invoke:no-preview", title: "This protocol does not prepare requests",
+                    status: 404, detail: $"The '{body.Protocol}' plugin builds no request for a snippet; the workbench builds those itself.",
+                    instance: "/api/invoke/prepare");
+
+            var method = protocol.ResolveMethodName(body.Service, body.Method);
+            var prepared = await preview.PrepareRequestAsync(
+                serverUrl, body.Service, method, body.Messages ?? ["{}"], metadata, ctx.RequestAborted).ConfigureAwait(false);
+            if (prepared is null)
+                return BowireEndpointHelpers.Problem(
+                    type: "urn:bowire:invoke:no-preview", title: "The request could not be prepared",
+                    status: 422, detail: $"The '{body.Protocol}' plugin could not build the request for {body.Service}/{method} at {serverUrl}.",
+                    instance: "/api/invoke/prepare");
+
+            return Results.Json(new
+            {
+                httpMethod = prepared.HttpMethod,
+                url = prepared.Url,
+                headers = prepared.Headers,
+                body = prepared.Body,
+            }, BowireEndpointHelpers.JsonOptions);
+        }).ExcludeFromDescription();
+
         // SSE endpoint for server-streaming and duplex calls
         endpoints.MapGet($"{basePath}/api/invoke/stream", async (HttpContext ctx) =>
         {

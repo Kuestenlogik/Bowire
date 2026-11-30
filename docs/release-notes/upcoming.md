@@ -52,6 +52,9 @@ A call returns the frames that arrive until `_maxFrames`, `_durationMs` or the e
 Defaults and caps come from `BowireMcpAdapterOptions` (`DefaultSampleWindow`, `MaxSampleWindow`, `MaxSampleFrames`), so no stream runs on into a model's context.
 A tool's input schema now spells out nested messages with their own fields, and enums with their value names (#1090), so an agent sees the shape it has to send instead of a bare object.
 
+### SOAP snippets (#1064)
+Code export offers curl, Python (requests), C# (HttpClient) and PowerShell for SOAP, sending the envelope the SOAP plugin builds from the WSDL with the content type of the SOAP version and `SOAPAction`. A plugin that builds its own requests can now prepare one without sending it (`IBowireRequestPreview`, `POST /api/invoke/prepare`).
+
 ### Fixes
 - A schema mock started from the CLI or MCP with `--mock-config` applies the configuration's conditional rules, not only its field overrides (#1109).
 - The dropdowns of the Mocks rail's fault editors keep their value when the card renders again, instead of going blank (#1107); the fault-injection card counts its rules in the workbench's language (#1108).

@@ -10,7 +10,7 @@
     function _hasBody(req) { return req.body !== null; }
 
     registerCodeExportTarget({
-        id: 'curl', label: 'curl', protocols: HTTP_FAMILY, comment: '#', rank: 10,  // i18n-exempt: the name of the tool the snippet is generated for
+        id: 'curl', label: 'curl', protocols: HTTP_FAMILY.concat(['soap']), comment: '#', rank: 10,  // i18n-exempt: the name of the tool the snippet is generated for
         generate: function (ctx) {
             var req = httpRequestOf(ctx);
             var lines = ['curl -X ' + req.verb + ' ' + codeLiteral('sh', req.url)];
@@ -65,7 +65,7 @@
     }
 
     registerCodeExportTarget({
-        id: 'python', label: 'Python (requests)', protocols: HTTP_FAMILY, comment: '#', rank: 30,  // i18n-exempt: the name of the library the snippet is generated for
+        id: 'python', label: 'Python (requests)', protocols: HTTP_FAMILY.concat(['soap']), comment: '#', rank: 30,  // i18n-exempt: the name of the library the snippet is generated for
         generate: function (ctx) {
             var req = httpRequestOf(ctx);
             var lines = ['import requests', '', 'url = ' + codeLiteral('py', req.url), 'headers = ' + _pyHeaders(req)];
@@ -98,7 +98,7 @@
     }
 
     registerCodeExportTarget({
-        id: 'csharp-http', label: 'C# (HttpClient)', protocols: HTTP_FAMILY, comment: '//', rank: 40,  // i18n-exempt: the name of the library the snippet is generated for
+        id: 'csharp-http', label: 'C# (HttpClient)', protocols: HTTP_FAMILY.concat(['soap']), comment: '//', rank: 40,  // i18n-exempt: the name of the library the snippet is generated for
         generate: function (ctx) {
             var req = httpRequestOf(ctx);
             var lines = [
@@ -112,7 +112,12 @@
                 lines.push('request.Headers.TryAddWithoutValidation(' + codeLiteral('cs', k) + ', ' + codeLiteral('cs', req.headers[k]) + ');');
             });
             if (_hasBody(req)) {
-                lines.push('request.Content = new StringContent(' + codeLiteral('cs', req.body) + ', Encoding.UTF8, "application/json");');
+                lines.push('request.Content = new StringContent(' + codeLiteral('cs', req.body) + ', Encoding.UTF8, ' + codeLiteral('cs', mediaTypeOf(req)) + ');');
+                // A content type with more than a charset (SOAP 1.2's action) is set whole.
+                var fullType = contentTypeOf(req);
+                if (fullType && /;\s*(?!charset=)[^;\s][^;]*=/i.test(fullType)) {
+                    lines.push('request.Content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse(' + codeLiteral('cs', fullType) + ');');
+                }
             }
             lines.push('using var response = await client.SendAsync(request);');
             lines.push('Console.WriteLine($"{(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");');
@@ -355,7 +360,7 @@
     });
 
     registerCodeExportTarget({
-        id: 'powershell', label: 'PowerShell', protocols: HTTP_FAMILY, comment: '#', rank: 80,  // i18n-exempt: the name of the shell the snippet is generated for
+        id: 'powershell', label: 'PowerShell', protocols: HTTP_FAMILY.concat(['soap']), comment: '#', rank: 80,  // i18n-exempt: the name of the shell the snippet is generated for
         generate: function (ctx) {
             var req = httpRequestOf(ctx);
             var keys = _hdrKeys(req).filter(function (k) { return k.toLowerCase() !== 'content-type'; });
@@ -363,7 +368,7 @@
             keys.forEach(function (k) { lines.push('    ' + codeLiteral('ps', k) + ' = ' + codeLiteral('ps', req.headers[k])); });
             lines.push('}');
             var call = '$response = Invoke-WebRequest -Method ' + codeLiteral('ps', req.verb) + ' -Uri ' + codeLiteral('ps', req.url) + ' -Headers $headers';
-            if (_hasBody(req)) call += " -ContentType 'application/json' -Body " + codeLiteral('ps', req.body);
+            if (_hasBody(req)) call += ' -ContentType ' + codeLiteral('ps', contentTypeOf(req) || 'application/json') + ' -Body ' + codeLiteral('ps', req.body);
             lines.push(call);
             lines.push('"$($response.StatusCode) $($response.Content)"');
             return lines.join('\n');
