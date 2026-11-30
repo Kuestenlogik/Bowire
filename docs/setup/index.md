@@ -49,7 +49,7 @@ Every installer puts Bowire in the place your desktop already looks:
 
 Clicking any of those starts the workbench and **opens your browser at it**. There is no separate app window: the browser tab *is* the UI.
 
-On Windows the Start-menu entry and the desktop icon start `bowirew.exe`, which opens no console window. A **Bowire icon in the notification area** shows that the workbench runs and on which port. Click it to open the workbench; right-click it for **Open Bowire**, **Start at login** (off until you tick it) and **Quit**, which shuts Bowire down cleanly. `bowire.exe` in a terminal stays a console program: <kbd>Ctrl</kbd>+<kbd>C</kbd> stops it, and it shows no icon. On Linux and macOS a menu launch has no terminal at all.
+On Windows the Start-menu entry and the desktop icon start `bowire.exe` without a console window. A **Bowire icon in the notification area** shows that the workbench runs and on which port. Click it to open the workbench; right-click it for **Open Bowire**, **Start at login** (off until you tick it) and **Quit**, which shuts Bowire down cleanly. In a terminal the same `bowire.exe` is a console program: <kbd>Ctrl</kbd>+<kbd>C</kbd> stops it, and it shows no icon. On Windows 11 24H2 and later no console window appears at all; on an older Windows one flashes briefly when Bowire starts from the desktop, and closes once the icon is there. On Linux and macOS a menu launch has no terminal at all.
 
 ### After a reboot
 

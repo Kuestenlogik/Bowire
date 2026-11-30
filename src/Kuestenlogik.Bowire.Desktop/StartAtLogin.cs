@@ -12,7 +12,7 @@ namespace Kuestenlogik.Bowire.Desktop;
 /// ticks it; ticking it again removes the value.
 /// </summary>
 /// <param name="valueName">The value's name under the key, e.g. <c>Bowire</c>.</param>
-/// <param name="command">What Windows runs at login: the windowed launcher, quoted.</param>
+/// <param name="command">What Windows runs at login: the executable, quoted.</param>
 /// <param name="keyPath">The key under HKEY_CURRENT_USER; tests pass a scratch key.</param>
 [SupportedOSPlatform("windows")]
 public sealed class StartAtLogin(string valueName, string command, string keyPath = StartAtLogin.RunKey)

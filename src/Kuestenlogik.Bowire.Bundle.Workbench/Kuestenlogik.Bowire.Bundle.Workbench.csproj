@@ -31,7 +31,7 @@
   <ItemGroup>
     <!-- Core. -->
     <ProjectReference Include="..\Kuestenlogik.Bowire\Kuestenlogik.Bowire.csproj" />
-    <!-- #687 - the tray item of the windowed launcher (bowirew). Only the
+    <!-- #687 - the tray item of a desktop launch (#1076). Only the
          workbench bundle carries it; Core and Bundle.Minimal gain nothing. -->
     <ProjectReference Include="..\Kuestenlogik.Bowire.Desktop\Kuestenlogik.Bowire.Desktop.csproj" />
     <!-- Every built-in rail (#306 Phase G).

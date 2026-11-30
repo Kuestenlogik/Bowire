@@ -87,16 +87,17 @@
 
         <!-- Start-menu shortcut. Shortcuts need a registry KeyPath
              because they're not files in the strict MSI sense.
-             #687 - both shortcuts start bowirew.exe: the same program as
-             bowire.exe without a console window, with a notification-area
-             icon to open and quit it. bowire.exe stays on PATH for terminals,
-             scripts and CI. -->
+             #687 / #1076 - both shortcuts start bowire.exe. Its manifest asks
+             Windows for no console when it starts outside a terminal, so the
+             shortcut opens no console window and shows a notification-area
+             icon to open and quit Bowire; in a terminal it is the console
+             program it always was. -->
         <StandardDirectory Id="ProgramMenuFolder">
             <Component Id="StartMenuShortcut" Guid="3F5BFAE3-7BE4-4E69-8CFE-6CF0C44CFAA8">
                 <Shortcut Id="BowireShortcut"
                           Name="Bowire"
                           Description="The API workbench that embeds in your own service."
-                          Target="[INSTALLFOLDER]bowirew.exe"
+                          Target="[INSTALLFOLDER]bowire.exe"
                           WorkingDirectory="INSTALLFOLDER"
                           Icon="bowire.ico" />
                 <RegistryValue Root="HKCU"
@@ -125,7 +126,7 @@
                 <Shortcut Id="BowireDesktopShortcut"
                           Name="Bowire"
                           Description="The API workbench that embeds in your own service."
-                          Target="[INSTALLFOLDER]bowirew.exe"
+                          Target="[INSTALLFOLDER]bowire.exe"
                           WorkingDirectory="INSTALLFOLDER"
                           Icon="bowire.ico" />
                 <RegistryValue Root="HKCU"

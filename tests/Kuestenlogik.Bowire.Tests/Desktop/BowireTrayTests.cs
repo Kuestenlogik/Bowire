@@ -54,13 +54,13 @@ public sealed class BowireTrayTests
         var key = @"Software\Kuestenlogik\BowireTests\Run-" + Guid.NewGuid().ToString("N");
         try
         {
-            var login = new StartAtLogin("Bowire", "\"C:\\Program Files\\Bowire\\bowirew.exe\"", key);
+            var login = new StartAtLogin("Bowire", "\"C:\\Program Files\\Bowire\\bowire.exe\"", key);
             Assert.False(login.IsEnabled);
 
             login.Set(true);
             Assert.True(login.IsEnabled);
             using (var k = Registry.CurrentUser.OpenSubKey(key))
-                Assert.Equal("\"C:\\Program Files\\Bowire\\bowirew.exe\"", k!.GetValue("Bowire"));
+                Assert.Equal("\"C:\\Program Files\\Bowire\\bowire.exe\"", k!.GetValue("Bowire"));
 
             login.Set(false);
             Assert.False(login.IsEnabled);

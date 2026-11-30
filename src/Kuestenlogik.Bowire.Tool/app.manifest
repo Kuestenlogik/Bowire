@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  #1076 - bowire.exe is one executable for the terminal and the desktop.
+  consoleAllocationPolicy "detached": started outside a console (Explorer, the
+  Start menu, the autostart), Windows 11 24H2 / Server 2025 and later give it
+  none, so a desktop launch opens no window and shows the tray item instead.
+  Inside a terminal it behaves as any console program: the shell waits, output
+  appears, the exit code arrives. Older Windows ignores the element, allocates
+  a console, and the tool releases one that only it uses (ConsoleLaunch).
+  https://learn.microsoft.com/windows/console/console-allocation-policy
+-->
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <assemblyIdentity version="1.0.0.0" name="Kuestenlogik.Bowire.Tool" />
+  <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+    <application>
+      <!-- Windows 10 and 11 -->
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" />
+    </application>
+  </compatibility>
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <consoleAllocationPolicy xmlns="http://schemas.microsoft.com/SMI/2024/WindowsSettings">detached</consoleAllocationPolicy>
+    </windowsSettings>
+  </application>
+</assembly>

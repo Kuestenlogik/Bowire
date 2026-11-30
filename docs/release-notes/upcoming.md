@@ -69,6 +69,11 @@ A tool's input schema now spells out nested messages with their own fields, and 
 and is removed in this release. Add a section per breaking change, with
 the migration path. -->
 
+### `bowirew.exe` is gone (#1076)
+`bowire.exe` is now the one executable for the terminal and the desktop. Its manifest asks Windows for no console when it starts outside one (`consoleAllocationPolicy`), so the Start-menu entry and the desktop icon start it directly and show the notification-area icon as before; in a terminal nothing changes. On Windows older than 11 24H2 a console window flashes briefly at a desktop start.
+
+Migration: the MSI's shortcuts point at `bowire.exe`. A **Start at login** entry 2.11 wrote for `bowirew.exe` moves to `bowire.exe` the next time Bowire starts from the desktop; until then, start it once from the Start menu. A shortcut or script of your own that names `bowirew.exe` should name `bowire.exe`.
+
 ## Acknowledgements
 
 <!-- Optional. Names of contributors who exercised rc / reported. -->

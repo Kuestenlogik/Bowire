@@ -8,19 +8,19 @@ using Microsoft.Extensions.Hosting;
 namespace Kuestenlogik.Bowire.App.Cli;
 
 /// <summary>
-/// #687 — the tray item of a windowed launch. <c>bowirew.exe</c> opens no
-/// console, so the tray is how the user sees that Bowire runs and how they
-/// stop it. <c>bowire.exe</c> in a terminal shows none: its console is its
+/// #687 — the tray item of a desktop launch. Started from Explorer, the
+/// Start menu or the autostart, <c>bowire.exe</c> has no console (#1076,
+/// <see cref="ConsoleLaunch"/>), so the tray is how the user sees that Bowire
+/// runs and how they stop it. In a terminal it shows none: the console is its
 /// handle, as before.
 /// </summary>
 internal static class DesktopTray
 {
-    /// <summary>The windowed launcher's name, beside <c>bowire.exe</c>.</summary>
-    public const string WindowedLauncher = "bowirew";
+    /// <summary>The executable 2.11's desktop launches went through; gone since #1076.</summary>
+    private const string FormerWindowedLauncher = "bowirew.exe";
 
-    /// <summary>Whether this process was started as the windowed launcher.</summary>
-    public static bool IsWindowedLaunch =>
-        string.Equals(Path.GetFileNameWithoutExtension(Environment.ProcessPath), WindowedLauncher, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether this process was started from the desktop rather than a terminal or a script.</summary>
+    public static bool IsWindowedLaunch => ConsoleLaunch.IsDesktopLaunch();
 
     /// <summary>
     /// Show the tray item for the workbench at <paramref name="url"/>; Quit
@@ -61,8 +61,24 @@ internal static class DesktopTray
             Open = () => _ = Task.Run(() => openBrowser(url, CancellationToken.None)),
             Quit = lifetime.StopApplication,
             StartAtLogin = OperatingSystem.IsWindows() && Environment.ProcessPath is { } path
-                ? new StartAtLogin("Bowire", "\"" + path + "\"")
+                ? StartAtLoginFor(path)
                 : null,
         };
+    }
+
+    // #1076: a start-at-login entry 2.11 wrote names bowirew.exe beside this
+    // executable, which is gone; it is moved to this executable, so the user's
+    // choice survives the update.
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    internal static StartAtLogin StartAtLoginFor(string path, string keyPath = StartAtLogin.RunKey)
+    {
+        var entry = new StartAtLogin("Bowire", "\"" + path + "\"", keyPath);
+        var dir = Path.GetDirectoryName(path);
+        if (dir is not null)
+        {
+            var former = new StartAtLogin("Bowire", "\"" + Path.Combine(dir, FormerWindowedLauncher) + "\"", keyPath);
+            if (former.IsEnabled) entry.Set(true);
+        }
+        return entry;
     }
 }

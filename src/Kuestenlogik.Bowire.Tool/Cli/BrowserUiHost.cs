@@ -909,10 +909,10 @@ internal static class BrowserUiHost
         var boundUrl = BoundUrl(app, ui.Port);
         await onListening(boundUrl, ct).ConfigureAwait(false);
 
-        // #687 - a windowed launch (bowirew) has no console to show or stop it
-        // by; the tray item is both. Quit ends WaitForShutdownAsync like Ctrl+C.
+        // #687 - a desktop launch has no console to show or stop it by (#1076);
+        // the tray item is both. Quit ends WaitForShutdownAsync like Ctrl+C.
         using var tray = DesktopTray.TryStart(boundUrl, app.Lifetime, OpenBrowserAsync,
-            reason => app.Logger.LogWarning("Started as {Launcher} but no tray item: {Reason}. Stop Bowire from the Task Manager.", DesktopTray.WindowedLauncher, reason));
+            reason => app.Logger.LogWarning("Started from the desktop but no tray item: {Reason}. Stop Bowire from the Task Manager.", reason));
 
         await app.WaitForShutdownAsync(ct).ConfigureAwait(false);
         return 0;
