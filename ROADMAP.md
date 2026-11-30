@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
 
-**24/42 done** · 18 backlog
+**26/42 done** · 16 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -20,7 +20,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [667](https://github.com/Kuestenlogik/Bowire/issues/667) | Bowire | [Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench](#issue-kuestenlogik-bowire-667) | ⬜ Backlog | `area:multi` |
 | [670](https://github.com/Kuestenlogik/Bowire/issues/670) | Bowire | [Get listed where developers and models actually look](#issue-kuestenlogik-bowire-670) | ⬜ Backlog | `area:site` |
 | [682](https://github.com/Kuestenlogik/Bowire/issues/682) | Bowire | [Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password](#issue-kuestenlogik-bowire-682) | ⬜ Backlog | `area:workbench` |
-| [683](https://github.com/Kuestenlogik/Bowire/issues/683) | Bowire | [Mock with state: data buckets, CRUD routes, request-aware templating, admin API](#issue-kuestenlogik-bowire-683) | ⬜ Backlog | `area:mock` |
 | [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
 | [1058](https://github.com/Kuestenlogik/Bowire/issues/1058) | Bowire | [Scripts on flow steps, in the workbench and bowire test](#issue-kuestenlogik-bowire-1058) | ⬜ Backlog | `area:workbench` |
 | [1059](https://github.com/Kuestenlogik/Bowire/issues/1059) | Bowire | [Scripts in bowire.invoke (MCP) and bowire call](#issue-kuestenlogik-bowire-1059) | ⬜ Backlog | `area:mcp` |
@@ -33,7 +32,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ⬜ Backlog | `area:cli` |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1095](https://github.com/Kuestenlogik/Bowire/issues/1095) | Bowire | [Sequence view on a recorded stream: check it draws on replay](#issue-kuestenlogik-bowire-1095) | ⬜ Backlog |  |
-| [1102](https://github.com/Kuestenlogik/Bowire/issues/1102) | Bowire | [A GitHub Action that runs bowire mock as a service](#issue-kuestenlogik-bowire-1102) | ⬜ Backlog |  |
+| [683](https://github.com/Kuestenlogik/Bowire/issues/683) | Bowire | [Mock with state: data buckets, CRUD routes, request-aware templating, admin API](#issue-kuestenlogik-bowire-683) | ✅ Done | `area:mock` |
 | [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
 | [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
 | [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
@@ -51,6 +50,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1099](https://github.com/Kuestenlogik/Bowire/issues/1099) | Bowire | [Mock templating: request-aware helpers in overrides and rules, deterministic under a seed](#issue-kuestenlogik-bowire-1099) | ✅ Done |  |
 | [1100](https://github.com/Kuestenlogik/Bowire/issues/1100) | Bowire | [Mock admin API: bucket state, routes on and off, reload](#issue-kuestenlogik-bowire-1100) | ✅ Done |  |
 | [1101](https://github.com/Kuestenlogik/Bowire/issues/1101) | Bowire | [Mock: latency and faults per route](#issue-kuestenlogik-bowire-1101) | ✅ Done |  |
+| [1102](https://github.com/Kuestenlogik/Bowire/issues/1102) | Bowire | [A GitHub Action that runs bowire mock as a service](#issue-kuestenlogik-bowire-1102) | ✅ Done |  |
 | [1103](https://github.com/Kuestenlogik/Bowire/issues/1103) | Bowire | [bowire mock --mock-config and MCP mockConfig ignore the configuration's auth block](#issue-kuestenlogik-bowire-1103) | ✅ Done |  |
 | [1104](https://github.com/Kuestenlogik/Bowire/issues/1104) | Bowire | [Mock host port allocator races between managers; tests serialise around it](#issue-kuestenlogik-bowire-1104) | ✅ Done |  |
 | [1105](https://github.com/Kuestenlogik/Bowire/issues/1105) | Bowire | [MCP bowire.mock.start cannot start a schema mock: no schema source reaches it](#issue-kuestenlogik-bowire-1105) | ✅ Done |  |
@@ -251,12 +251,6 @@ Six credible competitors turned up during the competitive survey **via openalter
 
 Bowire has the keyring — `{{keyring.*}}` resolves a secret from the machine's credential store, and `bowire test --keyring` reads them in CI. That solves the single-developer case well. [[more]](https://github.com/Kuestenlogik/Bowire/issues/682)
 
-#### <a id="issue-kuestenlogik-bowire-683"></a>⬜ Backlog · [#683](https://github.com/Kuestenlogik/Bowire/issues/683) Mock with state: data buckets, CRUD routes, request-aware templating, admin API
-
-> `area:mock`
-
-Bowire's mock is **replay-first**: a recording becomes an endpoint, a schema becomes plausible responses, and a sidecar config refines them with field overrides, conditional rules and an auth gate. For contract testing that is better than what Mockoon does. [[more]](https://github.com/Kuestenlogik/Bowire/issues/683)
-
 #### <a id="issue-kuestenlogik-bowire-1056"></a>⬜ Backlog · [#1056](https://github.com/Kuestenlogik/Bowire/issues/1056) Importer fixtures from collections built and exported by hand in Insomnia and Bruno
 
 > `area:workbench`
@@ -317,9 +311,11 @@ In a full IntegrationTests run on a loaded machine (other builds running alongsi
 
 #1048 asked that the sequence view work on a recorded stream as well as a live one. The view reads frames from `ctx.frames$` whatever their source, but replaying a recording in the workbench was not checked in the browser when #1048 shipped. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1095)
 
-#### <a id="issue-kuestenlogik-bowire-1102"></a>⬜ Backlog · [#1102](https://github.com/Kuestenlogik/Bowire/issues/1102) A GitHub Action that runs bowire mock as a service
+#### <a id="issue-kuestenlogik-bowire-683"></a>✅ Done · [#683](https://github.com/Kuestenlogik/Bowire/issues/683) Mock with state: data buckets, CRUD routes, request-aware templating, admin API
 
-Part of #683, slice 7. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1102)
+> `area:mock`
+
+Bowire's mock is **replay-first**: a recording becomes an endpoint, a schema becomes plausible responses, and a sidecar config refines them with field overrides, conditional rules and an auth gate. For contract testing that is better than what Mockoon does. [[more]](https://github.com/Kuestenlogik/Bowire/issues/683)
 
 #### <a id="issue-kuestenlogik-bowire-1048"></a>✅ Done · [#1048](https://github.com/Kuestenlogik/Bowire/issues/1048) Timeline and sequence view for streams: who sent what to whom, in time
 
@@ -398,6 +394,10 @@ Part of #683, slice 5. [[more]](https://github.com/Kuestenlogik/Bowire/issues/11
 #### <a id="issue-kuestenlogik-bowire-1101"></a>✅ Done · [#1101](https://github.com/Kuestenlogik/Bowire/issues/1101) Mock: latency and faults per route
 
 Part of #683, slice 6. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1101)
+
+#### <a id="issue-kuestenlogik-bowire-1102"></a>✅ Done · [#1102](https://github.com/Kuestenlogik/Bowire/issues/1102) A GitHub Action that runs bowire mock as a service
+
+Part of #683, slice 7. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1102)
 
 #### <a id="issue-kuestenlogik-bowire-1103"></a>✅ Done · [#1103](https://github.com/Kuestenlogik/Bowire/issues/1103) bowire mock --mock-config and MCP mockConfig ignore the configuration's auth block
 
