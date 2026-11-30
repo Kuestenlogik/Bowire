@@ -2435,6 +2435,8 @@
   "rec.steps": "Steps",
   "rec.timeline": "Correlated timeline",
   "rec.openInCompose": "Open this step in a new Compose tab",
+  "rec.showFrames": "Show the {count} recorded frames in the response pane, with their viewers",
+  "rec.showFramesAria": "Show recorded frames",
   "rec.openInComposeAria": "Open this step in Compose",
   "rec.replayingInCompose": "Replaying in Compose",
   "rec.removeStep": "Remove this step",

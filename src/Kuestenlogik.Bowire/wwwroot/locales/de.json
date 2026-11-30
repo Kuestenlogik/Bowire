@@ -2431,6 +2431,8 @@
   "rec.steps": "Schritte",
   "rec.timeline": "Verknüpfter Zeitstrahl",
   "rec.openInCompose": "Diesen Schritt in einem neuen Compose-Tab öffnen",
+  "rec.showFrames": "Die {count} aufgezeichneten Frames im Antwortbereich zeigen, samt den passenden Ansichten",
+  "rec.showFramesAria": "Aufgezeichnete Frames zeigen",
   "rec.openInComposeAria": "Diesen Schritt in Compose öffnen",
   "rec.replayingInCompose": "Wiedergabe in Compose",
   "rec.removeStep": "Diesen Schritt entfernen",

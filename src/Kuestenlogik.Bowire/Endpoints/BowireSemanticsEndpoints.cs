@@ -4,6 +4,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kuestenlogik.Bowire.Semantics;
+using Kuestenlogik.Bowire.Semantics.Detectors;
 using Kuestenlogik.Bowire.Semantics.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -99,6 +100,43 @@ internal static class BowireSemanticsEndpoints
             }
 
             return Results.Ok(new EffectiveSchemaResponse(service, method, annotations));
+        }).ExcludeFromDescription();
+
+        // ----------------------------------------------------------------
+        // Recorded frames (#1095)
+        //
+        // POST /api/semantics/observe { service, method, frames: [ … ] }
+        // hands frames the workbench plays from a recording to the same
+        // detectors a live stream feeds, so a recorded stream gets the
+        // viewers a live one would (the sequence view's parties, a map's
+        // coordinates). The detectors look at the first frames of a
+        // method, so only the first MaxObservedFrames are read.
+        // ----------------------------------------------------------------
+        endpoints.MapPost($"{basePath}/api/semantics/observe", async (HttpContext ctx) =>
+        {
+            ObserveFramesRequest? body;
+            try
+            {
+                body = await JsonSerializer.DeserializeAsync<ObserveFramesRequest>(ctx.Request.Body, JsonOpts, ctx.RequestAborted).ConfigureAwait(false);
+            }
+            catch (JsonException ex)
+            {
+                return Results.BadRequest(new { error = "Body is not JSON: " + ex.Message });
+            }
+            if (body is null || string.IsNullOrWhiteSpace(body.Service) || string.IsNullOrWhiteSpace(body.Method))
+            {
+                return Results.BadRequest(new { error = "'service' and 'method' are required." });
+            }
+
+            var prober = ctx.RequestServices.GetService<IFrameProber>();
+            var observed = 0;
+            foreach (var frame in (body.Frames ?? []).Take(MaxObservedFrames))
+            {
+                if (frame.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null) continue;
+                FrameProbingMiddleware.Observe(prober, body.Service, body.Method, frame.GetRawText());
+                observed++;
+            }
+            return Results.Ok(new { observed });
         }).ExcludeFromDescription();
 
         // ----------------------------------------------------------------
@@ -489,6 +527,14 @@ internal static class BowireSemanticsEndpoints
         if (caps.HasFlag(ExtensionCapabilities.Editor)) list.Add("editor");
         return list;
     }
+
+    /// <summary>The frames of a recorded stream the detectors read (#1095); more are ignored.</summary>
+    private const int MaxObservedFrames = 200;
+
+    private sealed record ObserveFramesRequest(
+        string? Service,
+        string? Method,
+        IReadOnlyList<JsonElement>? Frames);
 
     private sealed record EffectiveSchemaResponse(
         string Service,

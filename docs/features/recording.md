@@ -74,6 +74,27 @@ Streaming and channel methods are flagged with their `methodType`
 and skipped during replay (the SSE / channel endpoints aren't routed
 through `/api/invoke` so the replay path doesn't dispatch them).
 
+### Show a recorded stream
+
+A step that recorded a stream carries a **play** button in its row
+([#1095](https://github.com/Kuestenlogik/Bowire/issues/1095)). It opens
+the method in a new tab and shows the recorded frames in the response
+pane, as if they had just arrived, without calling anything: the frame
+list, and every viewer the frames call for, such as the
+[sequence view](sequence-view.md) or the map. The status reads
+**Recorded**.
+
+- **Times** are the recording's: each frame keeps its offset from the
+  step's start, and a view that reads a timestamp field in the frame
+  (`timeseries.timestamp`) shows that one.
+- **Viewers**: the frames go through the same detectors as a live
+  stream's (`POST /api/semantics/observe`), so a view the live run would
+  have shown appears here too. Plugin hints and your own annotations
+  apply as usual.
+- **Not discovered**: the method need not be reachable now. A recording
+  of an actor system that is not running opens under a stand-in for its
+  service and method, with an empty schema.
+
 ## Convert to Tests
 
 Click **Convert to Tests** to turn every captured response into a

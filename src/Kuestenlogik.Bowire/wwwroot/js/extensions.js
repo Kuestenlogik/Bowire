@@ -1518,6 +1518,9 @@
         register: bowireRegisterExtension,
         mountWidgetsForMethod: bowireMountWidgetsForMethod,
         dispatchStreamMessage: bowireDispatchStreamMessage,
+        // #1095 - a recorded stream played into a tab starts with no frames of an
+        // earlier run of the method cached for late-mounting viewers.
+        resetReplayCacheFor: bowireResetReplayCacheFor,
         recordSelectionSnapshot: bowireRecordSelectionSnapshot,
         clearEffectiveCache: bowireClearEffectiveCache,
         // Phase 4 — read-only accessor for the cached effective-schema

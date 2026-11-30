@@ -26,6 +26,8 @@ The kinds come from three places, like every [frame semantic](../architecture/fr
 2. **The built-in detector** looks at the first frames of a stream. It recognises an object with exactly one `sender` or `from` and exactly one `recipient`, `receiver` or `to`, both non-empty strings. In that object it also picks up a `correlationId` and a `role`. A correlation that appears only later, such as an ask's, is something only the plugin can name.
 3. **You**: right-click a field in the response and choose its semantic.
 
+A recorded stream draws too: the **play** button of a streaming step in the Recordings rail shows its frames in the response pane, and the view draws them with the recording's times ([#1095](https://github.com/Kuestenlogik/Bowire/issues/1095), see [recordings](recording.md#show-a-recorded-stream)).
+
 ## Reading it
 
 - **Lifelines**: one per party, in the order the parties first appear. Each lifeline is headed by its short name, and hovering shows the full name: an actor path from its root, or the last two segments of a long one.

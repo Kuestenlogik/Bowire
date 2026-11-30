@@ -2153,6 +2153,21 @@ toast(t(steps.length === 1 ? 'rec.importedOne' : 'rec.importedMany',
         return pane;
     }
 
+    // #1095 - how many frames a step recorded of a stream; 0 for a unary call.
+    function recordedFrameCount(step) {
+        return step && Array.isArray(step.receivedMessages) ? step.receivedMessages.length : 0;
+    }
+
+    // #1095 - when the step began, on the wall clock. A step the workbench
+    // captured carries the time itself; a hand-written recording carries
+    // offsets, counted from the recording's own creation time.
+    function recordedStepStart(rec, step) {
+        var at = step && typeof step.capturedAt === 'number' ? step.capturedAt : 0;
+        if (at > 1e12) return at;
+        var created = rec && typeof rec.createdAt === 'number' ? rec.createdAt : 0;
+        return created + at;
+    }
+
     function renderRecordingStepRow(rec, idx) {
         var step = rec.steps[idx];
         var replayResult = null;
@@ -2187,6 +2202,20 @@ toast(t(steps.length === 1 ? 'rec.importedOne' : 'rec.importedMany',
         // touching the recording itself; origin:'recording' on the
         // tab carries the breadcrumb back.
         var tools = el('div', { className: 'bowire-recording-step-tools' });
+        // #1095 - a step that recorded a stream shows its frames in the
+        // response pane, with the viewers they call for, without a call.
+        if (recordedFrameCount(step) > 0 && typeof playRecordedStream === 'function') {
+            tools.appendChild(el('button', {
+                className: 'bowire-recording-step-tool bowire-recording-step-frames',
+                title: t('rec.showFrames', { count: recordedFrameCount(step) }),
+                'aria-label': t('rec.showFramesAria'),
+                innerHTML: svgIcon('play'),
+                onClick: function (e) {
+                    e.stopPropagation();
+                    playRecordedStream(step, recordedStepStart(rec, step));
+                }
+            }));
+        }
         if (typeof spawnDesignTabFromItem === 'function') {
             tools.appendChild(el('button', {
                 className: 'bowire-recording-step-tool',

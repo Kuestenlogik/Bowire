@@ -44,6 +44,7 @@ A stream whose frames name a sender and a recipient can now be read as a sequenc
 The new semantic kinds `message.sender`, `message.recipient`, `message.correlation` and `message.role` come from a plugin's hints, a built-in detector or a right-click; the Akka.NET tap names them.
 Parties can be hidden, rows zoomed, the view paused while the stream runs on; only the rows in sight are drawn.
 For extension authors: `pairing.optional` names kinds a viewer uses when they are there, and `ctx.method` says which method a viewer was mounted for.
+A recorded stream draws too: a streaming step in the Recordings rail shows its frames in the response pane, with every viewer they call for and the recording's own times, whether or not the method is reachable now (#1095).
 
 ### Streams as MCP tools, sampled (#1088)
 The MCP adapter now offers a server-streaming method as a tool too, so an agent can look at a plugin's live events, not only call its unary methods.

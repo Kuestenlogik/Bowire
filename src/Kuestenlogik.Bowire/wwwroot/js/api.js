@@ -1039,6 +1039,97 @@
         render();
     }
 
+    // #1095 — show a recorded stream in the response pane, as if it had just
+    // arrived: the frame list, and every viewer its frames call for (the
+    // sequence view, the map, …). Nothing goes over the wire. The frames
+    // keep the times they were recorded at (`startedAtMs` plus each frame's
+    // offset), so a view that draws time shows the recording's, not now.
+    //
+    // The method need not be discovered in this session: a recording of an
+    // actor system that is not running gets a stand-in service with the
+    // one method, so its frames still have a tab and viewers to go to.
+    function playRecordedStream(step, startedAtMs) {
+        var frames = step && Array.isArray(step.receivedMessages) ? step.receivedMessages : [];
+        if (!step || !step.service || !step.method || frames.length === 0) return Promise.resolve(false);
+
+        var svc = (services || []).find(function (s) { return s.name === step.service; }) || null;
+        var method = svc ? (svc.methods || []).find(function (m) { return m.name === step.method; }) || null : null;
+        if (!method) {
+            svc = svc || {
+                name: step.service,
+                package: '',
+                source: step.protocol || 'recording',  // i18n-exempt: a protocol id
+                originUrl: step.serverUrl || null,
+                methods: [],
+                recordedOnly: true
+            };
+            method = {
+                name: step.method,
+                fullName: step.service + '/' + step.method,
+                methodType: step.methodType || 'ServerStreaming',  // i18n-exempt: a method type
+                clientStreaming: false,
+                serverStreaming: true,
+                // No schema was discovered; the panes that read one show it empty.
+                inputType: { name: '', fullName: '', fields: [] },
+                outputType: { name: '', fullName: '', fields: [] },
+                recordedOnly: true
+            };
+            svc.methods = (svc.methods || []).concat([method]);
+        }
+
+        var payloads = frames.map(function (f) { return f ? f.data : null; });
+        var fw = window.__bowireExtFramework;
+        // The detectors read the frames first, as they would read a live
+        // stream's, so the viewers the frames call for are known before the
+        // first one is drawn.
+        return fetch(config.prefix + '/api/semantics/observe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ service: step.service, method: step.method, frames: payloads })
+        }).catch(function () { return null; }).then(function () {
+            if (fw && typeof fw.clearEffectiveCache === 'function') fw.clearEffectiveCache();
+            return fw && typeof fw.fetchEffective === 'function'
+                ? fw.fetchEffective(step.service, step.method).catch(function () { return null; })
+                : null;
+        }).then(function () {
+            if (typeof railMode !== 'undefined') railMode = 'discover';
+            openTab(svc, method, { inNewTab: true });
+            var S = activeState();
+            S.isExecuting = false;
+            S.responseData = null;
+            S.responseError = null;
+            S.streamMessages = [];
+            S.recordedPlayback = { recordingStep: step.id || null, frames: frames.length };
+            S.statusInfo = { status: 'Recorded', durationMs: step.durationMs || 0 };  // i18n-exempt: status label, as 'OK' is
+            streamSelectedIndex = null;
+            if (fw && typeof fw.resetReplayCacheFor === 'function') fw.resetReplayCacheFor(step.service, step.method);
+            render();
+
+            var base = typeof startedAtMs === 'number' ? startedAtMs : Date.now();
+            frames.forEach(function (f, i) {
+                var index = f && typeof f.index === 'number' ? f.index : i;
+                var offset = f && typeof f.timestampMs === 'number' ? f.timestampMs : 0;
+                var parsed = {
+                    index: index,
+                    id: step.service + '/' + step.method + '#' + index,
+                    data: f ? f.data : null,
+                    timestampMs: offset,
+                    discriminator: f && f.discriminator ? f.discriminator : undefined,
+                    interpretations: f && Array.isArray(f.interpretations) ? f.interpretations : undefined,
+                    _clientReceivedAtMs: base + offset,
+                    recorded: true
+                };
+                S.streamMessages.push(parsed);
+                // Draw, then hand on: the same order the live path keeps, so
+                // a viewer the first frame mounts is listening for the rest.
+                streamFrameArrived(S);
+                if (fw) fw.dispatchStreamMessage(parsed);
+            });
+            render();
+            return true;
+        });
+    }
+
     function invokeStreaming(service, method, messages, metadata) {
         var S = activeState();
         metadata = _mergeUrlHeaders(selectedService, metadata);
