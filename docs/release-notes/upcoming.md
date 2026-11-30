@@ -71,6 +71,7 @@ The Scripts tab saves into the workspace's `scripts.json` (in a git-native works
 Started from the application menu, Bowire puts its icon in the panel's notification area as a StatusNotifierItem (KDE, Xfce, Cinnamon, MATE, LXQt, GNOME with the AppIndicator extension): click it to open the workbench, or open its menu for **Open Bowire**, **Start at login** (an XDG autostart file) and **Quit**. The desktop entry runs `bowire --tray` (`Bowire:Tray`); a desktop without a StatusNotifierWatcher runs Bowire as before, without the icon. `BowireTrayOptions.LoginEntry` takes any `ILoginEntry`, of which `XdgAutostart` is the Linux one.
 
 ### Fixes
+- Editing a SOAP request no longer asks the server to prepare its envelope on every keystroke: the Code tab builds its snippet only while it is open (#1115).
 - Bowire started from the home directory, as a desktop launcher starts it, or from a large checkout listens at once again: the hosts it builds no longer watch the working directory and everything below it for configuration changes, which took minutes (#1114).
 - A standalone workbench started with `--url` no longer logs a 502 from `/api/services` on every load: the url-less discovery request answers an empty list, as the configured URLs are discovered by their own requests (#1113).
 - A text box the workbench builds shows its text again (the flow step body, the Scripts tab editors, benchmark and intercept bodies, GraphQL query and variables): its value was set as an attribute a textarea ignores (#1110).

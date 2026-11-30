@@ -95,7 +95,7 @@ test.describe('SOAP invoke from the request form', () => {
         // If this stops being true, the next envelope defect is invisible again.
         const sent: string[] = [];
         page.on('request', r => {
-            if (r.url().includes('/api/invoke')) sent.push(r.postData() ?? '');
+            if (new URL(r.url()).pathname.endsWith('/api/invoke')) sent.push(r.postData() ?? '');
         });
 
         await openCalculator(page);
@@ -112,5 +112,26 @@ test.describe('SOAP invoke from the request form', () => {
         expect(sent).toHaveLength(1);
         const envelope = JSON.parse(sent[0]) as { messages: string[] };
         expect(JSON.parse(envelope.messages[0])).toEqual({ a: '7', b: '1' });
+    });
+
+    // #1115 / #1064 — the snippet of a SOAP method is the envelope the plugin
+    // prepares (POST /api/invoke/prepare). That happens when the Code tab is
+    // open, never on every edit of a request whose Code tab is closed.
+    test('the Code tab shows the prepared envelope, and a closed tab prepares nothing', async ({ page }) => {
+        const prepared: string[] = [];
+        page.on('request', r => {
+            if (new URL(r.url()).pathname.endsWith('/api/invoke/prepare')) prepared.push(r.postData() ?? '');
+        });
+
+        await openCalculator(page);
+        await page.locator('.bowire-method-item', { hasText: 'Add' }).first().click();
+        await expect(args(page).first()).toBeVisible({ timeout: 15_000 });
+        await args(page).nth(0).fill('7');
+        await args(page).nth(1).fill('1');
+        expect(prepared).toHaveLength(0);
+
+        await page.locator('[id$="bowire-request-tab-code"]').first().click();
+        await expect(page.locator('.bowire-code-snippet').first()).toContainText('Envelope', { timeout: 20_000 });
+        expect(prepared.length).toBeGreaterThan(0);
     });
 });

@@ -30,7 +30,7 @@ test.setTimeout(90_000);
 function captureInvokes(page: Page): Array<{ url: string; body: Promise<unknown> }> {
     const seen: Array<{ url: string; body: Promise<unknown> }> = [];
     page.on('response', r => {
-        if (r.url().includes('/api/invoke')) seen.push({ url: r.url(), body: r.json().catch(() => null) });
+        if (new URL(r.url()).pathname.endsWith('/api/invoke')) seen.push({ url: r.url(), body: r.json().catch(() => null) });
     });
     return seen;
 }
@@ -108,7 +108,7 @@ test.describe('A workspace setting reaches the plugin', () => {
         // The fix itself: without this parameter the server has no workspace
         // to resolve a setting against, whatever the settings page stored.
         const sent: string[] = [];
-        page.on('request', r => { if (r.url().includes('/api/invoke')) sent.push(r.url()); });
+        page.on('request', r => { if (new URL(r.url()).pathname.endsWith('/api/invoke')) sent.push(r.url()); });
 
         await freshWorkspace(page, 'Reaches Plugins');
         await invokeAdd(page);

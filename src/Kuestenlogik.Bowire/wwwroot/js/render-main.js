@@ -7763,7 +7763,10 @@
         // Code tab — generate request snippets in C# / Python / curl /
         // grpcurl / wscat / fetch based on the current method's protocol.
         const codeContent = el('div', { id: pid('bowire-request-tab-code-content'), className: `bowire-tab-content ${activeRequestTab === 'code' ? 'active' : ''}` });
-        if (method) {
+        // #1115 — the snippet is built only while the tab is open: for SOAP it
+        // asks the plugin to prepare the envelope, which a closed tab must not
+        // do on every edit of the request.
+        if (method && activeRequestTab === 'code') {
             var availLangs = getCodeExportLanguages();
             var activeLang = resolveCodeExportLang();
             if (activeLang) codeExportLang = activeLang;
