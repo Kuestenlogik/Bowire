@@ -64,7 +64,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**0/12 done** · 12 backlog
+**0/13 done** · 13 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -80,6 +80,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ⬜ Backlog |  |
+| [1117](https://github.com/Kuestenlogik/Bowire/issues/1117) | Bowire | [Release: the nuget.org push of Kuestenlogik.Bowire.Tool runs into dotnet nuget push's 300 s default](#issue-kuestenlogik-bowire-1117) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -125,13 +126,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
 
-**8/11 done** · 3 backlog
+**10/11 done** · 1 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [129](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/129) | Protocol.Akka | [PubSub: subscribers per node](#issue-kuestenlogik-bowire-protocol-akka-129) | ⬜ Backlog |  |
 | [130](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/130) | Protocol.Akka | [Follow a message across nodes: the send on A tied to the enqueue on B](#issue-kuestenlogik-bowire-protocol-akka-130) | ⬜ Backlog |  |
-| [133](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/133) | Protocol.Akka | [PubSub/Topics counts only the observing node's subscribers, but says across the cluster](#issue-kuestenlogik-bowire-protocol-akka-133) | ⬜ Backlog |  |
 | [111](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/111) | Protocol.Akka | [Cluster membership: nodes, roles, status, leader and reachability, live](#issue-kuestenlogik-bowire-protocol-akka-111) | ✅ Done | `area:workbench` |
 | [112](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/112) | Protocol.Akka | [Cluster Sharding: regions, shard distribution, entities, rebalancing, and a message to one entity](#issue-kuestenlogik-bowire-protocol-akka-112) | ✅ Done | `area:workbench` |
 | [113](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/113) | Protocol.Akka | [One tap across all nodes, and a message followed from node to node](#issue-kuestenlogik-bowire-protocol-akka-113) | ✅ Done | `area:plugin-sdk` |
@@ -140,6 +139,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [116](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/116) | Protocol.Akka | [Cluster singletons and split brain: where each singleton runs, handovers, and the resolver's decisions](#issue-kuestenlogik-bowire-protocol-akka-116) | ✅ Done | `area:plugin-sdk` |
 | [117](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/117) | Protocol.Akka | [Remote parity: mailboxes, throughput, tree and lifecycle over the remote tap, and Tell / Ask with the same policy](#issue-kuestenlogik-bowire-protocol-akka-117) | ✅ Done | `area:plugin-sdk` |
 | [119](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/119) | Protocol.Akka | [Akka.Management as a source: cluster state from its HTTP endpoints, without a package in the host](#issue-kuestenlogik-bowire-protocol-akka-119) | ✅ Done | `area:plugin-sdk` |
+| [129](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/129) | Protocol.Akka | [PubSub: subscribers per node](#issue-kuestenlogik-bowire-protocol-akka-129) | ✅ Done |  |
+| [133](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/133) | Protocol.Akka | [PubSub/Topics counts only the observing node's subscribers, but says across the cluster](#issue-kuestenlogik-bowire-protocol-akka-133) | ✅ Done |  |
 
 ### Protocol.Akka v1.5 — Deeper: persistence, streams, routers, serialization, security checks
 
@@ -524,6 +525,10 @@ In a full IntegrationTests run on a loaded machine (other builds running alongsi
 
 In the full gate of 3fef049c (#1071) the suite Kuestenlogik.Bowire.Protocol.Mcp.Tests failed once; the gate script did not keep the output, so the failing test is unknown. Ten runs since (one alone, five in a row, three while Bowire.Tests ran alongside, one inside a second full gate) passed 108/108. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1112)
 
+#### <a id="issue-kuestenlogik-bowire-1117"></a>⬜ Backlog · [#1117](https://github.com/Kuestenlogik/Bowire/issues/1117) Release: the nuget.org push of Kuestenlogik.Bowire.Tool runs into dotnet nuget push's 300 s default
+
+The v2.12.0 release run failed at 'Publish to nuget.org': 46 packages were pushed, then Kuestenlogik.Bowire.Tool.2.12.0.nupkg (the dotnet tool, the largest package) hit dotnet nuget push's default timeout of 300 seconds ('Pushing took too long'), and the push of it and of every package after it stop … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1117)
+
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
 #### <a id="issue-kuestenlogik-bowire-44"></a>⬜ Backlog · [#44](https://github.com/Kuestenlogik/Bowire/issues/44) Sidecar packaging — Docker / Compose / Kubernetes
@@ -688,17 +693,9 @@ Several pieces of v1.3 wait on Bowire 2.12, which is not published yet. [[more]]
 
 ### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-129"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#129](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/129) PubSub: subscribers per node
-
-Follow-up of #114. PubSub/Topics shows each topic with the number of subscribers the observing node's mediator knows of across the cluster. Which node holds which subscriber is in the mediator's bucket registry, which Akka.NET 1.5 does not expose (CountSubscribers answers a total). … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/129)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-130"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#130](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/130) Follow a message across nodes: the send on A tied to the enqueue on B
 
 Follow-up of #113, which ships one tap across every node with the node on each frame. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/130)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-133"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#133](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/133) PubSub/Topics counts only the observing node's subscribers, but says across the cluster
-
-PubSub/Topics asks the observing node's mediator CountSubscribers(topic) and describes the number as the subscribers across the cluster (method summary, README, code comment). … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/133)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-111"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#111](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/111) Cluster membership: nodes, roles, status, leader and reachability, live
 
@@ -747,6 +744,14 @@ The standalone CLI attached over ClusterClient sees the message stream only; `Ta
 > `area:plugin-sdk`
 
 Attaching the CLI to a cluster today needs `Kuestenlogik.Bowire.Protocol.Akka.Remote` in the host and a reachable ClusterClient receptionist. Many clusters already run Akka.Management, whose HTTP endpoints expose members, shards and health. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/119)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-129"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#129](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/129) PubSub: subscribers per node
+
+Follow-up of #114. PubSub/Topics shows each topic with the number of subscribers the observing node's mediator knows of across the cluster. Which node holds which subscriber is in the mediator's bucket registry, which Akka.NET 1.5 does not expose (CountSubscribers answers a total). … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/129)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-133"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#133](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/133) PubSub/Topics counts only the observing node's subscribers, but says across the cluster
+
+PubSub/Topics asks the observing node's mediator CountSubscribers(topic) and describes the number as the subscribers across the cluster (method summary, README, code comment). … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/133)
 
 ### Protocol.Akka v1.5 — Deeper: persistence, streams, routers, serialization, security checks
 
