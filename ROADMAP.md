@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**1/12 done** · 11 backlog
+**1/13 done** · 12 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -27,6 +27,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1052](https://github.com/Kuestenlogik/Bowire/issues/1052) | Bowire | [Follow one request across protocols by its trace id](#issue-kuestenlogik-bowire-1052) | ⬜ Backlog | `area:plugin-sdk` |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ⬜ Backlog |  |
+| [1120](https://github.com/Kuestenlogik/Bowire/issues/1120) | Bowire | [NATS test fixture: two test processes installing nats-server at once fail every test](#issue-kuestenlogik-bowire-1120) | ⬜ Backlog |  |
 | [1119](https://github.com/Kuestenlogik/Bowire/issues/1119) | Bowire | [Security scan: security checks a protocol plugin contributes](#issue-kuestenlogik-bowire-1119) | ✅ Done |  |
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
@@ -235,6 +236,10 @@ In a full IntegrationTests run on a loaded machine (other builds running alongsi
 #### <a id="issue-kuestenlogik-bowire-1112"></a>⬜ Backlog · [#1112](https://github.com/Kuestenlogik/Bowire/issues/1112) Protocol.Mcp.Tests: one unexplained failure in a full gate run
 
 In the full gate of 3fef049c (#1071) the suite Kuestenlogik.Bowire.Protocol.Mcp.Tests failed once; the gate script did not keep the output, so the failing test is unknown. Ten runs since (one alone, five in a row, three while Bowire.Tests ran alongside, one inside a second full gate) passed 108/108. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1112)
+
+#### <a id="issue-kuestenlogik-bowire-1120"></a>⬜ Backlog · [#1120](https://github.com/Kuestenlogik/Bowire/issues/1120) NATS test fixture: two test processes installing nats-server at once fail every test
+
+Two IntegrationTests processes started the NATS class at the same time on a machine without a cached nats-server. One of them failed all 8 tests: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1120)
 
 #### <a id="issue-kuestenlogik-bowire-1119"></a>✅ Done · [#1119](https://github.com/Kuestenlogik/Bowire/issues/1119) Security scan: security checks a protocol plugin contributes
 
