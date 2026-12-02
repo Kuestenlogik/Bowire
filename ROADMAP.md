@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**1/13 done** · 12 backlog
+**1/12 done** · 11 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -25,10 +25,17 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1050](https://github.com/Kuestenlogik/Bowire/issues/1050) | Bowire | [Flows: expect a frame on a stream within a time, after a step](#issue-kuestenlogik-bowire-1050) | ⬜ Backlog | `area:plugin-sdk` |
 | [1051](https://github.com/Kuestenlogik/Bowire/issues/1051) | Bowire | [Record a message sequence and play it back into a target](#issue-kuestenlogik-bowire-1051) | ⬜ Backlog | `area:plugin-sdk` |
 | [1052](https://github.com/Kuestenlogik/Bowire/issues/1052) | Bowire | [Follow one request across protocols by its trace id](#issue-kuestenlogik-bowire-1052) | ⬜ Backlog | `area:plugin-sdk` |
-| [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ⬜ Backlog |  |
 | [1119](https://github.com/Kuestenlogik/Bowire/issues/1119) | Bowire | [Security scan: security checks a protocol plugin contributes](#issue-kuestenlogik-bowire-1119) | ✅ Done |  |
+
+### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
+
+**0/1 done** · 1 backlog
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -66,15 +73,15 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Akka v1.5 — Deeper: persistence, streams, routers, serialization, security checks
 
-**2/7 done** · 5 backlog
+**6/7 done** · 1 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [106](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/106) | Protocol.Akka | [Akka.Persistence inspector: journal, snapshots and recovery per persistenceId](#issue-kuestenlogik-bowire-protocol-akka-106) | ⬜ Backlog | `area:workbench` |
-| [107](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/107) | Protocol.Akka | [Akka.Streams: the running stages of a materialized graph, with throughput and backpressure](#issue-kuestenlogik-bowire-protocol-akka-107) | ⬜ Backlog | `area:plugin-sdk` |
-| [108](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/108) | Protocol.Akka | [Routers, dispatchers and the scheduler: routees, thread-pool load and scheduled messages](#issue-kuestenlogik-bowire-protocol-akka-108) | ⬜ Backlog | `area:plugin-sdk` |
 | [110](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/110) | Protocol.Akka | [Security checks for Akka: remoting without TLS, a wide Tell policy, an open receptionist](#issue-kuestenlogik-bowire-protocol-akka-110) | ⬜ Backlog | `area:plugin-sdk` |
-| [118](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/118) | Protocol.Akka | [Serialization diagnostics: serializer per type, message sizes, and what would fail on the wire](#issue-kuestenlogik-bowire-protocol-akka-118) | ⬜ Backlog | `area:plugin-sdk` |
+| [106](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/106) | Protocol.Akka | [Akka.Persistence inspector: journal, snapshots and recovery per persistenceId](#issue-kuestenlogik-bowire-protocol-akka-106) | ✅ Done | `area:workbench` |
+| [107](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/107) | Protocol.Akka | [Akka.Streams: the running stages of a materialized graph, with throughput and backpressure](#issue-kuestenlogik-bowire-protocol-akka-107) | ✅ Done | `area:plugin-sdk` |
+| [108](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/108) | Protocol.Akka | [Routers, dispatchers and the scheduler: routees, thread-pool load and scheduled messages](#issue-kuestenlogik-bowire-protocol-akka-108) | ✅ Done | `area:plugin-sdk` |
+| [118](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/118) | Protocol.Akka | [Serialization diagnostics: serializer per type, message sizes, and what would fail on the wire](#issue-kuestenlogik-bowire-protocol-akka-118) | ✅ Done | `area:plugin-sdk` |
 | [120](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120) | Protocol.Akka | [Watching in trimmed and AOT hosts: the tap's answers without reflection, payloads rendered from registered type info](#issue-kuestenlogik-bowire-protocol-akka-120) | ✅ Done |  |
 | [125](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/125) | Protocol.Akka | [Counting throughput builds a full envelope per message nobody reads](#issue-kuestenlogik-bowire-protocol-akka-125) | ✅ Done | `area:plugin-sdk` |
 
@@ -221,10 +228,6 @@ Reproducing a bug in a message-driven system often needs the exact sequence of m
 
 A request enters through HTTP or gRPC and continues as actor messages, MQTT publishes or Kafka records. Bowire sees each protocol on its own, and already receives OTLP traces. Following one request across all of them by its trace id would show the whole path in one place. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1052)
 
-#### <a id="issue-kuestenlogik-bowire-1074"></a>⬜ Backlog · [#1074](https://github.com/Kuestenlogik/Bowire/issues/1074) Tray item on macOS: a menu-bar item for the running workbench
-
-Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`, `bowirew.exe`). `Bowire.app` (#685) starts the workbench with no window of its own, so nothing shows that it runs and nothing offers to stop it but Activity Monitor. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1074)
-
 #### <a id="issue-kuestenlogik-bowire-1091"></a>⬜ Backlog · [#1091](https://github.com/Kuestenlogik/Bowire/issues/1091) NATS E2E: services discovery and JetStream info failed once on a loaded machine
 
 In a full IntegrationTests run on a loaded machine (other builds running alongside), two NATS round-trip tests failed: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1091)
@@ -236,6 +239,12 @@ In the full gate of 3fef049c (#1071) the suite Kuestenlogik.Bowire.Protocol.Mcp.
 #### <a id="issue-kuestenlogik-bowire-1119"></a>✅ Done · [#1119](https://github.com/Kuestenlogik/Bowire/issues/1119) Security scan: security checks a protocol plugin contributes
 
 The OWASP scan's protocol probes are built into the scanner (`IOwaspProtocolProbe` is internal, the list is fixed in `OwaspApiSuite`). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1119)
+
+### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
+
+#### <a id="issue-kuestenlogik-bowire-1074"></a>⬜ Backlog · [#1074](https://github.com/Kuestenlogik/Bowire/issues/1074) Tray item on macOS: a menu-bar item for the running workbench
+
+Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`, `bowirew.exe`). `Bowire.app` (#685) starts the workbench with no window of its own, so nothing shows that it runs and nothing offers to stop it but Activity Monitor. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1074)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -395,31 +404,31 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 
 ### Protocol.Akka v1.5 — Deeper: persistence, streams, routers, serialization, security checks
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-106"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#106](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/106) Akka.Persistence inspector: journal, snapshots and recovery per persistenceId
-
-> `area:workbench`
-
-Event-sourced actors are hard to debug without seeing their journal: which events a `persistenceId` holds, in which order, what the last snapshot contains, how long recovery takes. Today that means querying the journal's database by hand, in its storage format. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/106)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-107"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#107](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/107) Akka.Streams: the running stages of a materialized graph, with throughput and backpressure
-
-> `area:plugin-sdk`
-
-A stream that stalls shows nothing from outside: which stage is slow, where backpressure builds up, which stage failed. That is the hardest part of Akka.Streams to debug. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/107)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-108"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#108](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/108) Routers, dispatchers and the scheduler: routees, thread-pool load and scheduled messages
-
-> `area:plugin-sdk`
-
-Three smaller questions without an answer today: how a router spreads messages over its routees, whether a dispatcher's threads are saturated, and which messages are scheduled to be sent when. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/108)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-110"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#110](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/110) Security checks for Akka: remoting without TLS, a wide Tell policy, an open receptionist
 
 > `area:plugin-sdk`
 
 Bowire's security scan covers HTTP, gRPC, WebSocket, MQTT and SSE. An Akka cluster has its own exposures: remoting that is not encrypted or authenticated, a ClusterClient receptionist anyone on the network can talk to, and in Bowire's own plugin a Tell policy wider than it needs to be. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/110)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-118"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#118](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/118) Serialization diagnostics: serializer per type, message sizes, and what would fail on the wire
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-106"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#106](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/106) Akka.Persistence inspector: journal, snapshots and recovery per persistenceId
+
+> `area:workbench`
+
+Event-sourced actors are hard to debug without seeing their journal: which events a `persistenceId` holds, in which order, what the last snapshot contains, how long recovery takes. Today that means querying the journal's database by hand, in its storage format. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/106)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-107"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#107](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/107) Akka.Streams: the running stages of a materialized graph, with throughput and backpressure
+
+> `area:plugin-sdk`
+
+A stream that stalls shows nothing from outside: which stage is slow, where backpressure builds up, which stage failed. That is the hardest part of Akka.Streams to debug. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/107)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-108"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#108](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/108) Routers, dispatchers and the scheduler: routees, thread-pool load and scheduled messages
+
+> `area:plugin-sdk`
+
+Three smaller questions without an answer today: how a router spreads messages over its routees, whether a dispatcher's threads are saturated, and which messages are scheduled to be sent when. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/108)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-118"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#118](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/118) Serialization diagnostics: serializer per type, message sizes, and what would fail on the wire
 
 > `area:plugin-sdk`
 
