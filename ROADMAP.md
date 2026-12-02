@@ -125,18 +125,18 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
 
-**0/8 done** · 8 backlog
+**8/8 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [111](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/111) | Protocol.Akka | [Cluster membership: nodes, roles, status, leader and reachability, live](#issue-kuestenlogik-bowire-protocol-akka-111) | ⬜ Backlog | `area:workbench` |
-| [112](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/112) | Protocol.Akka | [Cluster Sharding: regions, shard distribution, entities, rebalancing, and a message to one entity](#issue-kuestenlogik-bowire-protocol-akka-112) | ⬜ Backlog | `area:workbench` |
-| [113](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/113) | Protocol.Akka | [One tap across all nodes, and a message followed from node to node](#issue-kuestenlogik-bowire-protocol-akka-113) | ⬜ Backlog | `area:plugin-sdk` |
-| [114](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/114) | Protocol.Akka | [Distributed PubSub: topics, subscribers, and publishing from the workbench](#issue-kuestenlogik-bowire-protocol-akka-114) | ⬜ Backlog | `area:plugin-sdk` |
-| [115](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/115) | Protocol.Akka | [Distributed Data: keys, CRDT values, and their changes, live](#issue-kuestenlogik-bowire-protocol-akka-115) | ⬜ Backlog | `area:plugin-sdk` |
-| [116](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/116) | Protocol.Akka | [Cluster singletons and split brain: where each singleton runs, handovers, and the resolver's decisions](#issue-kuestenlogik-bowire-protocol-akka-116) | ⬜ Backlog | `area:plugin-sdk` |
-| [117](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/117) | Protocol.Akka | [Remote parity: mailboxes, throughput, tree and lifecycle over the remote tap, and Tell / Ask with the same policy](#issue-kuestenlogik-bowire-protocol-akka-117) | ⬜ Backlog | `area:plugin-sdk` |
-| [119](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/119) | Protocol.Akka | [Akka.Management as a source: cluster state from its HTTP endpoints, without a package in the host](#issue-kuestenlogik-bowire-protocol-akka-119) | ⬜ Backlog | `area:plugin-sdk` |
+| [111](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/111) | Protocol.Akka | [Cluster membership: nodes, roles, status, leader and reachability, live](#issue-kuestenlogik-bowire-protocol-akka-111) | ✅ Done | `area:workbench` |
+| [112](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/112) | Protocol.Akka | [Cluster Sharding: regions, shard distribution, entities, rebalancing, and a message to one entity](#issue-kuestenlogik-bowire-protocol-akka-112) | ✅ Done | `area:workbench` |
+| [113](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/113) | Protocol.Akka | [One tap across all nodes, and a message followed from node to node](#issue-kuestenlogik-bowire-protocol-akka-113) | ✅ Done | `area:plugin-sdk` |
+| [114](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/114) | Protocol.Akka | [Distributed PubSub: topics, subscribers, and publishing from the workbench](#issue-kuestenlogik-bowire-protocol-akka-114) | ✅ Done | `area:plugin-sdk` |
+| [115](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/115) | Protocol.Akka | [Distributed Data: keys, CRDT values, and their changes, live](#issue-kuestenlogik-bowire-protocol-akka-115) | ✅ Done | `area:plugin-sdk` |
+| [116](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/116) | Protocol.Akka | [Cluster singletons and split brain: where each singleton runs, handovers, and the resolver's decisions](#issue-kuestenlogik-bowire-protocol-akka-116) | ✅ Done | `area:plugin-sdk` |
+| [117](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/117) | Protocol.Akka | [Remote parity: mailboxes, throughput, tree and lifecycle over the remote tap, and Tell / Ask with the same policy](#issue-kuestenlogik-bowire-protocol-akka-117) | ✅ Done | `area:plugin-sdk` |
+| [119](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/119) | Protocol.Akka | [Akka.Management as a source: cluster state from its HTTP endpoints, without a package in the host](#issue-kuestenlogik-bowire-protocol-akka-119) | ✅ Done | `area:plugin-sdk` |
 
 ### Protocol.Akka v1.5 — Deeper: persistence, streams, routers, serialization, security checks
 
@@ -677,49 +677,49 @@ Several pieces of v1.3 wait on Bowire 2.12, which is not published yet. [[more]]
 
 ### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-111"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#111](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/111) Cluster membership: nodes, roles, status, leader and reachability, live
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-111"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#111](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/111) Cluster membership: nodes, roles, status, leader and reachability, live
 
 > `area:workbench`
 
 The first question in a cluster incident is "who is in the cluster, and who is unreachable?" The workbench cannot answer it. Listed as a candidate on this repository's roadmap. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/111)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-112"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#112](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/112) Cluster Sharding: regions, shard distribution, entities, rebalancing, and a message to one entity
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-112"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#112](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/112) Cluster Sharding: regions, shard distribution, entities, rebalancing, and a message to one entity
 
 > `area:workbench`
 
 In most production Akka clusters, sharding is the core, and it is opaque: which node holds which shard, how many entities each has, when shards move, and how to reach one entity by its id. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/112)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-113"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#113](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/113) One tap across all nodes, and a message followed from node to node
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-113"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#113](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/113) One tap across all nodes, and a message followed from node to node
 
 > `area:plugin-sdk`
 
 The remote tap relays the messages of the node the relay runs on, through one ClusterClient connection. In a cluster a conversation crosses nodes: the sender is on one, the recipient on another, and each connection shows only its part. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/113)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-114"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#114](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/114) Distributed PubSub: topics, subscribers, and publishing from the workbench
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-114"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#114](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/114) Distributed PubSub: topics, subscribers, and publishing from the workbench
 
 > `area:plugin-sdk`
 
 Distributed PubSub is Akka's in-cluster message bus. Bowire treats MQTT and Kafka topics as first-class; Akka topics are invisible. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/114)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-115"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#115](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/115) Distributed Data: keys, CRDT values, and their changes, live
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-115"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#115](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/115) Distributed Data: keys, CRDT values, and their changes, live
 
 > `area:plugin-sdk`
 
 Distributed Data holds replicated state whose current value differs per node until it converges. Seeing the keys, the value on each node and the changes as they arrive answers consistency questions that are otherwise guesswork. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/115)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-116"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#116](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/116) Cluster singletons and split brain: where each singleton runs, handovers, and the resolver's decisions
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-116"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#116](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/116) Cluster singletons and split brain: where each singleton runs, handovers, and the resolver's decisions
 
 > `area:plugin-sdk`
 
 Two classic incident questions: on which node does the singleton run right now, and why did the cluster down that node? Neither is visible in the workbench. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/116)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-117"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#117](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/117) Remote parity: mailboxes, throughput, tree and lifecycle over the remote tap, and Tell / Ask with the same policy
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-117"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#117](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/117) Remote parity: mailboxes, throughput, tree and lifecycle over the remote tap, and Tell / Ask with the same policy
 
 > `area:plugin-sdk`
 
 The standalone CLI attached over ClusterClient sees the message stream only; `Tap/Mailboxes`, `Tap/Throughput` and `Tap/Tell` are embedded-only (listed as a candidate on this repository's roadmap). Most Akka systems run as services where embedding the workbench is not an option. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/117)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-119"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#119](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/119) Akka.Management as a source: cluster state from its HTTP endpoints, without a package in the host
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-119"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#119](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/119) Akka.Management as a source: cluster state from its HTTP endpoints, without a package in the host
 
 > `area:plugin-sdk`
 
@@ -887,4 +887,4 @@ The winget workflow ends when `wingetcreate submit` has opened the PR against mi
 
 ---
 
-*Generated 2026-12-01 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-02 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
