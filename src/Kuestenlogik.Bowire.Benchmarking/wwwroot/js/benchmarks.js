@@ -526,6 +526,24 @@
         return { pass: false, durationMs: 0, statusLabel: 'UnknownType' };  // i18n-exempt: machine status label: the aggregation key for the run summary and written verbatim into the CSV, k6-summary and OTLP exports
     }
 
+    // #1121 — the key a hit is rolled up and exported under (targetStats,
+    // CSV per-method rows, OTLP bowire.target.key): the target's identity,
+    // so the same target in two runs keeps its key.
+    function _benchmarkTargetKey(target) {
+        if (!target) return '?';
+        if (target.type === 'method') {
+            return 'method:' + (target.protocol || '') + ':' + (target.service || '?') + '/' + (target.method || '?');
+        }
+        if (target.type === 'collection-ref') return 'collection:' + (target.collectionId || '?');
+        if (target.type === 'recording-ref') return 'recording:' + (target.recordingId || '?');
+        if (target.type === 'random') {
+            return 'random:' + (target.pool || 'workspace')
+                + (target.collectionId ? ':' + target.collectionId : '')
+                + (target.recordingId ? ':' + target.recordingId : '');
+        }
+        return target.type || '?';
+    }
+
     // Build a stable, compact label for a target — used in per-iteration
     // tracking (#231 runResult.iterationTargets[]) so post-run UI can
     // slice percentiles per endpoint. 'random' resolves to its own
