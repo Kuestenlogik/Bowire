@@ -171,6 +171,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [999](https://github.com/Kuestenlogik/Bowire/issues/999) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-999) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ⬜ Backlog |  |
 | [1047](https://github.com/Kuestenlogik/Bowire/issues/1047) | Bowire | [Winget: notice when a submitted PR is refused by validation](#issue-kuestenlogik-bowire-1047) | ⬜ Backlog |  |
+| [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
 
 ## Details
 
@@ -603,6 +604,10 @@ A recently-published CVE matched the **mqtt** keyword search. MQTT coverage live
 #### <a id="issue-kuestenlogik-bowire-1047"></a>⬜ Backlog · [#1047](https://github.com/Kuestenlogik/Bowire/issues/1047) Winget: notice when a submitted PR is refused by validation
 
 The winget workflow ends when `wingetcreate submit` has opened the PR against microsoft/winget-pkgs, and reports green. Whether Microsoft's validation accepts that PR is never looked at. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1047)
+
+#### <a id="issue-kuestenlogik-bowire-1122"></a>⬜ Backlog · [#1122](https://github.com/Kuestenlogik/Bowire/issues/1122) Security scan: match the MQTT broker version from $SYS against the CVE database
+
+Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto 2.1 through 2.1.2, `protocol websockets` listener). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1122)
 
 ---
 
