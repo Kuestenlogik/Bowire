@@ -33,11 +33,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**0/1 done** · 1 backlog
+**0/2 done** · 2 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
+| [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -232,6 +233,10 @@ Starting any benchmark in the workbench's Benchmarks rail ends at the first iter
 #### <a id="issue-kuestenlogik-bowire-1074"></a>⬜ Backlog · [#1074](https://github.com/Kuestenlogik/Bowire/issues/1074) Tray item on macOS: a menu-bar item for the running workbench
 
 Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`, `bowirew.exe`). `Bowire.app` (#685) starts the workbench with no window of its own, so nothing shows that it runs and nothing offers to stop it but Activity Monitor. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1074)
+
+#### <a id="issue-kuestenlogik-bowire-1123"></a>⬜ Backlog · [#1123](https://github.com/Kuestenlogik/Bowire/issues/1123) Scheduled benchmarks: declared response metrics and a price profile
+
+Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
