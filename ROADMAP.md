@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**4/14 done** · 10 backlog
+**5/14 done** · 9 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -24,9 +24,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1050](https://github.com/Kuestenlogik/Bowire/issues/1050) | Bowire | [Flows: expect a frame on a stream within a time, after a step](#issue-kuestenlogik-bowire-1050) | ⬜ Backlog | `area:plugin-sdk` |
 | [1051](https://github.com/Kuestenlogik/Bowire/issues/1051) | Bowire | [Record a message sequence and play it back into a target](#issue-kuestenlogik-bowire-1051) | ⬜ Backlog | `area:plugin-sdk` |
 | [1052](https://github.com/Kuestenlogik/Bowire/issues/1052) | Bowire | [Follow one request across protocols by its trace id](#issue-kuestenlogik-bowire-1052) | ⬜ Backlog | `area:plugin-sdk` |
-| [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ⬜ Backlog |  |
 | [620](https://github.com/Kuestenlogik/Bowire/issues/620) | Bowire | [Benchmark: measure time to first chunk, not just the whole round trip](#issue-kuestenlogik-bowire-620) | ✅ Done | `area:cli` |
+| [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ✅ Done |  |
 | [1119](https://github.com/Kuestenlogik/Bowire/issues/1119) | Bowire | [Security scan: security checks a protocol plugin contributes](#issue-kuestenlogik-bowire-1119) | ✅ Done |  |
 | [1120](https://github.com/Kuestenlogik/Bowire/issues/1120) | Bowire | [NATS test fixture: two test processes installing nats-server at once fail every test](#issue-kuestenlogik-bowire-1120) | ✅ Done |  |
 | [1121](https://github.com/Kuestenlogik/Bowire/issues/1121) | Bowire | [Benchmarks rail: every run fails at its first iteration, _benchmarkTargetKey is not defined](#issue-kuestenlogik-bowire-1121) | ✅ Done |  |
@@ -129,22 +129,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [87](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/87) | Protocol.Surgewave | [Describe the hand-entry form: produce and consume, topic, key and partition](#issue-kuestenlogik-bowire-protocol-surgewave-87) | ✅ Done |  |
 | [88](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/88) | Protocol.Surgewave | [?protocol=kafka fails: the plugin does not ship the Kafka wire transport](#issue-kuestenlogik-bowire-protocol-surgewave-88) | ✅ Done |  |
 
-### Samples v0.1.21 — Against Bowire 2.11
-
-**1/1 done**
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [157](https://github.com/Kuestenlogik/Bowire.Samples/issues/157) | Samples | [harbor-demo: gRPC hosts that are discovered by URL must map reflection themselves from Bowire 2.11](#issue-kuestenlogik-bowire-samples-157) | ✅ Done |  |
-
-### Sdk.Go v0.2 — Windows in CI, against Bowire 2.11
-
-**1/1 done**
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [7](https://github.com/Kuestenlogik/Bowire.Sdk.Go/issues/7) | Sdk.Go | [e2e on Windows in CI, once Bowire 2.11 is released](#issue-kuestenlogik-bowire-sdk-go-7) | ✅ Done |  |
-
 ### Templates v1.1.17 — No warning suppressions *(due 2026-11-14)*
 
 **2/3 done** · 1 in progress
@@ -159,14 +143,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [53](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/53) | VulnDb | [CVE-2026-53998 — needs a graphql template?](#issue-kuestenlogik-bowire-vulndb-53) | ⬜ Backlog |  |
-| [54](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/54) | VulnDb | [CVE-2026-125086 — needs a mqtt probe?](#issue-kuestenlogik-bowire-vulndb-54) | ⬜ Backlog |  |
-| [55](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/55) | VulnDb | [CVE-2026-123551 — needs a websocket template?](#issue-kuestenlogik-bowire-vulndb-55) | ⬜ Backlog |  |
-| [56](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/56) | VulnDb | [CVE-2026-129316 — needs a websocket template?](#issue-kuestenlogik-bowire-vulndb-56) | ⬜ Backlog |  |
-| [57](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/57) | VulnDb | [CVE-2026-59103 — needs a websocket template?](#issue-kuestenlogik-bowire-vulndb-57) | ⬜ Backlog |  |
-| [58](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/58) | VulnDb | [CVE-2026-110486 — needs a mqtt probe?](#issue-kuestenlogik-bowire-vulndb-58) | ⬜ Backlog |  |
-| [59](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/59) | VulnDb | [CVE-2026-131852 — needs a mqtt probe?](#issue-kuestenlogik-bowire-vulndb-59) | ⬜ Backlog |  |
-| [60](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/60) | VulnDb | [CVE-2026-121686 — needs a mqtt probe?](#issue-kuestenlogik-bowire-vulndb-60) | ⬜ Backlog |  |
 | [100](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100) | Protocol.Kafka | [Consuming an Avro decimal likely ends the process with a stack overflow](#issue-kuestenlogik-bowire-protocol-kafka-100) | ⬜ Backlog |  |
 | [999](https://github.com/Kuestenlogik/Bowire/issues/999) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-999) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ⬜ Backlog |  |
@@ -225,10 +201,6 @@ Reproducing a bug in a message-driven system often needs the exact sequence of m
 
 A request enters through HTTP or gRPC and continues as actor messages, MQTT publishes or Kafka records. Bowire sees each protocol on its own, and already receives OTLP traces. Following one request across all of them by its trace id would show the whole path in one place. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1052)
 
-#### <a id="issue-kuestenlogik-bowire-1091"></a>⬜ Backlog · [#1091](https://github.com/Kuestenlogik/Bowire/issues/1091) NATS E2E: services discovery and JetStream info failed once on a loaded machine
-
-In a full IntegrationTests run on a loaded machine (other builds running alongside), two NATS round-trip tests failed: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1091)
-
 #### <a id="issue-kuestenlogik-bowire-1112"></a>⬜ Backlog · [#1112](https://github.com/Kuestenlogik/Bowire/issues/1112) Protocol.Mcp.Tests: one unexplained failure in a full gate run
 
 In the full gate of 3fef049c (#1071) the suite Kuestenlogik.Bowire.Protocol.Mcp.Tests failed once; the gate script did not keep the output, so the failing test is unknown. Ten runs since (one alone, five in a row, three while Bowire.Tests ran alongside, one inside a second full gate) passed 108/108. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1112)
@@ -238,6 +210,10 @@ In the full gate of 3fef049c (#1071) the suite Kuestenlogik.Bowire.Protocol.Mcp.
 > `area:cli`
 
 `bowire bench` calls `IBowireProtocol.InvokeAsync` and times the whole round trip. For a streaming endpoint that number mixes two things a reader wants to separate: how fast the server started answering, and how long the answer was. [[more]](https://github.com/Kuestenlogik/Bowire/issues/620)
+
+#### <a id="issue-kuestenlogik-bowire-1091"></a>✅ Done · [#1091](https://github.com/Kuestenlogik/Bowire/issues/1091) NATS E2E: services discovery and JetStream info failed once on a loaded machine
+
+In a full IntegrationTests run on a loaded machine (other builds running alongside), two NATS round-trip tests failed: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1091)
 
 #### <a id="issue-kuestenlogik-bowire-1119"></a>✅ Done · [#1119](https://github.com/Kuestenlogik/Bowire/issues/1119) Security scan: security checks a protocol plugin contributes
 
@@ -525,18 +501,6 @@ Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand 
 
 README and `docs/protocol.md` offer `surgewave://broker:9092?protocol=kafka` (the interoperable wire, with Confluent Schema Registry decode). `BuildSurgewaveClientAsync` then calls `UseKafkaProtocol()`, and every call fails with: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/88)
 
-### Samples v0.1.21 — Against Bowire 2.11
-
-#### <a id="issue-kuestenlogik-bowire-samples-157"></a>✅ Done · [Kuestenlogik/Bowire.Samples#157](https://github.com/Kuestenlogik/Bowire.Samples/issues/157) harbor-demo: gRPC hosts that are discovered by URL must map reflection themselves from Bowire 2.11
-
-From Bowire 2.11, `MapBowire()` no longer maps the gRPC reflection endpoints (Kuestenlogik/Bowire#992). An embedded workbench reads the host's compiled descriptors instead, so each sample's own workbench keeps working. … [[more]](https://github.com/Kuestenlogik/Bowire.Samples/issues/157)
-
-### Sdk.Go v0.2 — Windows in CI, against Bowire 2.11
-
-#### <a id="issue-kuestenlogik-bowire-sdk-go-7"></a>✅ Done · [Kuestenlogik/Bowire.Sdk.Go#7](https://github.com/Kuestenlogik/Bowire.Sdk.Go/issues/7) e2e on Windows in CI, once Bowire 2.11 is released
-
-The e2e job runs on Linux only. The example's manifest names its binary as a bare `echo`, and on Windows the host used to miss the shipped `echo.exe` and start the first `echo.exe` on PATH instead (Git's). … [[more]](https://github.com/Kuestenlogik/Bowire.Sdk.Go/issues/7)
-
 ### Templates v1.1.17 — No warning suppressions *(due 2026-11-14)*
 
 #### <a id="issue-kuestenlogik-bowire-templates-24"></a>🟡 In progress · [Kuestenlogik/Bowire.Templates#24](https://github.com/Kuestenlogik/Bowire.Templates/issues/24) Warning suppressions: NU5128 on the template pack, CS1591 in the plugin template
@@ -556,38 +520,6 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
 
 ### Backlog (not yet scheduled)
-
-#### <a id="issue-kuestenlogik-bowire-vulndb-53"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#53](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/53) CVE-2026-53998 — needs a graphql template?
-
-A recently-published CVE matched the **graphql** keyword search and has no template in this corpus yet. Assess whether it maps to a probeable, multi-protocol misconfiguration/vulnerability Bowire can detect — and if so, author a template; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/53)
-
-#### <a id="issue-kuestenlogik-bowire-vulndb-54"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#54](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/54) CVE-2026-125086 — needs a mqtt probe?
-
-A recently-published CVE matched the **mqtt** keyword search. MQTT coverage lives as native scanner probes (not templates — see below), so triage whether this CVE warrants a new probe; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/54)
-
-#### <a id="issue-kuestenlogik-bowire-vulndb-55"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#55](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/55) CVE-2026-123551 — needs a websocket template?
-
-A recently-published CVE matched the **websocket** keyword search and has no template in this corpus yet. Assess whether it maps to a probeable, multi-protocol misconfiguration/vulnerability Bowire can detect — and if so, author a template; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/55)
-
-#### <a id="issue-kuestenlogik-bowire-vulndb-56"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#56](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/56) CVE-2026-129316 — needs a websocket template?
-
-A recently-published CVE matched the **websocket** keyword search and has no template in this corpus yet. Assess whether it maps to a probeable, multi-protocol misconfiguration/vulnerability Bowire can detect — and if so, author a template; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/56)
-
-#### <a id="issue-kuestenlogik-bowire-vulndb-57"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#57](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/57) CVE-2026-59103 — needs a websocket template?
-
-A recently-published CVE matched the **websocket** keyword search and has no template in this corpus yet. Assess whether it maps to a probeable, multi-protocol misconfiguration/vulnerability Bowire can detect — and if so, author a template; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/57)
-
-#### <a id="issue-kuestenlogik-bowire-vulndb-58"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#58](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/58) CVE-2026-110486 — needs a mqtt probe?
-
-A recently-published CVE matched the **mqtt** keyword search. MQTT coverage lives as native scanner probes (not templates — see below), so triage whether this CVE warrants a new probe; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/58)
-
-#### <a id="issue-kuestenlogik-bowire-vulndb-59"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#59](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/59) CVE-2026-131852 — needs a mqtt probe?
-
-A recently-published CVE matched the **mqtt** keyword search. MQTT coverage lives as native scanner probes (not templates — see below), so triage whether this CVE warrants a new probe; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/59)
-
-#### <a id="issue-kuestenlogik-bowire-vulndb-60"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#60](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/60) CVE-2026-121686 — needs a mqtt probe?
-
-A recently-published CVE matched the **mqtt** keyword search. MQTT coverage lives as native scanner probes (not templates — see below), so triage whether this CVE warrants a new probe; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/60)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-kafka-100"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Kafka#100](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100) Consuming an Avro decimal likely ends the process with a stack overflow
 
