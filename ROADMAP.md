@@ -10,7 +10,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ## Overview
 
-### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
+### v2.12 — Mock as a backend stand-in, scripts, sequence view *(due 2027-05-11)*
 
 **40/45 done** · 5 backlog
 
@@ -242,7 +242,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ## Details
 
-### v2.12 — Mock as a backend stand-in, secrets, playground *(due 2027-05-11)*
+### v2.12 — Mock as a backend stand-in, scripts, sequence view *(due 2027-05-11)*
 
 #### <a id="issue-kuestenlogik-bowire-639"></a>⬜ Backlog · [#639](https://github.com/Kuestenlogik/Bowire/issues/639) SCIM: live Okta and Entra ID provisioning round-trips
 
