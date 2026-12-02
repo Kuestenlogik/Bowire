@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**0/13 done** · 13 backlog
+**1/13 done** · 12 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -28,7 +28,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ⬜ Backlog |  |
-| [1119](https://github.com/Kuestenlogik/Bowire/issues/1119) | Bowire | [Security scan: security checks a protocol plugin contributes](#issue-kuestenlogik-bowire-1119) | ⬜ Backlog |  |
+| [1119](https://github.com/Kuestenlogik/Bowire/issues/1119) | Bowire | [Security scan: security checks a protocol plugin contributes](#issue-kuestenlogik-bowire-1119) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -233,7 +233,7 @@ In a full IntegrationTests run on a loaded machine (other builds running alongsi
 
 In the full gate of 3fef049c (#1071) the suite Kuestenlogik.Bowire.Protocol.Mcp.Tests failed once; the gate script did not keep the output, so the failing test is unknown. Ten runs since (one alone, five in a row, three while Bowire.Tests ran alongside, one inside a second full gate) passed 108/108. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1112)
 
-#### <a id="issue-kuestenlogik-bowire-1119"></a>⬜ Backlog · [#1119](https://github.com/Kuestenlogik/Bowire/issues/1119) Security scan: security checks a protocol plugin contributes
+#### <a id="issue-kuestenlogik-bowire-1119"></a>✅ Done · [#1119](https://github.com/Kuestenlogik/Bowire/issues/1119) Security scan: security checks a protocol plugin contributes
 
 The OWASP scan's protocol probes are built into the scanner (`IOwaspProtocolProbe` is internal, the list is fixed in `OwaspApiSuite`). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1119)
 
