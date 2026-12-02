@@ -28,6 +28,11 @@ A benchmark of a server-streaming method reads every stream to its end and also 
 `bowire bench run` prints both distributions and gates on `ttfc-p95` and its siblings; the k6-summary export carries the first chunk as `bowire_time_to_first_chunk`.
 The workbench's Benchmarks rail streams such methods too and shows the first-chunk percentiles beside the latency.
 
+### Benchmarks gate on what the response reports (#621)
+`bowire bench run --metric name=expression` reads a value from every response (token counts, a retry header, a cost computed from both) and aggregates it like a latency, so a budget such as `cost-sum < 0.05` or `tokens-out-p95 < 2000` gates CI.
+Rates come from price profiles in configuration, or from a provider that serves its own, and the rates a run used are recorded in its report.
+The Benchmarks rail declares the same metrics and shows them beside the latency.
+
 ## Breaking changes
 
 <!-- Each change has been on a back-compat ramp through the prior minor

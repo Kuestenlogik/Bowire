@@ -188,6 +188,116 @@ public sealed class BowireBenchmarkRunnerTests
         Assert.Equal(2, protocol.StreamCalls);
     }
 
+    // ---- #621 response metrics ----
+
+    private static BowireResponseMetric Declare(string spec)
+    {
+        Assert.True(BowireResponseMetric.TryParse(spec, out var metric, out var error), error);
+        return metric!;
+    }
+
+    [Fact]
+    public async Task Declared_Metrics_Are_Read_From_Each_Response_And_Aggregated()
+    {
+        // Call N reports N prompt tokens and 2N completion tokens.
+        var protocol = new ScriptedProtocol
+        {
+            ResponseFor = n => $$"""{ "usage": { "prompt_tokens": {{n}}, "completion_tokens": {{2 * n}} } }""",
+        };
+        var run = await BowireBenchmarkRunner.RunAsync(protocol, new BowireBenchmarkRequest
+        {
+            ServerUrl = "x", Service = "Svc", Method = "M", Iterations = 4,
+            ResponseMetrics = [Declare("tokens-out=usage.completion_tokens"), Declare("cost=usage.prompt_tokens * rate.input + usage.completion_tokens * rate.output")],
+            Rates = new Dictionary<string, double> { ["input"] = 0.5, ["output"] = 2 },
+        }, TestContext.Current.CancellationToken);
+
+        var tokens = run.Stats.ResponseMetrics["tokens-out"];
+        Assert.Equal((4, 0, 20.0, 2.0, 8.0), (tokens.Count, tokens.Missing, tokens.Sum, tokens.Min, tokens.Max));
+        // cost per call = 0.5 N + 4 N = 4.5 N over N = 1..4.
+        Assert.Equal(45, run.Stats.ResponseMetrics["cost"].Sum, 6);
+    }
+
+    [Fact]
+    public async Task A_Field_The_Responses_Lack_Is_Counted_Once_With_Its_Reason_And_Does_Not_Fail_The_Run()
+    {
+        var protocol = new ScriptedProtocol { ResponseFor = n => n % 2 == 0 ? """{ "usage": { "total": 7 } }""" : "{}" };
+        var run = await BowireBenchmarkRunner.RunAsync(protocol, new BowireBenchmarkRequest
+        {
+            ServerUrl = "x", Service = "Svc", Method = "M", Iterations = 6,
+            ResponseMetrics = [Declare("total=usage.total")],
+        }, TestContext.Current.CancellationToken);
+
+        var total = run.Stats.ResponseMetrics["total"];
+        Assert.Equal((3, 3), (total.Count, total.Missing));
+        Assert.Equal("usage.total is missing", total.MissingReason);
+        Assert.Equal(0, run.Stats.Errors);
+    }
+
+    [Fact]
+    public async Task Failed_Calls_Are_Skipped_Like_They_Are_For_Latency()
+    {
+        var protocol = new ScriptedProtocol { StatusFor = n => n <= 2 ? "Unavailable" : "OK", ResponseFor = _ => """{ "n": 1 }""" };
+        var run = await BowireBenchmarkRunner.RunAsync(protocol, new BowireBenchmarkRequest
+        {
+            ServerUrl = "x", Service = "Svc", Method = "M", Iterations = 5,
+            ResponseMetrics = [Declare("n=n")],
+        }, TestContext.Current.CancellationToken);
+
+        Assert.Equal((3, 0), (run.Stats.ResponseMetrics["n"].Count, run.Stats.ResponseMetrics["n"].Missing));
+    }
+
+    [Fact]
+    public async Task A_Header_Is_A_Metric_Too()
+    {
+        var protocol = new ScriptedProtocol { HeadersFor = n => new() { ["X-Retry-Count"] = (n - 1).ToString(System.Globalization.CultureInfo.InvariantCulture) } };
+        var run = await BowireBenchmarkRunner.RunAsync(protocol, new BowireBenchmarkRequest
+        {
+            ServerUrl = "x", Service = "Svc", Method = "M", Iterations = 3,
+            ResponseMetrics = [Declare("retries=header[\"x-retry-count\"]")],
+        }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(3, run.Stats.ResponseMetrics["retries"].Sum);
+        Assert.Equal(2, run.Stats.ResponseMetrics["retries"].Max);
+    }
+
+    [Fact]
+    public async Task A_Streamed_Call_Is_Read_From_Its_Last_Chunk()
+    {
+        // An OpenAI-style stream reports its usage with the final frame.
+        var protocol = new ScriptedProtocol
+        {
+            Streams = true, Chunks = 3,
+            ChunkFor = i => i == 2 ? """{ "usage": { "completion_tokens": 42 } }""" : """{ "delta": "x" }""",
+        };
+        var run = await BowireBenchmarkRunner.RunAsync(protocol, new BowireBenchmarkRequest
+        {
+            ServerUrl = "x", Service = "Svc", Method = "M", Iterations = 2,
+            ResponseMetrics = [Declare("tokens=usage.completion_tokens")],
+        }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(84, run.Stats.ResponseMetrics["tokens"].Sum);
+    }
+
+    [Fact]
+    public async Task A_Threshold_On_A_Declared_Metric_Reads_Its_Aggregation()
+    {
+        var protocol = new ScriptedProtocol { ResponseFor = n => $$"""{ "cost": {{n}} }""" };
+        var run = await BowireBenchmarkRunner.RunAsync(protocol, new BowireBenchmarkRequest
+        {
+            ServerUrl = "x", Service = "Svc", Method = "M", Iterations = 4,
+            ResponseMetrics = [Declare("cost=cost")],
+        }, TestContext.Current.CancellationToken);
+
+        Assert.True(BowireBenchmarkThreshold.TryParse("cost-sum < 10", out var sum, out _));
+        Assert.True(BowireBenchmarkThreshold.TryParse("cost-max <= 4", out var max, out _));
+        Assert.True(BowireBenchmarkThreshold.TryParse("other-sum < 1", out var undeclared, out _));
+        Assert.False(sum!.Evaluate(run.Stats).Ok); // 10 is not < 10
+        Assert.True(max!.Evaluate(run.Stats).Ok);
+        Assert.Equal("cost-sum<10", sum.ToString());
+        // A metric the run did not have breaches rather than passing unseen.
+        Assert.False(undeclared!.Evaluate(run.Stats).Ok);
+    }
+
     private sealed class ScriptedProtocol : IBowireProtocol
     {
         private int _calls;
@@ -199,6 +309,13 @@ public sealed class BowireBenchmarkRunnerTests
         public int DelayMs { get; init; }
         public int ThrowEvery { get; init; }
         public Func<int, string>? StatusFor { get; init; }
+
+        // #621 — what call N answers, and the headers it answers with.
+        public Func<int, string>? ResponseFor { get; init; }
+        public Func<int, Dictionary<string, string>>? HeadersFor { get; init; }
+
+        // #621 — chunk i of a stream.
+        public Func<int, string>? ChunkFor { get; init; }
 
         // #620 — a stream: discovery lists Svc/M as server streaming, and
         // each call waits before its first chunk and again before it ends.
@@ -227,7 +344,7 @@ public sealed class BowireBenchmarkRunnerTests
                 if (DelayMs > 0) await Task.Delay(DelayMs, ct).ConfigureAwait(false);
                 if (ThrowEvery > 0 && index % ThrowEvery == 0) throw new InvalidOperationException("boom");
                 var status = StatusFor?.Invoke(index) ?? "OK";
-                return new InvokeResult("{}", 1, status, []);
+                return new InvokeResult(ResponseFor?.Invoke(index) ?? "{}", 1, status, HeadersFor?.Invoke(index) ?? []);
             }
             finally
             {
@@ -252,7 +369,7 @@ public sealed class BowireBenchmarkRunnerTests
             if (BeforeFirstChunkMs > 0) await Task.Delay(BeforeFirstChunkMs, ct).ConfigureAwait(false);
             for (var i = 0; i < Chunks; i++)
             {
-                yield return "{}";
+                yield return ChunkFor?.Invoke(i) ?? "{}";
                 if (i == 0 && AfterFirstChunkMs > 0) await Task.Delay(AfterFirstChunkMs, ct).ConfigureAwait(false);
             }
         }

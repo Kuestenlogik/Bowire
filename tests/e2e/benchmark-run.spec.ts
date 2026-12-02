@@ -49,4 +49,37 @@ test.describe('Benchmarks rail run', () => {
         await expect(page.getByText(/\d+ OK · 0 (err|Fehler)/)).toBeVisible();
         expect(pageErrors).toEqual([]);
     });
+
+    test('declared response metrics are read from each response at the pinned rates (#621)', async ({ page }) => {
+        const pageErrors: string[] = [];
+        page.on('pageerror', (e) => pageErrors.push(e.message));
+
+        await page.goto(WORKBENCH, { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#bowire-app', { timeout: 30_000 });
+        // add answers with the sum as text, which a metric reads as a number.
+        await benchmarkTool(page, 'add');
+
+        const metrics = page.locator('textarea.bowire-bench-metrics-input');
+        await metrics.fill([
+            'total=data.content[0].text',
+            'cost=data.content[0].text * rate.unit + 1 * rate.unit',
+            'absent=data.nothing',
+        ].join('\n'));
+        await metrics.press('Tab');
+        const profile = page.locator('select.bowire-bench-price-profile');
+        await expect(profile.locator('option[value="e2e"]')).toHaveCount(1);
+        await profile.selectOption('e2e');
+
+        await page.locator('button', { hasText: /Run benchmark|Benchmark starten/ }).click();
+
+        const cost = page.locator('[data-bench-section="response-metric"][data-metric="cost"]');
+        await expect(cost).toBeVisible({ timeout: 60_000 });
+        await expect(page.locator('[data-bench-section="response-metric"][data-metric="total"] .bowire-ws-detail-stats')).toBeVisible();
+        // The default body adds 0 and 0: each call costs exactly one unit.
+        await expect(cost.locator('.bowire-ws-detail-stats')).toContainText('0.002');
+        const absent = page.locator('[data-bench-section="response-metric"][data-metric="absent"]');
+        await expect(absent.locator('[data-bench-metric-missing]')).toContainText('data.nothing is missing');
+        await expect(page.locator('[data-bench-section="price-profile"]')).toContainText('unit 0.002');
+        expect(pageErrors).toEqual([]);
+    });
 });

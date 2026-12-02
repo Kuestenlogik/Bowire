@@ -101,6 +101,15 @@ public sealed class BowireBenchmarkThreshold
     public string Source { get; private init; } = "";
 
     /// <summary>
+    /// #621 — the declared response metric under budget (<c>cost</c> in
+    /// <c>cost-sum &lt; 0.05</c>); null for a built-in <see cref="Metric"/>.
+    /// </summary>
+    public string? ResponseMetric { get; private init; }
+
+    /// <summary>#621 — which aggregation of <see cref="ResponseMetric"/> is compared.</summary>
+    public BowireMetricAggregation Aggregation { get; private init; }
+
+    /// <summary>
     /// Parse a threshold spec. Returns false with a human-readable
     /// <paramref name="error"/> rather than throwing: these come from a
     /// command line, so a typo deserves a usage message, not a stack trace.
@@ -138,10 +147,18 @@ public sealed class BowireBenchmarkThreshold
             return false;
         }
 
+        string? responseMetric = null;
+        var aggregation = default(BowireMetricAggregation);
         if (!TryParseMetric(parts[0], out var metric))
         {
-            error = $"'{parts[0]}' is not a known metric — use p50 / p90 / p95 / p99 / avg / min / max / error-rate / throughput, or ttfc-p50 … ttfc-max for streams";
-            return false;
+            // #621 — '<declared metric>-<aggregation>'; whether the metric is
+            // declared is the run's to check, before the load starts.
+            if (!BowireResponseMetric.TrySplitThresholdMetric(parts[0], out var name, out aggregation))
+            {
+                error = $"'{parts[0]}' is not a known metric — use p50 / p90 / p95 / p99 / avg / min / max / error-rate / throughput, ttfc-p50 … ttfc-max for streams, or a declared --metric with -sum / -avg / -min / -max / -p50 … -p99 / -count";
+                return false;
+            }
+            responseMetric = name;
         }
 
         // Invariant culture on purpose: a threshold is machine input from a
@@ -158,6 +175,8 @@ public sealed class BowireBenchmarkThreshold
             Operator = op,
             Budget = budget,
             Source = spec.Trim(),
+            ResponseMetric = responseMetric,
+            Aggregation = aggregation,
         };
         return true;
     }
@@ -202,7 +221,9 @@ public sealed class BowireBenchmarkThreshold
     public BowireThresholdResult Evaluate(BowireBenchmarkStats stats)
     {
         ArgumentNullException.ThrowIfNull(stats);
-        var actual = stats.Value(Metric);
+        var actual = ResponseMetric is null
+            ? stats.Value(Metric)
+            : stats.ResponseMetrics.TryGetValue(ResponseMetric, out var declared) ? declared.Value(Aggregation) : double.NaN;
         // An absent metric (time to first chunk of a run that did not
         // stream) breaches its budget rather than passing it unseen.
         var ok = !double.IsNaN(actual) && Operator switch
@@ -230,8 +251,13 @@ public sealed class BowireBenchmarkThreshold
             BowireThresholdOperator.GreaterThanOrEqual => ">=",
             _ => "?",
         };
-        return $"{MetricName(Metric)}{op}{Budget.ToString("G", CultureInfo.InvariantCulture)}";
+        return $"{DisplayName}{op}{Budget.ToString("G", CultureInfo.InvariantCulture)}";
     }
+
+    /// <summary>The metric's name as a threshold writes it: <c>p95</c>, <c>ttfc-p95</c>, <c>cost-sum</c>.</summary>
+    public string DisplayName => ResponseMetric is null
+        ? MetricName(Metric)
+        : ResponseMetric + "-" + BowireResponseMetric.AggregationName(Aggregation);
 
     /// <summary>Wire / display name of a metric.</summary>
     public static string MetricName(BowireBenchmarkMetric metric) => metric switch

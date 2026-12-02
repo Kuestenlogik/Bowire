@@ -5,6 +5,7 @@ using System.CommandLine;
 using System.Globalization;
 using System.Text.Json;
 using Kuestenlogik.Bowire.Benchmarking;
+using Microsoft.Extensions.Configuration;
 
 namespace Kuestenlogik.Bowire.App.Cli;
 
@@ -25,11 +26,14 @@ internal static class BenchCommand
     private const int ExitFail = 1;
     private const int ExitUsage = 64;
 
-    public static Command Build()
+    public static Command Build() => Build(null);
+
+    /// <summary>#621 — <paramref name="configuration"/> carries the price profiles a run's cost metrics read.</summary>
+    public static Command Build(IConfiguration? configuration)
     {
         var bench = new Command("bench",
             BowireLocale.T("cli.bench.bench.command"));
-        bench.Add(BuildRunCommand());
+        bench.Add(BuildRunCommand(configuration));
         bench.Add(BuildScheduleCommand());
         return bench;
     }
@@ -234,7 +238,7 @@ internal static class BenchCommand
 
     private static readonly JsonSerializerOptions ScheduleJsonOpts = new() { WriteIndented = true };
 
-    private static Command BuildRunCommand()
+    private static Command BuildRunCommand(IConfiguration? configuration)
     {
         var cmd = new Command("run", BowireLocale.T("cli.bench.run.command"));
 
@@ -288,10 +292,20 @@ internal static class BenchCommand
         {
             Description = BowireLocale.T("cli.bench.k6-summary"),
         };
+        var metricOpt = new Option<string[]>("--metric")
+        {
+            Description = BowireLocale.T("cli.bench.metric"),
+            AllowMultipleArgumentsPerToken = false,
+        };
+        var priceProfileOpt = new Option<string?>("--price-profile")
+        {
+            Description = BowireLocale.T("cli.bench.price-profile"),
+        };
 
         cmd.Add(targetArg); cmd.Add(urlOpt); cmd.Add(protocolOpt); cmd.Add(dataOpt);
         cmd.Add(iterationsOpt); cmd.Add(concurrencyOpt); cmd.Add(warmupOpt);
         cmd.Add(headerOpt); cmd.Add(thresholdOpt); cmd.Add(failOnThresholdOpt); cmd.Add(k6Opt);
+        cmd.Add(metricOpt); cmd.Add(priceProfileOpt);
 
         cmd.SetAction(async (pr, ct) =>
         {
@@ -308,6 +322,7 @@ internal static class BenchCommand
                 pr.GetValue(thresholdOpt) ?? [],
                 pr.GetValue(failOnThresholdOpt),
                 pr.GetValue(k6Opt),
+                new ResponseMetricOptions(pr.GetValue(metricOpt) ?? [], pr.GetValue(priceProfileOpt), configuration),
                 io.Output, io.Error, ct).ConfigureAwait(false);
         });
         return cmd;
@@ -317,6 +332,7 @@ internal static class BenchCommand
         string target, string url, string? protocolId, string? data,
         int iterations, int concurrency, int warmup,
         string[] headers, string[] thresholdSpecs, bool failOnThreshold, string? k6Path,
+        ResponseMetricOptions responseMetrics,
         TextWriter stdout, TextWriter stderr, CancellationToken ct)
     {
         var slash = target.IndexOf('/', StringComparison.Ordinal);
@@ -339,6 +355,54 @@ internal static class BenchCommand
                 return ExitUsage;
             }
             thresholds.Add(threshold!);
+        }
+
+        // #621 — declared metrics, their thresholds and their rates are all
+        // checked before the load starts, like any other bad input.
+        var declared = new List<BowireResponseMetric>();
+        foreach (var spec in responseMetrics.Specs)
+        {
+            if (!BowireResponseMetric.TryParse(spec, out var metric, out var error))
+            {
+                await stderr.WriteLineAsync($"bowire bench run: bad --metric {error}.").ConfigureAwait(false);
+                return ExitUsage;
+            }
+            if (declared.Any(d => d.Name == metric!.Name))
+            {
+                await stderr.WriteLineAsync($"bowire bench run: --metric {metric!.Name} is declared twice.").ConfigureAwait(false);
+                return ExitUsage;
+            }
+            declared.Add(metric!);
+        }
+        var undeclared = thresholds.FirstOrDefault(t => t.ResponseMetric is { } name && declared.All(d => d.Name != name));
+        if (undeclared is not null)
+        {
+            await stderr.WriteLineAsync(
+                $"bowire bench run: --threshold {undeclared.Source} names the metric '{undeclared.ResponseMetric}', which no --metric declares.").ConfigureAwait(false);
+            return ExitUsage;
+        }
+        var rateNames = declared.SelectMany(d => d.Expression.Rates).Distinct(StringComparer.Ordinal).ToList();
+        BowirePriceProfile? priceProfile = null;
+        if (!string.IsNullOrWhiteSpace(responseMetrics.PriceProfile))
+        {
+            try
+            {
+                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+                priceProfile = await BowirePriceProfiles.ResolveAsync(responseMetrics.Configuration, responseMetrics.PriceProfile!, http, ct).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException ex)
+            {
+                await stderr.WriteLineAsync($"bowire bench run: {ex.Message}.").ConfigureAwait(false);
+                return ExitUsage;
+            }
+        }
+        var unpriced = rateNames.FirstOrDefault(r => priceProfile is null || !priceProfile.Rates.ContainsKey(r));
+        if (unpriced is not null)
+        {
+            await stderr.WriteLineAsync(priceProfile is null
+                ? $"bowire bench run: rate.{unpriced} needs a --price-profile that has it (profiles live under {BowirePriceProfiles.Section})."
+                : $"bowire bench run: the price profile '{priceProfile.Name}' has no rate '{unpriced}' (it has {string.Join(", ", priceProfile.Rates.Keys)}).").ConfigureAwait(false);
+            return ExitUsage;
         }
 
         var (resolvedUrl, resolvedProtocolId) = SplitProtocolHint(url, protocolId);
@@ -398,9 +462,11 @@ internal static class BenchCommand
             Warmup = request.Warmup,
             Metadata = request.Metadata,
             Streaming = streaming,
+            ResponseMetrics = declared,
+            Rates = priceProfile?.Rates,
         }, ct).ConfigureAwait(false);
 
-        await PrintSummaryAsync(stdout, run).ConfigureAwait(false);
+        await PrintSummaryAsync(stdout, run, priceProfile).ConfigureAwait(false);
 
         var results = thresholds.Select(t => t.Evaluate(run.Stats)).ToList();
         if (results.Count > 0) await PrintThresholdsAsync(stdout, results).ConfigureAwait(false);
@@ -409,7 +475,7 @@ internal static class BenchCommand
         {
             try
             {
-                await File.WriteAllTextAsync(k6Path!, BowireK6Summary.Render(run.Stats, results), ct).ConfigureAwait(false);
+                await File.WriteAllTextAsync(k6Path!, BowireK6Summary.Render(run.Stats, results, priceProfile), ct).ConfigureAwait(false);
                 await stdout.WriteLineAsync($"  k6 summary written to {k6Path}").ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
@@ -427,7 +493,7 @@ internal static class BenchCommand
         return ExitOk;
     }
 
-    private static async Task PrintSummaryAsync(TextWriter stdout, BowireBenchmarkRun run)
+    private static async Task PrintSummaryAsync(TextWriter stdout, BowireBenchmarkRun run, BowirePriceProfile? priceProfile = null)
     {
         var s = run.Stats;
         await stdout.WriteLineAsync().ConfigureAwait(false);
@@ -444,6 +510,21 @@ internal static class BenchCommand
                 ? $"  first chunk   min {Ms(fc.Min)}   p50 {Ms(fc.P50)}   p90 {Ms(fc.P90)}   p95 {Ms(fc.P95)}   p99 {Ms(fc.P99)}   max {Ms(fc.Max)}   avg {Ms(fc.Avg)}"
                 : "  first chunk   none: no stream sent a chunk").ConfigureAwait(false);
         }
+        // #621 — each declared metric on a line of its own; a field the
+        // responses lacked is one fact with a count, not one line per call.
+        foreach (var m in s.ResponseMetrics.Values)
+        {
+            await stdout.WriteLineAsync(m.Count > 0
+                ? $"  {m.Name}   sum {BowireResponseMetricStats.Format(m.Sum)}   min {BowireResponseMetricStats.Format(m.Min)}   p50 {BowireResponseMetricStats.Format(m.P50)}   p95 {BowireResponseMetricStats.Format(m.P95)}   max {BowireResponseMetricStats.Format(m.Max)}   avg {BowireResponseMetricStats.Format(m.Avg)}"
+                : $"  {m.Name}   no response reported it").ConfigureAwait(false);
+            if (m.Missing > 0)
+                await stdout.WriteLineAsync($"    missing in {m.Missing} of {m.Missing + m.Count} responses: {m.MissingReason}").ConfigureAwait(false);
+        }
+        if (priceProfile is not null)
+        {
+            var rates = string.Join(", ", priceProfile.Rates.Select(r => $"{r.Key} {r.Value.ToString("0.##########", CultureInfo.InvariantCulture)}"));
+            await stdout.WriteLineAsync($"  rates   {priceProfile.Name} from {priceProfile.Source}: {rates}").ConfigureAwait(false);
+        }
         if (s.Errors > 0 && !string.IsNullOrEmpty(run.FirstError))
         {
             await stdout.WriteLineAsync($"  first error: {run.FirstError}").ConfigureAwait(false);
@@ -459,8 +540,8 @@ internal static class BenchCommand
             // The breaching metric is marked and shows what it measured, so
             // the operator sees WHY it broke without re-reading the summary.
             var mark = r.Ok ? "PASS" : "FAIL";
-            var actual = BowireBenchmarkThreshold.IsLatency(r.Threshold.Metric)
-                ? Ms(r.Actual)
+            var actual = r.Threshold.ResponseMetric is not null ? BowireResponseMetricStats.Format(r.Actual)
+                : BowireBenchmarkThreshold.IsLatency(r.Threshold.Metric) ? Ms(r.Actual)
                 : r.Actual.ToString("0.###", CultureInfo.InvariantCulture);
             await stdout.WriteLineAsync($"    {mark}  {r.Threshold}   (actual {actual})").ConfigureAwait(false);
         }
@@ -516,4 +597,7 @@ internal static class BenchCommand
         return registry.Protocols.FirstOrDefault(p =>
             string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>#621 — the response metrics of a run: their specs, the price profile's name, and where profiles are configured.</summary>
+    private sealed record ResponseMetricOptions(string[] Specs, string? PriceProfile, IConfiguration? Configuration);
 }

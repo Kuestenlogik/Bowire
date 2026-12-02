@@ -163,7 +163,8 @@ export default defineConfig({
             url: 'http://localhost:5196/',
             timeout: 180_000,
             reuseExistingServer: !process.env.CI,
-            env: serverEnv
+            // #621 — a price profile for the response-metric run.
+            env: { ...serverEnv, Bowire__Benchmark__PriceProfiles__e2e__Rates__unit: '0.002' }
         },
         {
             command: 'dotnet run --project src/Kuestenlogik.Bowire.Tool -c Release -- '

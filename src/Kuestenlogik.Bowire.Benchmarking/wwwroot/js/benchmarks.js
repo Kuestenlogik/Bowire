@@ -442,7 +442,10 @@
                 return {
                     pass: true,
                     durationMs: elapsed,
-                    statusLabel: result.status || 'OK'
+                    statusLabel: result.status || 'OK',
+                    // #621 — what declared response metrics read.
+                    response: result.response,
+                    headers: result.metadata || null
                 };
             } catch (e) {
                 return {
@@ -548,6 +551,7 @@
             + serverUrlParamForService(targetService, true);
         var t0 = performance.now();
         var firstChunkMs = null;
+        var lastData = null;
         var failed = false;
         var ended = false;
         try {
@@ -575,6 +579,7 @@
                     if (eventName === 'done') { ended = true; break; }
                     if (eventName === 'error') { failed = true; ended = true; break; }
                     if (firstChunkMs === null) firstChunkMs = performance.now() - t0;
+                    lastData = data;
                     try {
                         var parsed = JSON.parse(data);
                         if (parsed && parsed.error && parsed.error.message) failed = true;
@@ -590,8 +595,131 @@
             durationMs: performance.now() - t0,
             statusLabel: failed ? 'Error' : 'OK',  // i18n-exempt: status label, aggregated into statusCounts and written to the CSV, k6-summary and OTLP exports
             firstChunkMs: firstChunkMs,
-            streamed: true
+            streamed: true,
+            // #621 — a stream reports its totals with its last chunk.
+            response: _streamChunkResponse(lastData),
+            headers: null
         };
+    }
+
+    // #621 — the SSE frame carries the chunk as { data, ... }; the metric
+    // reads the chunk itself.
+    function _streamChunkResponse(frame) {
+        if (frame === null || frame === undefined) return null;
+        try {
+            var parsed = JSON.parse(frame);
+            if (parsed && typeof parsed === 'object' && 'data' in parsed) {
+                return typeof parsed.data === 'string' ? parsed.data : JSON.stringify(parsed.data);
+            }
+        } catch { /* not JSON: hand it on as it came */ }
+        return frame;
+    }
+
+    // ---- #621 response metrics ----
+    // The calls run here; the expressions are evaluated by the server, by
+    // the code `bowire bench run --metric` uses, in batches as the run goes.
+    var _metricRun = null;
+    var METRIC_BATCH = 50;
+
+    function _specResponseMetrics(spec) {
+        return (Array.isArray(spec.responseMetrics) ? spec.responseMetrics : [])
+            .map(function (m) { return String(m || '').trim(); })
+            .filter(function (m) { return m.length > 0; });
+    }
+
+    async function _prepareResponseMetrics(spec) {
+        var metrics = _specResponseMetrics(spec);
+        if (metrics.length === 0) return { ok: true, run: null };
+        try {
+            var resp = await fetch(config.prefix + '/api/benchmarks/response-metrics/prepare', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ metrics: metrics, priceProfile: spec.priceProfile || null })
+            });
+            var body = await resp.json();
+            if (!resp.ok) return { ok: false, error: body && body.error ? body.error : String(resp.status) };
+            var run = {
+                specs: metrics,
+                declared: body.metrics || [],
+                priceProfile: body.priceProfile || null,
+                rates: body.priceProfile ? body.priceProfile.rates : null,
+                queue: [],
+                pending: [],
+                values: {},
+                missing: {},
+                reasons: {}
+            };
+            run.declared.forEach(function (m) { run.values[m.name] = []; run.missing[m.name] = 0; run.reasons[m.name] = null; });
+            return { ok: true, run: run };
+        } catch (e) {
+            return { ok: false, error: String(e && e.message || e) };
+        }
+    }
+
+    function _queueResponseMetric(hit) {
+        if (!_metricRun || !hit.pass) return;
+        _metricRun.queue.push({ body: hit.response === undefined ? null : hit.response, headers: hit.headers || null });
+        if (_metricRun.queue.length >= METRIC_BATCH) _flushResponseMetrics();
+    }
+
+    function _flushResponseMetrics() {
+        var run = _metricRun;
+        if (!run || run.queue.length === 0) return;
+        var batch = run.queue;
+        run.queue = [];
+        run.pending.push(fetch(config.prefix + '/api/benchmarks/response-metrics/evaluate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ metrics: run.specs, rates: run.rates, responses: batch })
+        }).then(function (r) { return r.ok ? r.json() : null; }).then(function (body) {
+            (body && body.values || []).forEach(function (call) {
+                call.forEach(function (v) {
+                    if (typeof v.value === 'number') run.values[v.name].push(v.value);
+                    else {
+                        run.missing[v.name]++;
+                        if (!run.reasons[v.name]) run.reasons[v.name] = v.missing || null;
+                    }
+                });
+            });
+        }).catch(function () { /* a lost batch shows as fewer values, not as a failed run */ }));
+    }
+
+    async function _finishResponseMetrics() {
+        var run = _metricRun;
+        _metricRun = null;
+        if (!run) return null;
+        // Hand the last partial batch over, then wait for every batch's answer.
+        _metricRun = run;
+        _flushResponseMetrics();
+        _metricRun = null;
+        await Promise.all(run.pending);
+        return {
+            priceProfile: run.priceProfile,
+            metrics: run.declared.map(function (m) {
+                var stats = computeResponseMetricStats(run.values[m.name]);
+                stats.name = m.name;
+                stats.expression = m.expression;
+                stats.missing = run.missing[m.name];
+                stats.missingReason = run.reasons[m.name];
+                return stats;
+            })
+        };
+    }
+
+    // Nearest rank, as the latency percentiles and BowireResponseMetricStats.
+    function computeResponseMetricStats(values) {
+        var sorted = values.slice().sort(function (a, b) { return a - b; });
+        var n = sorted.length;
+        if (n === 0) return { count: 0, sum: 0, min: null, max: null, avg: null, p50: null, p90: null, p95: null, p99: null };
+        var sum = 0;
+        for (var i = 0; i < n; i++) sum += sorted[i];
+        function rank(p) { return sorted[Math.min(n - 1, Math.max(0, Math.ceil(p / 100 * n) - 1))]; }
+        return { count: n, sum: sum, min: sorted[0], max: sorted[n - 1], avg: sum / n, p50: rank(50), p90: rank(90), p95: rank(95), p99: rank(99) };
+    }
+
+    function _fmtMetric(v) {
+        if (v === null || v === undefined || isNaN(v)) return '-';
+        return String(Math.round(v * 1e6) / 1e6);
     }
 
     // #1121 — the key a hit is rolled up and exported under (targetStats,
@@ -654,7 +782,10 @@
                 pass: !!(r && r.pass),
                 // #620
                 streamed: !!(r && r.streamed),
-                firstChunkMs: r && typeof r.firstChunkMs === 'number' ? r.firstChunkMs : null
+                firstChunkMs: r && typeof r.firstChunkMs === 'number' ? r.firstChunkMs : null,
+                // #621
+                response: r ? r.response : undefined,
+                headers: r ? r.headers : null
             };
         }
         if (spec.mode === 'parallel' && targets.length > 1) {
@@ -781,6 +912,8 @@
                         }
                     }
                     slot.statusCounts[h.statusLabel] = (slot.statusCounts[h.statusLabel] || 0) + 1;
+                    // #621
+                    if (h.response !== undefined) _queueResponseMetric(h);
                 });
 
                 if (typeof onProgress === 'function' && benchmark.total > 0
@@ -846,7 +979,16 @@
 
         await _envelopePrefetchAi(spec);
 
+        // #621 — declared metrics parse and the price profile's rates are
+        // pinned before a single call goes out, like any other bad input.
+        var prepared = await _prepareResponseMetrics(spec);
+        if (!prepared.ok) {
+            if (typeof toast === 'function') toast(t('bench.metricsInvalid', { error: prepared.error }), 'error');
+            return null;
+        }
+
         resetBenchmark({ n: iterTotal, concurrency: concurrencyMax });
+        _metricRun = prepared.run;
         benchmark.running = true;
         benchmark.startTime = performance.now();
         benchmarkActiveSpecId = spec.id;
@@ -886,6 +1028,7 @@
         });
 
         var stats = computeBenchmarkStats();
+        var reported = await _finishResponseMetrics();
         var thisRun = {
             ranAt: benchmark.startTime,
             ranAtWallClock: Date.now() - Math.round(benchmark.endTime - benchmark.startTime),
@@ -906,7 +1049,10 @@
             stats: stats,
             // #234 — Trace + per-target rollup for result-exports.
             iterations: benchmark.iterations.slice(),
-            targetStats: _snapshotTargetStats(benchmark.targetStats)
+            targetStats: _snapshotTargetStats(benchmark.targetStats),
+            // #621 — declared metrics and the rates their figures used.
+            responseMetrics: reported ? reported.metrics : null,
+            priceProfile: reported ? reported.priceProfile : null
         };
 
         // #233 — Keep a bounded ring of recent runs alongside lastRun.
@@ -2081,6 +2227,55 @@
         );
     }
 
+    // #621 — values each response reports, one name=expression per line,
+    // and the price profile whose rates rate.name reads.
+    var _priceProfileNames = null;
+    function _renderResponseMetricsSection(spec) {
+        var section = el('div', { className: 'bowire-ws-detail-section', 'data-bench-section': 'response-metrics-spec' });
+        section.appendChild(el('div', { className: 'bowire-ws-detail-section-label', textContent: t('bench.responseMetrics') }));
+        section.appendChild(el('div', { className: 'bowire-ws-detail-desc', textContent: t('bench.responseMetricsDesc') }));
+        section.appendChild(el('textarea', {
+            className: 'bowire-envelope-field-input bowire-bench-metrics-input',
+            rows: 3,
+            spellcheck: false,
+            placeholder: 'tokens-out=usage.completion_tokens',  // i18n-exempt: an example of the expression syntax, not prose
+            value: (spec.responseMetrics || []).join('\n'),
+            onChange: function (e) {
+                spec.responseMetrics = String(e.target.value || '').split('\n')
+                    .map(function (l) { return l.trim(); })
+                    .filter(function (l) { return l.length > 0; });
+                persistBenchmarks();
+            }
+        }));
+        var select = el('select', {
+            className: 'bowire-envelope-field-input bowire-bench-price-profile',
+            onChange: function (e) {
+                spec.priceProfile = e.target.value || null;
+                persistBenchmarks();
+            }
+        });
+        select.appendChild(el('option', { value: '', textContent: t('bench.priceProfileNone') }));
+        (_priceProfileNames || []).forEach(function (name) {
+            var opt = el('option', { value: name, textContent: name });
+            if (spec.priceProfile === name) opt.selected = true;
+            select.appendChild(opt);
+        });
+        if (_priceProfileNames === null) {
+            _priceProfileNames = [];
+            fetch(config.prefix + '/api/benchmarks/price-profiles')
+                .then(function (r) { return r.ok ? r.json() : { profiles: [] }; })
+                .then(function (body) {
+                    _priceProfileNames = body.profiles || [];
+                    if (_priceProfileNames.length > 0) render();
+                })
+                .catch(function () { /* no profiles: the picker stays at none */ });
+        }
+        section.appendChild(el('div', { className: 'bowire-envelope-field' },
+            el('div', { className: 'bowire-envelope-field-label', textContent: t('bench.priceProfile') }),
+            select));
+        return section;
+    }
+
     function _renderPhasesSection(spec) {
         var section = el('div', { className: 'bowire-ws-detail-section' });
         section.appendChild(el('div', { className: 'bowire-ws-detail-section-label', textContent: t('bench.phases') }));
@@ -2519,6 +2714,9 @@
         // ---- Phases ----
         main.appendChild(_renderPhasesSection(spec));
 
+        // ---- #621 Response metrics ----
+        main.appendChild(_renderResponseMetricsSection(spec));
+
         // ---- Run / cancel + progress ----
         var isThisRunning = benchmark.running && benchmarkActiveSpecId === spec.id;
         var canRun = (spec.targets || []).length > 0 && _allTargetsRunnable(spec);
@@ -2664,6 +2862,28 @@
                             statTile('avg', _fmtMs(s.ttfc.avg), 'min ' + _fmtMs(s.ttfc.min) + ' · max ' + _fmtMs(s.ttfc.max)))
                         : el('div', { className: 'bowire-ws-detail-desc', textContent: t('bench.firstChunkNone') })
                 ));
+            }
+            // #621 — each declared metric beside the built-in ones.
+            (last.responseMetrics || []).forEach(function (m) {
+                var section = el('div', { className: 'bowire-ws-detail-section', 'data-bench-section': 'response-metric', 'data-metric': m.name },
+                    el('div', { className: 'bowire-ws-detail-section-label', textContent: m.name, title: m.expression }),
+                    m.count > 0
+                        ? el('div', { className: 'bowire-ws-detail-stats' },
+                            statTile('sum', _fmtMetric(m.sum)),
+                            statTile('p50', _fmtMetric(m.p50)),
+                            statTile('p95', _fmtMetric(m.p95)),
+                            statTile('avg', _fmtMetric(m.avg), 'min ' + _fmtMetric(m.min) + ' · max ' + _fmtMetric(m.max)))
+                        : el('div', { className: 'bowire-ws-detail-desc', textContent: t('bench.metricNone') }));
+                if (m.missing > 0) {
+                    section.appendChild(el('div', { className: 'bowire-ws-detail-desc', 'data-bench-metric-missing': '',
+                        textContent: t('bench.metricMissing', { missing: m.missing, total: m.missing + m.count, reason: m.missingReason || '' }) }));
+                }
+                main.appendChild(section);
+            });
+            if (last.priceProfile) {
+                var rates = Object.keys(last.priceProfile.rates || {}).map(function (k) { return k + ' ' + last.priceProfile.rates[k]; }).join(', ');
+                main.appendChild(el('div', { className: 'bowire-ws-detail-desc', 'data-bench-section': 'price-profile',
+                    textContent: t('bench.ratesUsed', { name: last.priceProfile.name, source: last.priceProfile.source, rates: rates }) }));
             }
             main.appendChild(el('div', { className: 'bowire-ws-detail-section' },
                 el('div', { className: 'bowire-ws-detail-section-label', textContent: t('bench.throughput') }),
@@ -3388,7 +3608,7 @@
         var passRate = totalCount > 0 ? passCount / totalCount : 0;
         var iterRate = elapsedSec > 0 ? totalCount / elapsedSec : 0;
 
-        return {
+        var summary = {
             // k6's default summary stamps the start; we surface the
             // wall-clock approximation we recorded (ranAtWallClock is
             // a Date.now() back-derived from performance.now() — close
@@ -3533,6 +3753,21 @@
                 })
             }
         };
+        // #621 — each declared metric as a trend of its own and the rates
+        // its figures used, as `bowire bench run --k6-summary` writes them.
+        (last.responseMetrics || []).forEach(function (m) {
+            summary.metrics['bowire_metric_' + m.name.replace(/-/g, '_')] = {
+                type: 'trend',
+                contains: 'default',
+                values: {
+                    'avg': m.avg, 'min': m.min, 'max': m.max, 'med': m.p50,
+                    'p(90)': m.p90, 'p(95)': m.p95, 'p(99)': m.p99,
+                    'sum': m.sum, 'count': m.count, 'missing': m.missing
+                }
+            };
+        });
+        if (last.priceProfile) summary.bowire.priceProfile = last.priceProfile;
+        return summary;
     }
 
     // OTLP/JSON metrics. Shape from

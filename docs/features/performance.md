@@ -157,6 +157,64 @@ bowire bench run bowire.samples.greeter.Greeter/SayHelloStream -url grpc@http://
 
 A `ttfc` budget on a method that answers in one piece is refused with exit code 64: it has no first chunk to measure. The k6-summary export writes the first chunk as its own trend, `bowire_time_to_first_chunk`, and attaches `ttfc` budgets there. In the rail the run panel shows a *Time to first chunk* section next to the latency.
 
+### Values the response reports -- tokens, cost, retries
+
+Every built-in metric comes from the clock. A server often reports more about itself: an OpenAI-compatible API returns `usage.prompt_tokens` and `usage.completion_tokens`, a gateway says how often it retried, a cache says whether it hit. `--metric` declares such a value as `name=expression`; it is read from every completed call's response and aggregated like a latency:
+
+```bash
+bowire bench run Chat/complete -url rest@http://localhost:8080 -n 200   --metric "tokens-out=usage.completion_tokens"   --metric "cost=usage.prompt_tokens * rate.input + usage.completion_tokens * rate.output"   --metric "retries=header[\"x-retry-count\"]"   --price-profile model-a   --threshold "cost-sum < 0.05" --threshold "tokens-out-p95 < 2000" --fail-on-threshold
+```
+
+```
+  tokens-out   sum 51200   min 180   p50 256   p95 410   max 512   avg 256
+  cost   sum 0.0412   min 0.00018   p50 0.0002   p95 0.00031   max 0.00038   avg 0.00021
+  rates   model-a from configuration: input 0.000003, output 0.000015
+```
+
+An expression combines numbers, `+ - * /` and parentheses with references:
+
+| Reference | Reads |
+|-----------|-------|
+| `usage.prompt_tokens`, `choices[0].usage.total` | A path into the JSON body. |
+| `data[id=model-b].pricing.prompt` | The element of an array whose field has that value. |
+| `["x-key"]`, `body.header` | A key that is not a plain name; `body.` where a key is called `header` or `rate`. |
+| `header.name`, `header["x-retry-count"]` | A response header (case-insensitive). |
+| `rate.name` | A rate of the run's price profile. |
+
+A number, a string holding a number and a boolean (1 / 0) count; anything else, or a reference that is not there, leaves the value missing for that call. Missing values are reported once per metric with a count and the first reason (`missing in 20 of 200 responses: usage.completion_tokens is missing`) and do not fail the run. Failed calls are skipped, as they are for latency. A streamed call is read from its last chunk, where streams report their totals.
+
+Thresholds read a declared metric as `name-sum`, `name-avg`, `name-min`, `name-max`, `name-p50` … `name-p99` or `name-count`. A threshold naming a metric no `--metric` declares, an expression that does not parse, and a `rate.name` the profile lacks all stop the run before the load starts (exit code 64).
+
+#### Price profiles
+
+Rates do not belong in a CI file. They live in configuration, one profile per model, under `Bowire:Benchmark:PriceProfiles` (an `appsettings.json` beside the run, or environment variables such as `Bowire__Benchmark__PriceProfiles__model-a__Rates__input`):
+
+```json
+{
+  "Bowire": {
+    "Benchmark": {
+      "PriceProfiles": {
+        "model-a": { "Rates": { "input": 0.0000030, "output": 0.0000150, "cache-read": 0.0000003 } },
+        "router-b": {
+          "Url": "https://router.example/api/v1/models",
+          "Headers": { "Authorization": "Bearer …" },
+          "Rates": {
+            "input": "data[id=model-b].pricing.prompt",
+            "output": "data[id=model-b].pricing.completion"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+The numbers above are placeholders. A profile with a `Url` takes the provider's own rates: each rate is a path into the provider's answer, read once when the run starts. Whichever source a profile uses, the rates a run used are recorded with it -- in the summary, in the k6 export under `bowire.priceProfile` (name, source, time, rates) and in the rail's result -- so a cost figure is only ever compared with one made at known rates.
+
+The k6-summary export writes each declared metric as a trend of its own, `bowire_metric_<name>` (dashes become underscores), with `sum` and `missing` beside the percentiles; its thresholds attach there.
+
+In the workbench, the Benchmarks rail has a *Response metrics* box (one `name=expression` per line) and a price-profile picker. The calls run in the browser; the expressions are evaluated by the server, by the same code as the CLI, and the run panel shows each metric beside the latency, with the rates it used.
+
 ### Per-request budget or aggregate budget?
 
 Both exist, and they answer different questions:

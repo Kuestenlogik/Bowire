@@ -35,6 +35,16 @@ public static class BowireK6Summary
     /// each metric with any threshold that constrains it.
     /// </summary>
     public static JsonObject Build(BowireBenchmarkStats stats, IReadOnlyList<BowireThresholdResult>? thresholds = null)
+        => Build(stats, thresholds, priceProfile: null);
+
+    /// <summary>
+    /// #621 — as <see cref="Build(BowireBenchmarkStats, IReadOnlyList{BowireThresholdResult}?)"/>,
+    /// with each declared response metric as a trend of its own
+    /// (<c>bowire_metric_&lt;name&gt;</c>, its <c>sum</c> and <c>missing</c> beside the
+    /// percentiles) and the rates its cost figures were computed with under
+    /// <c>bowire.priceProfile</c>.
+    /// </summary>
+    public static JsonObject Build(BowireBenchmarkStats stats, IReadOnlyList<BowireThresholdResult>? thresholds, BowirePriceProfile? priceProfile)
     {
         ArgumentNullException.ThrowIfNull(stats);
 
@@ -99,12 +109,63 @@ public static class BowireK6Summary
         // own; a run that did not stream has none rather than zeros.
         if (stats.FirstChunk is { } firstChunk) metrics[FirstChunkMetric] = Trend(firstChunk);
 
+        foreach (var declared in stats.ResponseMetrics.Values) metrics[ResponseMetricName(declared.Name)] = Trend(declared);
+
         AttachThresholds(metrics, thresholds);
 
-        return new JsonObject { ["metrics"] = metrics };
+        var document = new JsonObject { ["metrics"] = metrics };
+        if (priceProfile is not null)
+        {
+            var rates = new JsonObject();
+            foreach (var (rateName, value) in priceProfile.Rates) rates[rateName] = value;
+            document["bowire"] = new JsonObject
+            {
+                ["priceProfile"] = new JsonObject
+                {
+                    ["name"] = priceProfile.Name,
+                    ["source"] = priceProfile.Source,
+                    ["resolvedAt"] = priceProfile.ResolvedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+                    ["rates"] = rates,
+                },
+            };
+        }
+        return document;
     }
 
-    /// <summary>Serialise <see cref="Build"/>'s document.</summary>
+    /// <summary>#621 — the k6 metric a declared response metric is written under.</summary>
+    public static string ResponseMetricName(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return "bowire_metric_" + name.Replace('-', '_');
+    }
+
+    /// <summary>#621 — serialise the document with response metrics and the price profile.</summary>
+    public static string Render(BowireBenchmarkStats stats, IReadOnlyList<BowireThresholdResult>? thresholds, BowirePriceProfile? priceProfile)
+        => Build(stats, thresholds, priceProfile).ToJsonString(WriteOpts);
+
+    private static JsonObject Trend(BowireResponseMetricStats stats) => new()
+    {
+        ["type"] = "trend",
+        ["contains"] = "default",
+        ["values"] = new JsonObject
+        {
+            ["avg"] = Finite(stats.Avg),
+            ["min"] = Finite(stats.Min),
+            ["max"] = Finite(stats.Max),
+            ["med"] = Finite(stats.P50),
+            ["p(90)"] = Finite(stats.P90),
+            ["p(95)"] = Finite(stats.P95),
+            ["p(99)"] = Finite(stats.P99),
+            ["sum"] = stats.Sum,
+            ["count"] = stats.Count,
+            ["missing"] = stats.Missing,
+        },
+    };
+
+    // A metric no call reported has no mean: null, not a NaN JSON cannot hold.
+    private static JsonValue? Finite(double value) => double.IsNaN(value) ? null : JsonValue.Create(value);
+
+    /// <summary>Serialise <see cref="Build(BowireBenchmarkStats, IReadOnlyList{BowireThresholdResult}?)"/>'s document.</summary>
     public static string Render(BowireBenchmarkStats stats, IReadOnlyList<BowireThresholdResult>? thresholds = null)
         => Build(stats, thresholds).ToJsonString(WriteOpts);
 
@@ -137,7 +198,7 @@ public static class BowireK6Summary
 
         foreach (var result in thresholds)
         {
-            var metricName = result.Threshold.Metric switch
+            var metricName = result.Threshold.ResponseMetric is { } declared ? ResponseMetricName(declared) : result.Threshold.Metric switch
             {
                 BowireBenchmarkMetric.ErrorRate => "http_req_failed",
                 BowireBenchmarkMetric.Throughput => "http_reqs",

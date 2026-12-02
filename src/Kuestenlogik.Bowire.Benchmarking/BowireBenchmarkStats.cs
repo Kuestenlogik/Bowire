@@ -63,6 +63,13 @@ public sealed class BowireBenchmarkStats
     public BowireBenchmarkStats? FirstChunk { get; private init; }
 
     /// <summary>
+    /// #621 — the response metrics declared for the run, by name: what each
+    /// completed call reported, aggregated. Empty when none was declared.
+    /// </summary>
+    public IReadOnlyDictionary<string, BowireResponseMetricStats> ResponseMetrics { get; internal set; }
+        = new Dictionary<string, BowireResponseMetricStats>(StringComparer.Ordinal);
+
+    /// <summary>
     /// Compute the statistics for a run. <paramref name="latenciesMs"/> may
     /// arrive in any order — it is sorted here, once, so every percentile
     /// reads from the same canonical array.

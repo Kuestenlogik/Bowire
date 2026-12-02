@@ -289,7 +289,7 @@ internal static class BowireCli
         root.Add(CatalogueCommand.Build());
         root.Add(RecordingCommand.Build());
         root.Add(ContractCommand.Build());
-        root.Add(BenchCommand.Build());
+        root.Add(BenchCommand.Build(cfg));
         root.Add(ReportCommand.Build());
         root.Add(AuthRecordingCommand.Build());
         root.Add(MockDataCommand.Build(cfg));

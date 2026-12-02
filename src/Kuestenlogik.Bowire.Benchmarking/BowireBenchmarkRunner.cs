@@ -39,6 +39,16 @@ public sealed class BowireBenchmarkRequest
     /// <see cref="BowireBenchmarkRunner.IsStreamingAsync"/>.
     /// </summary>
     public bool? Streaming { get; init; }
+
+    /// <summary>
+    /// #621 — values each completed call's response reports, aggregated
+    /// per metric into <see cref="BowireBenchmarkStats.ResponseMetrics"/>.
+    /// A streamed call is read from its last chunk.
+    /// </summary>
+    public IReadOnlyList<BowireResponseMetric>? ResponseMetrics { get; init; }
+
+    /// <summary>#621 — the rates of the run's price profile, for <c>rate.name</c> in an expression.</summary>
+    public IReadOnlyDictionary<string, double>? Rates { get; init; }
 }
 
 /// <summary>One completed benchmark run.</summary>
@@ -89,6 +99,8 @@ public static class BowireBenchmarkRunner
         var firstChunks = new double?[iterations];
         var failed = new bool[iterations];
         var errors = new string?[iterations];
+        var declared = request.ResponseMetrics ?? [];
+        var reported = new IReadOnlyList<BowireResponseMetricValue>?[iterations];
 
         var sw = Stopwatch.StartNew();
         if (iterations > 0)
@@ -109,8 +121,11 @@ public static class BowireBenchmarkRunner
                         ct.ThrowIfCancellationRequested();
 
                         var callSw = Stopwatch.StartNew();
-                        var (ok, error, firstChunk) = await InvokeOnceAsync(protocol, request, streaming, ct).ConfigureAwait(false);
+                        var (ok, error, firstChunk, response, headers) = await InvokeOnceAsync(protocol, request, streaming, ct).ConfigureAwait(false);
                         callSw.Stop();
+
+                        if (ok && declared.Count > 0)
+                            reported[index] = BowireResponseMetricValue.EvaluateAll(declared, response, headers, request.Rates);
 
                         latencies[index] = callSw.Elapsed.TotalMilliseconds;
                         firstChunks[index] = firstChunk;
@@ -147,6 +162,7 @@ public static class BowireBenchmarkRunner
 
         var stats = BowireBenchmarkStats.From(measured, errorCount, sw.Elapsed.TotalSeconds,
             streaming ? measuredFirstChunks : null);
+        if (declared.Count > 0) stats.ResponseMetrics = AggregateResponseMetrics(declared, reported);
         return new BowireBenchmarkRun(stats, sw.ElapsedMilliseconds, firstError) { Streamed = streaming };
     }
 
@@ -183,7 +199,34 @@ public static class BowireBenchmarkRunner
         return method is { ServerStreaming: true, ClientStreaming: false };
     }
 
-    private static async Task<(bool Ok, string? Error, double? FirstChunkMs)> InvokeOnceAsync(
+    // #621 — failed calls are skipped as they are for latency; a value a
+    // response did not yield is counted once per metric, with the first reason.
+    private static Dictionary<string, BowireResponseMetricStats> AggregateResponseMetrics(
+        IReadOnlyList<BowireResponseMetric> declared, IReadOnlyList<BowireResponseMetricValue>?[] reported)
+    {
+        var result = new Dictionary<string, BowireResponseMetricStats>(StringComparer.Ordinal);
+        for (var m = 0; m < declared.Count; m++)
+        {
+            var values = new List<double>();
+            var missing = 0;
+            string? reason = null;
+            foreach (var call in reported)
+            {
+                if (call is null) continue;
+                var value = call[m];
+                if (value.Value is { } v) values.Add(v);
+                else
+                {
+                    missing++;
+                    reason ??= value.Missing;
+                }
+            }
+            result[declared[m].Name] = BowireResponseMetricStats.From(declared[m].Name, declared[m].Expression.Source, values, missing, reason);
+        }
+        return result;
+    }
+
+    private static async Task<(bool Ok, string? Error, double? FirstChunkMs, string? Response, IReadOnlyDictionary<string, string>? Headers)> InvokeOnceAsync(
         IBowireProtocol protocol, BowireBenchmarkRequest request, bool streaming, CancellationToken ct)
     {
         try
@@ -199,13 +242,17 @@ public static class BowireBenchmarkRunner
                 // caller's stopwatch takes the whole stream to its end.
                 var sw = Stopwatch.StartNew();
                 double? first = null;
-                await foreach (var _ in protocol.InvokeStreamAsync(
+                string? last = null;
+                await foreach (var chunk in protocol.InvokeStreamAsync(
                     request.ServerUrl, request.Service, request.Method,
                     messages, false, metadata, ct).ConfigureAwait(false))
                 {
                     first ??= sw.Elapsed.TotalMilliseconds;
+                    last = chunk;
                 }
-                return (true, null, first);
+                // The last chunk is where a stream reports its totals
+                // (an OpenAI-style stream's usage comes with its final frame).
+                return (true, null, first, last, null);
             }
 
             var result = await protocol.InvokeAsync(
@@ -213,8 +260,8 @@ public static class BowireBenchmarkRunner
                 messages, false, metadata, ct).ConfigureAwait(false);
 
             return IsOk(result?.Status)
-                ? (true, null, null)
-                : (false, $"status {result?.Status ?? "(none)"}", null);
+                ? (true, null, null, result?.Response, result?.Metadata)
+                : (false, $"status {result?.Status ?? "(none)"}", null, null, null);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -224,7 +271,7 @@ public static class BowireBenchmarkRunner
         {
             // Any transport-level throw is one failed call, not a failed
             // run — the whole point of the error-rate metric.
-            return (false, ex.Message, null);
+            return (false, ex.Message, null, null, null);
         }
     }
 
