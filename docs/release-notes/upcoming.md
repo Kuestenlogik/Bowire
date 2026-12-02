@@ -1,11 +1,10 @@
 ---
 # The release's `#` heading. A sentence about this delivery, not the version.
-title: <fill in before the tag>
+title: A mock that stands in for the backend, scripts that send requests of their own, and who sent what to whom
 version: 2.12.0
 ---
 
-<One-sentence frame for what 2.12 is about. Replaces this placeholder
-before the tag.>
+2.12 is the release for working without the real backend. A mock keeps state now: buckets of JSON with CRUD routes over them, derived from an OpenAPI schema if you like, latency and faults per route, an admin API a test drives, and a GitHub Action that runs it as a service of a CI job. Scripts live in the workspace, run on flow steps, in `bowire call` and in MCP, and may await a request of their own. A stream reads as a sequence diagram of who sent what to whom, and reaches an agent as an MCP tool that answers with a bounded sample. Viewers open beside the answer and can open another method with its request filled in, and on Linux Bowire gets its tray item.
 
 ## Highlights
 
@@ -89,6 +88,10 @@ Started from the application menu, Bowire puts its icon in the panel's notificat
 - A plugin's schema hints reach the annotations in a host that maps Bowire (#1094).
 - The MCP adapter offers the plugins of its own host, not those of whichever Bowire host in the process mapped last (#1089). `AddBowire` registers a `BowireHostRegistry` that `MapBowire` fills.
 
+## Dependencies
+
+`OpenTelemetry.Exporter.OpenTelemetryProtocol` moves to 1.21.0. The Linux tray item brings `Tmds.DBus.Protocol` 0.95.2 into the desktop host, which speaks D-Bus to the panel with it.
+
 ## Breaking changes
 
 <!-- Each change has been on a back-compat ramp through the prior minor
@@ -99,7 +102,3 @@ the migration path. -->
 `bowire.exe` is now the one executable for the terminal and the desktop. Its manifest asks Windows for no console when it starts outside one (`consoleAllocationPolicy`), so the Start-menu entry and the desktop icon start it directly and show the notification-area icon as before; in a terminal nothing changes. On Windows older than 11 24H2 a console window flashes briefly at a desktop start.
 
 Migration: the MSI's shortcuts point at `bowire.exe`. A **Start at login** entry 2.11 wrote for `bowirew.exe` moves to `bowire.exe` the next time Bowire starts from the desktop; until then, start it once from the Start menu. A shortcut or script of your own that names `bowirew.exe` should name `bowire.exe`.
-
-## Acknowledgements
-
-<!-- Optional. Names of contributors who exercised rc / reported. -->
