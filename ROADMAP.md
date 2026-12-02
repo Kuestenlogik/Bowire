@@ -10,61 +10,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ## Overview
 
-### v2.12 — Mock as a backend stand-in, scripts, sequence view *(due 2027-05-11)*
-
-**40/45 done** · 5 backlog
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [639](https://github.com/Kuestenlogik/Bowire/issues/639) | Bowire | [SCIM: live Okta and Entra ID provisioning round-trips](#issue-kuestenlogik-bowire-639) | ⬜ Backlog | `area:workbench` |
-| [667](https://github.com/Kuestenlogik/Bowire/issues/667) | Bowire | [Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench](#issue-kuestenlogik-bowire-667) | ⬜ Backlog | `area:multi` |
-| [670](https://github.com/Kuestenlogik/Bowire/issues/670) | Bowire | [Get listed where developers and models actually look](#issue-kuestenlogik-bowire-670) | ⬜ Backlog | `area:site` |
-| [682](https://github.com/Kuestenlogik/Bowire/issues/682) | Bowire | [Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password](#issue-kuestenlogik-bowire-682) | ⬜ Backlog | `area:workbench` |
-| [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
-| [683](https://github.com/Kuestenlogik/Bowire/issues/683) | Bowire | [Mock with state: data buckets, CRUD routes, request-aware templating, admin API](#issue-kuestenlogik-bowire-683) | ✅ Done | `area:mock` |
-| [1048](https://github.com/Kuestenlogik/Bowire/issues/1048) | Bowire | [Timeline and sequence view for streams: who sent what to whom, in time](#issue-kuestenlogik-bowire-1048) | ✅ Done | `area:workbench` |
-| [1058](https://github.com/Kuestenlogik/Bowire/issues/1058) | Bowire | [Scripts on flow steps, in the workbench and bowire test](#issue-kuestenlogik-bowire-1058) | ✅ Done | `area:workbench` |
-| [1059](https://github.com/Kuestenlogik/Bowire/issues/1059) | Bowire | [Scripts in bowire.invoke (MCP) and bowire call](#issue-kuestenlogik-bowire-1059) | ✅ Done | `area:mcp` |
-| [1061](https://github.com/Kuestenlogik/Bowire/issues/1061) | Bowire | [Script ctx: sendRequest, scoped variables, more assertions, a versioned surface](#issue-kuestenlogik-bowire-1061) | ✅ Done | `area:workbench` |
-| [1064](https://github.com/Kuestenlogik/Bowire/issues/1064) | Bowire | [Code export: SOAP snippets with the envelope the plugin sends](#issue-kuestenlogik-bowire-1064) | ✅ Done | `area:workbench` |
-| [1070](https://github.com/Kuestenlogik/Bowire/issues/1070) | Bowire | [Scaffolding: GraphQL stubs in Go and Rust](#issue-kuestenlogik-bowire-1070) | ✅ Done |  |
-| [1071](https://github.com/Kuestenlogik/Bowire/issues/1071) | Bowire | [MCP Apps: assert on an app's messages, record and replay its traffic](#issue-kuestenlogik-bowire-1071) | ✅ Done |  |
-| [1073](https://github.com/Kuestenlogik/Bowire/issues/1073) | Bowire | [Tray item on Linux: StatusNotifierItem for the running workbench](#issue-kuestenlogik-bowire-1073) | ✅ Done |  |
-| [1076](https://github.com/Kuestenlogik/Bowire/issues/1076) | Bowire | [One executable on Windows: console allocation policy instead of bowirew.exe](#issue-kuestenlogik-bowire-1076) | ✅ Done | `area:cli` |
-| [1082](https://github.com/Kuestenlogik/Bowire/issues/1082) | Bowire | [Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method](#issue-kuestenlogik-bowire-1082) | ✅ Done | `area:workbench` |
-| [1083](https://github.com/Kuestenlogik/Bowire/issues/1083) | Bowire | [Viewers can open a method with a prefilled request, so a widget can offer actions](#issue-kuestenlogik-bowire-1083) | ✅ Done | `area:workbench` |
-| [1084](https://github.com/Kuestenlogik/Bowire/issues/1084) | Bowire | [An extension declares its default layout; viewers beside a unary answer, not below it](#issue-kuestenlogik-bowire-1084) | ✅ Done | `area:workbench` |
-| [1085](https://github.com/Kuestenlogik/Bowire/issues/1085) | Bowire | [A viewer below a unary answer disappears on a theme switch until the call runs again](#issue-kuestenlogik-bowire-1085) | ✅ Done | `area:workbench` |
-| [1088](https://github.com/Kuestenlogik/Bowire/issues/1088) | Bowire | [MCP adapter: server-streaming methods as tools that return a bounded sample](#issue-kuestenlogik-bowire-1088) | ✅ Done |  |
-| [1089](https://github.com/Kuestenlogik/Bowire/issues/1089) | Bowire | [MCP adapter reads a process-wide plugin registry: two hosts in one process see each other's plugins](#issue-kuestenlogik-bowire-1089) | ✅ Done |  |
-| [1090](https://github.com/Kuestenlogik/Bowire/issues/1090) | Bowire | [MCP adapter: a nested message field reaches the agent as a bare object, without its fields](#issue-kuestenlogik-bowire-1090) | ✅ Done |  |
-| [1092](https://github.com/Kuestenlogik/Bowire/issues/1092) | Bowire | [Stream list in the second pane of a split work area does not follow new messages; its scrollbar is barely visible](#issue-kuestenlogik-bowire-1092) | ✅ Done |  |
-| [1093](https://github.com/Kuestenlogik/Bowire/issues/1093) | Bowire | [A viewer in the second pane of a split work area stays empty; maximize and Esc act on the first pane](#issue-kuestenlogik-bowire-1093) | ✅ Done |  |
-| [1094](https://github.com/Kuestenlogik/Bowire/issues/1094) | Bowire | [A plugin's schema hints never reach the annotation store in a host that maps Bowire](#issue-kuestenlogik-bowire-1094) | ✅ Done |  |
-| [1095](https://github.com/Kuestenlogik/Bowire/issues/1095) | Bowire | [Sequence view on a recorded stream: check it draws on replay](#issue-kuestenlogik-bowire-1095) | ✅ Done |  |
-| [1096](https://github.com/Kuestenlogik/Bowire/issues/1096) | Bowire | [Mock with state: data buckets and CRUD routes](#issue-kuestenlogik-bowire-1096) | ✅ Done |  |
-| [1097](https://github.com/Kuestenlogik/Bowire/issues/1097) | Bowire | [Mock configuration from the Mocks rail and MCP](#issue-kuestenlogik-bowire-1097) | ✅ Done |  |
-| [1098](https://github.com/Kuestenlogik/Bowire/issues/1098) | Bowire | [Mock buckets derived from an OpenAPI schema](#issue-kuestenlogik-bowire-1098) | ✅ Done |  |
-| [1099](https://github.com/Kuestenlogik/Bowire/issues/1099) | Bowire | [Mock templating: request-aware helpers in overrides and rules, deterministic under a seed](#issue-kuestenlogik-bowire-1099) | ✅ Done |  |
-| [1100](https://github.com/Kuestenlogik/Bowire/issues/1100) | Bowire | [Mock admin API: bucket state, routes on and off, reload](#issue-kuestenlogik-bowire-1100) | ✅ Done |  |
-| [1101](https://github.com/Kuestenlogik/Bowire/issues/1101) | Bowire | [Mock: latency and faults per route](#issue-kuestenlogik-bowire-1101) | ✅ Done |  |
-| [1102](https://github.com/Kuestenlogik/Bowire/issues/1102) | Bowire | [A GitHub Action that runs bowire mock as a service](#issue-kuestenlogik-bowire-1102) | ✅ Done |  |
-| [1103](https://github.com/Kuestenlogik/Bowire/issues/1103) | Bowire | [bowire mock --mock-config and MCP mockConfig ignore the configuration's auth block](#issue-kuestenlogik-bowire-1103) | ✅ Done |  |
-| [1104](https://github.com/Kuestenlogik/Bowire/issues/1104) | Bowire | [Mock host port allocator races between managers; tests serialise around it](#issue-kuestenlogik-bowire-1104) | ✅ Done |  |
-| [1105](https://github.com/Kuestenlogik/Bowire/issues/1105) | Bowire | [MCP bowire.mock.start cannot start a schema mock: no schema source reaches it](#issue-kuestenlogik-bowire-1105) | ✅ Done |  |
-| [1106](https://github.com/Kuestenlogik/Bowire/issues/1106) | Bowire | [Keyring test races the 5 s CLI timeout with a dotnet start on a loaded machine](#issue-kuestenlogik-bowire-1106) | ✅ Done |  |
-| [1107](https://github.com/Kuestenlogik/Bowire/issues/1107) | Bowire | [Mocks rail: fault editors' dropdowns go blank after a re-render](#issue-kuestenlogik-bowire-1107) | ✅ Done |  |
-| [1108](https://github.com/Kuestenlogik/Bowire/issues/1108) | Bowire | [Mocks rail: the fault-injection card counts its rules in English only](#issue-kuestenlogik-bowire-1108) | ✅ Done |  |
-| [1109](https://github.com/Kuestenlogik/Bowire/issues/1109) | Bowire | [Mock: conditional rules of --mock-config are dropped on a CLI or MCP start](#issue-kuestenlogik-bowire-1109) | ✅ Done |  |
-| [1110](https://github.com/Kuestenlogik/Bowire/issues/1110) | Bowire | [Workbench: a textarea built with el() shows none of its text](#issue-kuestenlogik-bowire-1110) | ✅ Done |  |
-| [1111](https://github.com/Kuestenlogik/Bowire/issues/1111) | Bowire | [Script ctx: sendRequest and scoped variables](#issue-kuestenlogik-bowire-1111) | ✅ Done |  |
-| [1113](https://github.com/Kuestenlogik/Bowire/issues/1113) | Bowire | [Standalone workbench started with --url logs a 502 from /api/services on every load](#issue-kuestenlogik-bowire-1113) | ✅ Done |  |
-| [1114](https://github.com/Kuestenlogik/Bowire/issues/1114) | Bowire | [Workbench start hangs for minutes when started from the home directory (recursive config watcher)](#issue-kuestenlogik-bowire-1114) | ✅ Done |  |
-| [1115](https://github.com/Kuestenlogik/Bowire/issues/1115) | Bowire | [SOAP: every edit of the request asks /api/invoke/prepare, even with the Code tab closed](#issue-kuestenlogik-bowire-1115) | ✅ Done |  |
-
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**1/13 done** · 12 backlog
+**0/13 done** · 13 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -80,7 +28,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ⬜ Backlog |  |
 | [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ⬜ Backlog |  |
-| [1117](https://github.com/Kuestenlogik/Bowire/issues/1117) | Bowire | [Release: the nuget.org push of Kuestenlogik.Bowire.Tool runs into dotnet nuget push's 300 s default](#issue-kuestenlogik-bowire-1117) | ✅ Done |  |
+| [1119](https://github.com/Kuestenlogik/Bowire/issues/1119) | Bowire | [Security scan: security checks a protocol plugin contributes](#issue-kuestenlogik-bowire-1119) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -116,35 +64,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [997](https://github.com/Kuestenlogik/Bowire/issues/997) | Bowire | [AOT and trimming readiness: explicit plugin registration, annotated reflection paths](#issue-kuestenlogik-bowire-997) | ⬜ Backlog | `area:plugin-sdk` |
 | [215](https://github.com/Kuestenlogik/Bowire/issues/215) | Bowire | [Test infra: IProcessLauncher seam in PluginManager to cover dotnet-shell-out paths](#issue-kuestenlogik-bowire-215) | ✅ Done | `area:plugin-sdk` |
 
-### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
-
-**0/1 done** · 1 backlog
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [126](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/126) | Protocol.Akka | [Move to Bowire 2.12: stream samples over MCP, parallel host tests, no detector workaround](#issue-kuestenlogik-bowire-protocol-akka-126) | ⬜ Backlog |  |
-
-### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
-
-**10/11 done** · 1 backlog
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [130](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/130) | Protocol.Akka | [Follow a message across nodes: the send on A tied to the enqueue on B](#issue-kuestenlogik-bowire-protocol-akka-130) | ⬜ Backlog |  |
-| [111](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/111) | Protocol.Akka | [Cluster membership: nodes, roles, status, leader and reachability, live](#issue-kuestenlogik-bowire-protocol-akka-111) | ✅ Done | `area:workbench` |
-| [112](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/112) | Protocol.Akka | [Cluster Sharding: regions, shard distribution, entities, rebalancing, and a message to one entity](#issue-kuestenlogik-bowire-protocol-akka-112) | ✅ Done | `area:workbench` |
-| [113](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/113) | Protocol.Akka | [One tap across all nodes, and a message followed from node to node](#issue-kuestenlogik-bowire-protocol-akka-113) | ✅ Done | `area:plugin-sdk` |
-| [114](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/114) | Protocol.Akka | [Distributed PubSub: topics, subscribers, and publishing from the workbench](#issue-kuestenlogik-bowire-protocol-akka-114) | ✅ Done | `area:plugin-sdk` |
-| [115](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/115) | Protocol.Akka | [Distributed Data: keys, CRDT values, and their changes, live](#issue-kuestenlogik-bowire-protocol-akka-115) | ✅ Done | `area:plugin-sdk` |
-| [116](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/116) | Protocol.Akka | [Cluster singletons and split brain: where each singleton runs, handovers, and the resolver's decisions](#issue-kuestenlogik-bowire-protocol-akka-116) | ✅ Done | `area:plugin-sdk` |
-| [117](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/117) | Protocol.Akka | [Remote parity: mailboxes, throughput, tree and lifecycle over the remote tap, and Tell / Ask with the same policy](#issue-kuestenlogik-bowire-protocol-akka-117) | ✅ Done | `area:plugin-sdk` |
-| [119](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/119) | Protocol.Akka | [Akka.Management as a source: cluster state from its HTTP endpoints, without a package in the host](#issue-kuestenlogik-bowire-protocol-akka-119) | ✅ Done | `area:plugin-sdk` |
-| [129](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/129) | Protocol.Akka | [PubSub: subscribers per node](#issue-kuestenlogik-bowire-protocol-akka-129) | ✅ Done |  |
-| [133](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/133) | Protocol.Akka | [PubSub/Topics counts only the observing node's subscribers, but says across the cluster](#issue-kuestenlogik-bowire-protocol-akka-133) | ✅ Done |  |
-
 ### Protocol.Akka v1.5 — Deeper: persistence, streams, routers, serialization, security checks
 
-**1/7 done** · 6 backlog
+**2/7 done** · 5 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -153,7 +75,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [108](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/108) | Protocol.Akka | [Routers, dispatchers and the scheduler: routees, thread-pool load and scheduled messages](#issue-kuestenlogik-bowire-protocol-akka-108) | ⬜ Backlog | `area:plugin-sdk` |
 | [110](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/110) | Protocol.Akka | [Security checks for Akka: remoting without TLS, a wide Tell policy, an open receptionist](#issue-kuestenlogik-bowire-protocol-akka-110) | ⬜ Backlog | `area:plugin-sdk` |
 | [118](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/118) | Protocol.Akka | [Serialization diagnostics: serializer per type, message sizes, and what would fail on the wire](#issue-kuestenlogik-bowire-protocol-akka-118) | ⬜ Backlog | `area:plugin-sdk` |
-| [120](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120) | Protocol.Akka | [Watching in trimmed and AOT hosts: the tap's answers without reflection, payloads rendered from registered type info](#issue-kuestenlogik-bowire-protocol-akka-120) | ⬜ Backlog |  |
+| [120](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120) | Protocol.Akka | [Watching in trimmed and AOT hosts: the tap's answers without reflection, payloads rendered from registered type info](#issue-kuestenlogik-bowire-protocol-akka-120) | ✅ Done |  |
 | [125](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/125) | Protocol.Akka | [Counting throughput builds a full envelope per message nobody reads](#issue-kuestenlogik-bowire-protocol-akka-125) | ✅ Done | `area:plugin-sdk` |
 
 ### Protocol.Amqp v1.2 — Hand-entry form
@@ -243,220 +165,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ## Details
 
-### v2.12 — Mock as a backend stand-in, scripts, sequence view *(due 2027-05-11)*
-
-#### <a id="issue-kuestenlogik-bowire-639"></a>⬜ Backlog · [#639](https://github.com/Kuestenlogik/Bowire/issues/639) SCIM: live Okta and Entra ID provisioning round-trips
-
-> `area:workbench`
-
-Split from #96 so the SCIM surface can ship on its own merits. [[more]](https://github.com/Kuestenlogik/Bowire/issues/639)
-
-#### <a id="issue-kuestenlogik-bowire-667"></a>⬜ Backlog · [#667](https://github.com/Kuestenlogik/Bowire/issues/667) Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench
-
-> `area:multi`
-
-Mockoon has [playground.mockoon.com](https://mockoon.com/playground/) — a public, zero-install mock API (11 CRUD collections, 100 fake records each, plus `/echo`, `/time`, `/error`, `/lorem` utilities). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/667)
-
-#### <a id="issue-kuestenlogik-bowire-670"></a>⬜ Backlog · [#670](https://github.com/Kuestenlogik/Bowire/issues/670) Get listed where developers and models actually look
-
-> `area:site`
-
-Six credible competitors turned up during the competitive survey **via openalternative.co**. Bowire was not there. That is the whole diagnosis: when a developer — or a language model — asks for "open source Postman alternative", the answer is assembled from these directories, not from bowire.io. [[more]](https://github.com/Kuestenlogik/Bowire/issues/670)
-
-#### <a id="issue-kuestenlogik-bowire-682"></a>⬜ Backlog · [#682](https://github.com/Kuestenlogik/Bowire/issues/682) Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password
-
-> `area:workbench`
-
-Bowire has the keyring — `{{keyring.*}}` resolves a secret from the machine's credential store, and `bowire test --keyring` reads them in CI. That solves the single-developer case well. [[more]](https://github.com/Kuestenlogik/Bowire/issues/682)
-
-#### <a id="issue-kuestenlogik-bowire-1056"></a>⬜ Backlog · [#1056](https://github.com/Kuestenlogik/Bowire/issues/1056) Importer fixtures from collections built and exported by hand in Insomnia and Bruno
-
-> `area:workbench`
-
-Follow-up of #940, split out because it needs the apps installed and clicked through by a person. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1056)
-
-#### <a id="issue-kuestenlogik-bowire-683"></a>✅ Done · [#683](https://github.com/Kuestenlogik/Bowire/issues/683) Mock with state: data buckets, CRUD routes, request-aware templating, admin API
-
-> `area:mock`
-
-Bowire's mock is **replay-first**: a recording becomes an endpoint, a schema becomes plausible responses, and a sidecar config refines them with field overrides, conditional rules and an auth gate. For contract testing that is better than what Mockoon does. [[more]](https://github.com/Kuestenlogik/Bowire/issues/683)
-
-#### <a id="issue-kuestenlogik-bowire-1048"></a>✅ Done · [#1048](https://github.com/Kuestenlogik/Bowire/issues/1048) Timeline and sequence view for streams: who sent what to whom, in time
-
-> `area:workbench`
-
-A stream in the workbench is a list of frames. For conversations between parties — actors, MQTT clients and topics, Kafka producers and consumers, SignalR hubs — a list hides the shape: who talks to whom, which reply answers which request, where time goes. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1048)
-
-#### <a id="issue-kuestenlogik-bowire-1058"></a>✅ Done · [#1058](https://github.com/Kuestenlogik/Bowire/issues/1058) Scripts on flow steps, in the workbench and bowire test
-
-> `area:workbench`
-
-Follow-up of #672, which made `bowire test` run the pre/post scripts of a test collection through `Kuestenlogik.Bowire.Scripting`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1058)
-
-#### <a id="issue-kuestenlogik-bowire-1059"></a>✅ Done · [#1059](https://github.com/Kuestenlogik/Bowire/issues/1059) Scripts in bowire.invoke (MCP) and bowire call
-
-> `area:mcp`
-
-Follow-up of #672. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1059)
-
-#### <a id="issue-kuestenlogik-bowire-1061"></a>✅ Done · [#1061](https://github.com/Kuestenlogik/Bowire/issues/1061) Script ctx: sendRequest, scoped variables, more assertions, a versioned surface
-
-> `area:workbench`
-
-Follow-up of #672, the part of its `ctx` scope that did not ship with it. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1061)
-
-#### <a id="issue-kuestenlogik-bowire-1064"></a>✅ Done · [#1064](https://github.com/Kuestenlogik/Bowire/issues/1064) Code export: SOAP snippets with the envelope the plugin sends
-
-> `area:workbench`
-
-Follow-up of #677, which gave every protocol at least three snippet targets beyond the Bowire CLI — except SOAP, which offers only the CLI. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1064)
-
-#### <a id="issue-kuestenlogik-bowire-1070"></a>✅ Done · [#1070](https://github.com/Kuestenlogik/Bowire/issues/1070) Scaffolding: GraphQL stubs in Go and Rust
-
-Follow-up of #754, which added GraphQL to `bowire scaffold` with stubs in C# (Hot Chocolate), Node (graphql-js + graphql-http) and Python (graphql-core). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1070)
-
-#### <a id="issue-kuestenlogik-bowire-1071"></a>✅ Done · [#1071](https://github.com/Kuestenlogik/Bowire/issues/1071) MCP Apps: assert on an app's messages, record and replay its traffic
-
-Follow-up of #812. #812 shipped what can be checked without running an app: the `Apps/<tool>` check (the tool names an app, the resource loads, it is an MCP App document) for `bowire test` and flows, and the MCP Apps scan. What remains needs the app to actually run, in a browser, next to a bridge Bowire controls. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1071)
-
-#### <a id="issue-kuestenlogik-bowire-1073"></a>✅ Done · [#1073](https://github.com/Kuestenlogik/Bowire/issues/1073) Tray item on Linux: StatusNotifierItem for the running workbench
-
-Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`, `bowirew.exe`). On Linux a menu launch has no terminal, so nothing shows that Bowire runs and nothing offers to stop it except the browser tab, which is not the process. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1073)
-
-#### <a id="issue-kuestenlogik-bowire-1076"></a>✅ Done · [#1076](https://github.com/Kuestenlogik/Bowire/issues/1076) One executable on Windows: console allocation policy instead of bowirew.exe
-
-> `area:cli`
-
-Follow-up to #687. Today the Windows tray needs a second executable: `bowirew.exe` is a copy of the apphost with its PE subsystem patched to GUI, so that starting from Explorer, the Start menu or the autostart opens no console window. `bowire.exe` stays a console executable for terminals, scripts and CI. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1076)
-
-#### <a id="issue-kuestenlogik-bowire-1082"></a>✅ Done · [#1082](https://github.com/Kuestenlogik/Bowire/issues/1082) Plugin schema hints don't reach /api/semantics/effective unless another layer annotated the same method
-
-> `area:workbench`
-
-`GET /api/semantics/effective?service=S&method=M` returns a plugin's `IBowireSchemaHints` annotations for `(S, M)` only when another layer already holds a key for that same pair (auto-detector, user, project). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1082)
-
-#### <a id="issue-kuestenlogik-bowire-1083"></a>✅ Done · [#1083](https://github.com/Kuestenlogik/Bowire/issues/1083) Viewers can open a method with a prefilled request, so a widget can offer actions
-
-> `area:workbench`
-
-A viewer often shows things the user wants to act on with another method of the same plugin. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1083)
-
-#### <a id="issue-kuestenlogik-bowire-1084"></a>✅ Done · [#1084](https://github.com/Kuestenlogik/Bowire/issues/1084) An extension declares its default layout; viewers beside a unary answer, not below it
-
-> `area:workbench`
-
-Only the map opens beside an answer: `layout.js` `bowireDefaultLayoutForKind` returns a split for `coordinate.wgs84` and a tab for every other kind. For a unary answer, a tab-default viewer mounts in the placeholder slot below the JSON, which you only find by scrolling. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1084)
-
-#### <a id="issue-kuestenlogik-bowire-1085"></a>✅ Done · [#1085](https://github.com/Kuestenlogik/Bowire/issues/1085) A viewer below a unary answer disappears on a theme switch until the call runs again
-
-> `area:workbench`
-
-A viewer mounted below a unary answer (the placeholder slot that `renderResponseWithWidgets` uses for viewers that don't split) disappears when the appearance is switched between light and dark. It comes back only when the call is run again. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1085)
-
-#### <a id="issue-kuestenlogik-bowire-1088"></a>✅ Done · [#1088](https://github.com/Kuestenlogik/Bowire/issues/1088) MCP adapter: server-streaming methods as tools that return a bounded sample
-
-The MCP adapter (`MapBowireMcpAdapter`) offers only unary methods as tools (#892), because one `tools/call` cannot carry a stream. But much of what an agent wants to look at is a stream: a plugin's live events, a monitor, a throughput feed. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1088)
-
-#### <a id="issue-kuestenlogik-bowire-1089"></a>✅ Done · [#1089](https://github.com/Kuestenlogik/Bowire/issues/1089) MCP adapter reads a process-wide plugin registry: two hosts in one process see each other's plugins
-
-`MapBowire` hands its protocol registry to a process-wide static (`BowireEndpointHelpers.SetRegistry`), and the MCP adapter (`MapBowireMcpAdapter`) reads its tools from that static. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1089)
-
-#### <a id="issue-kuestenlogik-bowire-1090"></a>✅ Done · [#1090](https://github.com/Kuestenlogik/Bowire/issues/1090) MCP adapter: a nested message field reaches the agent as a bare object, without its fields
-
-`BuildInputSchema` in the MCP adapter maps a field of type `message` to `{ "type": "object" }` and stops there. The fields of the nested message (`BowireFieldInfo.MessageType`) never reach the tool's input schema, nor do enum values. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1090)
-
-#### <a id="issue-kuestenlogik-bowire-1092"></a>✅ Done · [#1092](https://github.com/Kuestenlogik/Bowire/issues/1092) Stream list in the second pane of a split work area does not follow new messages; its scrollbar is barely visible
-
-- In a split work area, a stream or channel opened in the second pane fills its message list, but the list stays at the top: new messages run out below the visible part. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1092)
-
-#### <a id="issue-kuestenlogik-bowire-1093"></a>✅ Done · [#1093](https://github.com/Kuestenlogik/Bowire/issues/1093) A viewer in the second pane of a split work area stays empty; maximize and Esc act on the first pane
-
-- A stream or unary answer with a viewer (map, sequence) opened in the second pane of a split work area shows the viewer's header, but its body stays empty: the viewer is never mounted. - The viewer's maximize button, and Esc to restore, act on the first `.bowire-widget-pane` in the document, which … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1093)
-
-#### <a id="issue-kuestenlogik-bowire-1094"></a>✅ Done · [#1094](https://github.com/Kuestenlogik/Bowire/issues/1094) A plugin's schema hints never reach the annotation store in a host that maps Bowire
-
-`/api/semantics/effective` lists no plugin hints in a host that maps Bowire (`AddBowire` + `MapBowire`), even for a plugin that implements `IBowireSchemaHints`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1094)
-
-#### <a id="issue-kuestenlogik-bowire-1095"></a>✅ Done · [#1095](https://github.com/Kuestenlogik/Bowire/issues/1095) Sequence view on a recorded stream: check it draws on replay
-
-#1048 asked that the sequence view work on a recorded stream as well as a live one. The view reads frames from `ctx.frames$` whatever their source, but replaying a recording in the workbench was not checked in the browser when #1048 shipped. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1095)
-
-#### <a id="issue-kuestenlogik-bowire-1096"></a>✅ Done · [#1096](https://github.com/Kuestenlogik/Bowire/issues/1096) Mock with state: data buckets and CRUD routes
-
-Part of #683, slice 1. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1096)
-
-#### <a id="issue-kuestenlogik-bowire-1097"></a>✅ Done · [#1097](https://github.com/Kuestenlogik/Bowire/issues/1097) Mock configuration from the Mocks rail and MCP
-
-Part of #683, slice 2. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1097)
-
-#### <a id="issue-kuestenlogik-bowire-1098"></a>✅ Done · [#1098](https://github.com/Kuestenlogik/Bowire/issues/1098) Mock buckets derived from an OpenAPI schema
-
-Part of #683, slice 3. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1098)
-
-#### <a id="issue-kuestenlogik-bowire-1099"></a>✅ Done · [#1099](https://github.com/Kuestenlogik/Bowire/issues/1099) Mock templating: request-aware helpers in overrides and rules, deterministic under a seed
-
-Part of #683, slice 4. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1099)
-
-#### <a id="issue-kuestenlogik-bowire-1100"></a>✅ Done · [#1100](https://github.com/Kuestenlogik/Bowire/issues/1100) Mock admin API: bucket state, routes on and off, reload
-
-Part of #683, slice 5. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1100)
-
-#### <a id="issue-kuestenlogik-bowire-1101"></a>✅ Done · [#1101](https://github.com/Kuestenlogik/Bowire/issues/1101) Mock: latency and faults per route
-
-Part of #683, slice 6. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1101)
-
-#### <a id="issue-kuestenlogik-bowire-1102"></a>✅ Done · [#1102](https://github.com/Kuestenlogik/Bowire/issues/1102) A GitHub Action that runs bowire mock as a service
-
-Part of #683, slice 7. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1102)
-
-#### <a id="issue-kuestenlogik-bowire-1103"></a>✅ Done · [#1103](https://github.com/Kuestenlogik/Bowire/issues/1103) bowire mock --mock-config and MCP mockConfig ignore the configuration's auth block
-
-A mock configuration's `auth` block (#562) is enforced only when the workbench applies the configuration to a running mock (`POST /api/mocks/{id}/config/apply`, and `POST /api/mocks` with `config` since #1097). Started from the CLI or MCP, it is not: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1103)
-
-#### <a id="issue-kuestenlogik-bowire-1104"></a>✅ Done · [#1104](https://github.com/Kuestenlogik/Bowire/issues/1104) Mock host port allocator races between managers; tests serialise around it
-
-`BowireMockHostManager.AllocateFreePort` probes 5180..5199 with a `TcpListener` and releases the port; `MockServer` binds it later. Two managers (or a manager and anything else) can probe the same free port and one of them fails with "address already in use". [[more]](https://github.com/Kuestenlogik/Bowire/issues/1104)
-
-#### <a id="issue-kuestenlogik-bowire-1105"></a>✅ Done · [#1105](https://github.com/Kuestenlogik/Bowire/issues/1105) MCP bowire.mock.start cannot start a schema mock: no schema source reaches it
-
-`bowire.mock.start` with `schema`, `grpcSchema` or `graphqlSchema` builds `MockServerOptions` without `SchemaSources`, `LiveSchemaHandlers` or `HostingExtensions`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1105)
-
-#### <a id="issue-kuestenlogik-bowire-1106"></a>✅ Done · [#1106](https://github.com/Kuestenlogik/Bowire/issues/1106) Keyring test races the 5 s CLI timeout with a dotnet start on a loaded machine
-
-`OsKeyringBackendSeamTests.DefaultRunProcess_RealCommand_ReturnsExitCodeAndStdout` failed once in a full gate run (Bowire.Tests took 271 s, the machine under memory pressure) and passes on its own. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1106)
-
-#### <a id="issue-kuestenlogik-bowire-1107"></a>✅ Done · [#1107](https://github.com/Kuestenlogik/Bowire/issues/1107) Mocks rail: fault editors' dropdowns go blank after a re-render
-
-The selects of the mock fault-rule editor (kind, latency distribution) lose their value as soon as the card renders again, for example after picking a latency shape: every select shows blank (selectedIndex -1). Saving then still sends the right values, but the editor no longer shows them. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1107)
-
-#### <a id="issue-kuestenlogik-bowire-1108"></a>✅ Done · [#1108](https://github.com/Kuestenlogik/Bowire/issues/1108) Mocks rail: the fault-injection card counts its rules in English only
-
-The head of the Mocks rail's fault-injection card builds its count as `activeCount + ' rule' + (activeCount === 1 ? '' : 's')`, so a German workbench reads "0 rules" next to translated headings. The other config cards use `mocks.countUnit` with a translated unit.
-
-#### <a id="issue-kuestenlogik-bowire-1109"></a>✅ Done · [#1109](https://github.com/Kuestenlogik/Bowire/issues/1109) Mock: conditional rules of --mock-config are dropped on a CLI or MCP start
-
-A schema mock started with `bowire mock --schema … --mock-config cfg.json`, MCP `bowire.mock.start` or `MockServer` applies the configuration's `fieldOverrides` but not its `conditionalRules`: a request the rule matches gets the schema's default answer. Only the workbench's live apply compiles rules into stubs. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1109)
-
-#### <a id="issue-kuestenlogik-bowire-1110"></a>✅ Done · [#1110](https://github.com/Kuestenlogik/Bowire/issues/1110) Workbench: a textarea built with el() shows none of its text
-
-`el('textarea', { value })` sets `value` as an attribute (`setAttribute`), which a <textarea> ignores: its text is its content or its `value` property. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1110)
-
-#### <a id="issue-kuestenlogik-bowire-1111"></a>✅ Done · [#1111](https://github.com/Kuestenlogik/Bowire/issues/1111) Script ctx: sendRequest and scoped variables
-
-Follow-up of #1061, which shipped the further assertions, log levels and `ctx.version` (2) in both engines. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1111)
-
-#### <a id="issue-kuestenlogik-bowire-1113"></a>✅ Done · [#1113](https://github.com/Kuestenlogik/Bowire/issues/1113) Standalone workbench started with --url logs a 502 from /api/services on every load
-
-Found while checking #1059 in the browser. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1113)
-
-#### <a id="issue-kuestenlogik-bowire-1114"></a>✅ Done · [#1114](https://github.com/Kuestenlogik/Bowire/issues/1114) Workbench start hangs for minutes when started from the home directory (recursive config watcher)
-
-Found while checking #1073 on Linux (Xfce panel in WSL). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1114)
-
-#### <a id="issue-kuestenlogik-bowire-1115"></a>✅ Done · [#1115](https://github.com/Kuestenlogik/Bowire/issues/1115) SOAP: every edit of the request asks /api/invoke/prepare, even with the Code tab closed
-
-Found from the red CI (e2e: soap-invoke 'the console records the request the browser actually sent', workspace-reaches-plugins), red since 4cc7b378. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1115)
-
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
 #### <a id="issue-kuestenlogik-bowire-620"></a>⬜ Backlog · [#620](https://github.com/Kuestenlogik/Bowire/issues/620) Benchmark: measure time to first chunk, not just the whole round trip
@@ -525,9 +233,9 @@ In a full IntegrationTests run on a loaded machine (other builds running alongsi
 
 In the full gate of 3fef049c (#1071) the suite Kuestenlogik.Bowire.Protocol.Mcp.Tests failed once; the gate script did not keep the output, so the failing test is unknown. Ten runs since (one alone, five in a row, three while Bowire.Tests ran alongside, one inside a second full gate) passed 108/108. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1112)
 
-#### <a id="issue-kuestenlogik-bowire-1117"></a>✅ Done · [#1117](https://github.com/Kuestenlogik/Bowire/issues/1117) Release: the nuget.org push of Kuestenlogik.Bowire.Tool runs into dotnet nuget push's 300 s default
+#### <a id="issue-kuestenlogik-bowire-1119"></a>⬜ Backlog · [#1119](https://github.com/Kuestenlogik/Bowire/issues/1119) Security scan: security checks a protocol plugin contributes
 
-The v2.12.0 release run failed at 'Publish to nuget.org': 46 packages were pushed, then Kuestenlogik.Bowire.Tool.2.12.0.nupkg (the dotnet tool, the largest package) hit dotnet nuget push's default timeout of 300 seconds ('Pushing took too long'), and the push of it and of every package after it stop … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1117)
+The OWASP scan's protocol probes are built into the scanner (`IOwaspProtocolProbe` is internal, the list is fixed in `OwaspApiSuite`). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1119)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -685,74 +393,6 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 
 > **Status:** obsolete, not done. The premise no longer holds — the body below records why; the original proposal is in the issue history. [[more]](https://github.com/Kuestenlogik/Bowire/issues/215)
 
-### Protocol.Akka v1.3 — See what runs: tree, lifecycle, log, mailbox time, Ask, MCP
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-126"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#126](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/126) Move to Bowire 2.12: stream samples over MCP, parallel host tests, no detector workaround
-
-Several pieces of v1.3 wait on Bowire 2.12, which is not published yet. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/126)
-
-### Protocol.Akka v1.4 — Cluster: membership, remote parity, sharding, pubsub, singletons, distributed data
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-130"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#130](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/130) Follow a message across nodes: the send on A tied to the enqueue on B
-
-Follow-up of #113, which ships one tap across every node with the node on each frame. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/130)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-111"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#111](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/111) Cluster membership: nodes, roles, status, leader and reachability, live
-
-> `area:workbench`
-
-The first question in a cluster incident is "who is in the cluster, and who is unreachable?" The workbench cannot answer it. Listed as a candidate on this repository's roadmap. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/111)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-112"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#112](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/112) Cluster Sharding: regions, shard distribution, entities, rebalancing, and a message to one entity
-
-> `area:workbench`
-
-In most production Akka clusters, sharding is the core, and it is opaque: which node holds which shard, how many entities each has, when shards move, and how to reach one entity by its id. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/112)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-113"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#113](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/113) One tap across all nodes, and a message followed from node to node
-
-> `area:plugin-sdk`
-
-The remote tap relays the messages of the node the relay runs on, through one ClusterClient connection. In a cluster a conversation crosses nodes: the sender is on one, the recipient on another, and each connection shows only its part. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/113)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-114"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#114](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/114) Distributed PubSub: topics, subscribers, and publishing from the workbench
-
-> `area:plugin-sdk`
-
-Distributed PubSub is Akka's in-cluster message bus. Bowire treats MQTT and Kafka topics as first-class; Akka topics are invisible. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/114)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-115"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#115](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/115) Distributed Data: keys, CRDT values, and their changes, live
-
-> `area:plugin-sdk`
-
-Distributed Data holds replicated state whose current value differs per node until it converges. Seeing the keys, the value on each node and the changes as they arrive answers consistency questions that are otherwise guesswork. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/115)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-116"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#116](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/116) Cluster singletons and split brain: where each singleton runs, handovers, and the resolver's decisions
-
-> `area:plugin-sdk`
-
-Two classic incident questions: on which node does the singleton run right now, and why did the cluster down that node? Neither is visible in the workbench. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/116)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-117"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#117](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/117) Remote parity: mailboxes, throughput, tree and lifecycle over the remote tap, and Tell / Ask with the same policy
-
-> `area:plugin-sdk`
-
-The standalone CLI attached over ClusterClient sees the message stream only; `Tap/Mailboxes`, `Tap/Throughput` and `Tap/Tell` are embedded-only (listed as a candidate on this repository's roadmap). Most Akka systems run as services where embedding the workbench is not an option. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/117)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-119"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#119](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/119) Akka.Management as a source: cluster state from its HTTP endpoints, without a package in the host
-
-> `area:plugin-sdk`
-
-Attaching the CLI to a cluster today needs `Kuestenlogik.Bowire.Protocol.Akka.Remote` in the host and a reachable ClusterClient receptionist. Many clusters already run Akka.Management, whose HTTP endpoints expose members, shards and health. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/119)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-129"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#129](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/129) PubSub: subscribers per node
-
-Follow-up of #114. PubSub/Topics shows each topic with the number of subscribers the observing node's mediator knows of across the cluster. Which node holds which subscriber is in the mediator's bucket registry, which Akka.NET 1.5 does not expose (CountSubscribers answers a total). … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/129)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-133"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#133](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/133) PubSub/Topics counts only the observing node's subscribers, but says across the cluster
-
-PubSub/Topics asks the observing node's mediator CountSubscribers(topic) and describes the number as the subscribers across the cluster (method summary, README, code comment). … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/133)
-
 ### Protocol.Akka v1.5 — Deeper: persistence, streams, routers, serialization, security checks
 
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-106"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#106](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/106) Akka.Persistence inspector: journal, snapshots and recovery per persistenceId
@@ -785,7 +425,7 @@ Bowire's security scan covers HTTP, gRPC, WebSocket, MQTT and SSE. An Akka clust
 
 Inside one process Akka never serializes, so a message type that cannot cross the network, or crosses it in a format nobody intended, is found only in a cluster. Large messages that exceed the frame size are found the same way. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/118)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-120"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#120](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120) Watching in trimmed and AOT hosts: the tap's answers without reflection, payloads rendered from registered type info
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-120"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#120](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120) Watching in trimmed and AOT hosts: the tap's answers without reflection, payloads rendered from registered type info
 
 Follow-up to #90, which made Tell work in a trimmed or AOT host. With the trim and AOT analyzers on (`-p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true`), the rest of the embedded plugin still reports: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120)
 
