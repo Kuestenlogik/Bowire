@@ -114,27 +114,48 @@ public sealed class NatsServerFixture : IAsyncLifetime
 
         Directory.CreateDirectory(cacheRoot);
         var url = $"https://github.com/nats-io/nats-server/releases/download/v{Version}/{assetStem}.{ext}";
-        var archivePath = SafePath.Combine(cacheRoot, $"{assetStem}.{ext}");
+        // #1120: the cache is shared by every test process on the machine.
+        // Each one downloads and extracts under its own name and moves the
+        // finished exe into place, so no process overwrites an exe another
+        // one is running or starts one that is still being written.
+        var unique = $"{Environment.ProcessId}-{Guid.NewGuid():N}";
+        var archivePath = SafePath.Combine(cacheRoot, $"{assetStem}.{unique}.{ext}");
+        var stagedExe = SafePath.Combine(cacheRoot, $"{exeName}.{unique}.part");
 
-        await DownloadWithRetryAsync(url, archivePath).ConfigureAwait(false);
-
-        if (isWindows)
-            ExtractExeFromZip(archivePath, exeName, cachedExe);
-        else
-            await ExtractExeFromTarGzAsync(archivePath, exeName, cachedExe).ConfigureAwait(false);
-
-        try { File.Delete(archivePath); } catch { /* keep cache lean, non-fatal */ }
-
-        if (!OperatingSystem.IsWindows() && File.Exists(cachedExe))
+        try
         {
-            var mode = File.GetUnixFileMode(cachedExe);
-            File.SetUnixFileMode(cachedExe,
-                mode | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
-        }
+            await DownloadWithRetryAsync(url, archivePath).ConfigureAwait(false);
 
-        if (!File.Exists(cachedExe))
-            throw new InvalidOperationException(
-                $"nats-server binary '{exeName}' not found in {assetStem}.{ext}");
+            if (isWindows)
+                ExtractExeFromZip(archivePath, exeName, stagedExe);
+            else
+                await ExtractExeFromTarGzAsync(archivePath, exeName, stagedExe).ConfigureAwait(false);
+
+            if (!File.Exists(stagedExe))
+                throw new InvalidOperationException(
+                    $"nats-server binary '{exeName}' not found in {assetStem}.{ext}");
+
+            if (!OperatingSystem.IsWindows())
+            {
+                var mode = File.GetUnixFileMode(stagedExe);
+                File.SetUnixFileMode(stagedExe,
+                    mode | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
+            }
+
+            try
+            {
+                File.Move(stagedExe, cachedExe, overwrite: false);
+            }
+            catch (IOException) when (File.Exists(cachedExe))
+            {
+                // Another process put its copy in place first: use that one.
+            }
+        }
+        finally
+        {
+            try { File.Delete(archivePath); } catch (IOException) { /* keep cache lean, non-fatal */ }
+            try { File.Delete(stagedExe); } catch (IOException) { /* only left when the move lost */ }
+        }
         return cachedExe;
     }
 
