@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Text.Json;
+using Kuestenlogik.Bowire.Endpoints;
 using Kuestenlogik.Bowire.Plugins;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -98,6 +99,13 @@ public sealed class OwaspScanEndpoints : IBowireEndpointContribution
                 // target can't stall the request.
                 var registry = BowireProtocolRegistry.Discover();
                 findings.AddRange(await OwaspApiSuite.RunProtocolProbesAsync(req.Target, registry, authA, authB, TimeSpan.FromSeconds(12), ctx.RequestAborted).ConfigureAwait(false));
+
+                // Checks the plugins contribute (#1119), on the host's own
+                // instances: an embedded plugin sees its host. The built-in
+                // probes above re-initialise theirs, so they keep fresh ones.
+                findings.AddRange(await OwaspApiSuite.RunPluginSecurityChecksAsync(req.Target,
+                    BowireEndpointHelpers.GetRegistry().Protocols, authA, protocolMetadata: null,
+                    TimeSpan.FromSeconds(12), ctx.RequestAborted).ConfigureAwait(false));
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException or InvalidOperationException or UriFormatException or IOException)
             {

@@ -1,6 +1,8 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
+using Kuestenlogik.Bowire.Security;
+
 namespace Kuestenlogik.Bowire.Security.Scanner;
 
 /// <summary>Per-entry status after rolling a scan's findings up against the OWASP catalog.</summary>
@@ -327,6 +329,92 @@ internal static class OwaspApiSuite
         }
         return merged;
     }
+
+    /// <summary>
+    /// Run the security checks the loaded plugins contribute through
+    /// <see cref="IBowireSecurityChecks"/> (#1119), each bounded by
+    /// <paramref name="perPluginTimeout"/>. Each result becomes a finding under
+    /// the OWASP entry it names; a plugin that throws or runs out of time gives
+    /// one error finding, and a result naming no OWASP API Top 10 (2023) entry
+    /// is refused as an error rather than dropped.
+    /// </summary>
+    /// <remarks>
+    /// The plugins are called as they are: the workbench hands its host's own
+    /// instances, which an embedded plugin needs to see its host; the CLI
+    /// hands fresh ones it initialised itself.
+    /// </remarks>
+    public static async Task<IReadOnlyList<ScanFinding>> RunPluginSecurityChecksAsync(
+        string target, IEnumerable<IBowireProtocol> protocols, IList<string> authHeaders,
+        IReadOnlyDictionary<string, string>? protocolMetadata, TimeSpan perPluginTimeout, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(protocols);
+        var context = new BowireSecurityCheckContext(target)
+        {
+            AuthHeaders = [.. authHeaders],
+            Metadata = protocolMetadata,
+        };
+        var merged = new List<ScanFinding>();
+        foreach (var protocol in protocols)
+        {
+            if (protocol is not IBowireSecurityChecks checks) continue;
+            try
+            {
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                cts.CancelAfter(perPluginTimeout);
+                var results = await checks.RunSecurityChecksAsync(context, cts.Token).WaitAsync(cts.Token).ConfigureAwait(false);
+                merged.AddRange(results.Select(r => PluginFinding(protocol.Id, r)));
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                merged.Add(PluginMarker(protocol.Id, ScanFindingStatus.Error, "TIMEOUT",
+                    $"The '{protocol.Id}' plugin's security checks did not finish within {perPluginTimeout.TotalSeconds:0}s."));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                merged.Add(PluginMarker(protocol.Id, ScanFindingStatus.Error, "ERROR", ex.Message));
+            }
+        }
+        return merged;
+    }
+
+    private static readonly string[] s_severities = ["info", "low", "medium", "high", "critical"];
+
+    private static ScanFinding PluginFinding(string protocolId, BowireSecurityCheckResult result)
+    {
+        var entry = OwaspApiCatalog.Entries.FirstOrDefault(e => string.Equals(e.Id, result.OwaspApi?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (entry is null)
+        {
+            return PluginMarker(protocolId, ScanFindingStatus.Error, $"{result.Id}-NO-OWASP-ENTRY",
+                $"The '{protocolId}' check '{result.Id}' names '{result.OwaspApi}', which is no OWASP API Security Top 10 (2023) entry (API1:2023 … API10:2023).");
+        }
+        var severity = s_severities.FirstOrDefault(s => string.Equals(s, result.Severity, StringComparison.OrdinalIgnoreCase)) ?? "medium";
+        return new ScanFinding
+        {
+            Template = SyntheticTemplate.Build(
+                id: $"BWR-PLUGIN-{protocolId.ToUpperInvariant()}-{result.Id}",
+                name: result.Title,
+                cwe: result.Cwe, owaspApi: entry.Tag, severity: severity, cvss: null,
+                remediation: result.Remediation ?? ""),
+            Status = result.Status switch
+            {
+                BowireSecurityCheckStatus.Vulnerable => ScanFindingStatus.Vulnerable,
+                BowireSecurityCheckStatus.Safe => ScanFindingStatus.Safe,
+                _ => ScanFindingStatus.Skipped,
+            },
+            Detail = result.Detail,
+        };
+    }
+
+    private static ScanFinding PluginMarker(string protocolId, ScanFindingStatus status, string suffix, string detail) => new()
+    {
+        Template = SyntheticTemplate.Build(
+            id: $"BWR-PLUGIN-{protocolId.ToUpperInvariant()}-{suffix}",
+            name: $"{protocolId} security checks ({status})",
+            cwe: null, owaspApi: null, severity: "info", cvss: null,
+            remediation: $"Diagnostic marker for the {protocolId} plugin's security checks."),
+        Status = status,
+        Detail = detail,
+    };
 
     /// <summary>
     /// Well-known sub-paths to try for a protocol that may be mounted below the

@@ -618,6 +618,13 @@ public static class ScanCommand
             Fold(await OwaspApiSuite.RunProtocolProbesAsync(
                 options.Target, registry, effectiveAuth, options.AuthHeadersB,
                 ProtocolMetadataFor(options), protocolTimeout, ct).ConfigureAwait(false));
+
+            // Checks the loaded plugins contribute for their own protocols
+            // (#1119), on fresh instances initialised as standalone clients.
+            var checking = registry.Protocols.Where(p => p is IBowireSecurityChecks).ToList();
+            foreach (var plugin in checking) plugin.Initialize(null);
+            Fold(await OwaspApiSuite.RunPluginSecurityChecksAsync(
+                options.Target, checking, effectiveAuth, ProtocolMetadataFor(options), protocolTimeout, ct).ConfigureAwait(false));
         }
 
         // Active (mutating / aggressive) probes — #395–#400. Opt-in only, and

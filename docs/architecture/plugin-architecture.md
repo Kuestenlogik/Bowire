@@ -134,6 +134,20 @@ Today's only first-party `IBowireCliCommand` is `ScanCliCommand` from `Kuestenlo
 
 Plugin authors who want their own `bowire mycmd` verb add a `PackageReference` on `Kuestenlogik.Bowire.Cli`, implement `IBowireCliCommand`, and ship the plugin via NuGet — `bowire plugin install <id>` lands it under `~/.bowire/plugins/`, and the next `bowire --help` shows the verb.
 
+## IBowireSecurityChecks
+
+Optional companion to `IBowireProtocol`, under `Kuestenlogik.Bowire.Security` in the core: a plugin that knows its protocol's exposures contributes checks for them to the OWASP scan.
+
+```csharp
+public interface IBowireSecurityChecks
+{
+    Task<IReadOnlyList<BowireSecurityCheckResult>> RunSecurityChecksAsync(
+        BowireSecurityCheckContext context, CancellationToken ct);
+}
+```
+
+`BowireSecurityCheckContext` carries the scan's target, its `--auth-header` values and the plugin's metadata. A `BowireSecurityCheckResult` has an id, a title, the OWASP API Top 10 (2023) entry it rolls up to (`API8:2023`), a status (`Vulnerable`, `Safe`, `Skipped`), a detail, and optionally a severity, a remediation and a CWE. Answer nothing for a target that is not your protocol, and `Safe` for a check that ran and found nothing. The scanner bounds the call by its per-probe timeout and isolates a plugin that throws. In the workbench it calls the host's own plugin instance, so an embedded plugin can inspect its host's configuration. See [Checks a plugin contributes](../security/owasp-api/index.md#checks-a-plugin-contributes).
+
 ## IBowireMockEmitter
 
 Recording-replay extension point — lives under `Kuestenlogik.Bowire.Mocking` in the core package, consumed by `Kuestenlogik.Bowire.Mock` (the mock-server engine). Implementations are wire plugins that produce traffic against a target the same way a captured recording did:
