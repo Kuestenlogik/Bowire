@@ -121,6 +121,21 @@ public sealed class BowireK6SummaryTests
     }
 
     [Fact]
+    public void Build_WritesTimeToFirstChunkOnlyForAStreamedRun()
+    {
+        // #620 — absent for a run that did not stream, a trend when it did,
+        // and a first-chunk budget hangs off that trend.
+        Assert.False(Assert.IsType<JsonObject>(BowireK6Summary.Build(Sample())["metrics"]).ContainsKey(BowireK6Summary.FirstChunkMetric));
+
+        var streamed = BowireBenchmarkStats.From([100, 200], 0, 1, [10, 30]);
+        Assert.True(BowireBenchmarkThreshold.TryParse("ttfc-p95 < 50", out var t, out _));
+        var doc = BowireK6Summary.Build(streamed, [t!.Evaluate(streamed)]);
+        var ttfc = Assert.IsType<JsonObject>(Assert.IsType<JsonObject>(doc["metrics"])[BowireK6Summary.FirstChunkMetric]);
+        Assert.Equal(30, Assert.IsType<JsonObject>(ttfc["values"])["max"]!.GetValue<double>());
+        Assert.True(Assert.IsType<JsonObject>(ttfc["thresholds"])["ttfc-p95<50"]!["ok"]!.GetValue<bool>());
+    }
+
+    [Fact]
     public void Build_InvertsHttpReqFailedLikeK6()
     {
         // k6 counts failures as the 'passes' of the failure rate; the rail

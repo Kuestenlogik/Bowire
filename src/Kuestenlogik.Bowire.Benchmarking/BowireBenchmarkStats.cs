@@ -55,6 +55,14 @@ public sealed class BowireBenchmarkStats
     public IReadOnlyList<double> SortedLatencies { get; private init; } = [];
 
     /// <summary>
+    /// #620 — time to first chunk over the streamed calls that produced
+    /// one, as statistics of its own (<see cref="Count"/> is the calls with a
+    /// first chunk; its errors and throughput are zero). Null when the run
+    /// did not stream: absent, not a zero that reads as a very fast server.
+    /// </summary>
+    public BowireBenchmarkStats? FirstChunk { get; private init; }
+
+    /// <summary>
     /// Compute the statistics for a run. <paramref name="latenciesMs"/> may
     /// arrive in any order — it is sorted here, once, so every percentile
     /// reads from the same canonical array.
@@ -63,6 +71,15 @@ public sealed class BowireBenchmarkStats
     /// <param name="errors">How many calls failed.</param>
     /// <param name="elapsedSeconds">Wall-clock duration of the run, for throughput.</param>
     public static BowireBenchmarkStats From(IEnumerable<double> latenciesMs, int errors, double elapsedSeconds)
+        => From(latenciesMs, errors, elapsedSeconds, null);
+
+    /// <summary>
+    /// #620 — the statistics of a run that may have streamed:
+    /// <paramref name="firstChunksMs"/> holds the time to first chunk of each
+    /// completed streamed call, or is null when the run did not stream.
+    /// </summary>
+    public static BowireBenchmarkStats From(
+        IEnumerable<double> latenciesMs, int errors, double elapsedSeconds, IEnumerable<double>? firstChunksMs)
     {
         ArgumentNullException.ThrowIfNull(latenciesMs);
 
@@ -88,6 +105,7 @@ public sealed class BowireBenchmarkStats
             P95 = PercentileOfSorted(sorted, 95),
             P99 = PercentileOfSorted(sorted, 99),
             SortedLatencies = sorted,
+            FirstChunk = firstChunksMs is null ? null : From(firstChunksMs, 0, 0, null),
         };
     }
 
@@ -107,10 +125,18 @@ public sealed class BowireBenchmarkStats
     /// <summary>
     /// Read one metric by its <see cref="BowireBenchmarkMetric"/> id — the
     /// seam thresholds evaluate through, so adding a metric doesn't mean
-    /// teaching the threshold evaluator about it separately.
+    /// teaching the threshold evaluator about it separately. A first-chunk
+    /// metric of a run that did not stream is <see cref="double.NaN"/>.
     /// </summary>
     public double Value(BowireBenchmarkMetric metric) => metric switch
     {
+        BowireBenchmarkMetric.TtfcP50 => FirstChunk?.P50 ?? double.NaN,
+        BowireBenchmarkMetric.TtfcP90 => FirstChunk?.P90 ?? double.NaN,
+        BowireBenchmarkMetric.TtfcP95 => FirstChunk?.P95 ?? double.NaN,
+        BowireBenchmarkMetric.TtfcP99 => FirstChunk?.P99 ?? double.NaN,
+        BowireBenchmarkMetric.TtfcAvg => FirstChunk?.Avg ?? double.NaN,
+        BowireBenchmarkMetric.TtfcMin => FirstChunk?.Min ?? double.NaN,
+        BowireBenchmarkMetric.TtfcMax => FirstChunk?.Max ?? double.NaN,
         BowireBenchmarkMetric.P50 => P50,
         BowireBenchmarkMetric.P90 => P90,
         BowireBenchmarkMetric.P95 => P95,

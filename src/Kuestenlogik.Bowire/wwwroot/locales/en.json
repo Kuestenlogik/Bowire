@@ -2247,6 +2247,8 @@
   "bench.exportK6Summary": "Export as k6-summary JSON",
   "bench.exportOtlp": "Export as OTLP metrics JSON",
   "bench.latencyLastRun": "Latency (last run)",
+  "bench.firstChunkLastRun": "Time to first chunk (last run)",
+  "bench.firstChunkNone": "No stream sent a chunk.",
   "bench.throughput": "Throughput",
   "bench.perEndpoint": "Per-endpoint breakdown",
   "bench.noRunYet": "No run yet. Configure the load above and hit Run.",

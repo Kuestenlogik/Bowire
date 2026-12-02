@@ -34,6 +34,27 @@ public enum BowireBenchmarkMetric
 
     /// <summary>Completed calls per second.</summary>
     Throughput,
+
+    /// <summary>#620 — median time to first chunk of a streamed call, milliseconds.</summary>
+    TtfcP50,
+
+    /// <summary>#620 — 90th-percentile time to first chunk, milliseconds.</summary>
+    TtfcP90,
+
+    /// <summary>#620 — 95th-percentile time to first chunk, milliseconds.</summary>
+    TtfcP95,
+
+    /// <summary>#620 — 99th-percentile time to first chunk, milliseconds.</summary>
+    TtfcP99,
+
+    /// <summary>#620 — mean time to first chunk, milliseconds.</summary>
+    TtfcAvg,
+
+    /// <summary>#620 — fastest first chunk, milliseconds.</summary>
+    TtfcMin,
+
+    /// <summary>#620 — slowest first chunk, milliseconds.</summary>
+    TtfcMax,
 }
 
 /// <summary>Comparison a threshold applies between the measured value and the budget.</summary>
@@ -119,7 +140,7 @@ public sealed class BowireBenchmarkThreshold
 
         if (!TryParseMetric(parts[0], out var metric))
         {
-            error = $"'{parts[0]}' is not a known metric — use p50 / p90 / p95 / p99 / avg / min / max / error-rate / throughput";
+            error = $"'{parts[0]}' is not a known metric — use p50 / p90 / p95 / p99 / avg / min / max / error-rate / throughput, or ttfc-p50 … ttfc-max for streams";
             return false;
         }
 
@@ -165,6 +186,14 @@ public sealed class BowireBenchmarkThreshold
             case "MAX": metric = BowireBenchmarkMetric.Max; return true;
             case "ERRORRATE": case "ERRORS": case "HTTPREQFAILED": metric = BowireBenchmarkMetric.ErrorRate; return true;
             case "THROUGHPUT": case "RPS": case "REQS": metric = BowireBenchmarkMetric.Throughput; return true;
+            // #620 — 'ttfc' alone is the median, as 'med' is for latency.
+            case "TTFC": case "TTFCP50": case "TTFCMED": case "TTFCMEDIAN": metric = BowireBenchmarkMetric.TtfcP50; return true;
+            case "TTFCP90": metric = BowireBenchmarkMetric.TtfcP90; return true;
+            case "TTFCP95": metric = BowireBenchmarkMetric.TtfcP95; return true;
+            case "TTFCP99": metric = BowireBenchmarkMetric.TtfcP99; return true;
+            case "TTFCAVG": case "TTFCMEAN": metric = BowireBenchmarkMetric.TtfcAvg; return true;
+            case "TTFCMIN": metric = BowireBenchmarkMetric.TtfcMin; return true;
+            case "TTFCMAX": metric = BowireBenchmarkMetric.TtfcMax; return true;
             default: metric = default; return false;
         }
     }
@@ -174,7 +203,9 @@ public sealed class BowireBenchmarkThreshold
     {
         ArgumentNullException.ThrowIfNull(stats);
         var actual = stats.Value(Metric);
-        var ok = Operator switch
+        // An absent metric (time to first chunk of a run that did not
+        // stream) breaches its budget rather than passing it unseen.
+        var ok = !double.IsNaN(actual) && Operator switch
         {
             BowireThresholdOperator.LessThan => actual < Budget,
             BowireThresholdOperator.LessThanOrEqual => actual <= Budget,
@@ -214,6 +245,13 @@ public sealed class BowireBenchmarkThreshold
         BowireBenchmarkMetric.Max => "max",
         BowireBenchmarkMetric.ErrorRate => "error-rate",
         BowireBenchmarkMetric.Throughput => "throughput",
+        BowireBenchmarkMetric.TtfcP50 => "ttfc-p50",
+        BowireBenchmarkMetric.TtfcP90 => "ttfc-p90",
+        BowireBenchmarkMetric.TtfcP95 => "ttfc-p95",
+        BowireBenchmarkMetric.TtfcP99 => "ttfc-p99",
+        BowireBenchmarkMetric.TtfcAvg => "ttfc-avg",
+        BowireBenchmarkMetric.TtfcMin => "ttfc-min",
+        BowireBenchmarkMetric.TtfcMax => "ttfc-max",
         // Every member is named above; the arm exists only to satisfy the
         // compiler's exhaustiveness check for a cast-in enum value.
         _ => metric.ToString(),
@@ -223,7 +261,14 @@ public sealed class BowireBenchmarkThreshold
     public static bool IsLatency(BowireBenchmarkMetric metric) => metric
         is BowireBenchmarkMetric.P50 or BowireBenchmarkMetric.P90 or BowireBenchmarkMetric.P95
         or BowireBenchmarkMetric.P99 or BowireBenchmarkMetric.Avg or BowireBenchmarkMetric.Min
-        or BowireBenchmarkMetric.Max;
+        or BowireBenchmarkMetric.Max
+        || IsFirstChunk(metric);
+
+    /// <summary>#620 — true when the metric is a time to first chunk, which only a streamed run has.</summary>
+    public static bool IsFirstChunk(BowireBenchmarkMetric metric) => metric
+        is BowireBenchmarkMetric.TtfcP50 or BowireBenchmarkMetric.TtfcP90 or BowireBenchmarkMetric.TtfcP95
+        or BowireBenchmarkMetric.TtfcP99 or BowireBenchmarkMetric.TtfcAvg or BowireBenchmarkMetric.TtfcMin
+        or BowireBenchmarkMetric.TtfcMax;
 }
 
 /// <summary>Outcome of checking one threshold against a run.</summary>

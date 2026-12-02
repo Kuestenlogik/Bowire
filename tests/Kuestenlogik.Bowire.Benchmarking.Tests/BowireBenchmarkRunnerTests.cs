@@ -130,6 +130,64 @@ public sealed class BowireBenchmarkRunnerTests
     /// Minimal protocol stub: counts calls, can delay, and can script a
     /// status or a throw per call index.
     /// </summary>
+    [Fact]
+    public async Task RunAsync_StreamsAStreamingMethodAndTimesItsFirstChunk()
+    {
+        // #620 — the first chunk comes after 40 ms and the stream ends 40 ms
+        // later: time to first chunk and the whole call are told apart.
+        var protocol = new ScriptedProtocol { Streams = true, BeforeFirstChunkMs = 40, AfterFirstChunkMs = 40 };
+        var run = await BowireBenchmarkRunner.RunAsync(protocol, Request(iterations: 5),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(run.Streamed);
+        Assert.Equal(5, protocol.StreamCalls);
+        Assert.Equal(0, protocol.Calls);
+        var firstChunk = Assert.IsType<BowireBenchmarkStats>(run.Stats.FirstChunk);
+        Assert.Equal(5, firstChunk.Count);
+        Assert.True(firstChunk.Min >= 40, $"first chunk {firstChunk.Min} ms");
+        Assert.True(run.Stats.Min >= 80, $"whole call {run.Stats.Min} ms");
+        Assert.True(run.Stats.Value(BowireBenchmarkMetric.TtfcP95) < run.Stats.P95);
+    }
+
+    [Fact]
+    public async Task RunAsync_AUnaryMethodHasNoFirstChunkRatherThanZero()
+    {
+        var protocol = new ScriptedProtocol();
+        var run = await BowireBenchmarkRunner.RunAsync(protocol, Request(iterations: 3),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(run.Streamed);
+        Assert.Null(run.Stats.FirstChunk);
+        Assert.True(double.IsNaN(run.Stats.Value(BowireBenchmarkMetric.TtfcP95)));
+        Assert.True(BowireBenchmarkThreshold.TryParse("ttfc-p95 < 500", out var threshold, out _));
+        Assert.False(threshold!.Evaluate(run.Stats).Ok);
+    }
+
+    [Fact]
+    public async Task RunAsync_AStreamWithoutChunksCountsAsDoneWithoutAFirstChunk()
+    {
+        var protocol = new ScriptedProtocol { Streams = true, Chunks = 0 };
+        var run = await BowireBenchmarkRunner.RunAsync(protocol, Request(iterations: 4),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(4, run.Stats.Count);
+        Assert.Equal(0, run.Stats.FirstChunk!.Count);
+    }
+
+    [Fact]
+    public async Task RunAsync_AnExplicitStreamingFlagSkipsDiscovery()
+    {
+        // Discovery says unary; the request says streaming and wins.
+        var protocol = new ScriptedProtocol { Chunks = 1 };
+        var run = await BowireBenchmarkRunner.RunAsync(protocol, new BowireBenchmarkRequest
+        {
+            ServerUrl = "http://localhost", Service = "Svc", Method = "M", Iterations = 2, Streaming = true,
+        }, TestContext.Current.CancellationToken);
+
+        Assert.True(run.Streamed);
+        Assert.Equal(2, protocol.StreamCalls);
+    }
+
     private sealed class ScriptedProtocol : IBowireProtocol
     {
         private int _calls;
@@ -141,6 +199,15 @@ public sealed class BowireBenchmarkRunnerTests
         public int DelayMs { get; init; }
         public int ThrowEvery { get; init; }
         public Func<int, string>? StatusFor { get; init; }
+
+        // #620 — a stream: discovery lists Svc/M as server streaming, and
+        // each call waits before its first chunk and again before it ends.
+        public bool Streams { get; init; }
+        public int BeforeFirstChunkMs { get; init; }
+        public int AfterFirstChunkMs { get; init; }
+        public int Chunks { get; init; } = 3;
+        public int StreamCalls => _streamCalls;
+        private int _streamCalls;
 
         public string Id => "scripted";
         public string Name => "scripted";
@@ -169,15 +236,25 @@ public sealed class BowireBenchmarkRunnerTests
         }
 
         public Task<List<BowireServiceInfo>> DiscoverAsync(string serverUrl, bool showInternalServices, CancellationToken ct = default)
-            => Task.FromResult(new List<BowireServiceInfo>());
+            => Task.FromResult(new List<BowireServiceInfo>
+            {
+                new("Svc", "pkg", [new BowireMethodInfo("M", "Svc/M", false, Streams, Message("In"), Message("Out"), Streams ? "ServerStreaming" : "Unary")]),
+            });
+
+        private static BowireMessageInfo Message(string name) => new(name, name, []);
 
         public async IAsyncEnumerable<string> InvokeStreamAsync(string serverUrl, string service, string method,
             List<string> jsonMessages, bool showInternalServices,
             Dictionary<string, string>? metadata = null,
             [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
         {
-            await Task.CompletedTask.ConfigureAwait(false);
-            yield break;
+            Interlocked.Increment(ref _streamCalls);
+            if (BeforeFirstChunkMs > 0) await Task.Delay(BeforeFirstChunkMs, ct).ConfigureAwait(false);
+            for (var i = 0; i < Chunks; i++)
+            {
+                yield return "{}";
+                if (i == 0 && AfterFirstChunkMs > 0) await Task.Delay(AfterFirstChunkMs, ct).ConfigureAwait(false);
+            }
         }
 
         public Task<IBowireChannel?> OpenChannelAsync(string serverUrl, string service, string method,

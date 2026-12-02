@@ -31,13 +31,25 @@ public sealed class BowireBenchmarkRequest
 
     /// <summary>Metadata headers to send with every call.</summary>
     public IReadOnlyDictionary<string, string>? Metadata { get; init; }
+
+    /// <summary>
+    /// #620 — whether the method streams its answer. A streaming call is
+    /// read to its end and also timed to its first chunk. Null asks the
+    /// plugin's discovery once before the run; see
+    /// <see cref="BowireBenchmarkRunner.IsStreamingAsync"/>.
+    /// </summary>
+    public bool? Streaming { get; init; }
 }
 
 /// <summary>One completed benchmark run.</summary>
 /// <param name="Stats">Aggregate statistics over the measured calls.</param>
 /// <param name="ElapsedMs">Wall-clock duration of the measured phase.</param>
 /// <param name="FirstError">The first error message observed, if any — the operator's first clue.</param>
-public sealed record BowireBenchmarkRun(BowireBenchmarkStats Stats, long ElapsedMs, string? FirstError);
+public sealed record BowireBenchmarkRun(BowireBenchmarkStats Stats, long ElapsedMs, string? FirstError)
+{
+    /// <summary>#620 — whether the calls were streamed, so time to first chunk was measured.</summary>
+    public bool Streamed { get; init; }
+}
 
 /// <summary>
 /// Drives a protocol plugin's invoke path in a loop and collects latencies
@@ -61,6 +73,7 @@ public static class BowireBenchmarkRunner
 
         var iterations = Math.Max(0, request.Iterations);
         var concurrency = Math.Max(1, request.Concurrency);
+        var streaming = request.Streaming ?? await IsStreamingAsync(protocol, request, ct).ConfigureAwait(false);
 
         // Warm-up calls are made and discarded — their latencies would
         // otherwise drag the percentiles toward first-call costs (JIT,
@@ -69,10 +82,11 @@ public static class BowireBenchmarkRunner
         for (var i = 0; i < Math.Max(0, request.Warmup); i++)
         {
             ct.ThrowIfCancellationRequested();
-            await InvokeOnceAsync(protocol, request, ct).ConfigureAwait(false);
+            await InvokeOnceAsync(protocol, request, streaming, ct).ConfigureAwait(false);
         }
 
         var latencies = new double[iterations];
+        var firstChunks = new double?[iterations];
         var failed = new bool[iterations];
         var errors = new string?[iterations];
 
@@ -95,10 +109,11 @@ public static class BowireBenchmarkRunner
                         ct.ThrowIfCancellationRequested();
 
                         var callSw = Stopwatch.StartNew();
-                        var (ok, error) = await InvokeOnceAsync(protocol, request, ct).ConfigureAwait(false);
+                        var (ok, error, firstChunk) = await InvokeOnceAsync(protocol, request, streaming, ct).ConfigureAwait(false);
                         callSw.Stop();
 
                         latencies[index] = callSw.Elapsed.TotalMilliseconds;
+                        firstChunks[index] = firstChunk;
                         failed[index] = !ok;
                         errors[index] = error;
                     }
@@ -112,6 +127,7 @@ public static class BowireBenchmarkRunner
         // measures how fast the server said no. Count it in the error rate
         // and keep it out of the percentiles.
         var measured = new List<double>(iterations);
+        var measuredFirstChunks = new List<double>(iterations);
         var errorCount = 0;
         string? firstError = null;
         for (var i = 0; i < iterations; i++)
@@ -124,15 +140,51 @@ public static class BowireBenchmarkRunner
             else
             {
                 measured.Add(latencies[i]);
+                // A stream that ended without a chunk has no first-chunk time.
+                if (firstChunks[i] is { } first) measuredFirstChunks.Add(first);
             }
         }
 
-        var stats = BowireBenchmarkStats.From(measured, errorCount, sw.Elapsed.TotalSeconds);
-        return new BowireBenchmarkRun(stats, sw.ElapsedMilliseconds, firstError);
+        var stats = BowireBenchmarkStats.From(measured, errorCount, sw.Elapsed.TotalSeconds,
+            streaming ? measuredFirstChunks : null);
+        return new BowireBenchmarkRun(stats, sw.ElapsedMilliseconds, firstError) { Streamed = streaming };
     }
 
-    private static async Task<(bool Ok, string? Error)> InvokeOnceAsync(
-        IBowireProtocol protocol, BowireBenchmarkRequest request, CancellationToken ct)
+    /// <summary>
+    /// #620 — whether <paramref name="request"/>'s method streams, as the
+    /// plugin's discovery describes it: server streaming without client
+    /// streaming, which <see cref="IBowireProtocol.InvokeStreamAsync"/>
+    /// serves. A method discovery does not list, or a discovery that
+    /// fails, is taken as unary: the run then measures what it always did.
+    /// </summary>
+    public static async Task<bool> IsStreamingAsync(
+        IBowireProtocol protocol, BowireBenchmarkRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(protocol);
+        ArgumentNullException.ThrowIfNull(request);
+        List<Models.BowireServiceInfo> services;
+        try
+        {
+            services = await protocol.DiscoverAsync(request.ServerUrl, true, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+        var method = services
+            .Where(s => string.Equals(s.Name, request.Service, StringComparison.Ordinal))
+            .SelectMany(s => s.Methods)
+            .FirstOrDefault(m => string.Equals(m.Name, request.Method, StringComparison.Ordinal)
+                || string.Equals(m.FullName, request.Method, StringComparison.Ordinal));
+        return method is { ServerStreaming: true, ClientStreaming: false };
+    }
+
+    private static async Task<(bool Ok, string? Error, double? FirstChunkMs)> InvokeOnceAsync(
+        IBowireProtocol protocol, BowireBenchmarkRequest request, bool streaming, CancellationToken ct)
     {
         try
         {
@@ -141,13 +193,28 @@ public static class BowireBenchmarkRunner
                 : new Dictionary<string, string>(request.Metadata, StringComparer.Ordinal);
             var messages = request.Body is null ? new List<string>() : [request.Body];
 
+            if (streaming)
+            {
+                // The clock runs from the call to the first element; the
+                // caller's stopwatch takes the whole stream to its end.
+                var sw = Stopwatch.StartNew();
+                double? first = null;
+                await foreach (var _ in protocol.InvokeStreamAsync(
+                    request.ServerUrl, request.Service, request.Method,
+                    messages, false, metadata, ct).ConfigureAwait(false))
+                {
+                    first ??= sw.Elapsed.TotalMilliseconds;
+                }
+                return (true, null, first);
+            }
+
             var result = await protocol.InvokeAsync(
                 request.ServerUrl, request.Service, request.Method,
                 messages, false, metadata, ct).ConfigureAwait(false);
 
             return IsOk(result?.Status)
-                ? (true, null)
-                : (false, $"status {result?.Status ?? "(none)"}");
+                ? (true, null, null)
+                : (false, $"status {result?.Status ?? "(none)"}", null);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -157,7 +224,7 @@ public static class BowireBenchmarkRunner
         {
             // Any transport-level throw is one failed call, not a failed
             // run — the whole point of the error-rate metric.
-            return (false, ex.Message);
+            return (false, ex.Message, null);
         }
     }
 

@@ -23,6 +23,11 @@ A protocol plugin can contribute checks to the OWASP scan by implementing `IBowi
 `bowire scan` and the workbench's scan run them next to the built-in probes, and each result lands under the OWASP entry it names, in the coverage table, the report and SARIF.
 In the workbench an embedded plugin checks its own host, for example how an Akka.NET actor system is exposed.
 
+### Benchmarks measure the time to first chunk (#620)
+A benchmark of a server-streaming method reads every stream to its end and also records when its first chunk arrived.
+`bowire bench run` prints both distributions and gates on `ttfc-p95` and its siblings; the k6-summary export carries the first chunk as `bowire_time_to_first_chunk`.
+The workbench's Benchmarks rail streams such methods too and shows the first-chunk percentiles beside the latency.
+
 ## Breaking changes
 
 <!-- Each change has been on a back-compat ramp through the prior minor

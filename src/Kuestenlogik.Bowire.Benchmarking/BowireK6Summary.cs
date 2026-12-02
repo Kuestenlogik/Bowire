@@ -27,6 +27,9 @@ public static class BowireK6Summary
 {
     private static readonly JsonSerializerOptions WriteOpts = new() { WriteIndented = true };
 
+    /// <summary>#620 — the k6 metric name time to first chunk is written under.</summary>
+    public const string FirstChunkMetric = "bowire_time_to_first_chunk";
+
     /// <summary>
     /// Build the summary document for <paramref name="stats"/>, annotating
     /// each metric with any threshold that constrains it.
@@ -92,6 +95,10 @@ public static class BowireK6Summary
             ["checks"] = checks,
         };
 
+        // #620 — a streamed run's time to first chunk as a trend of its
+        // own; a run that did not stream has none rather than zeros.
+        if (stats.FirstChunk is { } firstChunk) metrics[FirstChunkMetric] = Trend(firstChunk);
+
         AttachThresholds(metrics, thresholds);
 
         return new JsonObject { ["metrics"] = metrics };
@@ -134,6 +141,7 @@ public static class BowireK6Summary
             {
                 BowireBenchmarkMetric.ErrorRate => "http_req_failed",
                 BowireBenchmarkMetric.Throughput => "http_reqs",
+                var m when BowireBenchmarkThreshold.IsFirstChunk(m) => FirstChunkMetric,
                 _ => "http_req_duration",
             };
             if (metrics[metricName] is not JsonObject metric) continue;

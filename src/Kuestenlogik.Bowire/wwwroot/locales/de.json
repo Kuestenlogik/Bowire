@@ -2243,6 +2243,8 @@
   "bench.exportK6Summary": "Als k6-summary-JSON exportieren",
   "bench.exportOtlp": "Als OTLP-Metriken-JSON exportieren",
   "bench.latencyLastRun": "Latenz (letzter Lauf)",
+  "bench.firstChunkLastRun": "Zeit bis zum ersten Chunk (letzter Lauf)",
+  "bench.firstChunkNone": "Kein Stream hat einen Chunk geschickt.",
   "bench.throughput": "Durchsatz",
   "bench.perEndpoint": "Aufschlüsselung je Endpunkt",
   "bench.noRunYet": "Noch kein Lauf. Stellen Sie oben die Last ein und starten Sie.",

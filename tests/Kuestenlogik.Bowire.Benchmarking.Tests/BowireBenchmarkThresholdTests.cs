@@ -151,4 +151,32 @@ public sealed class BowireBenchmarkThresholdTests
         Assert.Equal(t.Operator, round.Operator);
         Assert.Equal(t.Budget, round.Budget);
     }
+
+    [Theory]
+    [InlineData("ttfc < 500", BowireBenchmarkMetric.TtfcP50, "ttfc-p50<500")]
+    [InlineData("ttfc-p95 < 500", BowireBenchmarkMetric.TtfcP95, "ttfc-p95<500")]
+    [InlineData("ttfc-p(99) <= 800", BowireBenchmarkMetric.TtfcP99, "ttfc-p99<=800")]
+    [InlineData("TTFC_AVG < 300", BowireBenchmarkMetric.TtfcAvg, "ttfc-avg<300")]
+    [InlineData("ttfc-max < 2000", BowireBenchmarkMetric.TtfcMax, "ttfc-max<2000")]
+    public void TryParse_ReadsTimeToFirstChunk(string spec, BowireBenchmarkMetric metric, string canonical)
+    {
+        // #620
+        Assert.True(BowireBenchmarkThreshold.TryParse(spec, out var threshold, out var error), error);
+        Assert.Equal(metric, threshold!.Metric);
+        Assert.Equal(canonical, threshold.ToString());
+        Assert.True(BowireBenchmarkThreshold.IsFirstChunk(metric));
+        Assert.True(BowireBenchmarkThreshold.IsLatency(metric));
+    }
+
+    [Fact]
+    public void Evaluate_ReadsTheFirstChunkStatistics()
+    {
+        var stats = BowireBenchmarkStats.From([100, 200, 300], 0, 1, [10, 20, 30]);
+        Assert.True(BowireBenchmarkThreshold.TryParse("ttfc-max < 25", out var tight, out _));
+        Assert.True(BowireBenchmarkThreshold.TryParse("ttfc-max < 35", out var loose, out _));
+
+        Assert.Equal(30, tight!.Evaluate(stats).Actual);
+        Assert.False(tight.Evaluate(stats).Ok);
+        Assert.True(loose!.Evaluate(stats).Ok);
+    }
 }

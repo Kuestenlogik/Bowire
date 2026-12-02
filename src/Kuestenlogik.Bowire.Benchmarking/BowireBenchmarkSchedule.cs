@@ -196,6 +196,11 @@ public sealed class BowireBenchmarkScheduleRun
     [JsonPropertyName("throughput")]
     public double Throughput { get; set; }
 
+    /// <summary>#620 — 95th-percentile time to first chunk, milliseconds; null when the method did not stream.</summary>
+    [JsonPropertyName("ttfcP95")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? TtfcP95 { get; set; }
+
     /// <summary>Threshold verdicts, newest run's own budgets.</summary>
     [JsonPropertyName("thresholds")]
     public List<BowireBenchmarkScheduleThreshold> Thresholds { get; init; } = [];

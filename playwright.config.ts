@@ -152,6 +152,19 @@ export default defineConfig({
             reuseExistingServer: !process.env.CI,
             env: serverEnv
         },
+        // benchmark-run.spec.ts runs a benchmark end to end (#1121, #620). The
+        // Benchmarks rail ships with the Tool, not with the MCP sample's own
+        // workbench, so a Tool of its own on 5196 points at the sample's MCP
+        // endpoint: its tools are finite server streams. Benchmarks live in a
+        // workspace, so it starts with one.
+        {
+            command: 'dotnet run --project src/Kuestenlogik.Bowire.Tool -c Release -- '
+                + '--port 5196 --no-browser --auto-create-initial-workspace --url mcp@http://localhost:5190/mcp',
+            url: 'http://localhost:5196/',
+            timeout: 180_000,
+            reuseExistingServer: !process.env.CI,
+            env: serverEnv
+        },
         {
             command: 'dotnet run --project src/Kuestenlogik.Bowire.Tool -c Release -- '
                 + '--port 5191 --no-browser --url soap@http://localhost:5195/Calculator.asmx?wsdl',

@@ -7438,6 +7438,11 @@
         // CSV row order is meaningful for time-series scrubbing.
         iterations: [],         // [{ i, target, durationMs, status, pass, ranAt }]
         targetStats: {},        // targetKey → { label, count, errors, durations[], statusCounts{} }
+        // #620 — time to first chunk of each successful streamed call;
+        // `streamed` says whether any target streamed at all, so a run
+        // without streams reports the metric as absent, not as zero.
+        firstChunks: [],
+        streamed: false,
         startTime: 0,
         endTime: 0,
         config: { n: 100, concurrency: 1 }
@@ -7456,6 +7461,8 @@
             iterationTargets: [],
             iterations: [],
             targetStats: {},
+            firstChunks: [],
+            streamed: false,
             startTime: 0,
             endTime: 0,
             config: config || benchmark.config
@@ -7621,7 +7628,31 @@
             p95: percentile(95),
             p99: percentile(99),
             throughput: totalSec > 0 ? (sorted.length / totalSec) : 0,
-            totalSeconds: totalSec
+            totalSeconds: totalSec,
+            ttfc: benchmark.streamed ? computeFirstChunkStats(benchmark.firstChunks) : null
+        };
+    }
+
+    // #620 — time-to-first-chunk statistics over a run's streamed calls,
+    // nearest-rank like the latency ones (and BowireBenchmarkStats).
+    function computeFirstChunkStats(samples) {
+        var sorted = (samples || []).slice().sort(function (a, b) { return a - b; });
+        function percentile(p) {
+            if (sorted.length === 0) return 0;
+            var idx = Math.ceil((p / 100) * sorted.length) - 1;
+            return sorted[Math.max(0, Math.min(idx, sorted.length - 1))];
+        }
+        var sum = 0;
+        for (var i = 0; i < sorted.length; i++) sum += sorted[i];
+        return {
+            count: sorted.length,
+            min: sorted.length > 0 ? sorted[0] : 0,
+            max: sorted.length > 0 ? sorted[sorted.length - 1] : 0,
+            avg: sorted.length > 0 ? sum / sorted.length : 0,
+            p50: percentile(50),
+            p90: percentile(90),
+            p95: percentile(95),
+            p99: percentile(99)
         };
     }
 

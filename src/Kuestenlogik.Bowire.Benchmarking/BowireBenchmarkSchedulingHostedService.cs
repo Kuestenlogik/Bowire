@@ -182,6 +182,7 @@ public sealed class BowireBenchmarkSchedulingHostedService : BackgroundService
             P95 = result.Stats.P95,
             P99 = result.Stats.P99,
             Throughput = result.Stats.Throughput,
+            TtfcP95 = result.Stats.FirstChunk?.P95,
             Passed = passed,
             FirstError = result.FirstError,
         };
@@ -190,6 +191,7 @@ public sealed class BowireBenchmarkSchedulingHostedService : BackgroundService
         activity?.SetTag("bowire.benchmark.p95", result.Stats.P95);
         activity?.SetTag("bowire.benchmark.error_rate", result.Stats.ErrorRate);
         activity?.SetTag("bowire.benchmark.throughput", result.Stats.Throughput);
+        if (result.Stats.FirstChunk is { } firstChunk) activity?.SetTag("bowire.benchmark.ttfc_p95", firstChunk.P95);
         activity?.SetTag("bowire.benchmark.passed", passed);
         if (!passed) activity?.SetStatus(ActivityStatusCode.Error, "threshold breached");
 

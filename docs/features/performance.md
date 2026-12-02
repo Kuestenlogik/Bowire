@@ -128,7 +128,7 @@ bowire bench run Weather/getCurrent -url rest@http://localhost:6000 \
 | `--fail-on-threshold` | Exit non-zero when any budget is breached -- the CI gate. |
 | `--k6-summary <file>` | Write the run as k6-summary JSON, thresholds included. |
 
-Metrics you can set a budget on: `p50`, `p90`, `p95`, `p99`, `avg`, `min`, `max`, `error-rate` (0..1) and `throughput` (calls/second). k6's own `p(95)` spelling parses too, so a budget can be copied straight out of a k6 script.
+Metrics you can set a budget on: `p50`, `p90`, `p95`, `p99`, `avg`, `min`, `max`, `error-rate` (0..1), `throughput` (calls/second) and, for streaming methods, the `ttfc` metrics (see below). k6's own `p(95)` spelling parses too, so a budget can be copied straight out of a k6 script.
 
 The `--k6-summary` export carries each budget the way k6 reports its own -- keyed by its source text inside the metric it constrains:
 
@@ -140,6 +140,22 @@ The `--k6-summary` export carries each budget the way k6 reports its own -- keye
 ```
 
 so a dashboard that already ingests k6 summaries finds Bowire's budgets where it looks for k6's.
+
+### Streaming methods -- time to first chunk
+
+A server-streaming method (a gRPC server stream, an MCP tool that reports progress, an SSE endpoint) is measured from start to finish **and** to its first chunk. The total says how long the whole answer took; the first chunk says how long a caller waits before it sees anything. Both the CLI and the rail detect a streaming method from discovery and report both numbers:
+
+```
+  first chunk  min 9.7ms   p50 14ms   p90 21ms   p95 31ms   p99 77ms   max 412ms   avg 18ms
+```
+
+Budgets on the first chunk use the `ttfc` metrics: `ttfc` (the median), `ttfc-p50`, `ttfc-p90`, `ttfc-p95`, `ttfc-p99`, `ttfc-avg`, `ttfc-min`, `ttfc-max`:
+
+```bash
+bowire bench run bowire.samples.greeter.Greeter/SayHelloStream -url grpc@http://localhost:5183   -n 200 -c 4 --threshold "ttfc-p95 < 100" --threshold "p95 < 3000" --fail-on-threshold
+```
+
+A `ttfc` budget on a method that answers in one piece is refused with exit code 64: it has no first chunk to measure. The k6-summary export writes the first chunk as its own trend, `bowire_time_to_first_chunk`, and attaches `ttfc` budgets there. In the rail the run panel shows a *Time to first chunk* section next to the latency.
 
 ### Per-request budget or aggregate budget?
 

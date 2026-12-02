@@ -415,6 +415,12 @@
             var serviceUrlParam = serverUrlParamForService(targetService, false);
             var protocolId = target.protocol || targetService.source
                 || (typeof selectedProtocol !== 'undefined' ? selectedProtocol : undefined);
+            // #620 — a server-streaming method is read to its end through
+            // /api/invoke/stream and also timed to its first chunk.
+            var targetMethod = (targetService.methods || []).find(function (m) { return m.name === target.method; });
+            if (targetMethod && targetMethod.serverStreaming && !targetMethod.clientStreaming) {
+                return _invokeStreamingBenchmarkTarget(targetService, target, messages, meta, protocolId);
+            }
             var t0 = performance.now();
             try {
                 var resp = await fetch(config.prefix + '/api/invoke' + serviceUrlParam, {
@@ -526,6 +532,68 @@
         return { pass: false, durationMs: 0, statusLabel: 'UnknownType' };  // i18n-exempt: machine status label: the aggregation key for the run summary and written verbatim into the CSV, k6-summary and OTLP exports
     }
 
+    // #620 — one streamed call, read off the same SSE endpoint the
+    // workbench streams through: `data:` frames, then `event: done` or
+    // `event: error`. Returns the dispatch shape plus firstChunkMs, the
+    // time from sending to the first frame (null when none came). A frame
+    // carrying an `error` sibling (#712) fails the call as the stream's
+    // own error event does.
+    async function _invokeStreamingBenchmarkTarget(targetService, target, messages, meta, protocolId) {
+        var url = config.prefix + '/api/invoke/stream'
+            + '?service=' + encodeURIComponent(target.service)
+            + '&method=' + encodeURIComponent(target.method)
+            + '&messages=' + encodeURIComponent(JSON.stringify(messages))
+            + (protocolId ? '&protocol=' + encodeURIComponent(protocolId) : '')
+            + (Object.keys(meta).length > 0 ? '&metadata=' + encodeURIComponent(JSON.stringify(meta)) : '')
+            + serverUrlParamForService(targetService, true);
+        var t0 = performance.now();
+        var firstChunkMs = null;
+        var failed = false;
+        var ended = false;
+        try {
+            var resp = await fetch(url, { headers: { 'Accept': 'text/event-stream' } });
+            if (!resp.ok || !resp.body) {
+                return { pass: false, durationMs: performance.now() - t0, statusLabel: String(resp.status), firstChunkMs: null };
+            }
+            var reader = resp.body.getReader();
+            var decoder = new TextDecoder();
+            var buffer = '';
+            while (!ended) {
+                var chunk = await reader.read();
+                if (chunk.done) break;
+                buffer += decoder.decode(chunk.value, { stream: true });
+                var cut;
+                while (!ended && (cut = buffer.indexOf('\n\n')) >= 0) {
+                    var frame = buffer.slice(0, cut);
+                    buffer = buffer.slice(cut + 2);
+                    var eventName = 'message';
+                    var data = '';
+                    frame.split('\n').forEach(function (line) {
+                        if (line.indexOf('event:') === 0) eventName = line.slice(6).trim();
+                        else if (line.indexOf('data:') === 0) data += line.slice(5).trim();
+                    });
+                    if (eventName === 'done') { ended = true; break; }
+                    if (eventName === 'error') { failed = true; ended = true; break; }
+                    if (firstChunkMs === null) firstChunkMs = performance.now() - t0;
+                    try {
+                        var parsed = JSON.parse(data);
+                        if (parsed && parsed.error && parsed.error.message) failed = true;
+                    } catch { /* a frame that is not JSON is still a chunk */ }
+                }
+            }
+            if (ended) { try { await reader.cancel(); } catch { /* already closed */ } }
+        } catch {
+            return { pass: false, durationMs: performance.now() - t0, statusLabel: 'NetworkError', firstChunkMs: null };  // i18n-exempt: machine status label: the aggregation key for the run summary and written verbatim into the CSV, k6-summary and OTLP exports
+        }
+        return {
+            pass: !failed,
+            durationMs: performance.now() - t0,
+            statusLabel: failed ? 'Error' : 'OK',  // i18n-exempt: status label, aggregated into statusCounts and written to the CSV, k6-summary and OTLP exports
+            firstChunkMs: firstChunkMs,
+            streamed: true
+        };
+    }
+
     // #1121 — the key a hit is rolled up and exported under (targetStats,
     // CSV per-method rows, OTLP bowire.target.key): the target's identity,
     // so the same target in two runs keeps its key.
@@ -583,7 +651,10 @@
                 label: _benchmarkTargetLabel(target),
                 durationMs: r && typeof r.durationMs === 'number' ? r.durationMs : 0,
                 statusLabel: r && r.statusLabel ? r.statusLabel : (r && r.pass ? 'OK' : 'Error'),  // i18n-exempt: status label, aggregated into statusCounts and written to the CSV, k6-summary and OTLP exports
-                pass: !!(r && r.pass)
+                pass: !!(r && r.pass),
+                // #620
+                streamed: !!(r && r.streamed),
+                firstChunkMs: r && typeof r.firstChunkMs === 'number' ? r.firstChunkMs : null
             };
         }
         if (spec.mode === 'parallel' && targets.length > 1) {
@@ -700,6 +771,15 @@
                     slot.count++;
                     if (h.pass) slot.durations.push(h.durationMs || 0);
                     else slot.errors++;
+                    // #620 — first chunks of the successful streamed calls.
+                    if (h.streamed) {
+                        benchmark.streamed = true;
+                        if (!slot.firstChunks) slot.firstChunks = [];
+                        if (h.pass && h.firstChunkMs !== null) {
+                            benchmark.firstChunks.push(h.firstChunkMs);
+                            slot.firstChunks.push(h.firstChunkMs);
+                        }
+                    }
                     slot.statusCounts[h.statusLabel] = (slot.statusCounts[h.statusLabel] || 0) + 1;
                 });
 
@@ -1275,7 +1355,11 @@
                 count: s.count,
                 errors: s.errors,
                 durations: sorted,
-                statusCounts: Object.assign({}, s.statusCounts || {})
+                statusCounts: Object.assign({}, s.statusCounts || {}),
+                // #620 — absent for a target that did not stream.
+                firstChunks: Array.isArray(s.firstChunks)
+                    ? s.firstChunks.slice().sort(function (a, b) { return a - b; })
+                    : undefined
             };
         }
         return out;
@@ -2567,6 +2651,20 @@
                     statTile('avg', _fmtMs(s.avg), 'min ' + _fmtMs(s.min) + ' · max ' + _fmtMs(s.max))
                 )
             ));
+            // #620 — only a run that streamed has a time to first chunk.
+            if (s.ttfc) {
+                main.appendChild(el('div', { className: 'bowire-ws-detail-section', 'data-bench-section': 'first-chunk' },
+                    el('div', { className: 'bowire-ws-detail-section-label', textContent: t('bench.firstChunkLastRun') }),
+                    s.ttfc.count > 0
+                        ? el('div', { className: 'bowire-ws-detail-stats' },
+                            statTile('p50', _fmtMs(s.ttfc.p50)),
+                            statTile('p90', _fmtMs(s.ttfc.p90)),
+                            statTile('p95', _fmtMs(s.ttfc.p95)),
+                            statTile('p99', _fmtMs(s.ttfc.p99)),
+                            statTile('avg', _fmtMs(s.ttfc.avg), 'min ' + _fmtMs(s.ttfc.min) + ' · max ' + _fmtMs(s.ttfc.max)))
+                        : el('div', { className: 'bowire-ws-detail-desc', textContent: t('bench.firstChunkNone') })
+                ));
+            }
             main.appendChild(el('div', { className: 'bowire-ws-detail-section' },
                 el('div', { className: 'bowire-ws-detail-section-label', textContent: t('bench.throughput') }),
                 el('div', { className: 'bowire-ws-detail-stats' },
@@ -3357,6 +3455,17 @@
                         'fails': failCount
                     }
                 },
+                // #620 — a streamed run's time to first chunk, under the
+                // name `bowire bench run --k6-summary` writes it.
+                bowire_time_to_first_chunk: s.ttfc ? {
+                    type: 'trend',
+                    contains: 'time',
+                    values: {
+                        'avg': s.ttfc.avg, 'min': s.ttfc.min, 'max': s.ttfc.max,
+                        'med': s.ttfc.p50, 'p(90)': s.ttfc.p90, 'p(95)': s.ttfc.p95,
+                        'p(99)': s.ttfc.p99, 'count': s.ttfc.count
+                    }
+                } : undefined,
                 vus: {
                     type: 'gauge',
                     contains: 'default',

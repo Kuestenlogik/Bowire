@@ -358,12 +358,7 @@ internal static class BenchCommand
         var body = await ReadBodyAsync(data, ct).ConfigureAwait(false);
         var metadata = ParseHeaders(headers);
 
-        await stdout.WriteLineAsync().ConfigureAwait(false);
-        await stdout.WriteLineAsync(
-            $"  Benchmark   {service}/{method}   {iterations} calls, concurrency {concurrency}"
-            + (warmup > 0 ? $", {warmup} warm-up" : "")).ConfigureAwait(false);
-
-        var run = await BowireBenchmarkRunner.RunAsync(protocol, new BowireBenchmarkRequest
+        var request = new BowireBenchmarkRequest
         {
             ServerUrl = resolvedUrl,
             Service = service,
@@ -373,6 +368,36 @@ internal static class BenchCommand
             Concurrency = concurrency,
             Warmup = warmup,
             Metadata = metadata,
+        };
+        // #620 — a streaming method is read to its end and timed to its first
+        // chunk. A first-chunk budget on a method that does not stream could
+        // never be met; say so before the load runs, like any bad budget.
+        var streaming = await BowireBenchmarkRunner.IsStreamingAsync(protocol, request, ct).ConfigureAwait(false);
+        var unmeasurable = thresholds.FirstOrDefault(t => !streaming && BowireBenchmarkThreshold.IsFirstChunk(t.Metric));
+        if (unmeasurable is not null)
+        {
+            await stderr.WriteLineAsync(
+                $"bowire bench run: --threshold {unmeasurable.Source} needs a streaming method; {service}/{method} answers in one piece, so it has no time to first chunk.").ConfigureAwait(false);
+            return ExitUsage;
+        }
+
+        await stdout.WriteLineAsync().ConfigureAwait(false);
+        await stdout.WriteLineAsync(
+            $"  Benchmark   {service}/{method}   {iterations} calls, concurrency {concurrency}"
+            + (warmup > 0 ? $", {warmup} warm-up" : "")
+            + (streaming ? ", streamed" : "")).ConfigureAwait(false);
+
+        var run = await BowireBenchmarkRunner.RunAsync(protocol, new BowireBenchmarkRequest
+        {
+            ServerUrl = request.ServerUrl,
+            Service = request.Service,
+            Method = request.Method,
+            Body = request.Body,
+            Iterations = request.Iterations,
+            Concurrency = request.Concurrency,
+            Warmup = request.Warmup,
+            Metadata = request.Metadata,
+            Streaming = streaming,
         }, ct).ConfigureAwait(false);
 
         await PrintSummaryAsync(stdout, run).ConfigureAwait(false);
@@ -413,6 +438,12 @@ internal static class BenchCommand
             $"  {s.Count} ok · {s.Errors} failed · {rps} req/s · {run.ElapsedMs} ms total").ConfigureAwait(false);
         await stdout.WriteLineAsync(
             $"  min {Ms(s.Min)}   p50 {Ms(s.P50)}   p90 {Ms(s.P90)}   p95 {Ms(s.P95)}   p99 {Ms(s.P99)}   max {Ms(s.Max)}   avg {Ms(s.Avg)}").ConfigureAwait(false);
+        if (s.FirstChunk is { } fc)
+        {
+            await stdout.WriteLineAsync(fc.Count > 0
+                ? $"  first chunk   min {Ms(fc.Min)}   p50 {Ms(fc.P50)}   p90 {Ms(fc.P90)}   p95 {Ms(fc.P95)}   p99 {Ms(fc.P99)}   max {Ms(fc.Max)}   avg {Ms(fc.Avg)}"
+                : "  first chunk   none: no stream sent a chunk").ConfigureAwait(false);
+        }
         if (s.Errors > 0 && !string.IsNullOrEmpty(run.FirstError))
         {
             await stdout.WriteLineAsync($"  first error: {run.FirstError}").ConfigureAwait(false);
