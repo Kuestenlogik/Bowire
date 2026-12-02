@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**5/14 done** · 9 backlog
+**6/14 done** · 8 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -24,9 +24,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1050](https://github.com/Kuestenlogik/Bowire/issues/1050) | Bowire | [Flows: expect a frame on a stream within a time, after a step](#issue-kuestenlogik-bowire-1050) | ⬜ Backlog | `area:plugin-sdk` |
 | [1051](https://github.com/Kuestenlogik/Bowire/issues/1051) | Bowire | [Record a message sequence and play it back into a target](#issue-kuestenlogik-bowire-1051) | ⬜ Backlog | `area:plugin-sdk` |
 | [1052](https://github.com/Kuestenlogik/Bowire/issues/1052) | Bowire | [Follow one request across protocols by its trace id](#issue-kuestenlogik-bowire-1052) | ⬜ Backlog | `area:plugin-sdk` |
-| [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ⬜ Backlog |  |
 | [620](https://github.com/Kuestenlogik/Bowire/issues/620) | Bowire | [Benchmark: measure time to first chunk, not just the whole round trip](#issue-kuestenlogik-bowire-620) | ✅ Done | `area:cli` |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ✅ Done |  |
+| [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ✅ Done |  |
 | [1119](https://github.com/Kuestenlogik/Bowire/issues/1119) | Bowire | [Security scan: security checks a protocol plugin contributes](#issue-kuestenlogik-bowire-1119) | ✅ Done |  |
 | [1120](https://github.com/Kuestenlogik/Bowire/issues/1120) | Bowire | [NATS test fixture: two test processes installing nats-server at once fail every test](#issue-kuestenlogik-bowire-1120) | ✅ Done |  |
 | [1121](https://github.com/Kuestenlogik/Bowire/issues/1121) | Bowire | [Benchmarks rail: every run fails at its first iteration, _benchmarkTargetKey is not defined](#issue-kuestenlogik-bowire-1121) | ✅ Done |  |
@@ -201,10 +201,6 @@ Reproducing a bug in a message-driven system often needs the exact sequence of m
 
 A request enters through HTTP or gRPC and continues as actor messages, MQTT publishes or Kafka records. Bowire sees each protocol on its own, and already receives OTLP traces. Following one request across all of them by its trace id would show the whole path in one place. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1052)
 
-#### <a id="issue-kuestenlogik-bowire-1112"></a>⬜ Backlog · [#1112](https://github.com/Kuestenlogik/Bowire/issues/1112) Protocol.Mcp.Tests: one unexplained failure in a full gate run
-
-In the full gate of 3fef049c (#1071) the suite Kuestenlogik.Bowire.Protocol.Mcp.Tests failed once; the gate script did not keep the output, so the failing test is unknown. Ten runs since (one alone, five in a row, three while Bowire.Tests ran alongside, one inside a second full gate) passed 108/108. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1112)
-
 #### <a id="issue-kuestenlogik-bowire-620"></a>✅ Done · [#620](https://github.com/Kuestenlogik/Bowire/issues/620) Benchmark: measure time to first chunk, not just the whole round trip
 
 > `area:cli`
@@ -214,6 +210,10 @@ In the full gate of 3fef049c (#1071) the suite Kuestenlogik.Bowire.Protocol.Mcp.
 #### <a id="issue-kuestenlogik-bowire-1091"></a>✅ Done · [#1091](https://github.com/Kuestenlogik/Bowire/issues/1091) NATS E2E: services discovery and JetStream info failed once on a loaded machine
 
 In a full IntegrationTests run on a loaded machine (other builds running alongside), two NATS round-trip tests failed: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1091)
+
+#### <a id="issue-kuestenlogik-bowire-1112"></a>✅ Done · [#1112](https://github.com/Kuestenlogik/Bowire/issues/1112) Protocol.Mcp.Tests: one unexplained failure in a full gate run
+
+In the full gate of 3fef049c (#1071) the suite Kuestenlogik.Bowire.Protocol.Mcp.Tests failed once; the gate script did not keep the output, so the failing test is unknown. Ten runs since (one alone, five in a row, three while Bowire.Tests ran alongside, one inside a second full gate) passed 108/108. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1112)
 
 #### <a id="issue-kuestenlogik-bowire-1119"></a>✅ Done · [#1119](https://github.com/Kuestenlogik/Bowire/issues/1119) Security scan: security checks a protocol plugin contributes
 
