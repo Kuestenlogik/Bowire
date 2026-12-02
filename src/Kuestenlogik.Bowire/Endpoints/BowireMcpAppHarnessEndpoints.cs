@@ -198,10 +198,22 @@ public sealed class McpAppHarnessSession
     /// error, or <paramref name="timeout"/> passes. The wait is a handshake on
     /// each arriving event; the timeout only bounds an app that never sends it.
     /// </summary>
-    public async Task<JsonObject> ExpectAsync(string method, JsonNode? expectedParams, TimeSpan timeout, CancellationToken ct)
+    public Task<JsonObject> ExpectAsync(string method, JsonNode? expectedParams, TimeSpan timeout, CancellationToken ct) =>
+        ExpectAsync(method, expectedParams, startTimeout: null, timeout, ct);
+
+    /// <summary>
+    /// #1112 — as <see cref="ExpectAsync(string, JsonNode?, TimeSpan, CancellationToken)"/>,
+    /// but <paramref name="timeout"/> counts from the app's first message: the
+    /// wait for the app to come up (a browser to start, its page to load) is
+    /// bounded by <paramref name="startTimeout"/> instead, so a slow start does
+    /// not eat the app's own time. Null starts the window at once. The outcome
+    /// says in <c>started</c> whether the app sent anything.
+    /// </summary>
+    public async Task<JsonObject> ExpectAsync(string method, JsonNode? expectedParams, TimeSpan? startTimeout, TimeSpan timeout, CancellationToken ct)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(timeout);
+        var started = startTimeout is null;
+        limit.CancelAfter(startTimeout ?? timeout);
         while (true)
         {
             Task changed;
@@ -209,8 +221,16 @@ public sealed class McpAppHarnessSession
             {
                 foreach (var e in _events)
                 {
-                    if (IsAppMessage(e, out var message) && McpAppMessageMatch.Matches(message, method, expectedParams))
-                        return Outcome(true, message, null);
+                    if (IsAppMessage(e, out var message))
+                    {
+                        if (!started)
+                        {
+                            started = true;
+                            limit.CancelAfter(timeout);
+                        }
+                        if (McpAppMessageMatch.Matches(message, method, expectedParams))
+                            return Outcome(true, message, null);
+                    }
                     if (e["kind"]?.GetValue<string>() == "error")
                         return Outcome(false, null, e["error"]?.GetValue<string>());
                 }

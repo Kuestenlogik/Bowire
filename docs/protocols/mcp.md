@@ -208,7 +208,7 @@ The check above says the app loads. A flow step can also **run** it ([#1071](htt
 
 - The app runs with the call's input and result, hosted as the response pane hosts it: the same view URL, policy, sandbox and `AppBridge`, its own `tools/call` and `resources/read` going to the server through `/api/invoke`.
 - `params` is matched by containment: an object by the keys it names, an array by its elements, recursively; leave it out to accept any params.
-- The wait ends when the app sends the message, or at `timeoutMs` (default `Bowire:McpApps:TimeoutMs`, 10 s). A step that fails says what the app sent instead: `app did not send ui/message within 4 s; it sent: ui/initialize, ui/notifications/initialized, tools/call`.
+- The wait ends when the app sends the message, or at `timeoutMs` (default `Bowire:McpApps:TimeoutMs`, 10 s). `timeoutMs` counts from the app's first message, so a slow browser start does not eat it; starting the browser and loading the app are bounded on their own by `Bowire:McpApps:StartTimeoutMs` (30 s), after which the step fails with `app did not start`. A step that fails says what the app sent instead: `app did not send ui/message within 4 s; it sent: ui/initialize, ui/notifications/initialized, tools/call`.
 
 Where the app runs:
 

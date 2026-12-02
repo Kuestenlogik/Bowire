@@ -62,15 +62,17 @@ internal sealed class McpAppTestHost : IAsyncDisposable
     /// Run the app <paramref name="spec"/> describes (tool, serverUrl, arguments,
     /// result, optional replay) and wait for a message with
     /// <paramref name="method"/> whose params contain <paramref name="expectedParams"/>.
+    /// <paramref name="timeout"/> counts from the app's first message; the browser
+    /// starting and the app loading are bounded by <paramref name="startTimeout"/>.
     /// The outcome is the session's: <c>matched</c>, <c>message</c>, <c>error</c>, <c>sent</c>.
     /// </summary>
-    public async Task<JsonObject> RunAsync(JsonObject spec, string method, JsonNode? expectedParams, TimeSpan timeout, CancellationToken ct)
+    public async Task<JsonObject> RunAsync(JsonObject spec, string method, JsonNode? expectedParams, TimeSpan startTimeout, TimeSpan timeout, CancellationToken ct)
     {
         var session = BowireMcpAppHarnessEndpoints.Create(spec);
         try
         {
             using var browser = ChromiumBrowser.Open(_browser, $"{_baseUrl}/api/ui/mcp-apps/harness?session={session.Id}", _headed);
-            return await session.ExpectAsync(method, expectedParams, timeout, ct).ConfigureAwait(false);
+            return await session.ExpectAsync(method, expectedParams, startTimeout, timeout, ct).ConfigureAwait(false);
         }
         finally
         {

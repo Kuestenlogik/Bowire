@@ -134,7 +134,7 @@ public sealed class FlowMcpAppRunTests : IDisposable
         };
 
         var outcome = await host.RunAsync(spec, "ui/message",
-            JsonNode.Parse("""{ "content": [ { "text": "got saved from the recording" } ] }"""), TimeSpan.FromSeconds(30), ct);
+            JsonNode.Parse("""{ "content": [ { "text": "got saved from the recording" } ] }"""), TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30), ct);
 
         Assert.True(outcome["matched"]?.GetValue<bool>() == true, outcome.ToJsonString());
     }

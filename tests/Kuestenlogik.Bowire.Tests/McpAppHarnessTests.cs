@@ -80,6 +80,47 @@ public sealed class McpAppHarnessTests
     }
 
     [Fact]
+    public async Task An_App_That_Never_Sends_Anything_Ends_The_Wait_At_The_Start_Bound()
+    {
+        // #1112 — the app's own window would be ten minutes; it never opens.
+        var session = BowireMcpAppHarnessEndpoints.Create(new JsonObject { ["tool"] = "board" });
+        try
+        {
+            var outcome = await session.ExpectAsync("ui/message", null, TimeSpan.FromMilliseconds(50), TimeSpan.FromMinutes(10), TestContext.Current.CancellationToken);
+
+            Assert.False(outcome["matched"]!.GetValue<bool>());
+            Assert.Empty(outcome["sent"]!.AsArray());
+        }
+        finally
+        {
+            BowireMcpAppHarnessEndpoints.Remove(session.Id);
+        }
+    }
+
+    [Fact]
+    public async Task The_Apps_Window_Opens_With_Its_First_Message()
+    {
+        // #1112 — a slow start (here: ten minutes allowed) does not eat the
+        // app's window; the window starts when the app first speaks.
+        var session = BowireMcpAppHarnessEndpoints.Create(new JsonObject { ["tool"] = "board" });
+        try
+        {
+            var waiting = session.ExpectAsync("ui/message", null, TimeSpan.FromMinutes(10), TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken);
+            session.Add(new JsonObject { ["kind"] = "status", ["status"] = "loading" });
+            session.Add(new JsonObject { ["kind"] = "message", ["direction"] = "in", ["message"] = Message("""{ "jsonrpc": "2.0", "id": 1, "method": "ui/initialize" }""") });
+
+            var outcome = await waiting;
+
+            Assert.False(outcome["matched"]!.GetValue<bool>());
+            Assert.Equal("ui/initialize", outcome["sent"]![0]!["method"]!.GetValue<string>());
+        }
+        finally
+        {
+            BowireMcpAppHarnessEndpoints.Remove(session.Id);
+        }
+    }
+
+    [Fact]
     public async Task A_Harness_Error_Ends_The_Wait_With_It()
     {
         var session = BowireMcpAppHarnessEndpoints.Create(new JsonObject { ["tool"] = "board" });

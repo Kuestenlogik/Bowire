@@ -24,6 +24,16 @@ internal sealed class FlowAppRuns(BowireProtocolRegistry registry, FlowTestCliOp
             ? TimeSpan.FromMilliseconds(ms)
             : TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// #1112 — how long the browser may take to start and the app to send its
+    /// first message, before the step's own wait begins:
+    /// <c>Bowire:McpApps:StartTimeoutMs</c>, else 30 s.
+    /// </summary>
+    private TimeSpan StartTimeout =>
+        int.TryParse(cli.Configuration?["Bowire:McpApps:StartTimeoutMs"], NumberStyles.Integer, CultureInfo.InvariantCulture, out var ms) && ms > 0
+            ? TimeSpan.FromMilliseconds(ms)
+            : TimeSpan.FromSeconds(30);
+
     public async Task<FlowExpectationResult> RunAsync(FlowStep step, string serverUrl, string requestBody, string? response,
         FlowAppExpectation app, CancellationToken ct)
     {
@@ -50,7 +60,7 @@ internal sealed class FlowAppRuns(BowireProtocolRegistry registry, FlowTestCliOp
             ["result"] = ParseObject(response),
         };
         var timeout = app.TimeoutMs is > 0 ? TimeSpan.FromMilliseconds(app.TimeoutMs.Value) : DefaultTimeout;
-        var outcome = await _host.RunAsync(spec, app.Method, app.Params, timeout, ct).ConfigureAwait(false);
+        var outcome = await _host.RunAsync(spec, app.Method, app.Params, StartTimeout, timeout, ct).ConfigureAwait(false);
 
         if (outcome["matched"]?.GetValue<bool>() == true)
             return Result(true, expected, outcome["message"]?.ToJsonString(), $"app sent {app.Method}");
@@ -59,7 +69,9 @@ internal sealed class FlowAppRuns(BowireProtocolRegistry registry, FlowTestCliOp
         var error = outcome["error"]?.GetValue<string>();
         var message = error is not null
             ? $"app: {error}"
-            : $"app did not send {expected} within {timeout.TotalSeconds.ToString(CultureInfo.InvariantCulture)} s; it sent: {(sent.Count == 0 ? "nothing" : string.Join(", ", sent))}";
+            : sent.Count == 0
+            ? $"app did not start: it sent nothing within {StartTimeout.TotalSeconds.ToString(CultureInfo.InvariantCulture)} s"
+            : $"app did not send {expected} within {timeout.TotalSeconds.ToString(CultureInfo.InvariantCulture)} s; it sent: {string.Join(", ", sent)}";
         return Result(false, expected, outcome["sent"]?.ToJsonString(), message);
     }
 
