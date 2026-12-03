@@ -12,17 +12,16 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**14/16 done** · 2 backlog
+**16/16 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [1049](https://github.com/Kuestenlogik/Bowire/issues/1049) | Bowire | [Topology view: nodes and connections of a cluster, a broker or a set of sidecars](#issue-kuestenlogik-bowire-1049) | ⬜ Backlog | `area:workbench` |
-| [1126](https://github.com/Kuestenlogik/Bowire/issues/1126) | Bowire | [Workbench JS suite fails on main: a renamed stream-capture field, inline CSS read as prose](#issue-kuestenlogik-bowire-1126) | ⬜ Backlog |  |
 | [620](https://github.com/Kuestenlogik/Bowire/issues/620) | Bowire | [Benchmark: measure time to first chunk, not just the whole round trip](#issue-kuestenlogik-bowire-620) | ✅ Done | `area:cli` |
 | [621](https://github.com/Kuestenlogik/Bowire/issues/621) | Bowire | [Benchmark: gate on values the response reports, not just on the clock](#issue-kuestenlogik-bowire-621) | ✅ Done | `area:cli` |
 | [622](https://github.com/Kuestenlogik/Bowire/issues/622) | Bowire | [Benchmark: several targets in one run, so routing choices are comparable](#issue-kuestenlogik-bowire-622) | ✅ Done | `area:cli` |
 | [623](https://github.com/Kuestenlogik/Bowire/issues/623) | Bowire | [Benchmark: report the shape of a run, not only its totals](#issue-kuestenlogik-bowire-623) | ✅ Done | `area:cli` |
 | [624](https://github.com/Kuestenlogik/Bowire/issues/624) | Bowire | [Benchmark: hold connections open and report what became of them](#issue-kuestenlogik-bowire-624) | ✅ Done | `area:cli` |
+| [1049](https://github.com/Kuestenlogik/Bowire/issues/1049) | Bowire | [Topology view: nodes and connections of a cluster, a broker or a set of sidecars](#issue-kuestenlogik-bowire-1049) | ✅ Done | `area:workbench` |
 | [1050](https://github.com/Kuestenlogik/Bowire/issues/1050) | Bowire | [Flows: expect a frame on a stream within a time, after a step](#issue-kuestenlogik-bowire-1050) | ✅ Done | `area:plugin-sdk` |
 | [1051](https://github.com/Kuestenlogik/Bowire/issues/1051) | Bowire | [Record a message sequence and play it back into a target](#issue-kuestenlogik-bowire-1051) | ✅ Done | `area:plugin-sdk` |
 | [1052](https://github.com/Kuestenlogik/Bowire/issues/1052) | Bowire | [Follow one request across protocols by its trace id](#issue-kuestenlogik-bowire-1052) | ✅ Done | `area:plugin-sdk` |
@@ -32,6 +31,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1120](https://github.com/Kuestenlogik/Bowire/issues/1120) | Bowire | [NATS test fixture: two test processes installing nats-server at once fail every test](#issue-kuestenlogik-bowire-1120) | ✅ Done |  |
 | [1121](https://github.com/Kuestenlogik/Bowire/issues/1121) | Bowire | [Benchmarks rail: every run fails at its first iteration, _benchmarkTargetKey is not defined](#issue-kuestenlogik-bowire-1121) | ✅ Done |  |
 | [1124](https://github.com/Kuestenlogik/Bowire/issues/1124) | Bowire | [Flow editor: select fields show no value after the editor re-renders](#issue-kuestenlogik-bowire-1124) | ✅ Done |  |
+| [1126](https://github.com/Kuestenlogik/Bowire/issues/1126) | Bowire | [Workbench JS suite fails on main: a renamed stream-capture field, inline CSS read as prose](#issue-kuestenlogik-bowire-1126) | ✅ Done |  |
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
@@ -164,16 +164,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-#### <a id="issue-kuestenlogik-bowire-1049"></a>⬜ Backlog · [#1049](https://github.com/Kuestenlogik/Bowire/issues/1049) Topology view: nodes and connections of a cluster, a broker or a set of sidecars
-
-> `area:workbench`
-
-Several plugins describe a topology: an Akka cluster's members, a Kafka or NATS cluster's brokers, the sidecars a host talks to. The workbench has a map for geodata but no view for "what is connected to what, and what is unreachable". [[more]](https://github.com/Kuestenlogik/Bowire/issues/1049)
-
-#### <a id="issue-kuestenlogik-bowire-1126"></a>⬜ Backlog · [#1126](https://github.com/Kuestenlogik/Bowire/issues/1126) Workbench JS suite fails on main: a renamed stream-capture field, inline CSS read as prose
-
-Found while testing #1049. `node --test` in `tests/Kuestenlogik.Bowire.Tests/wwwroot-js` has two failures on main: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1126)
-
 #### <a id="issue-kuestenlogik-bowire-620"></a>✅ Done · [#620](https://github.com/Kuestenlogik/Bowire/issues/620) Benchmark: measure time to first chunk, not just the whole round trip
 
 > `area:cli`
@@ -203,6 +193,12 @@ A benchmark run targets one endpoint and produces one set of numbers. Anyone rou
 > `area:cli`
 
 Everything Bowire measures today is a request that completes. `bowire bench` calls `InvokeAsync`, times the round trip and moves on; even for a streaming method it takes the non-streaming path. [[more]](https://github.com/Kuestenlogik/Bowire/issues/624)
+
+#### <a id="issue-kuestenlogik-bowire-1049"></a>✅ Done · [#1049](https://github.com/Kuestenlogik/Bowire/issues/1049) Topology view: nodes and connections of a cluster, a broker or a set of sidecars
+
+> `area:workbench`
+
+Several plugins describe a topology: an Akka cluster's members, a Kafka or NATS cluster's brokers, the sidecars a host talks to. The workbench has a map for geodata but no view for "what is connected to what, and what is unreachable". [[more]](https://github.com/Kuestenlogik/Bowire/issues/1049)
 
 #### <a id="issue-kuestenlogik-bowire-1050"></a>✅ Done · [#1050](https://github.com/Kuestenlogik/Bowire/issues/1050) Flows: expect a frame on a stream within a time, after a step
 
@@ -245,6 +241,10 @@ Starting any benchmark in the workbench's Benchmarks rail ends at the first iter
 #### <a id="issue-kuestenlogik-bowire-1124"></a>✅ Done · [#1124](https://github.com/Kuestenlogik/Bowire/issues/1124) Flow editor: select fields show no value after the editor re-renders
 
 In the flow editor, a select field such as **Protocol** on a request step shows an empty value after the editor re-renders, for example after toggling a checkbox in the step panel. The stored value is intact: the step still runs with its protocol. Only the field reads blank. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1124)
+
+#### <a id="issue-kuestenlogik-bowire-1126"></a>✅ Done · [#1126](https://github.com/Kuestenlogik/Bowire/issues/1126) Workbench JS suite fails on main: a renamed stream-capture field, inline CSS read as prose
+
+Found while testing #1049. `node --test` in `tests/Kuestenlogik.Bowire.Tests/wwwroot-js` has two failures on main: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1126)
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
