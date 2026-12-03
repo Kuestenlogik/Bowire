@@ -12,12 +12,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**13/15 done** · 2 backlog
+**14/15 done** · 1 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1049](https://github.com/Kuestenlogik/Bowire/issues/1049) | Bowire | [Topology view: nodes and connections of a cluster, a broker or a set of sidecars](#issue-kuestenlogik-bowire-1049) | ⬜ Backlog | `area:workbench` |
-| [1052](https://github.com/Kuestenlogik/Bowire/issues/1052) | Bowire | [Follow one request across protocols by its trace id](#issue-kuestenlogik-bowire-1052) | ⬜ Backlog | `area:plugin-sdk` |
+| [1052](https://github.com/Kuestenlogik/Bowire/issues/1052) | Bowire | [Follow one request across protocols by its trace id](#issue-kuestenlogik-bowire-1052) | ✅ Done | `area:plugin-sdk` |
 | [620](https://github.com/Kuestenlogik/Bowire/issues/620) | Bowire | [Benchmark: measure time to first chunk, not just the whole round trip](#issue-kuestenlogik-bowire-620) | ✅ Done | `area:cli` |
 | [621](https://github.com/Kuestenlogik/Bowire/issues/621) | Bowire | [Benchmark: gate on values the response reports, not just on the clock](#issue-kuestenlogik-bowire-621) | ✅ Done | `area:cli` |
 | [622](https://github.com/Kuestenlogik/Bowire/issues/622) | Bowire | [Benchmark: several targets in one run, so routing choices are comparable](#issue-kuestenlogik-bowire-622) | ✅ Done | `area:cli` |
@@ -34,12 +34,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**0/2 done** · 2 backlog
+**0/3 done** · 3 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
+| [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ⬜ Open |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -161,7 +162,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 Several plugins describe a topology: an Akka cluster's members, a Kafka or NATS cluster's brokers, the sidecars a host talks to. The workbench has a map for geodata but no view for "what is connected to what, and what is unreachable". [[more]](https://github.com/Kuestenlogik/Bowire/issues/1049)
 
-#### <a id="issue-kuestenlogik-bowire-1052"></a>⬜ Backlog · [#1052](https://github.com/Kuestenlogik/Bowire/issues/1052) Follow one request across protocols by its trace id
+#### <a id="issue-kuestenlogik-bowire-1052"></a>✅ Done · [#1052](https://github.com/Kuestenlogik/Bowire/issues/1052) Follow one request across protocols by its trace id
 
 > `area:plugin-sdk`
 
@@ -242,6 +243,10 @@ Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`
 #### <a id="issue-kuestenlogik-bowire-1123"></a>⬜ Backlog · [#1123](https://github.com/Kuestenlogik/Bowire/issues/1123) Scheduled benchmarks: declared response metrics and a price profile
 
 Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
+
+#### <a id="issue-kuestenlogik-bowire-1125"></a>⬜ Open · [#1125](https://github.com/Kuestenlogik/Bowire/issues/1125) Trace context from NATS headers and AMQP application properties
+
+Follow-up of #1052, which ships the trace convention (a top-level `traceparent` in a frame, the `trace.parent` kind), stamps every call Bowire makes, and reads it from MQTT v5 user properties. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1125)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
