@@ -486,7 +486,9 @@ public sealed class BowireInvokeDispatchTests : IDisposable
         var frames = body.Split("data: ", StringSplitOptions.RemoveEmptyEntries)
             .Where(f => f.StartsWith('{'))
             .ToList();
-        Assert.Equal(4, frames.Count);   // three frames plus the done event's payload
+        // Three frames, plus the payloads of the trace event before them
+        // (#1052) and the done event after them.
+        Assert.Equal(5, frames.Count);
         Assert.Contains("\"index\":0", body, StringComparison.Ordinal);
         Assert.Contains("\"index\":2", body, StringComparison.Ordinal);
     }

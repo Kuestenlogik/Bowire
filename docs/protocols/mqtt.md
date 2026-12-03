@@ -48,6 +48,14 @@ MQTT payloads are binary. Bowire tries three strategies:
 2. **UTF-8 text** -- displayed as plain text
 3. **Binary** -- hex dump with byte count
 
+## Trace context
+
+Bowire connects with MQTT 5. A publish carries the call's W3C trace context
+(`traceparent`, `tracestate`) as user properties. A received message's user
+properties appear in its frame under `userProperties`. A `traceparent` among
+them also appears as the frame's top-level `traceparent`, which leads to the
+[trace](../features/tracing.md) it belongs to.
+
 ## Input Fields
 
 - **payload** -- message content (JSON or text)

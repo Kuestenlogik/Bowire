@@ -28664,3 +28664,21 @@ not as the
     border: 0;
     background: #fff;
 }
+
+/* ===== Trace timeline (#1052) ===== */
+.bowire-trace-timeline-panel {
+    width: min(1100px, 94vw);
+}
+.bowire-trace-follow-btn {
+    background: transparent;
+    border: 1px solid var(--bowire-border);
+    border-radius: var(--bowire-radius);
+    color: var(--bowire-accent);
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    padding: 1px 8px;
+}
+.bowire-trace-follow-btn:hover {
+    border-color: var(--bowire-accent);
+}

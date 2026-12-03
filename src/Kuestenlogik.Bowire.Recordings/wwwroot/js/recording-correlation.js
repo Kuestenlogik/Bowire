@@ -51,6 +51,7 @@
     // so the handler that fires may well have been created while a
     // different recording was selected.
     function currentCorrelationRecording() {
+        if (traceTimelineView) return traceTimelineView.rec;
         return recordingsList.find(function (r) { return r.id === recordingManagerSelectedId; }) || null;
     }
 
@@ -186,6 +187,100 @@
         render();
     }
 
+    // ---- One trace on the timeline (#1052) ----
+    // Everything this Bowire saw of a trace: the calls it made, the frames
+    // that carried the trace context, the OTLP spans it received. The server
+    // reads them as the steps of a recording (GET /api/traces/{id}/timeline)
+    // and analyses it as #539 does a saved one, so the same lanes, axis and
+    // inspect strip draw it. Shown in an overlay, outside the morphdom root:
+    // the overlay redraws itself after every click inside it.
+    var traceTimelineView = null;
+
+    // MUTATOR — click path only (the Trace button of a call or a frame).
+    function openTraceTimeline(traceId) {
+        closeTraceTimeline();
+        var rec = { id: 'trace-' + traceId, name: t('trace.title', { id: traceId }), steps: [], isTrace: true,
+            correlation: { name: 'traceparent', value: traceId } };
+        traceTimelineView = { traceId: traceId, rec: rec, error: null, loading: true };
+        recordingCorrelationSelectedStepId = null;
+        recordingCorrelationSelectedFrame = null;
+
+        var overlay = el('div', {
+            id: 'bowire-trace-timeline-overlay',
+            className: 'bowire-modal-overlay',
+            onClick: function (e) { if (e.target === overlay) closeTraceTimeline(); }
+        });
+        var panel = el('div', { className: 'bowire-modal-panel bowire-trace-timeline-panel' });
+        var header = el('div', { className: 'bowire-modal-header' });
+        header.appendChild(el('h2', { textContent: t('trace.title', { id: traceId }) }));
+        header.appendChild(el('button', {
+            className: 'bowire-modal-close',
+            innerHTML: svgIcon('x'),
+            title: t('common.close'),
+            onClick: closeTraceTimeline
+        }));
+        panel.appendChild(header);
+        var body = el('div', { className: 'bowire-modal-body', id: 'bowire-trace-timeline-body' });
+        // After the lanes' own delegated listener (bubbling order), so the
+        // selection it just changed is what gets drawn.
+        body.addEventListener('click', function () { _renderTraceTimelineBody(); });
+        panel.appendChild(body);
+        overlay.appendChild(panel);
+        document.body.appendChild(overlay);
+        _renderTraceTimelineBody();
+
+        fetch(config.prefix + '/api/traces/' + encodeURIComponent(traceId) + '/timeline')
+            .then(function (resp) {
+                return resp.json().catch(function () { return null; }).then(function (data) {
+                    if (!resp.ok || !data || !data.timeline) {
+                        throw new Error((data && data.error) || ('HTTP ' + resp.status));
+                    }
+                    return data;
+                });
+            })
+            .then(function (data) {
+                if (!traceTimelineView || traceTimelineView.traceId !== traceId) return;
+                rec.steps = (data.recording && data.recording.steps) || [];
+                recordingCorrelationCache[correlationCacheKey(rec, 'traceparent', traceId)] = data.timeline;
+                traceTimelineView.loading = false;
+                _renderTraceTimelineBody();
+            })
+            .catch(function (err) {
+                if (!traceTimelineView || traceTimelineView.traceId !== traceId) return;
+                traceTimelineView.loading = false;
+                traceTimelineView.error = err && err.message ? err.message : String(err);
+                _renderTraceTimelineBody();
+            });
+    }
+
+    function closeTraceTimeline() {
+        var overlay = document.getElementById('bowire-trace-timeline-overlay');
+        if (overlay) overlay.remove();
+        traceTimelineView = null;
+        recordingCorrelationSelectedStepId = null;
+        recordingCorrelationSelectedFrame = null;
+    }
+
+    function _renderTraceTimelineBody() {
+        var body = document.getElementById('bowire-trace-timeline-body');
+        if (!body || !traceTimelineView) return;
+        var view = traceTimelineView;
+        var content;
+        if (view.loading) {
+            content = el('div', { className: 'bowire-recording-timeline-note', textContent: t('trace.loading') });
+        } else if (view.error) {
+            content = _correlationNotice(t('trace.failed'), view.error, null, null);
+        } else if (view.rec.steps.length === 0) {
+            content = el('div', { className: 'bowire-recording-timeline-note', textContent: t('trace.empty') });
+        } else {
+            content = el('div', {},
+                el('div', { className: 'bowire-recording-timeline-note',
+                    textContent: t('trace.summary', { count: view.rec.steps.length }) }),
+                renderRecordingTimeline(view.rec));
+        }
+        body.replaceChildren(content);
+    }
+
     // ---- Rendering (pure) ----
 
     function renderRecordingTimeline(rec) {
@@ -220,7 +315,9 @@
             return wrap;
         }
 
-        wrap.appendChild(renderCorrelationKeyBar(model));
+        // #1052 - a trace's timeline is keyed by its trace id, and there is
+        // no other key to pick: the chip would offer a choice it cannot keep.
+        if (!rec.isTrace) wrap.appendChild(renderCorrelationKeyBar(model));
 
         var warnings = Array.isArray(model.warnings) ? model.warnings : [];
         if (!model.key) {

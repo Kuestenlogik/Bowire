@@ -119,6 +119,12 @@ internal static class BowireInvokeEndpoints
                 body = body with { Metadata = binMeta };
             }
 
+            // #1052 — the call goes out with a trace context, so it can be
+            // followed into the systems it reaches.
+            var (tracedMeta, traceParent) = Tracing.BowireTraceRecorder.Stamp(ctx, body.Metadata);
+            body = body with { Metadata = tracedMeta };
+            var traceStartedAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
             // ---- Transcoded HTTP path ----
             // When the JS sends an inline TranscodedMethod (because the user
             // toggled "via HTTP" on a transcoded gRPC method), look up an
@@ -147,12 +153,16 @@ internal static class BowireInvokeEndpoints
                         serverUrl, transcodedInfo,
                         body.Messages ?? ["{}"], body.Metadata, ctx.RequestAborted);
 
+                    var httpTraceId = Tracing.BowireTraceRecorder.Call(ctx, traceParent, httpResult.Metadata,
+                        "rest", body.Service, body.Method, serverUrl, traceStartedAtMs, httpResult.DurationMs,
+                        httpResult.Status, httpResult.Response);
                     return Results.Json(new
                     {
                         response = httpResult.Response,
                         duration_ms = httpResult.DurationMs,
                         status = httpResult.Status,
-                        metadata = httpResult.Metadata
+                        metadata = httpResult.Metadata,
+                        trace_id = httpTraceId,
                     }, BowireEndpointHelpers.JsonOptions);
                 }
                 // REST plugin's InvokeHttpAsync surface: HTTP transport
@@ -251,6 +261,9 @@ internal static class BowireInvokeEndpoints
                 var annotationStore = ctx.RequestServices.GetService<IAnnotationStore>();
                 var interpretations = ResolveLiveInterpretations(
                     annotationStore, body.Service, body.Method, result.Response);
+                var traceId = Tracing.BowireTraceRecorder.Call(ctx, traceParent, result.Metadata,
+                    protocol.Id, body.Service, body.Method, serverUrl, traceStartedAtMs, result.DurationMs,
+                    result.Status, result.Response);
 
                 return Results.Json(new
                 {
@@ -258,6 +271,7 @@ internal static class BowireInvokeEndpoints
                     duration_ms = result.DurationMs,
                     status = result.Status,
                     metadata = result.Metadata,
+                    trace_id = traceId,
                     // Base64 of the raw response wire bytes when the protocol
                     // has a binary form distinct from its JSON representation
                     // (gRPC protobuf). Recorded on the step so mock-server
@@ -467,6 +481,18 @@ internal static class BowireInvokeEndpoints
             // fullName reduced to what this plugin reads.
             method = protocol.ResolveMethodName(service, method);
 
+            // #1052 — the stream's request carries a trace context too; the
+            // workbench learns it from a `trace` event, which a client that
+            // does not listen for it never sees.
+            (metadata, var streamTraceParent) = Tracing.BowireTraceRecorder.Stamp(ctx, metadata);
+            var streamTraceId = Tracing.BowireTraceRecorder.Call(ctx, streamTraceParent, null,
+                protocol.Id, service, method, serverUrl, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), null, "Streaming", null);
+            if (streamTraceId is not null)
+            {
+                var traceData = JsonSerializer.Serialize(new { traceId = streamTraceId }, BowireEndpointHelpers.JsonOptions);
+                await ctx.Response.WriteAsync($"event: trace\ndata: {traceData}\n\n", ctx.RequestAborted);
+            }
+
             try
             {
                 // Start of the stream on the server clock — each frame's
@@ -507,6 +533,7 @@ internal static class BowireInvokeEndpoints
                         FrameProbingMiddleware.Observe(prober, service, method, frame.Json);
                         var interpretations = ResolveLiveInterpretations(
                             annotationStore, service, method, frame.Json);
+                        var frameTraceId = Tracing.BowireTraceRecorder.Frame(ctx, annotationStore, protocol.Id, service, method, serverUrl, frame.Json);
                         // #712 - a sibling of `data`, never inside it. The
                         // envelope is the level the consumer already parses,
                         // and a reason buried in the payload is exactly what
@@ -524,6 +551,7 @@ internal static class BowireInvokeEndpoints
                             discriminator = AnnotationKey.Wildcard,
                             interpretations,
                             error = streamError,
+                            traceId = frameTraceId,
                         }, BowireEndpointHelpers.JsonOptions);
 
                         await ctx.Response.WriteAsync($"data: {eventData}\n\n", ctx.RequestAborted);
@@ -540,6 +568,7 @@ internal static class BowireInvokeEndpoints
                         FrameProbingMiddleware.Observe(prober, service, method, response);
                         var interpretations = ResolveLiveInterpretations(
                             annotationStore, service, method, response);
+                        var frameTraceId = Tracing.BowireTraceRecorder.Frame(ctx, annotationStore, protocol.Id, service, method, serverUrl, response);
                         // #712 - see the binary path above. A JSON-only
                         // plugin has no typed slot, so it yields the
                         // reserved envelope as its last frame.
@@ -552,6 +581,7 @@ internal static class BowireInvokeEndpoints
                             discriminator = AnnotationKey.Wildcard,
                             interpretations,
                             error = streamError,
+                            traceId = frameTraceId,
                         }, BowireEndpointHelpers.JsonOptions);
 
                         await ctx.Response.WriteAsync($"data: {eventData}\n\n", ctx.RequestAborted);

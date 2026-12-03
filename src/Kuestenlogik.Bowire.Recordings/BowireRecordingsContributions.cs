@@ -21,5 +21,6 @@ public sealed class BowireRecordingsEndpointContribution : IBowireEndpointContri
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         endpoints.MapBowireRecordingCorrelationEndpoints(basePath);
+        endpoints.MapBowireTraceTimelineEndpoints(basePath);
     }
 }

@@ -161,7 +161,9 @@ public sealed class BowireInvokeStreamTests
 
         await ReadFramesAsync(host, "service=S&method=M&metadata=notjson");
 
-        Assert.Null(plugin.SeenMetadata);
+        // Nothing of it reaches the plugin; only the trace context Bowire
+        // gives every call (#1052).
+        Assert.Equal(["traceparent"], plugin.SeenMetadata!.Keys);
     }
 
     [Fact]

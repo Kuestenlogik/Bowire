@@ -191,6 +191,7 @@ internal static class BowireApiEndpoints
             .MapBowireIdentityEndpoints(basePath)
             .MapBowireImpersonationEndpoints(basePath)
             .MapBowireSemanticsEndpoints(basePath)
+            .MapBowireTraceEndpoints(basePath)
             .MapBowireSecurityEndpoints(basePath, options)
             // #311 - /api/help/* and /help/topic/{id} moved to
             // Kuestenlogik.Bowire.Help; they arrive through the seam below.

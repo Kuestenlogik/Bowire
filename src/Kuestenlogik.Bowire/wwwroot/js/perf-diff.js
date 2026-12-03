@@ -934,6 +934,8 @@
                     el('span', { textContent: `${S.statusInfo.durationMs}ms` })
                 ));
             }
+            var traceBtn = renderFollowTraceButton(S.statusInfo.traceId || S.streamTraceId);
+            if (traceBtn) statusBar.appendChild(traceBtn);
             // Rendered whenever a stream is live OR messages exist, and
             // id-addressed: full render() doesn't run per frame during a
             // stream, so the surgical updater in renderStreamingOutput
@@ -1027,6 +1029,20 @@
         });
         var first = list.querySelector('button');
         if (first) { try { first.focus(); } catch {} }
+    }
+
+    // #1052 - "everything in this trace": a call or a frame that carries a
+    // trace id opens the trace's timeline. Null when there is no trace id,
+    // or when the Recordings package (which draws the timeline) is absent.
+    function renderFollowTraceButton(traceId) {
+        if (!traceId || typeof openTraceTimeline !== 'function') return null;
+        return el('button', {
+            type: 'button',
+            className: 'bowire-status-item bowire-trace-follow-btn',
+            title: t('trace.followTitle', { id: traceId }),
+            'data-trace-id': traceId,
+            onClick: function () { openTraceTimeline(traceId); }
+        }, el('span', { textContent: t('trace.follow') }));
     }
 
     function renderConsoleToggleButton() {

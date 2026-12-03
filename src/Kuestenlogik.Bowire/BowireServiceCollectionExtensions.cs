@@ -188,6 +188,10 @@ public static class BowireServiceCollectionExtensions
         // capture hook all share one source of truth. Pre-#285 the
         // state was browser localStorage-only; MCP couldn't reach it.
         services.TryAddSingleton<BowireRecordingSession>();
+        // #1052 — what this Bowire saw of each trace: calls, frames, OTLP spans.
+        services.TryAddSingleton(sp => new Kuestenlogik.Bowire.Tracing.BowireTraceLog(
+            sp.GetService<IConfiguration>()?.GetValue("Bowire:Traces:Capacity", Kuestenlogik.Bowire.Tracing.BowireTraceLog.DefaultCapacity)
+                ?? Kuestenlogik.Bowire.Tracing.BowireTraceLog.DefaultCapacity));
         // #313 — the chained log of distributed parallel runs, next to the
         // impersonation audit log under the data root.
         // #128 - the hub's agent list; only read when Bowire:Hub:Enabled.
@@ -531,6 +535,7 @@ public static class BowireServiceCollectionExtensions
             services.AddSingleton<AudioBytesDetector>();
             services.AddSingleton<TimestampDetector>();
             services.AddSingleton<MessagePartiesDetector>();
+            services.AddSingleton<TraceParentDetector>();
 
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<Wgs84CoordinateDetector>());
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<GeoJsonPointDetector>());
@@ -538,6 +543,7 @@ public static class BowireServiceCollectionExtensions
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<AudioBytesDetector>());
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<TimestampDetector>());
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<MessagePartiesDetector>());
+            services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<TraceParentDetector>());
         }
 
         // #(auto-discovery) — sweep every loaded Kuestenlogik.Bowire*

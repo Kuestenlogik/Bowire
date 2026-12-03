@@ -911,10 +911,13 @@
                     window.__bowireExtFramework.dispatchStreamMessage(unaryFrame);
                 }
                 var reqSize = new Blob([JSON.stringify({ service: service, method: method, messages: messages })]).size;
+                S.streamTraceId = null;
                 S.statusInfo = {
                     status: result.status,
                     durationMs: result.duration_ms,
                     metadata: result.metadata,
+                    // #1052 - the trace the call went out in.
+                    traceId: result.trace_id || null,
                     requestSize: reqSize,
                     responseSize: result.response ? new Blob([result.response]).size : 0
                 };
@@ -1181,6 +1184,12 @@
 
         var es = new EventSource(url);
         S.sseSource = es;
+        // #1052 - the trace the stream's request went out in; the server
+        // names it in a `trace` event before the first frame.
+        S.streamTraceId = null;
+        es.addEventListener('trace', function (event) {
+            try { S.streamTraceId = JSON.parse(event.data).traceId || null; } catch { S.streamTraceId = null; }
+        });
         // Track the SSE subscription so the statusbar pill + per-pane
         // state badge can answer "is this method still live?" without
         // poking at the legacy globals. The registry replaces nothing —

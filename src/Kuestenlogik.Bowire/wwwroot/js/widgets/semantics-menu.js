@@ -48,7 +48,8 @@
         'audio.sample-rate',
         'timeseries.timestamp',
         'timeseries.value',
-        'table.row-array'
+        'table.row-array',
+        'trace.parent'
     ];
 
     /**

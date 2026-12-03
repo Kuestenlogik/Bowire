@@ -58,6 +58,8 @@
       href: recording.md
     - name: Correlated timeline
       href: correlated-timeline.md
+    - name: Following a trace
+      href: tracing.md
     - name: Replay mock server
       href: mock-server.md
     - name: Test assertions

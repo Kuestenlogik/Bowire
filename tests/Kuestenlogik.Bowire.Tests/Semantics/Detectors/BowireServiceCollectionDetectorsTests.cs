@@ -24,19 +24,20 @@ public sealed class BowireServiceCollectionDetectorsTests
         using var sp = services.BuildServiceProvider();
         var detectors = sp.GetServices<IBowireFieldDetector>().ToList();
 
-        // The six built-ins are all present. Total count may exceed
-        // six once auto-discovery picks up marker-tagged detectors
+        // The seven built-ins are all present. Total count may exceed
+        // seven once auto-discovery picks up marker-tagged detectors
         // from sibling test assemblies — this test pins the built-in
         // set specifically, not the enumeration size.
         var coreAssembly = typeof(Wgs84CoordinateDetector).Assembly;
         var builtIns = detectors.Where(d => d.GetType().Assembly == coreAssembly).ToList();
-        Assert.Equal(6, builtIns.Count);
+        Assert.Equal(7, builtIns.Count);
         Assert.Contains(builtIns, d => d is Wgs84CoordinateDetector);
         Assert.Contains(builtIns, d => d is GeoJsonPointDetector);
         Assert.Contains(builtIns, d => d is ImageBytesDetector);
         Assert.Contains(builtIns, d => d is AudioBytesDetector);
         Assert.Contains(builtIns, d => d is TimestampDetector);
         Assert.Contains(builtIns, d => d is MessagePartiesDetector);
+        Assert.Contains(builtIns, d => d is TraceParentDetector);
     }
 
     [Fact]

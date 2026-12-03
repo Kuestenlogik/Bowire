@@ -344,7 +344,9 @@ it:
 - **A real `traceId` field in the format**, and OTLP trace ingestion.
   The `Monitoring.Otlp` and `Protocol.Otlp` packages exist, but neither
   carries trace data into recordings today.
-- **Live correlation of the Console**, rather than a saved recording.
+- **Live correlation of the Console**, rather than a saved recording. For
+  a trace id this exists: see [Following a trace](tracing.md), which draws
+  everything this Bowire saw of one trace on this timeline.
 - Zoom / pan on the axis, cross-recording correlation, exporting the
   timeline as an image, and any Map-rail linkage.
 

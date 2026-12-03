@@ -143,4 +143,17 @@ public static class BuiltInSemanticTags
     /// the later ones are replies.
     /// </summary>
     public static SemanticTag MessageRole { get; } = new("message.role");
+
+    // ------------------------------------------------------------
+    // Tracing (#1052): the W3C trace context a frame carries, so the
+    // frame can be followed to everything else in the same trace.
+    // ------------------------------------------------------------
+
+    /// <summary>
+    /// A W3C <c>traceparent</c> value
+    /// (<c>00-&lt;trace id&gt;-&lt;span id&gt;-&lt;flags&gt;</c>). A plugin puts
+    /// the one its protocol carries (an MQTT v5 user property, a Kafka
+    /// header) in a top-level <c>traceparent</c> field of the frame.
+    /// </summary>
+    public static SemanticTag TraceParent { get; } = new("trace.parent");
 }

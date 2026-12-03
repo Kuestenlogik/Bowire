@@ -91,6 +91,7 @@ message.sender          # who sent the message (#1048)
 message.recipient       # whom it is for
 message.correlation     # shared by a request and its reply
 message.role            # request (ask) | reply (response)
+trace.parent            # a W3C traceparent the frame carries (#1052)
 none                    # explicit suppression — overrides upstream proposals
 ```
 

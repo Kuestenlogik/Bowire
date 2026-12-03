@@ -8672,6 +8672,13 @@
             className: 'bowire-stream-detail-meta',
             textContent: bytes + ' bytes'
         }));
+        // #1052 - a frame that carries a trace context leads to its trace.
+        var frameTraceBtn = (msg && msg.traceId && typeof renderFollowTraceButton === 'function')
+            ? renderFollowTraceButton(msg.traceId) : null;
+        if (frameTraceBtn) {
+            header.appendChild(el('span', { className: 'bowire-stream-detail-sep', textContent: '•' }));
+            header.appendChild(frameTraceBtn);
+        }
         if (wsType) {
             header.appendChild(el('span', { className: 'bowire-stream-detail-sep', textContent: '\u2022' }));
             header.appendChild(el('span', {

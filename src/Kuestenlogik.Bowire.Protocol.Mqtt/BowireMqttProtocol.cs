@@ -166,6 +166,7 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
                 .WithPayload(Encoding.UTF8.GetBytes(payload))
                 .WithQualityOfServiceLevel(qos)
                 .WithRetainFlag(retain)
+                .WithTraceContext(metadata)
                 .Build();
 
             await client.PublishAsync(msg, ct);
@@ -308,19 +309,28 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
             ? q
             : MqttQualityOfServiceLevel.AtLeastOnce;
 
+    private static readonly JsonSerializerOptions s_frameJson = new()
+    {
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
     // One received message as a stream frame: topic, QoS, retain flag, the
-    // payload as text and its size.
+    // payload as text and its size; with MQTT 5 user properties, those, and
+    // (#1052) a traceparent among them as the frame's trace context.
     private static string FrameOf(MqttApplicationMessage message)
     {
         var payloadBytes = SequenceToArray(message.Payload);
+        var userProperties = MqttTraceProperties.UserPropertiesOf(message);
         return JsonSerializer.Serialize(new
         {
             topic = message.Topic,
             qos = (int)message.QualityOfServiceLevel,
             retain = message.Retain,
             payload = MqttPayloadHelper.PayloadToDisplayString(payloadBytes),
-            bytes = payloadBytes.Length
-        });
+            bytes = payloadBytes.Length,
+            userProperties,
+            traceparent = MqttTraceProperties.TraceParentOf(userProperties),
+        }, s_frameJson);
     }
 
     private sealed class MqttStreamSubscription(

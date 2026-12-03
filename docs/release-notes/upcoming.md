@@ -65,6 +65,13 @@ The first refused send stops the playback and says which send and why.
 A stream you stop while recording, such as an MQTT subscription, is now captured with the frames it delivered.
 Plugins map frames back to sends through the new `IBowireFrameSend`; MQTT does.
 
+### Follow a request across protocols by its trace id (#1052)
+Every call Bowire makes now carries a W3C `traceparent`. Bowire stamps one when the call brings none; `Bowire:Traces:StampCalls = false` turns that off.
+MQTT carries the trace context in MQTT 5 user properties. Received messages show their user properties in the frame, and a `traceparent` among them as the frame's top-level `traceparent`.
+The new frame semantic `trace.parent` tags it.
+A **Trace** button on a call or a frame opens everything this Bowire saw of that trace on the correlated timeline, one lane per protocol.
+New endpoints: `GET /api/traces/{traceId}` (paged) and `GET /api/traces/{traceId}/timeline`.
+
 ## Breaking changes
 
 <!-- Each change has been on a back-compat ramp through the prior minor

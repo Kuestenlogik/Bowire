@@ -29,7 +29,11 @@ namespace Kuestenlogik.Bowire.Protocol.Mqtt;
 /// </summary>
 internal sealed class MqttBowireChannel : IBowireChannel
 {
-    private static readonly JsonSerializerOptions s_indented = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions s_indented = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
 
     private readonly IMqttClient _client;
     private readonly string _publishTopic;
@@ -176,6 +180,7 @@ internal sealed class MqttBowireChannel : IBowireChannel
         // topics. Keep all of them — the user's filter was explicit, so any
         // match is a valid inbound frame. The envelope reports the real topic.
         var payloadBytes = SequenceToArray(e.ApplicationMessage.Payload);
+        var userProperties = MqttTraceProperties.UserPropertiesOf(e.ApplicationMessage);
         var envelope = JsonSerializer.Serialize(new
         {
             type = "text",
@@ -183,7 +188,9 @@ internal sealed class MqttBowireChannel : IBowireChannel
             payload = MqttPayloadHelper.PayloadToDisplayString(payloadBytes),
             qos = (int)e.ApplicationMessage.QualityOfServiceLevel,
             retain = e.ApplicationMessage.Retain,
-            bytes = payloadBytes.Length
+            bytes = payloadBytes.Length,
+            userProperties,
+            traceparent = MqttTraceProperties.TraceParentOf(userProperties),
         }, s_indented);
 
         _responses.Writer.TryWrite(envelope);
