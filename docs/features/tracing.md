@@ -46,14 +46,37 @@ protocol, one bar per call, one tick per frame, on one time axis. Click a bar
 for its offset, duration and status.
 
 What the timeline shows is what this Bowire saw of the trace: the calls it
-made and the frames it received with that trace id. It keeps them in memory,
-the newest `Bowire:Traces:Capacity` entries (default 5000).
+made, the frames it received with that trace id, and the OTLP spans the
+services exported to it. It keeps them in memory, the newest
+`Bowire:Traces:Capacity` entries (default 5000).
+
+## The services' own spans
+
+With the OTLP plugin (`Kuestenlogik.Bowire.Protocol.Otlp`) loaded, Bowire
+receives OpenTelemetry exports at `/otlp/v1/traces` (and `/metrics`, `/logs`)
+on the workbench's own address. Point the systems under test at it:
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:5080/otlp
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+```
+
+OTLP/protobuf (gzipped or not) and OTLP/JSON both work. Every span of a
+trace export joins its trace. It appears on the timeline's `otlp` lane with
+the emitting service (`service.name`), its name, start, duration and
+status; a span with status `ERROR` is marked failed. So a call Bowire made shows
+next to what each service did with it, as long as the services propagate
+the trace context Bowire sent.
+
+The receiver sits behind the workbench's authentication (`--token`), like
+every other workbench endpoint. A host that mounts the receiver itself with
+`MapBowireOtlpReceiver` keeps that path as well.
 
 ## API
 
 | Endpoint | Returns |
 |---|---|
-| `GET /api/traces/{traceId}?pageSize=&pageToken=` | The trace's entries (calls and frames), in the order they were seen. Paged by sequence number, so entries added while you page are neither repeated nor skipped. |
+| `GET /api/traces/{traceId}?pageSize=&pageToken=` | The trace's entries (calls, frames and spans), in the order they were seen. Paged by sequence number, so entries added while you page are neither repeated nor skipped. |
 | `GET /api/traces/{traceId}/timeline` | The trace as a recording, and its timeline model, as `POST /api/recordings/correlate` returns it. |
 
 `/api/invoke` names the trace a call went out in as `trace_id`. A stream

@@ -3,7 +3,11 @@
 
 using System.Text.Json;
 using Kuestenlogik.Bowire.Protocol.Otlp;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Kuestenlogik.Bowire.Protocol.Otlp.Tests;
 
@@ -73,19 +77,6 @@ public sealed class BowireOtlpProtocolTests
     }
 
     [Fact]
-    public async Task InvokeAsync_ReceiverNotRegistered_ReturnsFailedPrecondition()
-    {
-        var sut = new BowireOtlpProtocol();
-        // Initialize without a SP / store — Initialize(null) leaves
-        // _store null which is the embedded-host-forgot-to-register
-        // path we want to surface clearly.
-        sut.Initialize(null);
-        var rs = await sut.InvokeAsync("u", "OtlpReceiver", "ReceiveTraces", [], false, ct: TestContext.Current.CancellationToken);
-        Assert.Equal("FailedPrecondition", rs.Status);
-        Assert.Contains("AddBowireOtlpReceiver", rs.Response!);
-    }
-
-    [Fact]
     public async Task InvokeAsync_EmptyStore_ReturnsEmptyShape()
     {
         var sut = new BowireOtlpProtocol();
@@ -141,18 +132,38 @@ public sealed class BowireOtlpProtocolTests
         Assert.Contains("Unknown OTLP method", yielded[0]);
     }
 
+    // #1052 - a host that registers no store (the standalone tool loading
+    // the plugin) shares one between the plugin and the receiver the
+    // plugin maps itself: what the receiver took in, the stream shows.
     [Fact]
-    public async Task InvokeStreamAsync_NoStore_YieldsSingleErrorAndStops()
+    public async Task Without_A_Registered_Store_The_Plugin_Reads_What_Its_Own_Receiver_Took_In()
     {
+        var ct = TestContext.Current.CancellationToken;
+        var marker = Guid.NewGuid().ToString("N");
+        var host = new HostBuilder()
+            .ConfigureWebHost(web => web.UseTestServer()
+                .ConfigureServices(s => s.AddRouting())
+                .Configure(app =>
+                {
+                    app.UseRouting();
+                    app.UseEndpoints(e => new OtlpReceiverContribution().MapEndpoints(e, ""));
+                }))
+            .Build();
+        await host.StartAsync(ct);
+        using (host)
+        {
+            using var client = host.GetTestClient();
+            using var body = new StringContent("{\"marker\":\"" + marker + "\"}", System.Text.Encoding.UTF8, "application/json");
+            await client.PostAsync(new Uri("/otlp/v1/logs", UriKind.Relative), body, ct);
+        }
+
         var sut = new BowireOtlpProtocol();
         sut.Initialize(null);
-        var yielded = new List<string>();
-        await foreach (var x in sut.InvokeStreamAsync("u", "OtlpReceiver", "ReceiveTraces", [], false, ct: TestContext.Current.CancellationToken))
+        await foreach (var frame in sut.InvokeStreamAsync("u", "OtlpReceiver", "ReceiveLogs", [], false, ct: ct))
         {
-            yielded.Add(x);
+            if (frame.Contains(marker, StringComparison.Ordinal)) return;
         }
-        Assert.Single(yielded);
-        Assert.Contains("AddBowireOtlpReceiver", yielded[0]);
+        Assert.Fail("The stream ended without the envelope the receiver took in.");
     }
 
     [Fact]

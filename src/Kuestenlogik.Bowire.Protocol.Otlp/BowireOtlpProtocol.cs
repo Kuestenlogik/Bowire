@@ -47,7 +47,7 @@ public sealed class BowireOtlpProtocol : IBowireProtocol, Kuestenlogik.Bowire.Ne
 
     private static readonly JsonSerializerOptions s_indentedJson = new() { WriteIndented = true };
 
-    private OtlpEnvelopeStore? _store;
+    private OtlpEnvelopeStore _store = OtlpEnvelopeStore.For(null);
 
     public string Name => "OTLP";
     public string Description => "OpenTelemetry Protocol passive listener — receive traces / metrics / logs from services under test.";
@@ -65,11 +65,11 @@ public sealed class BowireOtlpProtocol : IBowireProtocol, Kuestenlogik.Bowire.Ne
     public void Initialize(IServiceProvider? serviceProvider)
     {
         // Embedded hosts resolve the singleton store off their DI
-        // container. Standalone Tool also does (BowireOtlpReceiver is
-        // registered via AddBowireOtlpReceiver during host setup), so
-        // both deployment shapes reach the same buffer the receiver
-        // endpoints are filling.
-        _store = serviceProvider?.GetService(typeof(OtlpEnvelopeStore)) as OtlpEnvelopeStore;
+        // container. A host that registers none (the standalone tool,
+        // which loads this as a plugin) shares one with the receiver
+        // the plugin maps itself (#1052, OtlpReceiverContribution), so
+        // both read and fill the same buffer.
+        _store = OtlpEnvelopeStore.For(serviceProvider);
     }
 
     /// <summary>
@@ -127,15 +127,6 @@ public sealed class BowireOtlpProtocol : IBowireProtocol, Kuestenlogik.Bowire.Ne
         }
 
         var store = _store;
-        if (store is null)
-        {
-            return Task.FromResult(new InvokeResult(
-                Response:   "{\"error\":\"OTLP receiver not registered — call services.AddBowireOtlpReceiver() in the host.\"}",
-                DurationMs: 0,
-                Status:     "FailedPrecondition",
-                Metadata:   []));
-        }
-
         var latest = store.Latest(kind.Value);
         if (latest is null)
         {
@@ -176,16 +167,6 @@ public sealed class BowireOtlpProtocol : IBowireProtocol, Kuestenlogik.Bowire.Ne
         }
 
         var store = _store;
-        if (store is null)
-        {
-            // #712 - a missing piece on this host, which is exactly
-            // what not-configured is for: the message names the call
-            // that fixes it.
-            yield return BowireStreamErrorEnvelope.Frame(
-                BowireStreamErrorKinds.NotConfigured,
-                "OTLP receiver not registered — call services.AddBowireOtlpReceiver() in the host.");
-            yield break;
-        }
 
         // Backlog first (oldest first) so the channel doesn't open empty for
         // a subscriber that attached late, then the live tail.

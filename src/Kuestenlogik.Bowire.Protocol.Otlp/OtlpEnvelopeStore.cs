@@ -36,6 +36,16 @@ public sealed class OtlpEnvelopeStore
 
     public OtlpEnvelopeStore() : this(1024) { }
 
+    private static readonly Lazy<OtlpEnvelopeStore> s_shared = new(() => new OtlpEnvelopeStore());
+
+    /// <summary>
+    /// The host's store: the one <c>AddBowireOtlpReceiver</c> registered,
+    /// or for a host that loads the plugin without registering it (the
+    /// standalone tool), one shared by the receiver and the plugin.
+    /// </summary>
+    public static OtlpEnvelopeStore For(IServiceProvider? services) =>
+        services?.GetService(typeof(OtlpEnvelopeStore)) as OtlpEnvelopeStore ?? s_shared.Value;
+
     public OtlpEnvelopeStore(int capacity)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 1);

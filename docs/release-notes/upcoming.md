@@ -71,6 +71,8 @@ MQTT carries the trace context in MQTT 5 user properties. Received messages show
 The new frame semantic `trace.parent` tags it.
 A **Trace** button on a call or a frame opens everything this Bowire saw of that trace on the correlated timeline, one lane per protocol.
 New endpoints: `GET /api/traces/{traceId}` (paged) and `GET /api/traces/{traceId}/timeline`.
+With the OTLP plugin loaded, Bowire receives OpenTelemetry exports at `/otlp/v1/traces` on the workbench address, as OTLP/protobuf or OTLP/JSON. The services' spans join their traces on an `otlp` lane.
+The plugin no longer needs `AddBowireOtlpReceiver` in the host: it maps its own receiver and shares the buffer with it.
 
 ## Breaking changes
 

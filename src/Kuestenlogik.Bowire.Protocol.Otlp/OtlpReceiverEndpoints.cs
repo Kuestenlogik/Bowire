@@ -101,10 +101,43 @@ public static class OtlpReceiverEndpoints
 
         store.Append(envelope);
 
+        // #1052 — the spans of a trace export join the trace log, so a
+        // trace Bowire followed shows what the services did with it.
+        if (kind == OtlpSignalKind.Traces) RecordSpans(ctx, bytes, contentType);
+
         // OTLP/HTTP spec: 200 OK on success, empty body is fine. The
         // Content-Type header on the response matches the request so a
         // proto-only exporter doesn't choke on a JSON response shape.
         return Results.Bytes([], contentType);
+    }
+
+    private static void RecordSpans(HttpContext ctx, byte[] bytes, string contentType)
+    {
+        try
+        {
+            var body = string.Equals(ctx.Request.Headers.ContentEncoding.ToString(), "gzip", StringComparison.OrdinalIgnoreCase)
+                ? Gunzip(bytes)
+                : bytes;
+            var spans = IsJsonContentType(contentType)
+                ? OtlpSpanReader.FromJson(System.Text.Encoding.UTF8.GetString(body))
+                : OtlpSpanReader.FromProtobuf(body);
+            var log = Kuestenlogik.Bowire.Tracing.BowireTraceLog.For(ctx.RequestServices);
+            foreach (var span in spans) log.Add(span);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidDataException)
+        {
+            // The envelope is kept as received; an export whose spans
+            // cannot be read just adds nothing to the trace log.
+        }
+    }
+
+    private static byte[] Gunzip(byte[] bytes)
+    {
+        using var input = new MemoryStream(bytes);
+        using var gzip = new System.IO.Compression.GZipStream(input, System.IO.Compression.CompressionMode.Decompress);
+        using var output = new MemoryStream();
+        gzip.CopyTo(output);
+        return output.ToArray();
     }
 
     internal static bool IsJsonContentType(string contentType)
