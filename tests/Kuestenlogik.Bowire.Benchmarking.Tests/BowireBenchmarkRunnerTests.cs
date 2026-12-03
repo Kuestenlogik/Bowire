@@ -386,12 +386,25 @@ public sealed class BowireBenchmarkRunnerTests
             [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
         {
             Interlocked.Increment(ref _streamCalls);
-            if (BeforeFirstChunkMs > 0) await Task.Delay(BeforeFirstChunkMs, ct).ConfigureAwait(false);
+            if (BeforeFirstChunkMs > 0) await AtLeast(BeforeFirstChunkMs, ct).ConfigureAwait(false);
             for (var i = 0; i < Chunks; i++)
             {
                 yield return ChunkFor?.Invoke(i) ?? "{}";
-                if (i == 0 && AfterFirstChunkMs > 0) await Task.Delay(AfterFirstChunkMs, ct).ConfigureAwait(false);
+                if (i == 0 && AfterFirstChunkMs > 0) await AtLeast(AfterFirstChunkMs, ct).ConfigureAwait(false);
             }
+        }
+
+        // The runner times a call with a Stopwatch; Task.Delay waits on the
+        // timer's clock, which on Linux may end a fraction of a millisecond
+        // before the Stopwatch has seen the full delay (a 40 + 40 ms stream
+        // measured 79.68 ms). Wait until the Stopwatch has seen it, so the
+        // stub takes at least what it claims on the clock that measures it.
+        private static async Task AtLeast(int ms, CancellationToken ct)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var wanted = TimeSpan.FromMilliseconds(ms);
+            await Task.Delay(wanted, ct).ConfigureAwait(false);
+            while (clock.Elapsed < wanted) await Task.Delay(1, ct).ConfigureAwait(false);
         }
 
         public Task<IBowireChannel?> OpenChannelAsync(string serverUrl, string service, string method,
