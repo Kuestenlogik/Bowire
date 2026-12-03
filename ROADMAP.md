@@ -12,12 +12,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**12/15 done** · 3 backlog
+**13/15 done** · 2 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1049](https://github.com/Kuestenlogik/Bowire/issues/1049) | Bowire | [Topology view: nodes and connections of a cluster, a broker or a set of sidecars](#issue-kuestenlogik-bowire-1049) | ⬜ Backlog | `area:workbench` |
-| [1051](https://github.com/Kuestenlogik/Bowire/issues/1051) | Bowire | [Record a message sequence and play it back into a target](#issue-kuestenlogik-bowire-1051) | ⬜ Backlog | `area:plugin-sdk` |
 | [1052](https://github.com/Kuestenlogik/Bowire/issues/1052) | Bowire | [Follow one request across protocols by its trace id](#issue-kuestenlogik-bowire-1052) | ⬜ Backlog | `area:plugin-sdk` |
 | [620](https://github.com/Kuestenlogik/Bowire/issues/620) | Bowire | [Benchmark: measure time to first chunk, not just the whole round trip](#issue-kuestenlogik-bowire-620) | ✅ Done | `area:cli` |
 | [621](https://github.com/Kuestenlogik/Bowire/issues/621) | Bowire | [Benchmark: gate on values the response reports, not just on the clock](#issue-kuestenlogik-bowire-621) | ✅ Done | `area:cli` |
@@ -25,6 +24,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [623](https://github.com/Kuestenlogik/Bowire/issues/623) | Bowire | [Benchmark: report the shape of a run, not only its totals](#issue-kuestenlogik-bowire-623) | ✅ Done | `area:cli` |
 | [624](https://github.com/Kuestenlogik/Bowire/issues/624) | Bowire | [Benchmark: hold connections open and report what became of them](#issue-kuestenlogik-bowire-624) | ✅ Done | `area:cli` |
 | [1050](https://github.com/Kuestenlogik/Bowire/issues/1050) | Bowire | [Flows: expect a frame on a stream within a time, after a step](#issue-kuestenlogik-bowire-1050) | ✅ Done | `area:plugin-sdk` |
+| [1051](https://github.com/Kuestenlogik/Bowire/issues/1051) | Bowire | [Record a message sequence and play it back into a target](#issue-kuestenlogik-bowire-1051) | ✅ Done | `area:plugin-sdk` |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ✅ Done |  |
 | [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ✅ Done |  |
 | [1119](https://github.com/Kuestenlogik/Bowire/issues/1119) | Bowire | [Security scan: security checks a protocol plugin contributes](#issue-kuestenlogik-bowire-1119) | ✅ Done |  |
@@ -161,12 +161,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 Several plugins describe a topology: an Akka cluster's members, a Kafka or NATS cluster's brokers, the sidecars a host talks to. The workbench has a map for geodata but no view for "what is connected to what, and what is unreachable". [[more]](https://github.com/Kuestenlogik/Bowire/issues/1049)
 
-#### <a id="issue-kuestenlogik-bowire-1051"></a>⬜ Backlog · [#1051](https://github.com/Kuestenlogik/Bowire/issues/1051) Record a message sequence and play it back into a target
-
-> `area:plugin-sdk`
-
-Reproducing a bug in a message-driven system often needs the exact sequence of messages that led to it. Bowire records calls and can mock them; it cannot take a captured stream of messages (an Akka tap, an MQTT topic) and play it back into a system. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1051)
-
 #### <a id="issue-kuestenlogik-bowire-1052"></a>⬜ Backlog · [#1052](https://github.com/Kuestenlogik/Bowire/issues/1052) Follow one request across protocols by its trace id
 
 > `area:plugin-sdk`
@@ -208,6 +202,12 @@ Everything Bowire measures today is a request that completes. `bowire bench` cal
 > `area:plugin-sdk`
 
 `bowire test` checks the response of the call a step makes. Many systems answer elsewhere: a Tell to one actor makes another actor receive a message, an HTTP call makes a message appear on an MQTT topic or a Kafka partition. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1050)
+
+#### <a id="issue-kuestenlogik-bowire-1051"></a>✅ Done · [#1051](https://github.com/Kuestenlogik/Bowire/issues/1051) Record a message sequence and play it back into a target
+
+> `area:plugin-sdk`
+
+Reproducing a bug in a message-driven system often needs the exact sequence of messages that led to it. Bowire records calls and can mock them; it cannot take a captured stream of messages (an Akka tap, an MQTT topic) and play it back into a system. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1051)
 
 #### <a id="issue-kuestenlogik-bowire-1091"></a>✅ Done · [#1091](https://github.com/Kuestenlogik/Bowire/issues/1091) NATS E2E: services discovery and JetStream info failed once on a loaded machine
 
