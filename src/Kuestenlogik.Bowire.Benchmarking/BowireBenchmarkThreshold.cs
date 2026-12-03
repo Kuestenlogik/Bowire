@@ -110,6 +110,13 @@ public sealed class BowireBenchmarkThreshold
     public BowireMetricAggregation Aggregation { get; private init; }
 
     /// <summary>
+    /// #623 — the part of the run the budget applies to:
+    /// <c>error-rate-last-quarter &lt; 0.02</c> fails a run that ended badly
+    /// even when its total passes.
+    /// </summary>
+    public BowireRunWindow Window { get; private init; }
+
+    /// <summary>
     /// Parse a threshold spec. Returns false with a human-readable
     /// <paramref name="error"/> rather than throwing: these come from a
     /// command line, so a typo deserves a usage message, not a stack trace.
@@ -149,13 +156,33 @@ public sealed class BowireBenchmarkThreshold
 
         string? responseMetric = null;
         var aggregation = default(BowireMetricAggregation);
+        // #623 — '<metric>-last-quarter' and its kin: a built-in metric over a part of the run.
+        if (BowireBenchmarkTimeline.TrySplitWindow(parts[0], out var windowed, out var window)
+            && TryParseMetric(windowed, out var windowMetric))
+        {
+            threshold = null;
+            if (!double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var windowBudget))
+            {
+                error = $"'{parts[1]}' is not a number";
+                return false;
+            }
+            threshold = new BowireBenchmarkThreshold
+            {
+                Metric = windowMetric,
+                Operator = op,
+                Budget = windowBudget,
+                Source = spec.Trim(),
+                Window = window,
+            };
+            return true;
+        }
         if (!TryParseMetric(parts[0], out var metric))
         {
             // #621 — '<declared metric>-<aggregation>'; whether the metric is
             // declared is the run's to check, before the load starts.
             if (!BowireResponseMetric.TrySplitThresholdMetric(parts[0], out var name, out aggregation))
             {
-                error = $"'{parts[0]}' is not a known metric — use p50 / p90 / p95 / p99 / avg / min / max / error-rate / throughput, ttfc-p50 … ttfc-max for streams, or a declared --metric with -sum / -avg / -min / -max / -p50 … -p99 / -count";
+                error = $"'{parts[0]}' is not a known metric — use p50 / p90 / p95 / p99 / avg / min / max / error-rate / throughput, ttfc-p50 … ttfc-max for streams, a declared --metric with -sum / -avg / -min / -max / -p50 … -p99 / -count, or a built-in metric over part of the run with -first-half / -last-half / -first-quarter / -last-quarter";
                 return false;
             }
             responseMetric = name;
@@ -221,9 +248,11 @@ public sealed class BowireBenchmarkThreshold
     public BowireThresholdResult Evaluate(BowireBenchmarkStats stats)
     {
         ArgumentNullException.ThrowIfNull(stats);
-        var actual = ResponseMetric is null
-            ? stats.Value(Metric)
-            : stats.ResponseMetrics.TryGetValue(ResponseMetric, out var declared) ? declared.Value(Aggregation) : double.NaN;
+        var actual = ResponseMetric is not null
+            ? stats.ResponseMetrics.TryGetValue(ResponseMetric, out var declared) ? declared.Value(Aggregation) : double.NaN
+            : Window != BowireRunWindow.Whole
+                ? stats.ForWindow(Window)?.Value(Metric) ?? double.NaN
+                : stats.Value(Metric);
         // An absent metric (time to first chunk of a run that did not
         // stream) breaches its budget rather than passing it unseen.
         var ok = !double.IsNaN(actual) && Operator switch
@@ -256,7 +285,7 @@ public sealed class BowireBenchmarkThreshold
 
     /// <summary>The metric's name as a threshold writes it: <c>p95</c>, <c>ttfc-p95</c>, <c>cost-sum</c>.</summary>
     public string DisplayName => ResponseMetric is null
-        ? MetricName(Metric)
+        ? MetricName(Metric) + BowireBenchmarkTimeline.WindowSuffix(Window)
         : ResponseMetric + "-" + BowireResponseMetric.AggregationName(Aggregation);
 
     /// <summary>Wire / display name of a metric.</summary>

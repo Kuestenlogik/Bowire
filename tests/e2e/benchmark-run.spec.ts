@@ -47,6 +47,11 @@ test.describe('Benchmarks rail run', () => {
         await expect(firstChunk).toBeVisible({ timeout: 60_000 });
         await expect(firstChunk.locator('.bowire-ws-detail-stats')).toBeVisible();
         await expect(page.getByText(/\d+ OK · 0 (err|Fehler)/)).toBeVisible();
+        // #623 — the run's shape: 100 calls make 10 buckets, one bar each.
+        const timeline = page.locator('[data-bench-section="timeline"]');
+        await expect(timeline.locator('svg[data-bench-timeline="errors"] rect')).toHaveCount(10);
+        await expect(timeline.locator('svg[data-bench-timeline="p95"] rect')).toHaveCount(10);
+        await expect(timeline.locator('svg[data-bench-timeline="errors"] rect.is-fail')).toHaveCount(0);
         expect(pageErrors).toEqual([]);
     });
 

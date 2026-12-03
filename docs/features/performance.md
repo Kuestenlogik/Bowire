@@ -157,6 +157,28 @@ bowire bench run bowire.samples.greeter.Greeter/SayHelloStream -url grpc@http://
 
 A `ttfc` budget on a method that answers in one piece is refused with exit code 64: it has no first chunk to measure. The k6-summary export writes the first chunk as its own trend, `bowire_time_to_first_chunk`, and attaches `ttfc` budgets there. In the rail the run panel shows a *Time to first chunk* section next to the latency.
 
+### The shape of a run -- degrading or uniformly flaky
+
+`error-rate` is one number for the whole run. A target that fails one call in four from start to finish and one that passes for a while and then collapses can report the same 25%; the first is flaky, the second is running into a rate limit, an exhausted pool or a gateway that starts refusing. Every call keeps when it completed, and the summary shows the run bucketed over its wall clock:
+
+```
+  over time   10 × 412ms
+    error rate   ▁▁▁▁▁▁▁▃██   0 … 1
+    p95          ▁▁▂▂▂▃▄▆██   41ms … 980ms
+```
+
+The number of buckets follows the run's size, about the square root of the call count (4 to 40), so a short run is not a row of empty slices and a long one is not a single smear. A bucket with no successful call has no latency and shows as a blank.
+
+Thresholds can speak about part of the run. Append `-first-half`, `-last-half`, `-first-quarter` or `-last-quarter` to any built-in metric:
+
+```bash
+bowire bench run Orders/create -url rest@http://localhost:5000 -n 2000 -c 8   --threshold "error-rate < 0.05"   --threshold "error-rate-last-quarter < 0.02"   --threshold "p95-last-half < 300" --fail-on-threshold
+```
+
+`error-rate-last-quarter < 0.02` fails a run that ended badly even when its total looks acceptable. A window takes the calls that completed in it; its throughput is counted over its share of the wall clock. A window in which no call completed breaches its budget: an empty last quarter is no evidence that the run ended well.
+
+The k6-summary export carries the buckets under `bowire.timeline` (`bucketMs`, and per bucket `start`, `end`, `calls`, `errors`, `errorRate`, `p50`, `p95`). In the Benchmarks rail, the result shows error rate and p95 per bucket as bars, in the style of the monitoring rail's sparkline; hovering a bar shows its time slice and counts.
+
 ### Values the response reports -- tokens, cost, retries
 
 Every built-in metric comes from the clock. A server often reports more about itself: an OpenAI-compatible API returns `usage.prompt_tokens` and `usage.completion_tokens`, a gateway says how often it retried, a cache says whether it hit. `--metric` declares such a value as `name=expression`; it is read from every completed call's response and aggregated like a latency:

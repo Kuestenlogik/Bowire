@@ -634,6 +634,15 @@ internal static class BenchCommand
                 ? $"  first chunk   min {Ms(fc.Min)}   p50 {Ms(fc.P50)}   p90 {Ms(fc.P90)}   p95 {Ms(fc.P95)}   p99 {Ms(fc.P99)}   max {Ms(fc.Max)}   avg {Ms(fc.Avg)}"
                 : "  first chunk   none: no stream sent a chunk").ConfigureAwait(false);
         }
+        // #623 — the run's shape: a degrading run and a uniformly flaky one
+        // have the same totals and different lines here.
+        if (s.Timeline is { Buckets.Count: > 1 } timeline)
+        {
+            var b = timeline.Buckets;
+            await stdout.WriteLineAsync($"  over time   {b.Count} × {Ms(timeline.BucketMs)}").ConfigureAwait(false);
+            await stdout.WriteLineAsync($"    error rate   {Sparkline(b.Select(x => x.ErrorRate))}   {Range(b.Select(x => x.ErrorRate), v => v.ToString("0.##", CultureInfo.InvariantCulture))}").ConfigureAwait(false);
+            await stdout.WriteLineAsync($"    p95          {Sparkline(b.Select(x => x.P95))}   {Range(b.Select(x => x.P95), Ms)}").ConfigureAwait(false);
+        }
         // #621 — each declared metric on a line of its own; a field the
         // responses lacked is one fact with a count, not one line per call.
         foreach (var m in s.ResponseMetrics.Values)
@@ -672,8 +681,30 @@ internal static class BenchCommand
         await stdout.WriteLineAsync().ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// #623 — one block character per bucket, scaled from zero to the
+    /// largest value; a bucket without a value (no call, or no successful
+    /// call for a latency) is a blank.
+    /// </summary>
+    internal static string Sparkline(IEnumerable<double> values)
+    {
+        const string Blocks = "▁▂▃▄▅▆▇█";
+        var list = values.ToList();
+        var max = list.Where(v => !double.IsNaN(v)).DefaultIfEmpty(0).Max();
+        return string.Concat(list.Select(v => double.IsNaN(v) ? ' '
+            : max <= 0 ? Blocks[0]
+            : Blocks[Math.Clamp((int)Math.Round(v / max * (Blocks.Length - 1)), 0, Blocks.Length - 1)]));
+    }
+
+    private static string Range(IEnumerable<double> values, Func<double, string> format)
+    {
+        var present = values.Where(v => !double.IsNaN(v)).ToList();
+        return present.Count == 0 ? "-" : $"{format(present.Min())} … {format(present.Max())}";
+    }
+
     internal static string Ms(double value)
-        => value >= 100
+        => double.IsNaN(value) ? "-"
+        : value >= 100
             ? Math.Round(value).ToString("0", CultureInfo.InvariantCulture) + "ms"
             : value.ToString("0.##", CultureInfo.InvariantCulture) + "ms";
 

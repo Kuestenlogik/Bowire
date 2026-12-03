@@ -38,6 +38,12 @@ The Benchmarks rail declares the same metrics and shows them beside the latency.
 Each target can have its own body (`--target-data`) and price profile (`--target-price-profile`). Thresholds apply per target, any failing target fails the run, and a comparison table ends the summary. The k6 export tags each target's metrics.
 In the Benchmarks rail a method target takes a name and a server URL of its own, and the result compares the targets in a per-target table.
 
+### The shape of a benchmark run (#623)
+A benchmark run now reports how it went over time, not only its totals, so a target that degrades during the run no longer reads like one that is evenly flaky.
+`bowire bench run` buckets its calls over the run's wall clock and prints error rate and p95 per bucket. The bucket count follows the run's size.
+Thresholds take a window: `error-rate-last-quarter < 0.02` fails a run that ended badly even when its total passes. `-first-half`, `-last-half` and `-first-quarter` work on every built-in metric.
+The k6 export carries the buckets under `bowire.timeline`, and the Benchmarks rail draws them as sparklines.
+
 ## Breaking changes
 
 <!-- Each change has been on a back-compat ramp through the prior minor

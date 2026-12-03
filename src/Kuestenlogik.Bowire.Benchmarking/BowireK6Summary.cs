@@ -114,21 +114,22 @@ public static class BowireK6Summary
         AttachThresholds(metrics, thresholds);
 
         var document = new JsonObject { ["metrics"] = metrics };
+        var bowire = new JsonObject();
         if (priceProfile is not null)
         {
             var rates = new JsonObject();
             foreach (var (rateName, value) in priceProfile.Rates) rates[rateName] = value;
-            document["bowire"] = new JsonObject
+            bowire["priceProfile"] = new JsonObject
             {
-                ["priceProfile"] = new JsonObject
-                {
-                    ["name"] = priceProfile.Name,
-                    ["source"] = priceProfile.Source,
-                    ["resolvedAt"] = priceProfile.ResolvedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
-                    ["rates"] = rates,
-                },
+                ["name"] = priceProfile.Name,
+                ["source"] = priceProfile.Source,
+                ["resolvedAt"] = priceProfile.ResolvedAt.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+                ["rates"] = rates,
             };
         }
+        // #623 — the run's shape, which k6's summary has no place for.
+        if (stats.Timeline is { Buckets.Count: > 0 } timeline) bowire["timeline"] = Timeline(timeline);
+        if (bowire.Count > 0) document["bowire"] = bowire;
         return document;
     }
 
@@ -153,6 +154,7 @@ public static class BowireK6Summary
             }
             var entry = new JsonObject();
             if (single["bowire"]?["priceProfile"] is { } profile) entry["priceProfile"] = profile.DeepClone();
+            if (single["bowire"]?["timeline"] is { } timeline) entry["timeline"] = timeline.DeepClone();
             entry["ok"] = target.Thresholds?.All(t => t.Ok) ?? true;
             perTarget[target.Name] = entry;
         }
@@ -162,6 +164,26 @@ public static class BowireK6Summary
     /// <summary>#622 — serialise <see cref="BuildTargets"/>'s document.</summary>
     public static string RenderTargets(IReadOnlyList<BowireK6Target> targets)
         => BuildTargets(targets).ToJsonString(WriteOpts);
+
+    private static JsonObject Timeline(BowireBenchmarkTimeline timeline)
+    {
+        static JsonNode? Num(double v) => double.IsNaN(v) ? null : JsonValue.Create(Math.Round(v, 3));
+        var buckets = new JsonArray();
+        foreach (var b in timeline.Buckets)
+        {
+            buckets.Add(new JsonObject
+            {
+                ["start"] = Math.Round(b.StartMs, 3),
+                ["end"] = Math.Round(b.EndMs, 3),
+                ["calls"] = b.Calls,
+                ["errors"] = b.Errors,
+                ["errorRate"] = Num(b.ErrorRate),
+                ["p50"] = Num(b.P50),
+                ["p95"] = Num(b.P95),
+            });
+        }
+        return new JsonObject { ["bucketMs"] = Math.Round(timeline.BucketMs, 3), ["buckets"] = buckets };
+    }
 
     /// <summary>#621 — the k6 metric a declared response metric is written under.</summary>
     public static string ResponseMetricName(string name)

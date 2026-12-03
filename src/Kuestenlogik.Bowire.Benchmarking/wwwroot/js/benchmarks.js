@@ -891,7 +891,10 @@
                     durationMs: rs.durationMs || 0,
                     status: lbl,
                     pass: !!rs.pass,
-                    ranAt: ranAt
+                    ranAt: ranAt,
+                    // #623 — when it completed, counted from the run's start,
+                    // so the result can show the run's shape.
+                    offsetMs: performance.now() - benchmark.startTime
                 });
                 hits.forEach(function (h) {
                     var slot = benchmark.targetStats[h.key];
@@ -1487,6 +1490,95 @@
     function _targetServerUrlParam(target, targetService, prefix) {
         if (target && target.serverUrl) return serverUrlParam(prefix, target.serverUrl);
         return serverUrlParamForService(targetService, prefix);
+    }
+
+    // #623 — a run bucketed over its wall clock, by when each call
+    // completed. The bucket count follows the run's size (about the square
+    // root of the calls, 4 to 40), the rule the CLI's BowireBenchmarkTimeline
+    // uses, so a run reads the same in both. Runs recorded before the
+    // offsets were kept have no timeline.
+    function _benchmarkTimeline(iterations, elapsedMs) {
+        var rows = (iterations || []).filter(function (it) { return typeof it.offsetMs === 'number'; });
+        if (rows.length === 0) return null;
+        var count = Math.min(rows.length, Math.max(4, Math.min(40, Math.round(Math.sqrt(rows.length)))));
+        var span = Math.max(elapsedMs || 0, rows.reduce(function (m, it) { return Math.max(m, it.offsetMs); }, 0)) || 1;
+        var width = span / count;
+        var slots = [];
+        for (var i = 0; i < count; i++) slots.push({ calls: 0, errors: 0, ok: [] });
+        rows.forEach(function (it) {
+            var slot = slots[Math.max(0, Math.min(count - 1, Math.floor(it.offsetMs / width)))];
+            slot.calls++;
+            if (it.pass) slot.ok.push(it.durationMs || 0);
+            else slot.errors++;
+        });
+        return {
+            bucketMs: width,
+            buckets: slots.map(function (b, idx) {
+                var sorted = b.ok.sort(function (x, y) { return x - y; });
+                return {
+                    startMs: idx * width, endMs: (idx + 1) * width,
+                    calls: b.calls, errors: b.errors,
+                    errorRate: b.calls > 0 ? b.errors / b.calls : null,
+                    p95: sorted.length > 0 ? _percentileSorted(sorted, 95) : null
+                };
+            })
+        };
+    }
+
+    // #623 — error rate and p95 per bucket, as bars in the monitoring
+    // rail's sparkline style: a degrading run and a uniformly flaky one
+    // have the same totals and different shapes here.
+    function _renderTimelineSection(timeline) {
+        var buckets = timeline.buckets;
+        function seconds(ms) { return (Math.round(ms / 100) / 10) + ' s'; }
+        function tip(b) {
+            return t('bench.timelineTip', {
+                from: seconds(b.startMs), to: seconds(b.endMs), calls: b.calls, errors: b.errors,
+                p95: b.p95 === null ? '-' : (Math.round(b.p95 * 10) / 10) + ' ms'
+            });
+        }
+        function spark(kind, valueOf, max, classOf) {
+            var w = 300, h = 28, gap = 2;
+            var barW = Math.max(2, Math.min(14, Math.floor((w + gap) / buckets.length) - gap));
+            var svgNs = 'http://www.w3.org/2000/svg';
+            var svg = document.createElementNS(svgNs, 'svg');
+            svg.setAttribute('class', 'bowire-mon-spark');
+            svg.setAttribute('width', String(buckets.length * (barW + gap)));
+            svg.setAttribute('height', String(h));
+            svg.setAttribute('role', 'img');
+            svg.setAttribute('aria-label', t(kind === 'errors' ? 'bench.timelineErrors' : 'bench.timelineP95'));
+            svg.setAttribute('data-bench-timeline', kind);
+            buckets.forEach(function (b, i) {
+                var v = valueOf(b);
+                var rect = document.createElementNS(svgNs, 'rect');
+                var barH = v === null ? 0 : Math.max(2, max > 0 ? Math.round((v / max) * (h - 2)) : 2);
+                rect.setAttribute('x', String(i * (barW + gap)));
+                rect.setAttribute('y', String(h - barH));
+                rect.setAttribute('width', String(barW));
+                rect.setAttribute('height', String(barH));
+                rect.setAttribute('rx', '1');
+                rect.setAttribute('class', 'bowire-mon-spark-bar ' + classOf(b));
+                var title = document.createElementNS(svgNs, 'title');
+                title.textContent = tip(b);
+                rect.appendChild(title);
+                svg.appendChild(rect);
+            });
+            return svg;
+        }
+        var maxP95 = buckets.reduce(function (m, b) { return b.p95 !== null && b.p95 > m ? b.p95 : m; }, 0);
+        var labelStyle = 'min-width:90px;font-size:12px;color:var(--bowire-muted)';
+        return el('div', { className: 'bowire-ws-detail-section', 'data-bench-section': 'timeline' },
+            el('div', { className: 'bowire-ws-detail-section-label',
+                textContent: t('bench.timeline', { count: buckets.length, width: seconds(timeline.bucketMs) }) }),
+            el('div', { style: 'display:flex;align-items:flex-end;gap:8px;margin:4px 0' },
+                el('span', { style: labelStyle, textContent: t('bench.timelineErrors') }),
+                spark('errors', function (b) { return b.errorRate; }, 1,
+                    function (b) { return b.errors > 0 ? 'is-fail' : 'is-pass'; })),
+            el('div', { style: 'display:flex;align-items:flex-end;gap:8px;margin:4px 0' },
+                el('span', { style: labelStyle, textContent: t('bench.timelineP95') }),
+                spark('p95', function (b) { return b.p95; }, maxP95,
+                    function () { return 'is-pass'; }))
+        );
     }
 
     // #622 — one row per target: count, errors, latency percentiles and,
@@ -3017,6 +3109,11 @@
             // its slice of durations (success rows only — failure rows
             // didn't append to benchmark.durations). Skipped silently
             // when iterationTargets is empty (legacy lastRun records).
+            // #623 — the run's shape over its wall clock.
+            var timeline = _benchmarkTimeline(last.iterations, ((last.stats && last.stats.totalSeconds) || 0) * 1000);
+            if (timeline && timeline.buckets.length > 1) {
+                main.appendChild(_renderTimelineSection(timeline));
+            }
             // #622 — several targets side by side, from the exact
             // per-target accounting; older runs without it fall back to
             // the per-iteration attribution below.

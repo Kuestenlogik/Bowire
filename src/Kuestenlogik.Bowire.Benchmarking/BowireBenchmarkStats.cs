@@ -70,6 +70,50 @@ public sealed class BowireBenchmarkStats
         = new Dictionary<string, BowireResponseMetricStats>(StringComparer.Ordinal);
 
     /// <summary>
+    /// #623 — every call of the run with where it fell in it, in time order.
+    /// Empty when the statistics were not computed from a timed run.
+    /// </summary>
+    public IReadOnlyList<BowireBenchmarkSample> Samples { get; internal set; } = [];
+
+    /// <summary>#623 — the run's wall clock in milliseconds, which <see cref="Samples"/> are placed in.</summary>
+    public double ElapsedMs { get; internal set; }
+
+    /// <summary>#623 — the run bucketed over its wall clock; null without <see cref="Samples"/>.</summary>
+    public BowireBenchmarkTimeline? Timeline { get; internal set; }
+
+    /// <summary>
+    /// #623 — attach the run's <paramref name="samples"/> and wall clock, and
+    /// bucket them into <see cref="Timeline"/>.
+    /// </summary>
+    public BowireBenchmarkStats WithSamples(IReadOnlyList<BowireBenchmarkSample> samples, double elapsedMs)
+    {
+        ArgumentNullException.ThrowIfNull(samples);
+        Samples = [.. samples.OrderBy(s => s.OffsetMs)];
+        ElapsedMs = elapsedMs;
+        Timeline = BowireBenchmarkTimeline.From(Samples, elapsedMs);
+        return this;
+    }
+
+    /// <summary>
+    /// #623 — the statistics of one part of the run: the calls that completed
+    /// in it, with throughput over its share of the wall clock. Null when the
+    /// run carries no samples or none fell into the window: an empty window
+    /// is no evidence that the run ended well.
+    /// </summary>
+    public BowireBenchmarkStats? ForWindow(BowireRunWindow window)
+    {
+        if (window == BowireRunWindow.Whole) return this;
+        if (Samples.Count == 0) return null;
+        var span = Math.Max(ElapsedMs, Samples[^1].OffsetMs);
+        var (start, end) = BowireBenchmarkTimeline.Bounds(window, span);
+        var inside = Samples.Where(s => s.OffsetMs >= start && (s.OffsetMs < end || (end >= span && s.OffsetMs <= end))).ToList();
+        if (inside.Count == 0) return null;
+        var ok = inside.Where(s => s.Ok).ToList();
+        return From(ok.Select(s => s.LatencyMs), inside.Count - ok.Count, (end - start) / 1000.0,
+            FirstChunk is null ? null : ok.Where(s => s.FirstChunkMs is not null).Select(s => s.FirstChunkMs!.Value));
+    }
+
+    /// <summary>
     /// Compute the statistics for a run. <paramref name="latenciesMs"/> may
     /// arrive in any order — it is sorted here, once, so every percentile
     /// reads from the same canonical array.

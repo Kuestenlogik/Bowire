@@ -101,6 +101,8 @@ public static class BowireBenchmarkRunner
         var errors = new string?[iterations];
         var declared = request.ResponseMetrics ?? [];
         var reported = new IReadOnlyList<BowireResponseMetricValue>?[iterations];
+        // #623 — when each call completed, so the report can show the run's shape.
+        var offsets = new double[iterations];
 
         var sw = Stopwatch.StartNew();
         if (iterations > 0)
@@ -127,6 +129,7 @@ public static class BowireBenchmarkRunner
                         if (ok && declared.Count > 0)
                             reported[index] = BowireResponseMetricValue.EvaluateAll(declared, response, headers, request.Rates);
 
+                        offsets[index] = sw.Elapsed.TotalMilliseconds;
                         latencies[index] = callSw.Elapsed.TotalMilliseconds;
                         firstChunks[index] = firstChunk;
                         failed[index] = !ok;
@@ -163,6 +166,9 @@ public static class BowireBenchmarkRunner
         var stats = BowireBenchmarkStats.From(measured, errorCount, sw.Elapsed.TotalSeconds,
             streaming ? measuredFirstChunks : null);
         if (declared.Count > 0) stats.ResponseMetrics = AggregateResponseMetrics(declared, reported);
+        stats.WithSamples(
+            [.. Enumerable.Range(0, iterations).Select(i => new BowireBenchmarkSample(offsets[i], latencies[i], !failed[i], failed[i] ? null : firstChunks[i]))],
+            sw.Elapsed.TotalMilliseconds);
         return new BowireBenchmarkRun(stats, sw.ElapsedMilliseconds, firstError) { Streamed = streaming };
     }
 

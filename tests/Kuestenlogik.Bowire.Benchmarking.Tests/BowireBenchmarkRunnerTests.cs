@@ -298,6 +298,26 @@ public sealed class BowireBenchmarkRunnerTests
         Assert.False(undeclared!.Evaluate(run.Stats).Ok);
     }
 
+    [Fact]
+    public async Task Every_Call_Keeps_Where_It_Fell_In_The_Run()
+    {
+        // #623
+        var protocol = new ScriptedProtocol { ThrowEvery = 5 };
+        var run = await BowireBenchmarkRunner.RunAsync(protocol,
+            new BowireBenchmarkRequest { ServerUrl = "x", Service = "Svc", Method = "M", Iterations = 50, Concurrency = 3 },
+            TestContext.Current.CancellationToken);
+
+        var samples = run.Stats.Samples;
+        Assert.Equal(50, samples.Count);
+        Assert.Equal(10, samples.Count(s => !s.Ok));
+        Assert.Equal(samples.OrderBy(s => s.OffsetMs), samples);
+        Assert.All(samples, s => Assert.InRange(s.OffsetMs, 0, run.Stats.ElapsedMs));
+        var timeline = run.Stats.Timeline!;
+        Assert.Equal(BowireBenchmarkTimeline.BucketCount(50), timeline.Buckets.Count);
+        Assert.Equal(50, timeline.Buckets.Sum(b => b.Calls));
+        Assert.Equal(10, timeline.Buckets.Sum(b => b.Errors));
+    }
+
     private sealed class ScriptedProtocol : IBowireProtocol
     {
         private int _calls;
