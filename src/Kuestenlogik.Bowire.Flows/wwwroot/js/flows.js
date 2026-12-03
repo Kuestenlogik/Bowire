@@ -2225,6 +2225,14 @@
     }
 
     // Helper: creates a labeled form field for the inline node editor.
+    // #1124 - the chosen option carries the selected attribute as well as the
+    // property: morphdom picks a select's option by the attribute, and with
+    // the property alone a re-render leaves the field blank.
+    function markSelected(opt) {
+        opt.selected = true;
+        opt.setAttribute('selected', 'selected');
+    }
+
     function flowField(label, type, value, onChange, options) {
         var row = el('div', { className: 'bowire-flow-field' });
         row.appendChild(el('label', { className: 'bowire-flow-field-label', textContent: label }));
@@ -2235,7 +2243,7 @@
             });
             for (var oi = 0; oi < options.length; oi++) {
                 var opt = el('option', { value: options[oi].value, textContent: options[oi].label });
-                if (options[oi].value === value) opt.selected = true;
+                if (options[oi].value === value) markSelected(opt);
                 sel.appendChild(opt);
             }
             row.appendChild(sel);
@@ -2599,7 +2607,7 @@
         var currentKind = assertion.kind || 'body-path';
         for (var ki = 0; ki < kindEntries.length; ki++) {
             var kopt = el('option', { value: kindEntries[ki].value, textContent: kindEntries[ki].label });
-            if (kindEntries[ki].value === currentKind) kopt.selected = true;
+            if (kindEntries[ki].value === currentKind) markSelected(kopt);
             kindSel.appendChild(kopt);
         }
         row.appendChild(kindSel);
@@ -2631,7 +2639,7 @@
         var currentOp = assertion.op || 'eq';
         for (var oi = 0; oi < opEntries.length; oi++) {
             var opt = el('option', { value: opEntries[oi].value, textContent: opEntries[oi].label });
-            if (opEntries[oi].value === currentOp) opt.selected = true;
+            if (opEntries[oi].value === currentOp) markSelected(opt);
             opSel.appendChild(opt);
         }
         row.appendChild(opSel);
