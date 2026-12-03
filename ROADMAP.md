@@ -12,11 +12,10 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**7/14 done** · 7 backlog
+**8/14 done** · 6 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [622](https://github.com/Kuestenlogik/Bowire/issues/622) | Bowire | [Benchmark: several targets in one run, so routing choices are comparable](#issue-kuestenlogik-bowire-622) | ⬜ Backlog | `area:cli` |
 | [623](https://github.com/Kuestenlogik/Bowire/issues/623) | Bowire | [Benchmark: report the shape of a run, not only its totals](#issue-kuestenlogik-bowire-623) | ⬜ Backlog | `area:cli` |
 | [624](https://github.com/Kuestenlogik/Bowire/issues/624) | Bowire | [Benchmark: hold connections open and report what became of them](#issue-kuestenlogik-bowire-624) | ⬜ Backlog | `area:cli` |
 | [1049](https://github.com/Kuestenlogik/Bowire/issues/1049) | Bowire | [Topology view: nodes and connections of a cluster, a broker or a set of sidecars](#issue-kuestenlogik-bowire-1049) | ⬜ Backlog | `area:workbench` |
@@ -25,6 +24,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1052](https://github.com/Kuestenlogik/Bowire/issues/1052) | Bowire | [Follow one request across protocols by its trace id](#issue-kuestenlogik-bowire-1052) | ⬜ Backlog | `area:plugin-sdk` |
 | [620](https://github.com/Kuestenlogik/Bowire/issues/620) | Bowire | [Benchmark: measure time to first chunk, not just the whole round trip](#issue-kuestenlogik-bowire-620) | ✅ Done | `area:cli` |
 | [621](https://github.com/Kuestenlogik/Bowire/issues/621) | Bowire | [Benchmark: gate on values the response reports, not just on the clock](#issue-kuestenlogik-bowire-621) | ✅ Done | `area:cli` |
+| [622](https://github.com/Kuestenlogik/Bowire/issues/622) | Bowire | [Benchmark: several targets in one run, so routing choices are comparable](#issue-kuestenlogik-bowire-622) | ✅ Done | `area:cli` |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ✅ Done |  |
 | [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ✅ Done |  |
 | [1119](https://github.com/Kuestenlogik/Bowire/issues/1119) | Bowire | [Security scan: security checks a protocol plugin contributes](#issue-kuestenlogik-bowire-1119) | ✅ Done |  |
@@ -154,12 +154,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-#### <a id="issue-kuestenlogik-bowire-622"></a>⬜ Backlog · [#622](https://github.com/Kuestenlogik/Bowire/issues/622) Benchmark: several targets in one run, so routing choices are comparable
-
-> `area:cli`
-
-A benchmark run targets one endpoint and produces one set of numbers. Anyone routing across several backends — several models behind one OpenAI-compatible surface, a primary and a fallback, two regions — has to run Bowire once per target and compare the reports by hand. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/622)
-
 #### <a id="issue-kuestenlogik-bowire-623"></a>⬜ Backlog · [#623](https://github.com/Kuestenlogik/Bowire/issues/623) Benchmark: report the shape of a run, not only its totals
 
 > `area:cli`
@@ -207,6 +201,12 @@ A request enters through HTTP or gRPC and continues as actor messages, MQTT publ
 > `area:cli`
 
 Every metric `bowire bench` produces comes from the clock: latency percentiles, error rate, throughput. Nothing comes from the response body, so anything the server *reports about itself* is invisible to a gate. [[more]](https://github.com/Kuestenlogik/Bowire/issues/621)
+
+#### <a id="issue-kuestenlogik-bowire-622"></a>✅ Done · [#622](https://github.com/Kuestenlogik/Bowire/issues/622) Benchmark: several targets in one run, so routing choices are comparable
+
+> `area:cli`
+
+A benchmark run targets one endpoint and produces one set of numbers. Anyone routing across several backends — several models behind one OpenAI-compatible surface, a primary and a fallback, two regions — has to run Bowire once per target and compare the reports by hand. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/622)
 
 #### <a id="issue-kuestenlogik-bowire-1091"></a>✅ Done · [#1091](https://github.com/Kuestenlogik/Bowire/issues/1091) NATS E2E: services discovery and JetStream info failed once on a loaded machine
 
@@ -548,4 +548,4 @@ Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto
 
 ---
 
-*Generated 2026-12-02 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-03 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
