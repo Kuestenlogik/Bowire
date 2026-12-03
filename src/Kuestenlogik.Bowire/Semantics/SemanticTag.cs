@@ -156,4 +156,16 @@ public static class BuiltInSemanticTags
     /// header) in a top-level <c>traceparent</c> field of the frame.
     /// </summary>
     public static SemanticTag TraceParent { get; } = new("trace.parent");
+
+    // ------------------------------------------------------------
+    // Topology (#1049): what is connected to what.
+    // ------------------------------------------------------------
+
+    /// <summary>
+    /// A topology: an object with <c>nodes</c> (each with an <c>id</c>) and
+    /// optional <c>edges</c>, the shape
+    /// <see cref="Kuestenlogik.Bowire.Topology.BowireTopology"/> writes. A
+    /// viewer draws it as a graph.
+    /// </summary>
+    public static SemanticTag TopologyGraph { get; } = new("topology.graph");
 }

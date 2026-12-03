@@ -74,6 +74,11 @@ New endpoints: `GET /api/traces/{traceId}` (paged) and `GET /api/traces/{traceId
 With the OTLP plugin loaded, Bowire receives OpenTelemetry exports at `/otlp/v1/traces` on the workbench address, as OTLP/protobuf or OTLP/JSON. The services' spans join their traces on an `otlp` lane.
 The plugin no longer needs `AddBowireOtlpReceiver` in the host: it maps its own receiver and shares the buffer with it.
 
+### A topology view for clusters, brokers and sidecars (#1049)
+The new topology view draws the nodes a frame describes and the connections between them, and redraws with each new frame.
+Unreachable and down nodes and broken connections stand out in light and dark. Picking a node shows its roles and the calls the plugin scoped to it; each opens the method with the request filled in.
+Plugins write the shape with the new `BowireTopology` contract; the frame semantic `topology.graph` and a built-in detector recognise it.
+
 ## Breaking changes
 
 <!-- Each change has been on a back-compat ramp through the prior minor

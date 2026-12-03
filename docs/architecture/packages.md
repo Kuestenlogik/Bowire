@@ -130,6 +130,10 @@ UI extension — adds the live-map widget to the workbench. Implements `IBowireU
 
 UI extension — the sequence view (#1048): a stream drawn as lifelines per party and an arrow per message, requests paired with their replies. Implements `IBowireUiExtension`. Plain DOM and SVG, no vendor library; a package of its own so the core stays free of viewers, and part of the workbench bundle.
 
+### `Kuestenlogik.Bowire.Topology`
+
+UI extension — the topology view (#1049): the nodes of a cluster, a broker or a set of sidecars and the connections between them, coloured by status and redrawn with each frame. Implements `IBowireUiExtension`. The contract a plugin writes (`BowireTopology`) and the `topology.graph` detector live in the core, so a plugin needs no reference to this package. Plain DOM and SVG; part of the workbench bundle.
+
 ### Protocol plugins — in-tree
 
 Each is a `Kuestenlogik.Bowire.Protocol.*` package implementing `IBowireProtocol`, discovered by `BowireProtocolRegistry` via assembly scan:

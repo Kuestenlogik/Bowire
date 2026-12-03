@@ -536,6 +536,7 @@ public static class BowireServiceCollectionExtensions
             services.AddSingleton<TimestampDetector>();
             services.AddSingleton<MessagePartiesDetector>();
             services.AddSingleton<TraceParentDetector>();
+            services.AddSingleton<TopologyDetector>();
 
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<Wgs84CoordinateDetector>());
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<GeoJsonPointDetector>());
@@ -544,6 +545,7 @@ public static class BowireServiceCollectionExtensions
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<TimestampDetector>());
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<MessagePartiesDetector>());
             services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<TraceParentDetector>());
+            services.AddSingleton<IBowireFieldDetector>(sp => sp.GetRequiredService<TopologyDetector>());
         }
 
         // #(auto-discovery) — sweep every loaded Kuestenlogik.Bowire*

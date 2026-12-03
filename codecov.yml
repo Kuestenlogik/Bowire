@@ -147,6 +147,10 @@ component_management:
       name: Extension (Sequence)
       paths:
         - src/Kuestenlogik.Bowire.Sequence/**
+    - component_id: extension-topology
+      name: Extension (Topology)
+      paths:
+        - src/Kuestenlogik.Bowire.Topology/**
     # ----- one entry per protocol plugin (mirrors the per-plugin
     # ----- test-project split so each plugin's coverage shows up
     # ----- alongside the matching .Tests assembly):

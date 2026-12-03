@@ -1364,7 +1364,9 @@
         'coordinate.longitude': 'Kuestenlogik.Bowire.Map',
         // #1048 — a sender and a recipient: the sequence view draws them.
         'message.sender': 'Kuestenlogik.Bowire.Sequence',
-        'message.recipient': 'Kuestenlogik.Bowire.Sequence'
+        'message.recipient': 'Kuestenlogik.Bowire.Sequence',
+        // #1049 — a topology: the topology view draws it.
+        'topology.graph': 'Kuestenlogik.Bowire.Topology'
     };
 
     /**

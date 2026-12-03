@@ -1,0 +1,129 @@
+/* Copyright 2026 Küstenlogik
+   SPDX-License-Identifier: Apache-2.0
+
+   The topology view (#1049). No theme of its own: the workbench's
+   variables reach it, so light and dark follow the workbench. Health is
+   told by colour and by shape too (a cross on a down node, a dashed line
+   for a broken edge), so it reads without the colours. */
+
+.bowire-ext-mount-topology-graph {
+    height: 100%;
+    min-height: 0;
+}
+
+.bowire-topo {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 260px;
+    background: var(--bowire-bg);
+    color: var(--bowire-text);
+    font-size: 12px;
+}
+
+.bowire-topo-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--bowire-border);
+    flex: 0 0 auto;
+}
+
+.bowire-topo-summary { color: var(--bowire-text-secondary); }
+.bowire-topo-summary.has-bad { color: var(--bowire-error); }
+
+.bowire-topo-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.bowire-topo-graph {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.bowire-topo-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--bowire-text-secondary);
+}
+.bowire-topo-empty[hidden] { display: none; }
+
+.bowire-topo-edge {
+    stroke: var(--bowire-border);
+    stroke-width: 2;
+}
+.bowire-topo-edge.is-ok { stroke: var(--bowire-text-secondary); opacity: 0.6; }
+.bowire-topo-edge.is-warn { stroke: var(--bowire-warning); stroke-dasharray: 6 3; }
+.bowire-topo-edge.is-bad { stroke: var(--bowire-error); stroke-width: 2.5; stroke-dasharray: 4 4; }
+
+.bowire-topo-node { cursor: pointer; outline: none; }
+.bowire-topo-dot {
+    fill: var(--bowire-surface);
+    stroke: var(--bowire-text-secondary);
+    stroke-width: 3;
+}
+.bowire-topo-node.is-ok .bowire-topo-dot { stroke: var(--bowire-success); }
+.bowire-topo-node.is-warn .bowire-topo-dot { stroke: var(--bowire-warning); }
+.bowire-topo-node.is-bad .bowire-topo-dot { stroke: var(--bowire-error); stroke-dasharray: 5 3; }
+.bowire-topo-node.is-picked .bowire-topo-dot,
+.bowire-topo-node:focus-visible .bowire-topo-dot { stroke-width: 5; }
+.bowire-topo-cross { stroke: var(--bowire-error); stroke-width: 2.5; stroke-linecap: round; }
+
+.bowire-topo-label { fill: var(--bowire-text); font-size: 12px; }
+.bowire-topo-sub { fill: var(--bowire-text-secondary); font-size: 10px; }
+.bowire-topo-node.is-bad .bowire-topo-sub { fill: var(--bowire-error); }
+
+.bowire-topo-panel {
+    flex: 0 0 auto;
+    border-top: 1px solid var(--bowire-border);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: var(--bowire-surface);
+}
+.bowire-topo-panel[hidden] { display: none; }
+.bowire-topo-panel-head { display: flex; align-items: center; gap: 8px; }
+.bowire-topo-health {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--bowire-text-secondary);
+    flex: 0 0 auto;
+}
+.bowire-topo-health.is-ok { background: var(--bowire-success); }
+.bowire-topo-health.is-warn { background: var(--bowire-warning); }
+.bowire-topo-health.is-bad { background: var(--bowire-error); }
+.bowire-topo-status { color: var(--bowire-text-secondary); }
+.bowire-topo-close {
+    margin-left: auto;
+    border: none;
+    background: none;
+    color: var(--bowire-text-secondary);
+    font-size: 16px;
+    cursor: pointer;
+}
+.bowire-topo-id, .bowire-topo-detail { color: var(--bowire-text-secondary); font-family: var(--bowire-font-mono, monospace); word-break: break-all; }
+.bowire-topo-roles, .bowire-topo-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.bowire-topo-role {
+    border: 1px solid var(--bowire-border);
+    border-radius: 999px;
+    padding: 0 8px;
+}
+.bowire-topo-action {
+    border: 1px solid var(--bowire-accent);
+    color: var(--bowire-accent);
+    background: var(--bowire-bg);
+    border-radius: var(--bowire-radius-sm, 4px);
+    padding: 3px 10px;
+    font: inherit;
+    cursor: pointer;
+}
+.bowire-topo-action:disabled { opacity: 0.4; cursor: default; }

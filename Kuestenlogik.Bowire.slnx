@@ -4,6 +4,7 @@
     <Project Path="src/Kuestenlogik.Bowire.Cli/Kuestenlogik.Bowire.Cli.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.Map/Kuestenlogik.Bowire.Map.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.Sequence/Kuestenlogik.Bowire.Sequence.csproj" />
+    <Project Path="src/Kuestenlogik.Bowire.Topology/Kuestenlogik.Bowire.Topology.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.Protocol.Grpc/Kuestenlogik.Bowire.Protocol.Grpc.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.Protocol.SignalR/Kuestenlogik.Bowire.Protocol.SignalR.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.Protocol.Mcp/Kuestenlogik.Bowire.Protocol.Mcp.csproj" />
@@ -96,6 +97,7 @@
     <Project Path="tests/Kuestenlogik.Bowire.Security.Templates.Nuclei.Tests/Kuestenlogik.Bowire.Security.Templates.Nuclei.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Map.Tests/Kuestenlogik.Bowire.Map.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Sequence.Tests/Kuestenlogik.Bowire.Sequence.Tests.csproj" />
+    <Project Path="tests/Kuestenlogik.Bowire.Topology.Tests/Kuestenlogik.Bowire.Topology.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Protocol.Nats.Tests/Kuestenlogik.Bowire.Protocol.Nats.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Protocol.Soap.Tests/Kuestenlogik.Bowire.Protocol.Soap.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Protocol.JsonRpc.Tests/Kuestenlogik.Bowire.Protocol.JsonRpc.Tests.csproj" />

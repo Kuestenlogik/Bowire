@@ -114,6 +114,10 @@
          any stream whose frames name a sender and a recipient. Plain DOM
          and SVG, no vendor library, so the bundle carries it outright. -->
     <ProjectReference Include="..\Kuestenlogik.Bowire.Sequence\Kuestenlogik.Bowire.Sequence.csproj" />
+    <!-- Topology UI extension (#1049) — the nodes of a cluster or broker
+         and their connections, for any frame that carries a topology.
+         Plain DOM and SVG as well. -->
+    <ProjectReference Include="..\Kuestenlogik.Bowire.Topology\Kuestenlogik.Bowire.Topology.csproj" />
     <!-- AI module (#294 Phase E) + cloud-provider adapters. The bundle
          carries every first-party AI plugin so `bowire` users get them
          out of the box; embedded hosts can drop the bundle and pick per-

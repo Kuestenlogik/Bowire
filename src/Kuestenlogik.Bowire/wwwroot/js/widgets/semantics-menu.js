@@ -49,7 +49,8 @@
         'timeseries.timestamp',
         'timeseries.value',
         'table.row-array',
-        'trace.parent'
+        'trace.parent',
+        'topology.graph'
     ];
 
     /**

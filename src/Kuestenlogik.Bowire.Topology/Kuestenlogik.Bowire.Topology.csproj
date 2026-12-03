@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Bowire UI extension — a topology view: the nodes of a cluster, a broker or a set of sidecars and their connections, with their status, live. Mounts on frames that carry a topology (nodes with ids, edges between them).</Description>
+    <PackageId>Kuestenlogik.Bowire.Topology</PackageId>
+    <PackageTags>bowire;bowire-extension;topology;cluster;graph;developer-tools</PackageTags>
+    <IsPackable>true</IsPackable>
+    <PackageType>BowireExtension</PackageType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kuestenlogik.Bowire\Kuestenlogik.Bowire.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Served by the core /api/ui/extensions/kuestenlogik.topology/{name}
+         endpoint via EmbeddedExtensionAsset.OpenRead against this assembly.
+         No vendor library: the view is plain DOM and SVG. -->
+    <EmbeddedResource Include="wwwroot\js\topology.js"
+                      LogicalName="Kuestenlogik.Bowire.Topology.wwwroot.js.topology.js" />
+    <EmbeddedResource Include="wwwroot\css\topology.css"
+                      LogicalName="Kuestenlogik.Bowire.Topology.wwwroot.css.topology.css" />
+  </ItemGroup>
+</Project>

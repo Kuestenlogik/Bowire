@@ -92,6 +92,7 @@ message.recipient       # whom it is for
 message.correlation     # shared by a request and its reply
 message.role            # request (ask) | reply (response)
 trace.parent            # a W3C traceparent the frame carries (#1052)
+topology.graph          # nodes and the edges between them (#1049)
 none                    # explicit suppression — overrides upstream proposals
 ```
 

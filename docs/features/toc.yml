@@ -114,6 +114,8 @@
       href: map-widget.md
     - name: Sequence view
       href: sequence-view.md
+    - name: Topology view
+      href: topology-view.md
 
 - name: Command line & extending
   items:
