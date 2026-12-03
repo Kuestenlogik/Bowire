@@ -99,6 +99,14 @@ public sealed class FlowStep
     public FlowAppExpectation? App { get; set; }
 
     /// <summary>
+    /// #1050: after this step, expect frames on a stream within a time. The
+    /// stream is subscribed before the step's call, so a frame the call
+    /// causes is not missed. Null for none.
+    /// </summary>
+    [JsonPropertyName("stream")]
+    public FlowStreamExpectation? Stream { get; set; }
+
+    /// <summary>
     /// Snapshot baseline config (#171). Null → no snapshotting for this
     /// step; presence opts the step into capture-once / diff-on-change.
     /// </summary>
@@ -173,6 +181,60 @@ public sealed class LegacyAssertionTuple
     /// <summary>Right-hand-side, stringly typed as in the legacy schema.</summary>
     [JsonPropertyName("value")]
     public string? Value { get; set; }
+}
+
+/// <summary>
+/// #1050 — frames a step expects on a stream: any server-streaming method
+/// (an MQTT topic, a Kafka consume, an actor-system tap), subscribed before
+/// the step's call and watched after it until the frames arrived or
+/// <see cref="TimeoutMs"/> passed.
+/// <para>
+/// Either <see cref="Match"/> with <see cref="Count"/> (that many frames
+/// meeting every condition) or <see cref="Sequence"/> (frames meeting each
+/// entry's conditions, in that order). Conditions are flow expectations read
+/// against the frame as a body; a field holding JSON text is read as JSON, so
+/// <c>payload.temp</c> reaches into an MQTT payload.
+/// </para>
+/// </summary>
+public sealed class FlowStreamExpectation
+{
+    /// <summary>Protocol id of the stream; null for the step's.</summary>
+    [JsonPropertyName("protocol")]
+    public string? Protocol { get; set; }
+
+    /// <summary>Server URL of the stream; null for the step's.</summary>
+    [JsonPropertyName("serverUrl")]
+    public string? ServerUrl { get; set; }
+
+    /// <summary>Service of the stream method.</summary>
+    [JsonPropertyName("service")]
+    public string? Service { get; set; }
+
+    /// <summary>The stream method: the topic, the tap, the consume method.</summary>
+    [JsonPropertyName("method")]
+    public string? Method { get; set; }
+
+    /// <summary>The stream's request body, if it takes one.</summary>
+    [JsonPropertyName("body")]
+    public string? Body { get; set; }
+
+    /// <summary>Conditions a counted frame meets; empty for any frame.</summary>
+    [JsonPropertyName("match")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2227:Collection properties should be read only", Justification = "System.Text.Json populates the collection via the setter at deserialisation time.")]
+    public List<FlowExpectation> Match { get; set; } = new();
+
+    /// <summary>How many frames meeting <see cref="Match"/> must arrive (default 1).</summary>
+    [JsonPropertyName("count")]
+    public int Count { get; set; } = 1;
+
+    /// <summary>Frames that must arrive in this order, each meeting its entry's conditions; replaces <see cref="Match"/> and <see cref="Count"/>.</summary>
+    [JsonPropertyName("sequence")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2227:Collection properties should be read only", Justification = "System.Text.Json populates the collection via the setter at deserialisation time.")]
+    public List<List<FlowExpectation>>? Sequence { get; set; }
+
+    /// <summary>How long to wait after the step; null for the configured default (<c>Bowire:Flows:StreamTimeoutMs</c>, 10 s).</summary>
+    [JsonPropertyName("timeoutMs")]
+    public int? TimeoutMs { get; set; }
 }
 
 /// <summary>

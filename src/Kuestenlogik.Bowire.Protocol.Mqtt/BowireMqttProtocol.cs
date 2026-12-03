@@ -29,7 +29,7 @@ namespace Kuestenlogik.Bowire.Protocol.Mqtt;
 ///
 /// Auto-discovered by <see cref="BowireProtocolRegistry"/>.
 /// </summary>
-public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Kuestenlogik.Bowire.Net.IBowireProxySupport
+public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Kuestenlogik.Bowire.Net.IBowireProxySupport, IBowireStreamSubscriber
 {
     /// <summary>The method types the freeform form offers (#995); the workbench has its own form for this protocol.</summary>
     public BowireManualEntryForm DescribeManualEntry() => BowireManualEntryForm.ForMethodTypes("Duplex");
@@ -206,27 +206,12 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
 
         client.ApplicationMessageReceivedAsync += e =>
         {
-            var payloadSeq = e.ApplicationMessage.Payload;
-            var payloadBytes = SequenceToArray(payloadSeq);
-            var payloadText = MqttPayloadHelper.PayloadToDisplayString(payloadBytes);
-            var envelope = JsonSerializer.Serialize(new
-            {
-                topic = e.ApplicationMessage.Topic,
-                qos = (int)e.ApplicationMessage.QualityOfServiceLevel,
-                retain = e.ApplicationMessage.Retain,
-                payload = payloadText,
-                bytes = payloadBytes.Length
-            });
-            channel.Writer.TryWrite(envelope);
+            channel.Writer.TryWrite(FrameOf(e.ApplicationMessage));
             return Task.CompletedTask;
         };
 
-        var qos = MqttQualityOfServiceLevel.AtLeastOnce;
-        if (metadata?.TryGetValue("qos", out var qosStr) == true)
-            qos = Enum.TryParse<MqttQualityOfServiceLevel>(qosStr, true, out var q) ? q : qos;
-
         await client.SubscribeAsync(
-            new MqttTopicFilterBuilder().WithTopic(topic).WithQualityOfServiceLevel(qos).Build(),
+            new MqttTopicFilterBuilder().WithTopic(topic).WithQualityOfServiceLevel(QosOf(metadata)).Build(),
             ct);
 
         try
@@ -239,6 +224,84 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
         finally
         {
             await MqttConnectionHelper.DisconnectQuietly(client);
+        }
+    }
+
+    /// <summary>
+    /// #1050 — subscribe to the topic <paramref name="method"/> and return once
+    /// the broker acknowledged the subscription (SUBACK): a message published
+    /// after this returns is delivered. Frames have the shape of
+    /// <see cref="InvokeStreamAsync"/>'s.
+    /// </summary>
+    public async Task<IBowireStreamSubscription> SubscribeAsync(
+        string serverUrl, string service, string method,
+        List<string> jsonMessages, Dictionary<string, string>? metadata = null,
+        CancellationToken ct = default)
+    {
+        var brokerUri = MqttConnectionHelper.ParseBrokerUrl(serverUrl)
+            ?? throw new ArgumentException($"'{serverUrl}' is not an MQTT broker URL.", nameof(serverUrl));
+        IMqttClient? client = null;
+        try
+        {
+            client = MqttConnectionHelper.CreateClient();
+            await MqttConnectionHelper.ConnectAsync(client, brokerUri.host, brokerUri.port, ct);
+            var frames = System.Threading.Channels.Channel.CreateUnbounded<string>();
+            client.ApplicationMessageReceivedAsync += e =>
+            {
+                frames.Writer.TryWrite(FrameOf(e.ApplicationMessage));
+                return Task.CompletedTask;
+            };
+            client.DisconnectedAsync += _ =>
+            {
+                frames.Writer.TryComplete();
+                return Task.CompletedTask;
+            };
+            // SubscribeAsync completes on the broker's SUBACK.
+            await client.SubscribeAsync(
+                new MqttTopicFilterBuilder().WithTopic(method).WithQualityOfServiceLevel(QosOf(metadata)).Build(),
+                ct);
+            var subscription = new MqttStreamSubscription(client, frames);
+            client = null; // the subscription owns it now
+            return subscription;
+        }
+        finally
+        {
+            if (client is not null) await MqttConnectionHelper.DisconnectQuietly(client);
+            client?.Dispose();
+        }
+    }
+
+    private static MqttQualityOfServiceLevel QosOf(Dictionary<string, string>? metadata) =>
+        metadata?.TryGetValue("qos", out var qosStr) == true
+            && Enum.TryParse<MqttQualityOfServiceLevel>(qosStr, true, out var q)
+            ? q
+            : MqttQualityOfServiceLevel.AtLeastOnce;
+
+    // One received message as a stream frame: topic, QoS, retain flag, the
+    // payload as text and its size.
+    private static string FrameOf(MqttApplicationMessage message)
+    {
+        var payloadBytes = SequenceToArray(message.Payload);
+        return JsonSerializer.Serialize(new
+        {
+            topic = message.Topic,
+            qos = (int)message.QualityOfServiceLevel,
+            retain = message.Retain,
+            payload = MqttPayloadHelper.PayloadToDisplayString(payloadBytes),
+            bytes = payloadBytes.Length
+        });
+    }
+
+    private sealed class MqttStreamSubscription(
+        IMqttClient client, System.Threading.Channels.Channel<string> frames) : IBowireStreamSubscription
+    {
+        public IAsyncEnumerable<string> ReadFramesAsync(CancellationToken ct = default) => frames.Reader.ReadAllAsync(ct);
+
+        public async ValueTask DisposeAsync()
+        {
+            frames.Writer.TryComplete();
+            await MqttConnectionHelper.DisconnectQuietly(client);
+            client.Dispose();
         }
     }
 

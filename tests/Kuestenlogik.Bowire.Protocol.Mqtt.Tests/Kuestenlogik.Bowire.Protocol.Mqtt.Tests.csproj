@@ -13,5 +13,11 @@
     <ProjectReference Include="..\..\src\Kuestenlogik.Bowire\Kuestenlogik.Bowire.csproj" />
     <ProjectReference Include="..\..\src\Kuestenlogik.Bowire.Protocol.Mqtt\Kuestenlogik.Bowire.Protocol.Mqtt.csproj" />
     <ProjectReference Include="..\Kuestenlogik.Bowire.Testing\Kuestenlogik.Bowire.Testing.csproj" />
+    <!-- #1050: bowire test runs flows whose steps expect frames on a topic. -->
+    <ProjectReference Include="..\..\src\Kuestenlogik.Bowire.Tool\Kuestenlogik.Bowire.Tool.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- #1050: an in-process broker for the subscribe handshake and the flow runs. -->
+    <PackageReference Include="MQTTnet.Server" />
   </ItemGroup>
 </Project>

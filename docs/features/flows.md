@@ -28,6 +28,8 @@ Invokes a method on a server. Stores the protocol, service name, method name, se
 
 On a step that calls an MCP tool with an app, **Run the MCP App** runs the app with the call's input and result and expects a message from it, in the workbench's browser and, headless, in `bowire test` ([#1071](https://github.com/Kuestenlogik/Bowire/issues/1071), see [Running an MCP App in a test](../protocols/mcp.md#running-an-mcp-app-in-a-test)).
 
+**Expect frames on a stream** makes a step wait, after its call, for frames on a stream: an MQTT topic, a Kafka consume, any server-streaming method ([#1050](https://github.com/Kuestenlogik/Bowire/issues/1050)). See [Expecting frames on a stream](#expecting-frames-on-a-stream).
+
 A request step can carry a **pre-request** and a **post-response script** ([#1058](https://github.com/Kuestenlogik/Bowire/issues/1058)), edited in the step panel with the [`ctx` surface of the Scripts tab](scripts.md). The pre-request script may change the body and add headers; the post-response script reads the response, and a failed `ctx.assert` in it fails the step. `ctx.env` is the flow's environment, the active one with the run's variables on top, and what a script sets there the later steps see; `ctx.vars.captured` is shared by every step of the run. The workbench's runner and `bowire test` run them the same way, through the same runtime.
 
 ### Delay (WAIT)
@@ -74,6 +76,36 @@ Execution follows these rules:
 - **Variable nodes** walk the response JSON at the given path. If the path resolves, the variable is stored and shows PASS. If the path does not exist, the node shows FAIL (but execution continues).
 
 Variable substitution runs on every Request node body using the current environment, global variables, and any `${response.X}` placeholders from the most recent captured response.
+
+## Expecting frames on a stream
+
+Many systems answer somewhere other than in the response. An HTTP call makes a message appear on an MQTT topic. A Tell to one actor makes another actor receive a message. A request step tests that with **Expect frames on a stream**:
+
+- **Stream**: the topic or stream method. Protocol and server URL default to the step's; set them to watch another system, for example an HTTP step whose effect lands on a broker.
+- **Conditions**, one per line: `payload.temp > 20`, `state = done`, `id exists`. The operators are `=`, `!=`, `<`, `<=`, `>`, `>=`, `contains`, `matches` and `exists`. A frame field that holds JSON (an MQTT payload, a Kafka value) is read as that JSON, so `payload.temp` reaches into it.
+- **How many frames** must meet the conditions, or **one frame per line, in this order**. In order, each line is the condition for the next matching frame.
+- **Wait (ms)**: how long after the call. Without one, `Bowire:Flows:StreamTimeoutMs` applies, else 10 s.
+
+The stream is subscribed **before** the call, so a frame the call causes is not missed. The wait ends at the frame that completes the expectation, at the end of the stream, or at the time limit. It never waits on a fixed sleep. A failure names the stream and says what arrived:
+
+```
+✗ stream mqtt sensors/+: 0 of 1 matching frame(s) within 0.5 s; 1 frame(s) arrived
+```
+
+The result is an expectation like the others: in the workbench's step result, and in `bowire test`'s console output, HTML report, JUnit XML and SARIF. In a flow file it is the step's `stream` block:
+
+```json
+"stream": {
+  "method": "sensors/+",
+  "match": [ { "kind": "body-path", "operator": "greater-than", "target": "payload.temp", "expected": "20" } ],
+  "count": 1,
+  "timeoutMs": 5000
+}
+```
+
+`sequence` (a list of condition lists) replaces `match` and `count` for frames in order.
+
+A plugin that implements `IBowireStreamSubscriber` confirms its subscription before the step runs. MQTT does: it waits for the broker's SUBACK. A plugin without it is watched through its ordinary stream, which cannot say when the subscription took hold. A failing result then says so, because a frame sent before that point is missed.
 
 ## Condition operators
 

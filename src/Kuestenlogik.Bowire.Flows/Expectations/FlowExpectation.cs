@@ -134,6 +134,12 @@ public enum FlowExpectationKind
     /// the call's input and result, sent the expected message.
     /// </summary>
     App,
+    /// <summary>
+    /// #1050 — synthetic kind for a step's stream expectation
+    /// (<see cref="Kuestenlogik.Bowire.Flows.FlowStep.Stream"/>): the frames
+    /// it expects arrived on the stream within its time.
+    /// </summary>
+    Stream,
 }
 
 /// <summary>How an expectation compares actual to expected.</summary>

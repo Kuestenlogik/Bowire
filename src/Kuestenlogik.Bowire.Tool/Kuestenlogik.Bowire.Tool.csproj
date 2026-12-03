@@ -87,6 +87,8 @@
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.Tests" />
     <!-- #803: flows against a real MCP task server; the core test project has fake protocols with the mcp id. -->
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.Protocol.Mcp.Tests" />
+    <!-- #1050: flows with stream expectations against an in-process MQTT broker. -->
+    <InternalsVisibleTo Include="Kuestenlogik.Bowire.Protocol.Mqtt.Tests" />
   </ItemGroup>
   <ItemGroup>
     <!-- #688: CLDR plural categories for the translations check of bowire docs. -->

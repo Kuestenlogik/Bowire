@@ -378,7 +378,8 @@ internal static class FlowTestRunner
             if (cli.Progress is not null)
                 await cli.Progress($"step {stepNumber}/{totalSteps} · {(string.IsNullOrEmpty(step.Method) ? step.Id : step.Service + "/" + step.Method)}" + (label is null ? "" : $" ({label})")).ConfigureAwait(false);
 
-            var stepResult = await RunStepAsync(step, stepEnv, registry, discovery, cli.BaseUrl, label, scripts, apps, ct).ConfigureAwait(false);
+            var stepResult = await RunStepAsync(step, stepEnv, registry, discovery, cli.BaseUrl, label, scripts, apps,
+                cli.Configuration?["Bowire:Flows:StreamTimeoutMs"], ct).ConfigureAwait(false);
             if (dataSet is not null)
             {
                 stepResult.Iteration = currentRow.Iteration;
@@ -553,7 +554,8 @@ internal static class FlowTestRunner
 
     private static async Task<FlowStepRunResult> RunStepAsync(
         FlowStep step, Dictionary<string, string> env, BowireProtocolRegistry registry, RunDiscovery discovery,
-        string? baseUrl, string? rowLabel, BowireScriptSession scripts, FlowAppRuns apps, CancellationToken ct)
+        string? baseUrl, string? rowLabel, BowireScriptSession scripts, FlowAppRuns apps, string? streamTimeoutMs,
+        CancellationToken ct)
     {
         var baseId = string.IsNullOrEmpty(step.Id) ? "(unnamed)" : step.Id;
         var result = new FlowStepRunResult
@@ -633,6 +635,13 @@ internal static class FlowTestRunner
             ? null
             : new Dictionary<string, string>(scriptRequest.Headers, StringComparer.Ordinal);
 
+        // #1050 — the stream the step expects frames on is subscribed before
+        // the call, so a frame the call causes is not missed.
+        await using var watch = step.Stream is { } streamSpec
+            ? await StartStreamWatchAsync(streamSpec, protocol, serverUrl, env, registry, discovery, result, ct).ConfigureAwait(false)
+            : null;
+        if (step.Stream is not null && watch is null) return result;
+
         InvokeResult? invocation;
         var sw = Stopwatch.StartNew();
         try
@@ -709,7 +718,56 @@ internal static class FlowTestRunner
             result.Expectations.Add(await apps.RunAsync(step, serverUrl, scriptRequest.Body, invocation.Response, app, ct).ConfigureAwait(false));
         }
 
+        // #1050 — the frames the step expects, waited for until they arrived
+        // or the time is up.
+        if (watch is not null && step.Stream is { } expected)
+        {
+            result.Expectations.Add(await watch.AwaitAsync(expected, FlowStreamWatch.TimeoutOf(expected, streamTimeoutMs), ct).ConfigureAwait(false));
+        }
+
         return result;
+    }
+
+    /// <summary>
+    /// #1050 — subscribe to the stream a step expects frames on: its own
+    /// protocol and server unless the expectation names others. Null, with
+    /// the step's error set, when that fails.
+    /// </summary>
+    private static async Task<FlowStreamWatch?> StartStreamWatchAsync(
+        FlowStreamExpectation stream, IBowireProtocol stepProtocol, string stepServerUrl, Dictionary<string, string> env,
+        BowireProtocolRegistry registry, RunDiscovery discovery, FlowStepRunResult result, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(stream.Method))
+        {
+            result.Error = "stream expectation missing method";
+            return null;
+        }
+        var protocol = string.IsNullOrEmpty(stream.Protocol) ? stepProtocol : registry.GetById(stream.Protocol);
+        if (protocol is null)
+        {
+            result.Error = $"stream protocol '{stream.Protocol}' not registered";
+            return null;
+        }
+        var serverUrl = string.IsNullOrEmpty(stream.ServerUrl) ? stepServerUrl : FlowVariableResolver.Resolve(stream.ServerUrl, env);
+        if (await discovery.EnsureAsync(protocol, serverUrl, ct).ConfigureAwait(false) is { } discoveryError)
+        {
+            result.Error = $"stream discovery failed: {discoveryError}";
+            return null;
+        }
+        var body = string.IsNullOrEmpty(stream.Body) ? null : FlowVariableResolver.Resolve(stream.Body, env);
+        var watch = new FlowStreamWatch(protocol);
+        try
+        {
+            await watch.StartAsync(serverUrl, stream.Service ?? string.Empty, FlowVariableResolver.Resolve(stream.Method, env),
+                body, null, ct).ConfigureAwait(false);
+            return watch;
+        }
+        catch (Exception ex) when (PluginBoundary.NonFatal(ex))
+        {
+            await watch.DisposeAsync().ConfigureAwait(false);
+            result.Error = $"stream subscribe failed: {ex.Message}";
+            return null;
+        }
     }
 
     /// <summary>

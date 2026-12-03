@@ -789,6 +789,33 @@
         if (pre && !pre.ok) return stepScriptFailure('pre', pre.error);
         var messages = [scriptRequest.body];
         var metadata = scriptRequest.headers && Object.keys(scriptRequest.headers).length > 0 ? scriptRequest.headers : null;
+        // #1050 - the stream the step expects frames on is subscribed first,
+        // so a frame the call causes is not missed.
+        var streamOpen = (node.stream && node.stream.method) ? openFlowStream(node) : Promise.resolve(null);
+        return streamOpen.then(function (watch) {
+            if (watch && watch.row) {
+                return { pass: false, status: t('flows.streamFailedStatus'), durationMs: 0, response: null,
+                    error: watch.row.detail, assertions: [watch.row] };
+            }
+            return invokeStep(messages, metadata).then(function (res) {
+                if (!watch) return res;
+                return awaitFlowStream(node, watch.id).then(function (row) {
+                    var rows = (res.assertions || []).concat([row]);
+                    var passed = rows.filter(function (a) { return a.pass; }).length;
+                    return Object.assign({}, res, {
+                        pass: res.pass && row.pass,
+                        status: String(res.status || '').split(' \u00B7 ')[0] + ' \u00B7 ' + passed + '/' + rows.length + ' assertions',
+                        assertions: rows
+                    });
+                });
+            }, function (err) {
+                if (watch) dropFlowStream(watch.id);
+                throw err;
+            });
+        });
+        });
+
+        function invokeStep(messages, metadata) {
         var url = config.prefix + '/api/invoke'
             + (node.serverUrl ? '?serverUrl=' + encodeURIComponent(node.serverUrl) : '');
         return fetch(url, {
@@ -836,7 +863,7 @@
                 return finishStep(json, envelope, baseOk, baseStatus, errorTitle, messages);
             });
         });
-        });
+        }
 
         // The step's expectations and its MCP App, once its scripts ran.
         function finishStep(json, envelope, baseOk, baseStatus, errorTitle, messages) {
@@ -1933,6 +1960,8 @@
                         editor.appendChild(renderSnapshotEditor(node));
                         // #1071 - run the MCP App the tool shows and expect a message from it.
                         if ((node.protocol || '') === 'mcp') editor.appendChild(renderAppExpectationEditor(node));
+                        // #1050 - frames expected on a stream after the call.
+                        editor.appendChild(renderStreamExpectationEditor(node));
                         editor.appendChild(renderDataEditor(node));
                     } else if (node.type === 'delay') {
                         editor.appendChild(flowField(t('flows.fieldDelay'), 'number', String(node.delayMs || 1000), function (v) { node.delayMs = parseInt(v, 10) || 1000; persistFlows(); }));
@@ -2644,7 +2673,10 @@
     // the JSON-RPC method the app must send, the params it must contain, and
     // how long to wait.
     function renderAppExpectationEditor(node) {
-        var wrap = el('div', { className: 'bowire-flow-assertions bowire-flow-app-expectation' });
+        // The id keys the panel for morphdom: without it the panel is matched
+        // by position, and a step that changes protocol hands this panel's
+        // checkbox, with its handler, to whichever panel takes its place.
+        var wrap = el('div', { id: 'bowire-flow-app-' + node.id, className: 'bowire-flow-assertions bowire-flow-app-expectation' });
         var on = !!node.app;
         wrap.appendChild(el('div', { className: 'bowire-flow-assertions-header' },
             el('label', { className: 'bowire-flow-assertions-title bowire-flow-toggle-title' },
@@ -2676,6 +2708,172 @@
             persistFlows();
         }));
         return wrap;
+    }
+
+    // #1050 - a stream expectation's conditions as the editor shows them: one
+    // per line, `path op value`, in the server's expectation shape.
+    var STREAM_OPS = [
+        ['>=', 'greater-than-or-equals'], ['<=', 'less-than-or-equals'], ['!=', 'not-equals'],
+        ['=', 'equals'], ['<', 'less-than'], ['>', 'greater-than'],
+        ['contains', 'contains'], ['matches', 'regex'], ['exists', 'exists']
+    ];
+
+    function streamConditionFromLine(line) {
+        var text = line.trim();
+        if (!text) return null;
+        for (var i = 0; i < STREAM_OPS.length; i++) {
+            var sym = STREAM_OPS[i][0];
+            var word = /^[a-z]+$/.test(sym);
+            var re = word ? new RegExp('^(\\S+)\\s+' + sym + '(?:\\s+(.*))?$') : null;
+            var m = word ? re.exec(text) : null;
+            if (!word) {
+                var at = text.indexOf(sym);
+                if (at > 0) m = [text, text.substring(0, at).trim(), text.substring(at + sym.length).trim()];
+            }
+            if (m) {
+                var cond = { kind: 'body-path', operator: STREAM_OPS[i][1], target: m[1] };
+                if (STREAM_OPS[i][1] !== 'exists') cond.expected = (m[2] || '').trim();
+                return cond;
+            }
+        }
+        return { kind: 'body-path', operator: 'exists', target: text };
+    }
+
+    function streamConditionToLine(c) {
+        for (var i = 0; i < STREAM_OPS.length; i++) {
+            if (STREAM_OPS[i][1] === c.operator) {
+                return c.operator === 'exists' ? (c.target + ' exists') : (c.target + ' ' + STREAM_OPS[i][0] + ' ' + (c.expected || ''));
+            }
+        }
+        return c.target || '';
+    }
+
+    function streamConditionLines(stream) {
+        var list = stream.sequence && stream.sequence.length
+            ? stream.sequence.map(function (entry) { return (entry || [])[0]; })
+            : (stream.match || []);
+        return list.filter(Boolean).map(streamConditionToLine).join('\n');
+    }
+
+    // #1050 - what a step expects on a stream after its call: the stream
+    // (protocol and server default to the step's), the conditions a frame
+    // meets, how many, or that they come in order, and how long to wait.
+    function renderStreamExpectationEditor(node) {
+        // Keyed for morphdom, like the app panel above it.
+        var wrap = el('div', { id: 'bowire-flow-stream-' + node.id, className: 'bowire-flow-assertions bowire-flow-stream-expectation' });
+        var on = !!node.stream;
+        wrap.appendChild(el('div', { className: 'bowire-flow-assertions-header' },
+            el('label', { className: 'bowire-flow-assertions-title bowire-flow-toggle-title' },
+                el('input', {
+                    type: 'checkbox',
+                    checked: on ? 'checked' : undefined,
+                    onChange: function (e) {
+                        if (e.target.checked) node.stream = node.stream || { method: '', match: [], count: 1, timeoutMs: 10000 };
+                        else delete node.stream;
+                        persistFlows();
+                        render();
+                    }
+                }),
+                el('span', { textContent: t('flows.streamExpectation') })),
+            el('span', { className: 'bowire-flow-assertions-hint', textContent: t('flows.streamExpectationHint') })));
+        if (!on) return wrap;
+        var stream = node.stream;
+        wrap.appendChild(flowField(t('flows.streamMethod'), 'text', stream.method || '', function (v) {
+            stream.method = v.trim();
+            persistFlows();
+        }));
+        wrap.appendChild(flowField(t('flows.streamProtocol'), 'text', stream.protocol || '', function (v) {
+            if (v.trim()) stream.protocol = v.trim(); else delete stream.protocol;
+            persistFlows();
+        }));
+        wrap.appendChild(flowField(t('flows.streamServerUrl'), 'text', stream.serverUrl || '', function (v) {
+            if (v.trim()) stream.serverUrl = v.trim(); else delete stream.serverUrl;
+            persistFlows();
+        }));
+        var ordered = !!(stream.sequence && stream.sequence.length);
+        var setConditions = function (text, inOrder) {
+            var conds = String(text || '').split(/\r?\n/).map(streamConditionFromLine).filter(Boolean);
+            if (inOrder) {
+                stream.sequence = conds.map(function (c) { return [c]; });
+                delete stream.match;
+            } else {
+                stream.match = conds;
+                delete stream.sequence;
+            }
+            persistFlows();
+        };
+        var conditionsText = streamConditionLines(stream);
+        wrap.appendChild(flowField(t('flows.streamConditions'), 'textarea', conditionsText, function (v) {
+            conditionsText = v;
+            setConditions(v, ordered);
+        }));
+        wrap.appendChild(el('label', { className: 'bowire-flow-field bowire-flow-stream-ordered' },
+            el('input', {
+                type: 'checkbox',
+                checked: ordered ? 'checked' : undefined,
+                onChange: function (e) {
+                    ordered = !!e.target.checked;
+                    setConditions(conditionsText, ordered);
+                    render();
+                }
+            }),
+            el('span', { textContent: t('flows.streamInOrder') })));
+        if (!ordered) {
+            wrap.appendChild(flowField(t('flows.streamCount'), 'number', String(stream.count || 1), function (v) {
+                stream.count = Math.max(1, parseInt(v, 10) || 1);
+                persistFlows();
+            }));
+        }
+        wrap.appendChild(flowField(t('flows.streamTimeout'), 'number', String(stream.timeoutMs || 10000), function (v) {
+            stream.timeoutMs = parseInt(v, 10) || 10000;
+            persistFlows();
+        }));
+        return wrap;
+    }
+
+    // #1050 - open the step's stream before its call. Resolves to the watch id,
+    // or to an assertion row saying why the stream could not be subscribed.
+    function openFlowStream(node) {
+        var stream = node.stream;
+        return fetch(config.prefix + '/api/flows/stream-watch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                protocol: stream.protocol || node.protocol || null,
+                serverUrl: substituteVars(stream.serverUrl || node.serverUrl || ''),
+                service: stream.service || '',
+                method: substituteVars(stream.method || ''),
+                body: stream.body ? substituteVars(stream.body) : null
+            })
+        }).then(function (r) { return r.json(); }).then(function (opened) {
+            if (opened && opened.id) return { id: opened.id };
+            return { row: streamRow(stream, false, '', t('flows.streamFailed', { reason: (opened && opened.error) || '?' })) };
+        }).catch(function (err) {
+            return { row: streamRow(stream, false, '', t('flows.streamFailed', { reason: (err && err.message) || String(err) })) };
+        });
+    }
+
+    // #1050 - after the call: did the expected frames arrive? Ends the watch.
+    function awaitFlowStream(node, watchId) {
+        var stream = node.stream;
+        return fetch(config.prefix + '/api/flows/stream-watch/' + encodeURIComponent(watchId) + '/await', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(stream)
+        }).then(function (r) { return r.json(); }).then(function (outcome) {
+            if (outcome && outcome.error) return streamRow(stream, false, '', t('flows.streamFailed', { reason: outcome.error }));
+            return streamRow(stream, !!outcome.passed, outcome.actual || '', outcome.message || '', outcome.expected);
+        }).catch(function (err) {
+            return streamRow(stream, false, '', t('flows.streamFailed', { reason: (err && err.message) || String(err) }));
+        });
+    }
+
+    function dropFlowStream(watchId) {
+        fetch(config.prefix + '/api/flows/stream-watch/' + encodeURIComponent(watchId), { method: 'DELETE' }).catch(function () { return null; });
+    }
+
+    function streamRow(stream, pass, actual, detail, expected) {
+        return { path: 'stream', op: 'receives', expected: expected || (stream.method || ''), actual: actual, pass: pass, detail: detail };
     }
 
     // #1071 - run a step's MCP App in this browser: a session with the call's

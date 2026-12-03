@@ -51,6 +51,13 @@ An open but silent connection is reported as *quiet*, not as dropped.
 `--reconnect` keeps the count up and counts the reconnects.
 Thresholds such as `survival > 0.95`, `lifetime-p50 > 300` and `gap-p95 < 5000` gate CI, and the k6 export lists every connection.
 
+### Flows expect frames on a stream (#1050)
+A flow step can expect frames on a stream after its call: an MQTT topic, a Kafka consume, any server-streaming method.
+The stream is subscribed before the call, so the frame the call causes is not missed.
+Frames are matched on fields with the existing operators, counted or taken in order, and waited for until a time limit.
+The result appears in the workbench and in `bowire test`'s HTML, JUnit and SARIF reports, naming the stream.
+Plugins confirm their subscription through the new `IBowireStreamSubscriber`; MQTT does.
+
 ## Breaking changes
 
 <!-- Each change has been on a back-compat ramp through the prior minor
