@@ -161,8 +161,12 @@ public static class FlowReplay
             var label = $"send {(i + 1).ToString(CultureInfo.InvariantCulture)} of {sends.Count.ToString(CultureInfo.InvariantCulture)} ({send.Protocol} {resolve(send.Method)})";
             if (originalPace)
             {
-                var due = TimeSpan.FromMilliseconds(send.OffsetMs) - clock.Elapsed;
-                if (due > TimeSpan.Zero) await Task.Delay(due, ct).ConfigureAwait(false);
+                // Task.Delay ends on the timer's clock, which (on Linux) can fall a
+                // fraction of a millisecond short of the Stopwatch's: wait until the
+                // Stopwatch itself has reached the offset, so no send leaves early.
+                var at = TimeSpan.FromMilliseconds(send.OffsetMs);
+                while (clock.Elapsed < at)
+                    await Task.Delay(TimeSpan.FromMilliseconds(Math.Max(1, (at - clock.Elapsed).TotalMilliseconds)), ct).ConfigureAwait(false);
             }
             var protocol = registry.GetById(send.Protocol);
             if (protocol is null)
