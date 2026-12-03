@@ -1592,7 +1592,7 @@
         function ms(v) { return (Math.round(v * 100) / 100) + ' ms'; }
         var cell = 'padding:3px 8px;text-align:right;font-size:12px;white-space:nowrap';
         var head = el('tr', {}, cols.map(function (c, i) {
-            return el('th', { style: cell + (i === 0 ? ';text-align:left' : '') + ';color:var(--bowire-muted);font-weight:500', textContent: c });
+            return el('th', { style: cell + (i === 0 ? ';text-align:left' : '') + ';color:var(--bowire-muted);font-weight:500', textContent: c });   // i18n-exempt: inline CSS
         }));
         var rows = keys.map(function (k) {
             var st = stats[k];
@@ -1600,7 +1600,7 @@
             var cells = [
                 el('td', { style: cell + ';text-align:left;max-width:240px;overflow:hidden;text-overflow:ellipsis', title: st.label, textContent: st.label }),
                 el('td', { style: cell, textContent: String(st.count - st.errors) }),
-                el('td', { style: cell + (st.errors > 0 ? ';color:var(--bowire-danger)' : ''), textContent: String(st.errors) }),
+                el('td', { style: cell + (st.errors > 0 ? ';color:var(--bowire-danger)' : ''), textContent: String(st.errors) }),   // i18n-exempt: inline CSS
                 el('td', { style: cell, textContent: ds.length ? ms(_percentileSorted(ds, 50)) : '-' }),
                 el('td', { style: cell, textContent: ds.length ? ms(_percentileSorted(ds, 95)) : '-' }),
                 el('td', { style: cell, textContent: ds.length ? ms(_percentileSorted(ds, 99)) : '-' })

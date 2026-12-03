@@ -1287,7 +1287,7 @@
         var captureMethodType = selectedMethod?.methodType || 'ServerStreaming';
         var captureHttpPath = selectedMethod?.httpPath || null;
         var captureHttpVerb = selectedMethod?.httpMethod || null;
-        function captureStream(statusText, streamErrorArg, elapsed, dataFrames) {
+        function captureStream(statusText, streamError, elapsed, dataFrames) {
             S.captureOnStop = null;
             // Recorder hook — captured for HAR export, the recording log,
             // AND for Phase-2c mock replay: receivedMessages preserves the
@@ -1312,7 +1312,7 @@
                 // frames. A frame is what the server sent; this is what
                 // Bowire concluded, and a mock replaying it as a frame would
                 // be staging a sentence no server said.
-                streamError: streamErrorArg,
+                streamError: streamError || null,
                 response: dataFrames.length > 0 ? dataFrames[dataFrames.length - 1] : null,
                 // The error frame itself is deliberately not among them --
                 // see streamError above. Everything before it is genuine
