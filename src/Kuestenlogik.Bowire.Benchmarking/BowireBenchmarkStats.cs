@@ -197,6 +197,7 @@ public sealed class BowireBenchmarkStats
         BowireBenchmarkMetric.Max => Max,
         BowireBenchmarkMetric.ErrorRate => ErrorRate,
         BowireBenchmarkMetric.Throughput => Throughput,
-        _ => 0,
+        // #624 — a connection hold's metrics; a run has none.
+        _ => double.NaN,
     };
 }

@@ -35,6 +35,8 @@ internal static class BenchCommand
             BowireLocale.T("cli.bench.bench.command"));
         bench.Add(BuildRunCommand(configuration));
         bench.Add(BuildScheduleCommand());
+        // #624 — hold connections open instead of counting completions.
+        bench.Add(BenchHoldCommand.Build());
         return bench;
     }
 
@@ -357,6 +359,11 @@ internal static class BenchCommand
             if (!BowireBenchmarkThreshold.TryParse(spec, out var threshold, out var error))
             {
                 await stderr.WriteLineAsync($"bowire bench run: bad --threshold {error}.").ConfigureAwait(false);
+                return ExitUsage;
+            }
+            if (BowireBenchmarkThreshold.IsHold(threshold!.Metric))
+            {
+                await stderr.WriteLineAsync($"bowire bench run: --threshold {spec} measures held connections; use bowire bench hold.").ConfigureAwait(false);
                 return ExitUsage;
             }
             thresholds.Add(threshold!);
@@ -746,7 +753,7 @@ internal static class BenchCommand
         return map.Count > 0 ? map : null;
     }
 
-    private static IBowireProtocol? ResolveProtocol(string id)
+    internal static IBowireProtocol? ResolveProtocol(string id)
     {
         var registry = BowireProtocolRegistry.Discover();
         return registry.Protocols.FirstOrDefault(p =>

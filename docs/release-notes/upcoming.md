@@ -44,6 +44,13 @@ A benchmark run now reports how it went over time, not only its totals, so a tar
 Thresholds take a window: `error-rate-last-quarter < 0.02` fails a run that ended badly even when its total passes. `-first-half`, `-last-half` and `-first-quarter` work on every built-in metric.
 The k6 export carries the buckets under `bowire.timeline`, and the Benchmarks rail draws them as sparklines.
 
+### Hold connections open and see what became of them (#624)
+`bowire bench hold` opens N connections (SSE, WebSocket, gRPC server streams) and holds them for a set duration.
+It reports per connection: lifetime, time to first chunk, chunk count, the gaps between chunks, and how it ended (closed by us, by the peer, an error, or a timeout).
+An open but silent connection is reported as *quiet*, not as dropped.
+`--reconnect` keeps the count up and counts the reconnects.
+Thresholds such as `survival > 0.95`, `lifetime-p50 > 300` and `gap-p95 < 5000` gate CI, and the k6 export lists every connection.
+
 ## Breaking changes
 
 <!-- Each change has been on a back-compat ramp through the prior minor

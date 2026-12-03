@@ -179,6 +179,34 @@ bowire bench run Orders/create -url rest@http://localhost:5000 -n 2000 -c 8   --
 
 The k6-summary export carries the buckets under `bowire.timeline` (`bucketMs`, and per bucket `start`, `end`, `calls`, `errors`, `errorRate`, `p50`, `p95`). In the Benchmarks rail, the result shows error rate and p95 per bucket as bars, in the style of the monitoring rail's sparkline; hovering a bar shows its time slice and counts.
 
+### Holding connections open -- WebSocket, SSE, server streams
+
+Everything above measures calls that complete. A WebSocket, an SSE stream or a long-lived server stream is meant to stay open, and the question there is different: did it stay up, for how long, and who ended it. Traffic through a gateway, a CDN, a load balancer or an egress proxy shows the symptom as "it works, and then the connection drops". `bowire bench hold` opens connections and watches them:
+
+```bash
+bowire bench hold SSE/events -url sse@https://feeds.internal -n 50 --duration 10m   --quiet-after 30s --first-chunk-timeout 10s --reconnect   --threshold "survival > 0.95" --threshold "lifetime-min > 300" --threshold "gap-p95 < 5000"   --fail-on-threshold --k6-summary hold.json
+```
+
+```
+  Hold   SSE/events   50 connections for 10m, reconnecting (up to 10 per connection)
+
+  held as streams · 53 opened · 50 up at the end · 3 dropped · 1 quiet · 3 reconnects
+  survival 0.94   lifetime   min 92.4s   p50 600.0s   p95 600.0s
+  first chunk   p50 212ms   p95 380ms   max 951ms
+  gaps   p50 1000ms   p95 1003ms   max 31.2s
+  ended   closed-by-us 50 · closed-by-peer 3
+    quiet: 1 held to the end but silent for 30s or longer, open rather than dropped
+```
+
+- Each connection is reported by its lifetime, its time to first chunk, how many chunks arrived, the gaps between them and how it ended: *closed by us* (still open when the hold ended), *closed by the peer* (the stream finished on its own), *error*, or *timeout* (nothing within `--first-chunk-timeout`).
+- *Quiet* is not *dropped*. A connection held to the end that sent nothing for `--quiet-after` is open but silent; the gaps tell a quiet stream from a dead one.
+- `--reconnect` replaces a connection that ends early (at most `--max-reconnects` times per connection), so the hold keeps its count open. Reconnects are counted, and *survival* counts only the first connections: a reconnect hides a drop from the listener, not from the report.
+- Thresholds use the same grammar: `survival` (0..1), `lifetime-min` / `lifetime-p50` / `lifetime-p95` (seconds), `reconnects`, `dropped`, `quiet`, `gap-p50` / `gap-p95` / `gap-max` and `ttfc-p50` … `ttfc-max` (milliseconds). A latency threshold given to `hold`, or a hold threshold given to `run`, is refused before anything runs (exit code 64).
+- A method that streams from the client side, a WebSocket among them, is held as a channel: `-d` is sent as its first message, for endpoints that answer only when spoken to. Anything else is held as a server stream. Where discovery does not list the method, the plugin is asked for a channel and a stream is used when it has none. `--transport stream|channel` overrides the choice.
+- The k6-summary export writes `bowire_connection_lifetime` (seconds), `bowire_connection_gap`, `bowire_time_to_first_chunk`, `bowire_connection_survival` and the reconnect / dropped / quiet counters with their thresholds, and lists every connection under `bowire.connections`.
+
+The hold measures what arrives at Bowire's end of the connection. That is enough to compare two configurations of the same path; it does not judge an intermediary it cannot see.
+
 ### Values the response reports -- tokens, cost, retries
 
 Every built-in metric comes from the clock. A server often reports more about itself: an OpenAI-compatible API returns `usage.prompt_tokens` and `usage.completion_tokens`, a gateway says how often it retried, a cache says whether it hit. `--metric` declares such a value as `name=expression`; it is read from every completed call's response and aggregated like a latency:

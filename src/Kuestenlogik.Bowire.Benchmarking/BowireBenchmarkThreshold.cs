@@ -55,6 +55,36 @@ public enum BowireBenchmarkMetric
 
     /// <summary>#620 — slowest first chunk, milliseconds.</summary>
     TtfcMax,
+
+    /// <summary>#624 — a hold's first connections that lasted to the end, as a fraction (0..1).</summary>
+    Survival,
+
+    /// <summary>#624 — shortest connection lifetime of a hold, seconds.</summary>
+    LifetimeMin,
+
+    /// <summary>#624 — median connection lifetime of a hold, seconds.</summary>
+    LifetimeP50,
+
+    /// <summary>#624 — 95th-percentile connection lifetime of a hold, seconds.</summary>
+    LifetimeP95,
+
+    /// <summary>#624 — replacements a hold opened to keep its connections up.</summary>
+    Reconnects,
+
+    /// <summary>#624 — connections of a hold that ended before it did.</summary>
+    Dropped,
+
+    /// <summary>#624 — connections of a hold that stayed open but went silent.</summary>
+    Quiet,
+
+    /// <summary>#624 — median gap between chunks on a held connection, milliseconds.</summary>
+    GapP50,
+
+    /// <summary>#624 — 95th-percentile gap between chunks, milliseconds.</summary>
+    GapP95,
+
+    /// <summary>#624 — longest gap between chunks, milliseconds.</summary>
+    GapMax,
 }
 
 /// <summary>Comparison a threshold applies between the measured value and the budget.</summary>
@@ -182,7 +212,7 @@ public sealed class BowireBenchmarkThreshold
             // declared is the run's to check, before the load starts.
             if (!BowireResponseMetric.TrySplitThresholdMetric(parts[0], out var name, out aggregation))
             {
-                error = $"'{parts[0]}' is not a known metric — use p50 / p90 / p95 / p99 / avg / min / max / error-rate / throughput, ttfc-p50 … ttfc-max for streams, a declared --metric with -sum / -avg / -min / -max / -p50 … -p99 / -count, or a built-in metric over part of the run with -first-half / -last-half / -first-quarter / -last-quarter";
+                error = $"'{parts[0]}' is not a known metric — use p50 / p90 / p95 / p99 / avg / min / max / error-rate / throughput, ttfc-p50 … ttfc-max for streams, survival / lifetime-p50 / reconnects / dropped / quiet / gap-p95 … for 'bench hold', a declared --metric with -sum / -avg / -min / -max / -p50 … -p99 / -count, or a built-in metric over part of the run with -first-half / -last-half / -first-quarter / -last-quarter";
                 return false;
             }
             responseMetric = name;
@@ -240,6 +270,17 @@ public sealed class BowireBenchmarkThreshold
             case "TTFCAVG": case "TTFCMEAN": metric = BowireBenchmarkMetric.TtfcAvg; return true;
             case "TTFCMIN": metric = BowireBenchmarkMetric.TtfcMin; return true;
             case "TTFCMAX": metric = BowireBenchmarkMetric.TtfcMax; return true;
+            // #624 — a connection hold's numbers.
+            case "SURVIVAL": metric = BowireBenchmarkMetric.Survival; return true;
+            case "LIFETIMEMIN": metric = BowireBenchmarkMetric.LifetimeMin; return true;
+            case "LIFETIME": case "LIFETIMEP50": case "LIFETIMEMED": case "LIFETIMEMEDIAN": metric = BowireBenchmarkMetric.LifetimeP50; return true;
+            case "LIFETIMEP95": metric = BowireBenchmarkMetric.LifetimeP95; return true;
+            case "RECONNECTS": metric = BowireBenchmarkMetric.Reconnects; return true;
+            case "DROPPED": metric = BowireBenchmarkMetric.Dropped; return true;
+            case "QUIET": metric = BowireBenchmarkMetric.Quiet; return true;
+            case "GAP": case "GAPP50": case "GAPMED": case "GAPMEDIAN": metric = BowireBenchmarkMetric.GapP50; return true;
+            case "GAPP95": metric = BowireBenchmarkMetric.GapP95; return true;
+            case "GAPMAX": metric = BowireBenchmarkMetric.GapMax; return true;
             default: metric = default; return false;
         }
     }
@@ -265,6 +306,36 @@ public sealed class BowireBenchmarkThreshold
         };
         return new BowireThresholdResult(this, actual, ok);
     }
+
+    /// <summary>
+    /// #624 — check the threshold against a connection hold. A metric a
+    /// hold has no value for (a latency percentile, a declared response
+    /// metric, a window) breaches, as an absent metric always does.
+    /// </summary>
+    public BowireThresholdResult Evaluate(BowireHoldStats stats)
+    {
+        ArgumentNullException.ThrowIfNull(stats);
+        var actual = ResponseMetric is null && Window == BowireRunWindow.Whole ? stats.Value(Metric) : double.NaN;
+        var ok = !double.IsNaN(actual) && Operator switch
+        {
+            BowireThresholdOperator.LessThan => actual < Budget,
+            BowireThresholdOperator.LessThanOrEqual => actual <= Budget,
+            BowireThresholdOperator.GreaterThan => actual > Budget,
+            BowireThresholdOperator.GreaterThanOrEqual => actual >= Budget,
+            _ => true,
+        };
+        return new BowireThresholdResult(this, actual, ok);
+    }
+
+    /// <summary>#624 — true for a metric only a connection hold measures.</summary>
+    public static bool IsHold(BowireBenchmarkMetric metric) => metric
+        is BowireBenchmarkMetric.Survival or BowireBenchmarkMetric.LifetimeMin or BowireBenchmarkMetric.LifetimeP50
+        or BowireBenchmarkMetric.LifetimeP95 or BowireBenchmarkMetric.Reconnects or BowireBenchmarkMetric.Dropped
+        or BowireBenchmarkMetric.Quiet or BowireBenchmarkMetric.GapP50 or BowireBenchmarkMetric.GapP95
+        or BowireBenchmarkMetric.GapMax;
+
+    /// <summary>#624 — whether a connection hold can evaluate this threshold: its own metrics and time to first chunk.</summary>
+    public bool AppliesToHold => ResponseMetric is null && Window == BowireRunWindow.Whole && (IsHold(Metric) || IsFirstChunk(Metric));
 
     /// <summary>
     /// The canonical spelling, used in the TTY summary and as the key in
@@ -307,6 +378,16 @@ public sealed class BowireBenchmarkThreshold
         BowireBenchmarkMetric.TtfcAvg => "ttfc-avg",
         BowireBenchmarkMetric.TtfcMin => "ttfc-min",
         BowireBenchmarkMetric.TtfcMax => "ttfc-max",
+        BowireBenchmarkMetric.Survival => "survival",
+        BowireBenchmarkMetric.LifetimeMin => "lifetime-min",
+        BowireBenchmarkMetric.LifetimeP50 => "lifetime-p50",
+        BowireBenchmarkMetric.LifetimeP95 => "lifetime-p95",
+        BowireBenchmarkMetric.Reconnects => "reconnects",
+        BowireBenchmarkMetric.Dropped => "dropped",
+        BowireBenchmarkMetric.Quiet => "quiet",
+        BowireBenchmarkMetric.GapP50 => "gap-p50",
+        BowireBenchmarkMetric.GapP95 => "gap-p95",
+        BowireBenchmarkMetric.GapMax => "gap-max",
         // Every member is named above; the arm exists only to satisfy the
         // compiler's exhaustiveness check for a cast-in enum value.
         _ => metric.ToString(),
@@ -316,7 +397,8 @@ public sealed class BowireBenchmarkThreshold
     public static bool IsLatency(BowireBenchmarkMetric metric) => metric
         is BowireBenchmarkMetric.P50 or BowireBenchmarkMetric.P90 or BowireBenchmarkMetric.P95
         or BowireBenchmarkMetric.P99 or BowireBenchmarkMetric.Avg or BowireBenchmarkMetric.Min
-        or BowireBenchmarkMetric.Max
+        or BowireBenchmarkMetric.Max or BowireBenchmarkMetric.GapP50 or BowireBenchmarkMetric.GapP95
+        or BowireBenchmarkMetric.GapMax
         || IsFirstChunk(metric);
 
     /// <summary>#620 — true when the metric is a time to first chunk, which only a streamed run has.</summary>

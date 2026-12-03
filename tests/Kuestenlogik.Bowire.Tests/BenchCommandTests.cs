@@ -266,4 +266,28 @@ public sealed class BenchCommandTests
         Assert.NotNull(error);
         Assert.Contains(message, error, StringComparison.Ordinal);
     }
+
+    // ---- #624 bench hold ----
+
+    [Theory]
+    [InlineData("500ms", 500)]
+    [InlineData("30s", 30_000)]
+    [InlineData("1.5s", 1_500)]
+    [InlineData("5m", 300_000)]
+    [InlineData("1h", 3_600_000)]
+    [InlineData("90", 90_000)]
+    [InlineData("0", 0)]
+    public void Hold_Durations_Read_With_Their_Unit(string text, double ms)
+    {
+        Assert.True(BenchHoldCommand.TryParseDuration(text, out var value));
+        Assert.Equal(ms, value.TotalMilliseconds);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("soon")]
+    [InlineData("-5s")]
+    [InlineData("5d")]
+    public void A_Hold_Duration_Without_A_Known_Unit_Is_Refused(string text) =>
+        Assert.False(BenchHoldCommand.TryParseDuration(text, out _));
 }

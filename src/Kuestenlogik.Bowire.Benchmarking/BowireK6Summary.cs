@@ -185,6 +185,109 @@ public static class BowireK6Summary
         return new JsonObject { ["bucketMs"] = Math.Round(timeline.BucketMs, 3), ["buckets"] = buckets };
     }
 
+    /// <summary>
+    /// #624 — a connection hold in k6-summary shape. Lifetimes are a trend
+    /// in seconds (<c>bowire_connection_lifetime</c>), gaps and first chunks
+    /// trends in milliseconds, survival a rate, reconnects / dropped / quiet
+    /// counters; each threshold sits on the metric it reads. Every
+    /// connection, with how it ended, is listed under <c>bowire.connections</c>.
+    /// </summary>
+    public static JsonObject BuildHold(BowireHoldStats stats, IReadOnlyList<BowireThresholdResult>? thresholds = null)
+    {
+        ArgumentNullException.ThrowIfNull(stats);
+        static JsonObject Counter(int count) => new()
+        {
+            ["type"] = "counter",
+            ["contains"] = "default",
+            ["values"] = new JsonObject { ["count"] = count },
+        };
+        var survived = (int)Math.Round(stats.Survival * stats.Slots);
+        var metrics = new JsonObject
+        {
+            ["bowire_connection_lifetime"] = Trend(BowireBenchmarkStats.From(stats.Connections.Select(c => c.LifetimeMs / 1000), 0, 0)),
+            ["bowire_connection_gap"] = Trend(stats.Gaps),
+            [FirstChunkMetric] = Trend(stats.FirstChunk),
+            ["bowire_connection_survival"] = new JsonObject
+            {
+                ["type"] = "rate",
+                ["contains"] = "default",
+                ["values"] = new JsonObject { ["rate"] = stats.Survival, ["passes"] = survived, ["fails"] = stats.Slots - survived },
+            },
+            ["bowire_connection_reconnects"] = Counter(stats.Reconnects),
+            ["bowire_connection_dropped"] = Counter(stats.Dropped),
+            ["bowire_connection_quiet"] = Counter(stats.Quiet),
+        };
+        ((JsonObject)metrics["bowire_connection_lifetime"]!)["contains"] = "default";
+
+        foreach (var result in thresholds ?? [])
+        {
+            var name = result.Threshold.Metric switch
+            {
+                BowireBenchmarkMetric.Survival => "bowire_connection_survival",
+                BowireBenchmarkMetric.LifetimeMin or BowireBenchmarkMetric.LifetimeP50 or BowireBenchmarkMetric.LifetimeP95 => "bowire_connection_lifetime",
+                BowireBenchmarkMetric.GapP50 or BowireBenchmarkMetric.GapP95 or BowireBenchmarkMetric.GapMax => "bowire_connection_gap",
+                BowireBenchmarkMetric.Reconnects => "bowire_connection_reconnects",
+                BowireBenchmarkMetric.Dropped => "bowire_connection_dropped",
+                BowireBenchmarkMetric.Quiet => "bowire_connection_quiet",
+                _ => FirstChunkMetric,
+            };
+            var metric = (JsonObject)metrics[name]!;
+            if (metric["thresholds"] is not JsonObject bucket)
+            {
+                bucket = [];
+                metric["thresholds"] = bucket;
+            }
+            bucket[result.Threshold.ToString()] = new JsonObject { ["ok"] = result.Ok };
+        }
+
+        var connections = new JsonArray();
+        foreach (var c in stats.Connections)
+        {
+            connections.Add(new JsonObject
+            {
+                ["slot"] = c.Slot,
+                ["attempt"] = c.Attempt,
+                ["openedAtMs"] = Math.Round(c.OpenedAtMs, 3),
+                ["lifetimeMs"] = Math.Round(c.LifetimeMs, 3),
+                ["firstChunkMs"] = c.FirstChunkMs is { } first ? Math.Round(first, 3) : null,
+                ["chunks"] = c.Chunks,
+                ["gapP95Ms"] = c.GapsMs.Count > 0 ? Math.Round(BowireBenchmarkStats.PercentileOfSorted([.. c.GapsMs.Order()], 95), 3) : null,
+                ["gapMaxMs"] = c.GapsMs.Count > 0 ? Math.Round(c.GapsMs.Max(), 3) : null,
+                ["end"] = EndName(c.End),
+                ["error"] = c.Error,
+                ["silentForMs"] = Math.Round(c.SilentForMs, 3),
+                ["quiet"] = c.Quiet,
+            });
+        }
+        return new JsonObject
+        {
+            ["metrics"] = metrics,
+            ["bowire"] = new JsonObject
+            {
+                ["hold"] = new JsonObject
+                {
+                    ["connections"] = stats.Slots,
+                    ["upAtEnd"] = stats.UpAtEnd,
+                },
+                ["connections"] = connections,
+            },
+        };
+    }
+
+    /// <summary>#624 — serialise <see cref="BuildHold"/>'s document.</summary>
+    public static string RenderHold(BowireHoldStats stats, IReadOnlyList<BowireThresholdResult>? thresholds = null)
+        => BuildHold(stats, thresholds).ToJsonString(WriteOpts);
+
+    /// <summary>#624 — how a connection ended, as the reports write it: <c>closed-by-us</c>, <c>closed-by-peer</c>, <c>error</c>, <c>timeout</c>.</summary>
+    public static string EndName(BowireConnectionEnd end) => end switch
+    {
+        BowireConnectionEnd.ClosedByUs => "closed-by-us",
+        BowireConnectionEnd.ClosedByPeer => "closed-by-peer",
+        BowireConnectionEnd.Error => "error",
+        BowireConnectionEnd.Timeout => "timeout",
+        _ => end.ToString(),
+    };
+
     /// <summary>#621 — the k6 metric a declared response metric is written under.</summary>
     public static string ResponseMetricName(string name)
     {
