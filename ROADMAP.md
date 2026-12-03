@@ -80,11 +80,15 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Akka v1.5 — Deeper: persistence, streams, routers, serialization, security checks
 
-**6/7 done** · 1 backlog
+**6/11 done** · 5 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [110](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/110) | Protocol.Akka | [Security checks for Akka: remoting without TLS, a wide Tell policy, an open receptionist](#issue-kuestenlogik-bowire-protocol-akka-110) | ⬜ Backlog | `area:plugin-sdk` |
+| [139](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/139) | Protocol.Akka | [The actor tap confirms its subscription for flow stream expectations](#issue-kuestenlogik-bowire-protocol-akka-139) | ⬜ Backlog |  |
+| [140](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/140) | Protocol.Akka | [Replay a recorded actor tap into an actor system](#issue-kuestenlogik-bowire-protocol-akka-140) | ⬜ Backlog |  |
+| [141](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/141) | Protocol.Akka | [Trace context in tapped messages](#issue-kuestenlogik-bowire-protocol-akka-141) | ⬜ Backlog |  |
+| [142](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/142) | Protocol.Akka | [Cluster members as a topology](#issue-kuestenlogik-bowire-protocol-akka-142) | ⬜ Backlog |  |
 | [106](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/106) | Protocol.Akka | [Akka.Persistence inspector: journal, snapshots and recovery per persistenceId](#issue-kuestenlogik-bowire-protocol-akka-106) | ✅ Done | `area:workbench` |
 | [107](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/107) | Protocol.Akka | [Akka.Streams: the running stages of a materialized graph, with throughput and backpressure](#issue-kuestenlogik-bowire-protocol-akka-107) | ✅ Done | `area:plugin-sdk` |
 | [108](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/108) | Protocol.Akka | [Routers, dispatchers and the scheduler: routees, thread-pool load and scheduled messages](#issue-kuestenlogik-bowire-protocol-akka-108) | ✅ Done | `area:plugin-sdk` |
@@ -149,6 +153,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [100](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100) | Protocol.Kafka | [Consuming an Avro decimal likely ends the process with a stack overflow](#issue-kuestenlogik-bowire-protocol-kafka-100) | ⬜ Backlog |  |
+| [102](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/102) | Protocol.Kafka | [Trace context in Kafka headers](#issue-kuestenlogik-bowire-protocol-kafka-102) | ⬜ Backlog |  |
+| [103](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/103) | Protocol.Kafka | [Brokers as a topology](#issue-kuestenlogik-bowire-protocol-kafka-103) | ⬜ Backlog |  |
 | [999](https://github.com/Kuestenlogik/Bowire/issues/999) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-999) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ⬜ Backlog |  |
 | [1047](https://github.com/Kuestenlogik/Bowire/issues/1047) | Bowire | [Winget: notice when a submitted PR is refused by validation](#issue-kuestenlogik-bowire-1047) | ⬜ Backlog |  |
@@ -422,6 +428,22 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 
 Bowire's security scan covers HTTP, gRPC, WebSocket, MQTT and SSE. An Akka cluster has its own exposures: remoting that is not encrypted or authenticated, a ClusterClient receptionist anyone on the network can talk to, and in Bowire's own plugin a Tell policy wider than it needs to be. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/110)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-139"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#139](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/139) The actor tap confirms its subscription for flow stream expectations
+
+Bowire 2.13 lets a flow step expect frames on a stream after its call (Kuestenlogik/Bowire#1050). The stream is subscribed before the step, and a plugin that implements `IBowireStreamSubscriber` confirms that the subscription took hold before the step runs. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/139)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-140"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#140](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/140) Replay a recorded actor tap into an actor system
+
+Bowire 2.13 plays recordings back into a system as a flow step (Kuestenlogik/Bowire#1051): recorded calls as they were, and recorded streams frame by frame through the plugin's `IBowireFrameSend`. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/140)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-141"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#141](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/141) Trace context in tapped messages
+
+Bowire 2.13 (Kuestenlogik/Bowire#1052) follows one request across protocols by its W3C trace id. A frame that carries a top-level `traceparent` field joins its trace on the timeline. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/141)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-142"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#142](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/142) Cluster members as a topology
+
+Bowire 2.13 (Kuestenlogik/Bowire#1049) brings a topology view and the `BowireTopology` contract (`Kuestenlogik.Bowire.Topology`): nodes with status, roles, detail and scoped actions, edges with status, written into a top-level `topology` field. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/142)
+
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-106"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#106](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/106) Akka.Persistence inspector: journal, snapshots and recovery per persistenceId
 
 > `area:workbench`
@@ -549,6 +571,14 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 #### <a id="issue-kuestenlogik-bowire-protocol-kafka-100"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Kafka#100](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100) Consuming an Avro decimal likely ends the process with a stack overflow
 
 `AvroValueToJson.ToJsonNode` renders a value it has no case for with `Convert.ToString(value, CultureInfo.InvariantCulture)` (the `default:` branch). … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-kafka-102"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Kafka#102](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/102) Trace context in Kafka headers
+
+Bowire 2.13 (Kuestenlogik/Bowire#1052) follows one request across protocols by its W3C trace id. Every call Bowire makes carries a `traceparent` in its metadata, and a frame that carries one in a top-level `traceparent` field joins its trace on the timeline. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/102)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-kafka-103"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Kafka#103](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/103) Brokers as a topology
+
+Bowire 2.13 (Kuestenlogik/Bowire#1049) brings a topology view and the `BowireTopology` contract (`Kuestenlogik.Bowire.Topology`): nodes with status, roles, detail and scoped actions, edges with status, written into a top-level `topology` field. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/103)
 
 #### <a id="issue-kuestenlogik-bowire-999"></a>⬜ Backlog · [#999](https://github.com/Kuestenlogik/Bowire/issues/999) roadmap-release-field publish is failing
 
