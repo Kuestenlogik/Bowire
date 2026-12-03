@@ -1,11 +1,10 @@
 ---
 # The release's `#` heading. A sentence about this delivery, not the version.
-title: <fill in before the tag>
+title: Benchmarks that show how a run went, flows that watch streams, and one request followed across protocols
 version: 2.13.0
 ---
 
-<One-sentence frame for what 2.13 is about. Replaces this placeholder
-before the tag.>
+2.13 is the release for systems that talk in streams. A benchmark reports how its run went over time: the first chunk of a stream, values the response reports, several targets side by side, and connections held open until they end. A flow expects frames on a stream after a call, and plays a recorded message sequence back into a system. Every call carries a trace id, so one request can be followed across REST, MQTT and the services' own OpenTelemetry spans on one timeline. A topology view draws what is connected to what, and plugins can bring security checks for their own protocol.
 
 ## Highlights
 
@@ -79,12 +78,12 @@ The new topology view draws the nodes a frame describes and the connections betw
 Unreachable and down nodes and broken connections stand out in light and dark. Picking a node shows its roles and the calls the plugin scoped to it; each opens the method with the request filled in.
 Plugins write the shape with the new `BowireTopology` contract; the frame semantic `topology.graph` and a built-in detector recognise it.
 
+## Fixes along the way
+
+- The Benchmarks rail runs again. Since 2.12 every rail benchmark stopped at its first iteration on an undefined function (#1121).
+- Select fields in the flow editor keep their value when the editor renders again, instead of going blank (#1124).
+- In `bowire test`, an MCP App step's time limit starts with the app's first message, not with the browser launch, so a slow browser start no longer uses up the step's time (#1112).
+
 ## Breaking changes
 
-<!-- Each change has been on a back-compat ramp through the prior minor
-and is removed in this release. Add a section per breaking change, with
-the migration path. -->
-
-## Acknowledgements
-
-<!-- Optional. Names of contributors who exercised rc / reported. -->
+None.
