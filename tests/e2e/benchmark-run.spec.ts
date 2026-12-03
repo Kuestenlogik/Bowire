@@ -82,4 +82,45 @@ test.describe('Benchmarks rail run', () => {
         await expect(page.locator('[data-bench-section="price-profile"]')).toContainText('unit 0.002');
         expect(pageErrors).toEqual([]);
     });
+
+    test('one run measures the same method on two servers and compares them per target (#622)', async ({ page }) => {
+        const pageErrors: string[] = [];
+        page.on('pageerror', (e) => pageErrors.push(e.message));
+
+        await page.goto(WORKBENCH, { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#bowire-app', { timeout: 30_000 });
+        await benchmarkTool(page, 'add');
+
+        const rows = page.locator('.bowire-envelope-target-row');
+        await rows.nth(0).locator('input.bowire-bench-target-name').fill('discovered');
+        await rows.nth(0).locator('input.bowire-bench-target-name').press('Tab');
+
+        // A second target: the same tool, on the sample under another address.
+        await page.locator('button.bowire-envelope-target-add-btn').click();
+        await page.locator('.bowire-context-menu-item').filter({ hasText: /^(Method|Methode)$/ }).first().click();
+        await expect(rows).toHaveCount(2);
+        const service = await rows.nth(0).locator('select.bowire-envelope-field-select').nth(0).inputValue();
+        await rows.nth(1).locator('select.bowire-envelope-field-select').nth(0).selectOption(service);
+        await rows.nth(1).locator('select.bowire-envelope-field-select').nth(1).selectOption('add');
+        const second = rows.nth(1);
+        await expect(second.locator('.bowire-envelope-target-summary')).toContainText('/add');
+        await second.locator('input.bowire-bench-target-name').fill('loopback');
+        await second.locator('input.bowire-bench-target-name').press('Tab');
+        await rows.nth(1).locator('input.bowire-bench-target-url').fill('http://127.0.0.1:5190/mcp');
+        await rows.nth(1).locator('input.bowire-bench-target-url').press('Tab');
+        await expect(rows.nth(1).locator('.bowire-envelope-target-summary')).toContainText('@ 127.0.0.1:5190');
+
+        await page.locator('button', { hasText: /Run benchmark|Benchmark starten/ }).click();
+
+        const table = page.locator('[data-bench-section="per-target"]');
+        await expect(table).toBeVisible({ timeout: 60_000 });
+        for (const name of ['discovered', 'loopback']) {
+            const row = table.locator(`tr[data-bench-target="${name}"]`);
+            await expect(row).toBeVisible();
+            // Every call of each target answered, none failed.
+            await expect(row.locator('td').nth(2)).toHaveText('0');
+            await expect(row.locator('td').nth(4)).toContainText('ms');
+        }
+        expect(pageErrors).toEqual([]);
+    });
 });

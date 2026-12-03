@@ -33,6 +33,11 @@ The workbench's Benchmarks rail streams such methods too and shows the first-chu
 Rates come from price profiles in configuration, or from a provider that serves its own, and the rates a run used are recorded in its report.
 The Benchmarks rail declares the same metrics and shows them beside the latency.
 
+### Several targets in one benchmark run (#622)
+`bowire bench run --target name=protocol@url` (repeatable) measures the same method on several backends in one run, for example several models behind one gateway, or a primary and a fallback.
+Each target can have its own body (`--target-data`) and price profile (`--target-price-profile`). Thresholds apply per target, any failing target fails the run, and a comparison table ends the summary. The k6 export tags each target's metrics.
+In the Benchmarks rail a method target takes a name and a server URL of its own, and the result compares the targets in a per-target table.
+
 ## Breaking changes
 
 <!-- Each change has been on a back-compat ramp through the prior minor

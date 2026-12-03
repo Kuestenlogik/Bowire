@@ -159,7 +159,9 @@ export default defineConfig({
         // workspace, so it starts with one.
         {
             command: 'dotnet run --project src/Kuestenlogik.Bowire.Tool -c Release -- '
-                + '--port 5196 --no-browser --auto-create-initial-workspace --url mcp@http://localhost:5190/mcp',
+                + '--port 5196 --no-browser --auto-create-initial-workspace --url mcp@http://localhost:5190/mcp '
+                // #622 — the per-target run calls the sample under a second address.
+                + '--allowed-server-url http://127.0.0.1:5190/mcp',
             url: 'http://localhost:5196/',
             timeout: 180_000,
             reuseExistingServer: !process.env.CI,

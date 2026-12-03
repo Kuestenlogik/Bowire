@@ -221,4 +221,49 @@ public sealed class BenchCommandTests
         Assert.Contains("resume", names);
         Assert.Contains("remove", names);
     }
+
+    // ---- #622 several targets ----
+
+    private static Task<(List<BenchCommand.BenchTarget> Targets, string? Error)> Targets(
+        string url, string[] targets, string[]? data = null, string[]? profiles = null, string? sharedData = null, string? sharedProfile = null) =>
+        BenchCommand.ParseTargetsAsync(url, null, sharedData, sharedProfile,
+            new BenchCommand.TargetOptions(targets, data ?? [], profiles ?? []), TestContext.Current.CancellationToken);
+
+    [Fact]
+    public async Task Without_Targets_The_Url_Is_One_Unnamed_Target()
+    {
+        var (targets, error) = await Targets("rest@http://api", [], sharedData: "{}", sharedProfile: "p");
+        Assert.Null(error);
+        var only = Assert.Single(targets);
+        Assert.Equal((null, "http://api", "rest", "{}", "p"), (only.Name, only.Url, only.ProtocolId, only.Body, only.PriceProfile));
+    }
+
+    [Fact]
+    public async Task Named_Targets_Take_Their_Own_Body_And_Price_Profile_Over_The_Shared_Ones()
+    {
+        var (targets, error) = await Targets("",
+            ["gpt-4o=rest@https://gw/v1", "qwen-max=rest@https://gw/v1"],
+            data: ["qwen-max={\"model\":\"qwen-max\"}"],
+            profiles: ["gpt-4o=openai"],
+            sharedData: "{\"model\":\"default\"}", sharedProfile: "shared");
+        Assert.Null(error);
+        Assert.Equal(["gpt-4o", "qwen-max"], targets.Select(t => t.Name));
+        Assert.Equal(("{\"model\":\"default\"}", "openai"), (targets[0].Body, targets[0].PriceProfile));
+        Assert.Equal(("{\"model\":\"qwen-max\"}", "shared"), (targets[1].Body, targets[1].PriceProfile));
+        Assert.All(targets, t => Assert.Equal(("https://gw/v1", "rest"), (t.Url, t.ProtocolId)));
+    }
+
+    [Theory]
+    [InlineData("rest@http://api", new[] { "a=rest@http://api" }, null, "-url and --target both")]
+    [InlineData("", new[] { "a=rest@http://x", "a=rest@http://y" }, null, "named twice")]
+    [InlineData("", new[] { "a=http://x" }, null, "needs a protocol")]
+    [InlineData("", new[] { "no-equals" }, null, "bad --target")]
+    [InlineData("", new[] { "a=rest@http://x" }, "b={}", "names no --target")]
+    [InlineData("", new string[0], null, "-url (or at least one --target")]
+    public async Task A_Target_Mistake_Is_Refused_Before_The_Run(string url, string[] targets, string? data, string message)
+    {
+        var (_, error) = await Targets(url, targets, data is null ? null : [data]);
+        Assert.NotNull(error);
+        Assert.Contains(message, error, StringComparison.Ordinal);
+    }
 }

@@ -249,7 +249,6 @@ internal static class BenchCommand
         var urlOpt = new Option<string>("-url", "--url")
         {
             Description = BowireLocale.T("cli.bench.url-2"),
-            Required = true,
         };
         var protocolOpt = new Option<string?>("--protocol")
         {
@@ -306,6 +305,11 @@ internal static class BenchCommand
         cmd.Add(iterationsOpt); cmd.Add(concurrencyOpt); cmd.Add(warmupOpt);
         cmd.Add(headerOpt); cmd.Add(thresholdOpt); cmd.Add(failOnThresholdOpt); cmd.Add(k6Opt);
         cmd.Add(metricOpt); cmd.Add(priceProfileOpt);
+        // #622 — several named targets in one run.
+        var targetsOpt = new Option<string[]>("--target") { Description = BowireLocale.T("cli.bench.targets"), AllowMultipleArgumentsPerToken = false };
+        var targetDataOpt = new Option<string[]>("--target-data") { Description = BowireLocale.T("cli.bench.target-data"), AllowMultipleArgumentsPerToken = false };
+        var targetPriceOpt = new Option<string[]>("--target-price-profile") { Description = BowireLocale.T("cli.bench.target-price-profile"), AllowMultipleArgumentsPerToken = false };
+        cmd.Add(targetsOpt); cmd.Add(targetDataOpt); cmd.Add(targetPriceOpt);
 
         cmd.SetAction(async (pr, ct) =>
         {
@@ -323,6 +327,7 @@ internal static class BenchCommand
                 pr.GetValue(failOnThresholdOpt),
                 pr.GetValue(k6Opt),
                 new ResponseMetricOptions(pr.GetValue(metricOpt) ?? [], pr.GetValue(priceProfileOpt), configuration),
+                new TargetOptions(pr.GetValue(targetsOpt) ?? [], pr.GetValue(targetDataOpt) ?? [], pr.GetValue(targetPriceOpt) ?? []),
                 io.Output, io.Error, ct).ConfigureAwait(false);
         });
         return cmd;
@@ -332,7 +337,7 @@ internal static class BenchCommand
         string target, string url, string? protocolId, string? data,
         int iterations, int concurrency, int warmup,
         string[] headers, string[] thresholdSpecs, bool failOnThreshold, string? k6Path,
-        ResponseMetricOptions responseMetrics,
+        ResponseMetricOptions responseMetrics, TargetOptions targetOptions,
         TextWriter stdout, TextWriter stderr, CancellationToken ct)
     {
         var slash = target.IndexOf('/', StringComparison.Ordinal);
@@ -357,8 +362,7 @@ internal static class BenchCommand
             thresholds.Add(threshold!);
         }
 
-        // #621 — declared metrics, their thresholds and their rates are all
-        // checked before the load starts, like any other bad input.
+        // #621 — declared metrics and their thresholds are checked before the load starts.
         var declared = new List<BowireResponseMetric>();
         foreach (var spec in responseMetrics.Specs)
         {
@@ -381,101 +385,118 @@ internal static class BenchCommand
                 $"bowire bench run: --threshold {undeclared.Source} names the metric '{undeclared.ResponseMetric}', which no --metric declares.").ConfigureAwait(false);
             return ExitUsage;
         }
-        var rateNames = declared.SelectMany(d => d.Expression.Rates).Distinct(StringComparer.Ordinal).ToList();
-        BowirePriceProfile? priceProfile = null;
-        if (!string.IsNullOrWhiteSpace(responseMetrics.PriceProfile))
+
+        // #622 — the targets: --target name=protocol@url, each with its own
+        // body and price profile where given; without --target the one -url.
+        var (targets, targetError) = await ParseTargetsAsync(url, protocolId, data, responseMetrics.PriceProfile, targetOptions, ct).ConfigureAwait(false);
+        if (targetError is not null)
         {
-            try
+            await stderr.WriteLineAsync($"bowire bench run: {targetError}").ConfigureAwait(false);
+            return ExitUsage;
+        }
+
+        var metadata = ParseHeaders(headers);
+        var rateNames = declared.SelectMany(d => d.Expression.Rates).Distinct(StringComparer.Ordinal).ToList();
+        var prepared = new List<PreparedTarget>();
+        foreach (var t in targets)
+        {
+            var label = t.Name is null ? "" : $"target {t.Name}: ";
+            var protocol = ResolveProtocol(t.ProtocolId);
+            if (protocol is null)
             {
-                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-                priceProfile = await BowirePriceProfiles.ResolveAsync(responseMetrics.Configuration, responseMetrics.PriceProfile!, http, ct).ConfigureAwait(false);
-            }
-            catch (InvalidOperationException ex)
-            {
-                await stderr.WriteLineAsync($"bowire bench run: {ex.Message}.").ConfigureAwait(false);
+                await stderr.WriteLineAsync($"bowire bench run: {label}no protocol plugin '{t.ProtocolId}' is loaded.").ConfigureAwait(false);
                 return ExitUsage;
             }
-        }
-        var unpriced = rateNames.FirstOrDefault(r => priceProfile is null || !priceProfile.Rates.ContainsKey(r));
-        if (unpriced is not null)
-        {
-            await stderr.WriteLineAsync(priceProfile is null
-                ? $"bowire bench run: rate.{unpriced} needs a --price-profile that has it (profiles live under {BowirePriceProfiles.Section})."
-                : $"bowire bench run: the price profile '{priceProfile.Name}' has no rate '{unpriced}' (it has {string.Join(", ", priceProfile.Rates.Keys)}).").ConfigureAwait(false);
-            return ExitUsage;
-        }
-
-        var (resolvedUrl, resolvedProtocolId) = SplitProtocolHint(url, protocolId);
-        if (string.IsNullOrWhiteSpace(resolvedProtocolId))
-        {
-            await stderr.WriteLineAsync("bowire bench run: --protocol is required (or use the protocol@url form).").ConfigureAwait(false);
-            return ExitUsage;
-        }
-
-        var protocol = ResolveProtocol(resolvedProtocolId!);
-        if (protocol is null)
-        {
-            await stderr.WriteLineAsync($"bowire bench run: no protocol plugin '{resolvedProtocolId}' is loaded.").ConfigureAwait(false);
-            return ExitUsage;
-        }
-
-        var body = await ReadBodyAsync(data, ct).ConfigureAwait(false);
-        var metadata = ParseHeaders(headers);
-
-        var request = new BowireBenchmarkRequest
-        {
-            ServerUrl = resolvedUrl,
-            Service = service,
-            Method = method,
-            Body = body,
-            Iterations = iterations,
-            Concurrency = concurrency,
-            Warmup = warmup,
-            Metadata = metadata,
-        };
-        // #620 — a streaming method is read to its end and timed to its first
-        // chunk. A first-chunk budget on a method that does not stream could
-        // never be met; say so before the load runs, like any bad budget.
-        var streaming = await BowireBenchmarkRunner.IsStreamingAsync(protocol, request, ct).ConfigureAwait(false);
-        var unmeasurable = thresholds.FirstOrDefault(t => !streaming && BowireBenchmarkThreshold.IsFirstChunk(t.Metric));
-        if (unmeasurable is not null)
-        {
-            await stderr.WriteLineAsync(
-                $"bowire bench run: --threshold {unmeasurable.Source} needs a streaming method; {service}/{method} answers in one piece, so it has no time to first chunk.").ConfigureAwait(false);
-            return ExitUsage;
+            var request = new BowireBenchmarkRequest
+            {
+                ServerUrl = t.Url,
+                Service = service,
+                Method = method,
+                Body = t.Body,
+                Iterations = iterations,
+                Concurrency = concurrency,
+                Warmup = warmup,
+                Metadata = metadata,
+            };
+            // #620 — a streaming method is read to its end and timed to its first
+            // chunk. A first-chunk budget on a method that does not stream could
+            // never be met; say so before the load runs, like any bad budget.
+            var streaming = await BowireBenchmarkRunner.IsStreamingAsync(protocol, request, ct).ConfigureAwait(false);
+            var unmeasurable = thresholds.FirstOrDefault(th => !streaming && BowireBenchmarkThreshold.IsFirstChunk(th.Metric) && th.ResponseMetric is null);
+            if (unmeasurable is not null)
+            {
+                await stderr.WriteLineAsync(
+                    $"bowire bench run: {label}--threshold {unmeasurable.Source} needs a streaming method; {service}/{method} answers in one piece, so it has no time to first chunk.").ConfigureAwait(false);
+                return ExitUsage;
+            }
+            BowirePriceProfile? priceProfile = null;
+            if (!string.IsNullOrWhiteSpace(t.PriceProfile))
+            {
+                try
+                {
+                    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+                    priceProfile = await BowirePriceProfiles.ResolveAsync(responseMetrics.Configuration, t.PriceProfile!, http, ct).ConfigureAwait(false);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    await stderr.WriteLineAsync($"bowire bench run: {label}{ex.Message}.").ConfigureAwait(false);
+                    return ExitUsage;
+                }
+            }
+            var unpriced = rateNames.FirstOrDefault(r => priceProfile is null || !priceProfile.Rates.ContainsKey(r));
+            if (unpriced is not null)
+            {
+                await stderr.WriteLineAsync(priceProfile is null
+                    ? $"bowire bench run: {label}rate.{unpriced} needs a --price-profile that has it (profiles live under {BowirePriceProfiles.Section})."
+                    : $"bowire bench run: {label}the price profile '{priceProfile.Name}' has no rate '{unpriced}' (it has {string.Join(", ", priceProfile.Rates.Keys)}).").ConfigureAwait(false);
+                return ExitUsage;
+            }
+            prepared.Add(new PreparedTarget(t, protocol, request, streaming, priceProfile));
         }
 
-        await stdout.WriteLineAsync().ConfigureAwait(false);
-        await stdout.WriteLineAsync(
-            $"  Benchmark   {service}/{method}   {iterations} calls, concurrency {concurrency}"
-            + (warmup > 0 ? $", {warmup} warm-up" : "")
-            + (streaming ? ", streamed" : "")).ConfigureAwait(false);
-
-        var run = await BowireBenchmarkRunner.RunAsync(protocol, new BowireBenchmarkRequest
+        // Each target is measured on its own, one after the other, so one
+        // target's load does not colour another's numbers.
+        var outcomes = new List<TargetOutcome>();
+        foreach (var p in prepared)
         {
-            ServerUrl = request.ServerUrl,
-            Service = request.Service,
-            Method = request.Method,
-            Body = request.Body,
-            Iterations = request.Iterations,
-            Concurrency = request.Concurrency,
-            Warmup = request.Warmup,
-            Metadata = request.Metadata,
-            Streaming = streaming,
-            ResponseMetrics = declared,
-            Rates = priceProfile?.Rates,
-        }, ct).ConfigureAwait(false);
+            await stdout.WriteLineAsync().ConfigureAwait(false);
+            await stdout.WriteLineAsync(
+                (p.Target.Name is null ? "  Benchmark   " : $"  Benchmark   {p.Target.Name}   ")
+                + $"{service}/{method}   {iterations} calls, concurrency {concurrency}"
+                + (warmup > 0 ? $", {warmup} warm-up" : "")
+                + (p.Streaming ? ", streamed" : "")).ConfigureAwait(false);
 
-        await PrintSummaryAsync(stdout, run, priceProfile).ConfigureAwait(false);
+            var run = await BowireBenchmarkRunner.RunAsync(p.Protocol, new BowireBenchmarkRequest
+            {
+                ServerUrl = p.Request.ServerUrl,
+                Service = p.Request.Service,
+                Method = p.Request.Method,
+                Body = p.Request.Body,
+                Iterations = p.Request.Iterations,
+                Concurrency = p.Request.Concurrency,
+                Warmup = p.Request.Warmup,
+                Metadata = p.Request.Metadata,
+                Streaming = p.Streaming,
+                ResponseMetrics = declared,
+                Rates = p.PriceProfile?.Rates,
+            }, ct).ConfigureAwait(false);
 
-        var results = thresholds.Select(t => t.Evaluate(run.Stats)).ToList();
-        if (results.Count > 0) await PrintThresholdsAsync(stdout, results).ConfigureAwait(false);
+            await PrintSummaryAsync(stdout, run, p.PriceProfile).ConfigureAwait(false);
+            var results = thresholds.Select(th => th.Evaluate(run.Stats)).ToList();
+            if (results.Count > 0) await PrintThresholdsAsync(stdout, results).ConfigureAwait(false);
+            outcomes.Add(new TargetOutcome(p.Target.Name, run, results, p.PriceProfile));
+        }
+
+        if (outcomes.Count > 1) await PrintComparisonAsync(stdout, outcomes, declared).ConfigureAwait(false);
 
         if (!string.IsNullOrWhiteSpace(k6Path))
         {
             try
             {
-                await File.WriteAllTextAsync(k6Path!, BowireK6Summary.Render(run.Stats, results, priceProfile), ct).ConfigureAwait(false);
+                var document = outcomes.Count == 1 && outcomes[0].Name is null
+                    ? BowireK6Summary.Render(outcomes[0].Run.Stats, outcomes[0].Thresholds, outcomes[0].PriceProfile)
+                    : BowireK6Summary.RenderTargets(outcomes.Select(o => new BowireK6Target(o.Name ?? "default", o.Run.Stats, o.Thresholds, o.PriceProfile)).ToList());
+                await File.WriteAllTextAsync(k6Path!, document, ct).ConfigureAwait(false);
                 await stdout.WriteLineAsync($"  k6 summary written to {k6Path}").ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
@@ -484,13 +505,116 @@ internal static class BenchCommand
             }
         }
 
-        var breached = results.Count(r => !r.Ok);
+        // #622 — any failing row fails the run.
+        var breached = outcomes.Sum(o => o.Thresholds.Count(r => !r.Ok));
         if (breached > 0 && failOnThreshold)
         {
-            await stderr.WriteLineAsync($"bowire bench run: {breached} threshold(s) breached.").ConfigureAwait(false);
+            var rows = outcomes.Where(o => o.Thresholds.Any(r => !r.Ok) && o.Name is not null).Select(o => o.Name).ToList();
+            await stderr.WriteLineAsync($"bowire bench run: {breached} threshold(s) breached"
+                + (rows.Count > 0 ? $" ({string.Join(", ", rows)})." : ".")).ConfigureAwait(false);
             return ExitFail;
         }
         return ExitOk;
+    }
+
+    /// <summary>
+    /// #622 — the run's targets. Without <c>--target</c> the one <c>-url</c>
+    /// (unnamed, so the output keeps its single-target shape); with it, each
+    /// <c>name=protocol@url</c>, its body from <c>--target-data name=…</c> or
+    /// the shared <c>-d</c>, its price profile from <c>--target-price-profile
+    /// name=…</c> or the shared <c>--price-profile</c>.
+    /// </summary>
+    internal static async Task<(List<BenchTarget> Targets, string? Error)> ParseTargetsAsync(
+        string url, string? protocolId, string? data, string? priceProfile, TargetOptions options, CancellationToken ct)
+    {
+        var body = await ReadBodyAsync(data, ct).ConfigureAwait(false);
+        if (options.Targets.Length == 0)
+        {
+            if (options.Data.Length > 0 || options.PriceProfiles.Length > 0)
+                return ([], "--target-data and --target-price-profile name a --target; there is none.");
+            if (string.IsNullOrWhiteSpace(url)) return ([], "-url (or at least one --target name=protocol@url) is required.");
+            var (singleUrl, singleProtocol) = SplitProtocolHint(url, protocolId);
+            if (string.IsNullOrWhiteSpace(singleProtocol))
+                return ([], "--protocol is required (or use the protocol@url form).");
+            return ([new BenchTarget(null, singleUrl, singleProtocol!, body, priceProfile)], null);
+        }
+        if (!string.IsNullOrWhiteSpace(url))
+            return ([], "-url and --target both name what to call; use --target name=protocol@url for each target.");
+
+        var targets = new List<BenchTarget>();
+        foreach (var spec in options.Targets)
+        {
+            if (!TrySplitNamed(spec, out var name, out var value))
+                return ([], $"bad --target '{spec}': expected name=protocol@url, e.g. gpt-4o=rest@https://gw.internal/v1.");
+            if (targets.Any(t => t.Name == name)) return ([], $"--target {name} is named twice.");
+            var (targetUrl, targetProtocol) = SplitProtocolHint(value, protocolId);
+            if (string.IsNullOrWhiteSpace(targetProtocol))
+                return ([], $"--target {name} needs a protocol: {name}=protocol@url (or --protocol).");
+            targets.Add(new BenchTarget(name, targetUrl, targetProtocol!, body, priceProfile));
+        }
+        foreach (var spec in options.Data)
+        {
+            if (!TrySplitNamed(spec, out var name, out var value))
+                return ([], $"bad --target-data '{spec}': expected name=<json or @file>.");
+            var index = targets.FindIndex(t => t.Name == name);
+            if (index < 0) return ([], $"--target-data {name} names no --target.");
+            targets[index] = targets[index] with { Body = await ReadBodyAsync(value, ct).ConfigureAwait(false) };
+        }
+        foreach (var spec in options.PriceProfiles)
+        {
+            if (!TrySplitNamed(spec, out var name, out var value))
+                return ([], $"bad --target-price-profile '{spec}': expected name=profile.");
+            var index = targets.FindIndex(t => t.Name == name);
+            if (index < 0) return ([], $"--target-price-profile {name} names no --target.");
+            targets[index] = targets[index] with { PriceProfile = value };
+        }
+        return (targets, null);
+    }
+
+    // name=value, where the name is a plain label (letters, digits, '.', '-', '_').
+    private static bool TrySplitNamed(string spec, out string name, out string value)
+    {
+        var eq = spec.IndexOf('=', StringComparison.Ordinal);
+        name = eq > 0 ? spec[..eq].Trim() : "";
+        value = eq > 0 ? spec[(eq + 1)..].Trim() : "";
+        return name.Length > 0 && value.Length > 0
+            && name.All(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_');
+    }
+
+    /// <summary>#622 — the targets side by side: one row each, the axis the separate reports lacked.</summary>
+    private static async Task PrintComparisonAsync(TextWriter stdout, IReadOnlyList<TargetOutcome> outcomes, IReadOnlyList<BowireResponseMetric> declared)
+    {
+        var streamed = outcomes.Any(o => o.Run.Stats.FirstChunk is not null);
+        var header = new List<string> { "target", "ok", "err", "p50", "p95", "p99", "rps" };
+        if (streamed) header.Add("ttfc-p95");
+        header.AddRange(declared.Select(d => d.Name + "-sum"));
+        header.Add("thresholds");
+
+        var rows = outcomes.Select(o =>
+        {
+            var s = o.Run.Stats;
+            var row = new List<string>
+            {
+                o.Name ?? "",
+                s.Count.ToString(CultureInfo.InvariantCulture),
+                s.Errors.ToString(CultureInfo.InvariantCulture),
+                Ms(s.P50), Ms(s.P95), Ms(s.P99),
+                s.Throughput.ToString("0.#", CultureInfo.InvariantCulture),
+            };
+            if (streamed) row.Add(s.FirstChunk is { Count: > 0 } fc ? Ms(fc.P95) : "-");
+            row.AddRange(declared.Select(d => s.ResponseMetrics.TryGetValue(d.Name, out var m) && m.Count > 0 ? BowireResponseMetricStats.Format(m.Sum) : "-"));
+            row.Add(o.Thresholds.Count == 0 ? "-" : o.Thresholds.All(r => r.Ok) ? "PASS" : $"FAIL {o.Thresholds.Count(r => !r.Ok)}/{o.Thresholds.Count}");
+            return row;
+        }).ToList();
+
+        var widths = header.Select((h, i) => Math.Max(h.Length, rows.Max(r => r[i].Length))).ToList();
+        string Line(IReadOnlyList<string> cells) =>
+            "    " + string.Join("   ", cells.Select((c, i) => i == 0 ? c.PadRight(widths[i]) : c.PadLeft(widths[i]))).TrimEnd();
+
+        await stdout.WriteLineAsync("  Comparison").ConfigureAwait(false);
+        await stdout.WriteLineAsync(Line(header)).ConfigureAwait(false);
+        foreach (var row in rows) await stdout.WriteLineAsync(Line(row)).ConfigureAwait(false);
+        await stdout.WriteLineAsync().ConfigureAwait(false);
     }
 
     private static async Task PrintSummaryAsync(TextWriter stdout, BowireBenchmarkRun run, BowirePriceProfile? priceProfile = null)
@@ -600,4 +724,14 @@ internal static class BenchCommand
 
     /// <summary>#621 — the response metrics of a run: their specs, the price profile's name, and where profiles are configured.</summary>
     private sealed record ResponseMetricOptions(string[] Specs, string? PriceProfile, IConfiguration? Configuration);
+
+    /// <summary>#622 — the <c>--target</c>, <c>--target-data</c> and <c>--target-price-profile</c> values.</summary>
+    internal sealed record TargetOptions(string[] Targets, string[] Data, string[] PriceProfiles);
+
+    /// <summary>#622 — one target of a run; <see cref="Name"/> is null for the single unnamed <c>-url</c>.</summary>
+    internal sealed record BenchTarget(string? Name, string Url, string ProtocolId, string? Body, string? PriceProfile);
+
+    private sealed record PreparedTarget(BenchTarget Target, IBowireProtocol Protocol, BowireBenchmarkRequest Request, bool Streaming, BowirePriceProfile? PriceProfile);
+
+    private sealed record TargetOutcome(string? Name, BowireBenchmarkRun Run, IReadOnlyList<BowireThresholdResult> Thresholds, BowirePriceProfile? PriceProfile);
 }

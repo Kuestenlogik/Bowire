@@ -412,7 +412,9 @@
                 }
             }
             if (typeof applyAuth === 'function') meta = await applyAuth(meta);
-            var serviceUrlParam = serverUrlParamForService(targetService, false);
+            // #622 — a target may name its own server, so one run can
+            // compare the same method on several backends.
+            var serviceUrlParam = _targetServerUrlParam(target, targetService, false);
             var protocolId = target.protocol || targetService.source
                 || (typeof selectedProtocol !== 'undefined' ? selectedProtocol : undefined);
             // #620 — a server-streaming method is read to its end through
@@ -548,7 +550,7 @@
             + '&messages=' + encodeURIComponent(JSON.stringify(messages))
             + (protocolId ? '&protocol=' + encodeURIComponent(protocolId) : '')
             + (Object.keys(meta).length > 0 ? '&metadata=' + encodeURIComponent(JSON.stringify(meta)) : '')
-            + serverUrlParamForService(targetService, true);
+            + _targetServerUrlParam(target, targetService, true);
         var t0 = performance.now();
         var firstChunkMs = null;
         var lastData = null;
@@ -728,7 +730,8 @@
     function _benchmarkTargetKey(target) {
         if (!target) return '?';
         if (target.type === 'method') {
-            return 'method:' + (target.protocol || '') + ':' + (target.service || '?') + '/' + (target.method || '?');
+            return 'method:' + (target.protocol || '') + ':' + (target.service || '?') + '/' + (target.method || '?')
+                + (target.serverUrl ? '@' + target.serverUrl : '');
         }
         if (target.type === 'collection-ref') return 'collection:' + (target.collectionId || '?');
         if (target.type === 'recording-ref') return 'recording:' + (target.recordingId || '?');
@@ -748,7 +751,7 @@
     function _targetTrackingLabel(target) {
         if (!target) return '?';
         if (target.type === 'method') {
-            return (target.service || '?') + '/' + (target.method || '?');
+            return _methodTargetLabel(target);
         }
         if (target.type === 'collection-ref') return 'collection:' + (target.collectionId || '?');
         if (target.type === 'recording-ref') return 'recording:' + (target.recordingId || '?');
@@ -1466,9 +1469,65 @@
     // Pretty-print a target for the console line above. Method targets
     // get "service/method"; collection / recording references resolve
     // to "name" or fall back to the id.
+    // #622 — a method target's label: its name where it has one, else the
+    // method, with the server it calls where that is its own.
+    function _methodTargetLabel(target) {
+        var name = target.name && String(target.name).trim();
+        if (name) return name;
+        return (target.service || '?') + '/' + (target.method || '?')
+            + (target.serverUrl ? ' @ ' + _hostOf(target.serverUrl) : '');
+    }
+
+    function _hostOf(url) {
+        try { return new URL(url).host || url; } catch { return url; }
+    }
+
+    // #622 — the serverUrl query parameter for a target: its own server
+    // where it names one, else the server its service was discovered on.
+    function _targetServerUrlParam(target, targetService, prefix) {
+        if (target && target.serverUrl) return serverUrlParam(prefix, target.serverUrl);
+        return serverUrlParamForService(targetService, prefix);
+    }
+
+    // #622 — one row per target: count, errors, latency percentiles and,
+    // where a target streamed, its time to first chunk.
+    function _renderPerTargetComparison(last) {
+        var stats = last.targetStats || {};
+        var keys = Object.keys(stats);
+        var streamed = keys.some(function (k) { return Array.isArray(stats[k].firstChunks); });
+        var cols = ['', t('bench.ok'), t('bench.errors'), 'p50', 'p95', 'p99'];
+        if (streamed) cols.push(t('bench.ttfcP95'));
+        function ms(v) { return (Math.round(v * 100) / 100) + ' ms'; }
+        var cell = 'padding:3px 8px;text-align:right;font-size:12px;white-space:nowrap';
+        var head = el('tr', {}, cols.map(function (c, i) {
+            return el('th', { style: cell + (i === 0 ? ';text-align:left' : '') + ';color:var(--bowire-muted);font-weight:500', textContent: c });
+        }));
+        var rows = keys.map(function (k) {
+            var st = stats[k];
+            var ds = st.durations || [];
+            var cells = [
+                el('td', { style: cell + ';text-align:left;max-width:240px;overflow:hidden;text-overflow:ellipsis', title: st.label, textContent: st.label }),
+                el('td', { style: cell, textContent: String(st.count - st.errors) }),
+                el('td', { style: cell + (st.errors > 0 ? ';color:var(--bowire-danger)' : ''), textContent: String(st.errors) }),
+                el('td', { style: cell, textContent: ds.length ? ms(_percentileSorted(ds, 50)) : '-' }),
+                el('td', { style: cell, textContent: ds.length ? ms(_percentileSorted(ds, 95)) : '-' }),
+                el('td', { style: cell, textContent: ds.length ? ms(_percentileSorted(ds, 99)) : '-' })
+            ];
+            if (streamed) {
+                var fc = st.firstChunks || [];
+                cells.push(el('td', { style: cell, textContent: fc.length ? ms(_percentileSorted(fc, 95)) : '-' }));
+            }
+            return el('tr', { 'data-bench-target': st.label }, cells);
+        });
+        return el('div', { className: 'bowire-ws-detail-section', 'data-bench-section': 'per-target' },
+            el('div', { className: 'bowire-ws-detail-section-label', textContent: t('bench.perTarget') }),
+            el('table', { style: 'border-collapse:collapse;width:100%' }, el('thead', {}, head), el('tbody', {}, rows))
+        );
+    }
+
     function _benchmarkTargetLabel(target) {
         if (!target) return '?';
-        if (target.type === 'method') return target.service + '/' + target.method;
+        if (target.type === 'method') return _methodTargetLabel(target);
         if (target.type === 'collection-ref') {
             var col = (typeof collectionsList !== 'undefined' ? collectionsList : [])
                 .find(function (c) { return c.id === target.collectionId; });
@@ -1911,7 +1970,9 @@
         if (target.type === 'method') {
             var svcMissing = !((typeof services !== 'undefined' ? services : [])
                 .find(function (s) { return s.name === target.service; }));
-            return (target.service || '—') + '/' + (target.method || '—')
+            return (target.name ? target.name + ' · ' : '')
+                + (target.service || '—') + '/' + (target.method || '—')
+                + (target.serverUrl ? ' @ ' + _hostOf(target.serverUrl) : '')
                 + (svcMissing && target.service ? ' ' + t('bench.notInDiscovery') : '');
         }
         if (target.type === 'collection-ref') {
@@ -2106,6 +2167,32 @@
                 }
                 persistBenchmarks(); render();
             }));
+            // #622 — a name and a server of its own, so one spec can
+            // measure the same method on several backends side by side.
+            body.appendChild(el('div', { className: 'bowire-envelope-field' },
+                el('div', { className: 'bowire-envelope-field-label', textContent: t('bench.targetName') }),
+                el('input', {
+                    type: 'text', className: 'bowire-envelope-field-input bowire-bench-target-name',
+                    value: target.name || '', placeholder: (target.service || '?') + '/' + (target.method || '?'),
+                    spellcheck: 'false',
+                    onChange: function (e) {
+                        target.name = String(e.target.value || '').trim() || null;
+                        persistBenchmarks(); render();
+                    }
+                })
+            ));
+            body.appendChild(el('div', { className: 'bowire-envelope-field' },
+                el('div', { className: 'bowire-envelope-field-label', textContent: t('bench.targetServerUrl') }),
+                el('input', {
+                    type: 'text', className: 'bowire-envelope-field-input bowire-bench-target-url',
+                    value: target.serverUrl || '', placeholder: (svc && svc.originUrl) || t('bench.targetServerUrlHint'),
+                    spellcheck: 'false',
+                    onChange: function (e) {
+                        target.serverUrl = String(e.target.value || '').trim() || null;
+                        persistBenchmarks(); render();
+                    }
+                })
+            ));
             body.appendChild(el('div', { className: 'bowire-envelope-field' },
                 el('div', { className: 'bowire-envelope-field-label', textContent: t('bench.bodyTemplate') }),
                 el('textarea', {
@@ -2930,7 +3017,14 @@
             // its slice of durations (success rows only — failure rows
             // didn't append to benchmark.durations). Skipped silently
             // when iterationTargets is empty (legacy lastRun records).
-            var iterTargets = last.iterationTargets || [];
+            // #622 — several targets side by side, from the exact
+            // per-target accounting; older runs without it fall back to
+            // the per-iteration attribution below.
+            var perTargetKeys = Object.keys(last.targetStats || {});
+            var iterTargets = perTargetKeys.length > 1 ? [] : (last.iterationTargets || []);
+            if (perTargetKeys.length > 1) {
+                main.appendChild(_renderPerTargetComparison(last));
+            }
             if (iterTargets.length > 0 && Array.isArray(last.durations)) {
                 var perEndpoint = {};
                 // iterationTargets[i] holds the labels invoked on

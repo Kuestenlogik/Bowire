@@ -132,6 +132,37 @@ public static class BowireK6Summary
         return document;
     }
 
+    /// <summary>
+    /// #622 — several targets of one run in one summary. Each target's metrics
+    /// are k6 submetrics tagged with it (<c>http_req_duration{target:gpt-4o}</c>,
+    /// the way k6 writes a tagged threshold's submetric), with its thresholds
+    /// attached there; each target's price profile sits under
+    /// <c>bowire.targets.&lt;name&gt;.priceProfile</c>.
+    /// </summary>
+    public static JsonObject BuildTargets(IReadOnlyList<BowireK6Target> targets)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        var metrics = new JsonObject();
+        var perTarget = new JsonObject();
+        foreach (var target in targets)
+        {
+            var single = Build(target.Stats, target.Thresholds, target.PriceProfile);
+            foreach (var (name, metric) in ((JsonObject)single["metrics"]!).ToList())
+            {
+                metrics[$"{name}{{target:{target.Name}}}"] = metric?.DeepClone();
+            }
+            var entry = new JsonObject();
+            if (single["bowire"]?["priceProfile"] is { } profile) entry["priceProfile"] = profile.DeepClone();
+            entry["ok"] = target.Thresholds?.All(t => t.Ok) ?? true;
+            perTarget[target.Name] = entry;
+        }
+        return new JsonObject { ["metrics"] = metrics, ["bowire"] = new JsonObject { ["targets"] = perTarget } };
+    }
+
+    /// <summary>#622 — serialise <see cref="BuildTargets"/>'s document.</summary>
+    public static string RenderTargets(IReadOnlyList<BowireK6Target> targets)
+        => BuildTargets(targets).ToJsonString(WriteOpts);
+
     /// <summary>#621 — the k6 metric a declared response metric is written under.</summary>
     public static string ResponseMetricName(string name)
     {
@@ -216,3 +247,10 @@ public static class BowireK6Summary
         }
     }
 }
+
+/// <summary>#622 — one target of a multi-target run, for <see cref="BowireK6Summary.BuildTargets"/>.</summary>
+/// <param name="Name">The target's name.</param>
+/// <param name="Stats">Its statistics.</param>
+/// <param name="Thresholds">Its thresholds' results.</param>
+/// <param name="PriceProfile">The rates its cost figures used, if any.</param>
+public sealed record BowireK6Target(string Name, BowireBenchmarkStats Stats, IReadOnlyList<BowireThresholdResult>? Thresholds, BowirePriceProfile? PriceProfile);

@@ -215,6 +215,29 @@ The k6-summary export writes each declared metric as a trend of its own, `bowire
 
 In the workbench, the Benchmarks rail has a *Response metrics* box (one `name=expression` per line) and a price-profile picker. The calls run in the browser; the expressions are evaluated by the server, by the same code as the CLI, and the run panel shows each metric beside the latency, with the rates it used.
 
+### Several targets in one run
+
+Routing across backends (several models behind one OpenAI-compatible surface, a primary and a fallback, two regions) asks which of them is slower or dearer. `--target name=protocol@url` replaces `-url` and names each backend; one run measures them all and ends with a comparison:
+
+```bash
+bowire bench run Chat/complete -n 200   --target gpt-4o=rest@https://gw.internal/v1   --target qwen-max=rest@https://gw.internal/v1   -d @body.json --target-data qwen-max=@body-qwen.json   --metric "cost=usage.prompt_tokens * rate.input + usage.completion_tokens * rate.output"   --price-profile model-a --target-price-profile qwen-max=model-b   --threshold "p95 < 2000" --threshold "error-rate < 0.01" --fail-on-threshold
+```
+
+```
+  Comparison
+    target     ok   err      p50       p95       p99    rps   cost-sum   thresholds
+    gpt-4o    200     0    412ms     890ms    1.21s    9.8       0.41         PASS
+    qwen-max  200     3    388ms    2.31s     2.9s    10.1       0.12     FAIL 2/2
+```
+
+- Each target is measured on its own, one after the other, so one target's load does not colour another's numbers. Its full summary prints first, then the comparison.
+- `-d` and `--price-profile` are shared; `--target-data name=…` and `--target-price-profile name=…` override them for one target, where the body (usually its `model` field) or the rates differ.
+- Thresholds apply per target. Any failing target fails the run, and the error names the targets that failed.
+- Every mistake is reported before any load starts (exit code 64): a target named twice, a target with no protocol, an override naming no target, `-url` together with `--target`.
+- The k6-summary export writes each target's metrics as k6 submetrics tagged with it (`http_req_duration{target:gpt-4o}`, `bowire_metric_cost{target:qwen-max}`) with its thresholds attached there; `bowire.targets.<name>` carries whether it passed and the rates it used.
+
+In the workbench, a method target in a benchmark has a *Name* and a *Server URL* of its own; left empty, it calls the server its service was discovered on. A run over several targets shows a *Per target* table: calls, errors, p50 / p95 / p99 and, for streamed targets, time to first chunk. A host locked to its server URL (`--url`, `LockServerUrl`) dials only allowed targets; list the other backends with `--allowed-server-url`.
+
 ### Per-request budget or aggregate budget?
 
 Both exist, and they answer different questions:

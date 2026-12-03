@@ -214,6 +214,30 @@ public sealed class BowireResponseMetricTests
         Assert.Equal(("model-a", "configuration", 0.5), (pinned.GetProperty("name").GetString(), pinned.GetProperty("source").GetString(), pinned.GetProperty("rates").GetProperty("input").GetDouble()));
     }
 
+    [Fact]
+    public void Several_Targets_Are_Tagged_Submetrics_With_Their_Own_Thresholds_And_Rates()
+    {
+        // #622
+        var fast = BowireBenchmarkStats.From([10.0, 12.0], 0, 1);
+        var slow = BowireBenchmarkStats.From([900.0, 1200.0], 0, 1);
+        Assert.True(BowireBenchmarkThreshold.TryParse("p95 < 1000", out var budget, out _));
+        var profile = new BowirePriceProfile { Name = "dear", Source = "configuration", Rates = new Dictionary<string, double> { ["unit"] = 2 } };
+
+        using var doc = JsonDocument.Parse(BowireK6Summary.RenderTargets(
+        [
+            new BowireK6Target("gpt-4o", fast, [budget!.Evaluate(fast)], null),
+            new BowireK6Target("qwen-max", slow, [budget.Evaluate(slow)], profile),
+        ]));
+        var metrics = doc.RootElement.GetProperty("metrics");
+        Assert.True(metrics.GetProperty("http_req_duration{target:gpt-4o}").GetProperty("thresholds").GetProperty("p95<1000").GetProperty("ok").GetBoolean());
+        Assert.False(metrics.GetProperty("http_req_duration{target:qwen-max}").GetProperty("thresholds").GetProperty("p95<1000").GetProperty("ok").GetBoolean());
+        Assert.False(metrics.TryGetProperty("http_req_duration", out _));
+        var targets = doc.RootElement.GetProperty("bowire").GetProperty("targets");
+        Assert.False(targets.GetProperty("qwen-max").GetProperty("ok").GetBoolean());
+        Assert.Equal("dear", targets.GetProperty("qwen-max").GetProperty("priceProfile").GetProperty("name").GetString());
+        Assert.False(targets.GetProperty("gpt-4o").TryGetProperty("priceProfile", out _));
+    }
+
     private sealed class Answer(HttpStatusCode status, string body, string? downPath = null) : HttpMessageHandler
     {
         public string? Authorization { get; private set; }
