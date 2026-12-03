@@ -12,12 +12,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**14/15 done** · 1 backlog
+**14/16 done** · 2 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1049](https://github.com/Kuestenlogik/Bowire/issues/1049) | Bowire | [Topology view: nodes and connections of a cluster, a broker or a set of sidecars](#issue-kuestenlogik-bowire-1049) | ⬜ Backlog | `area:workbench` |
-| [1052](https://github.com/Kuestenlogik/Bowire/issues/1052) | Bowire | [Follow one request across protocols by its trace id](#issue-kuestenlogik-bowire-1052) | ✅ Done | `area:plugin-sdk` |
+| [1126](https://github.com/Kuestenlogik/Bowire/issues/1126) | Bowire | [Workbench JS suite fails on main: a renamed stream-capture field, inline CSS read as prose](#issue-kuestenlogik-bowire-1126) | ⬜ Backlog |  |
 | [620](https://github.com/Kuestenlogik/Bowire/issues/620) | Bowire | [Benchmark: measure time to first chunk, not just the whole round trip](#issue-kuestenlogik-bowire-620) | ✅ Done | `area:cli` |
 | [621](https://github.com/Kuestenlogik/Bowire/issues/621) | Bowire | [Benchmark: gate on values the response reports, not just on the clock](#issue-kuestenlogik-bowire-621) | ✅ Done | `area:cli` |
 | [622](https://github.com/Kuestenlogik/Bowire/issues/622) | Bowire | [Benchmark: several targets in one run, so routing choices are comparable](#issue-kuestenlogik-bowire-622) | ✅ Done | `area:cli` |
@@ -25,6 +25,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [624](https://github.com/Kuestenlogik/Bowire/issues/624) | Bowire | [Benchmark: hold connections open and report what became of them](#issue-kuestenlogik-bowire-624) | ✅ Done | `area:cli` |
 | [1050](https://github.com/Kuestenlogik/Bowire/issues/1050) | Bowire | [Flows: expect a frame on a stream within a time, after a step](#issue-kuestenlogik-bowire-1050) | ✅ Done | `area:plugin-sdk` |
 | [1051](https://github.com/Kuestenlogik/Bowire/issues/1051) | Bowire | [Record a message sequence and play it back into a target](#issue-kuestenlogik-bowire-1051) | ✅ Done | `area:plugin-sdk` |
+| [1052](https://github.com/Kuestenlogik/Bowire/issues/1052) | Bowire | [Follow one request across protocols by its trace id](#issue-kuestenlogik-bowire-1052) | ✅ Done | `area:plugin-sdk` |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ✅ Done |  |
 | [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ✅ Done |  |
 | [1119](https://github.com/Kuestenlogik/Bowire/issues/1119) | Bowire | [Security scan: security checks a protocol plugin contributes](#issue-kuestenlogik-bowire-1119) | ✅ Done |  |
@@ -34,13 +35,14 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**0/3 done** · 3 backlog
+**0/4 done** · 4 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
-| [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ⬜ Open |  |
+| [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ⬜ Backlog |  |
+| [1127](https://github.com/Kuestenlogik/Bowire/issues/1127) | Bowire | [Frames of a duplex channel never reach the field detectors](#issue-kuestenlogik-bowire-1127) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -162,11 +164,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 Several plugins describe a topology: an Akka cluster's members, a Kafka or NATS cluster's brokers, the sidecars a host talks to. The workbench has a map for geodata but no view for "what is connected to what, and what is unreachable". [[more]](https://github.com/Kuestenlogik/Bowire/issues/1049)
 
-#### <a id="issue-kuestenlogik-bowire-1052"></a>✅ Done · [#1052](https://github.com/Kuestenlogik/Bowire/issues/1052) Follow one request across protocols by its trace id
+#### <a id="issue-kuestenlogik-bowire-1126"></a>⬜ Backlog · [#1126](https://github.com/Kuestenlogik/Bowire/issues/1126) Workbench JS suite fails on main: a renamed stream-capture field, inline CSS read as prose
 
-> `area:plugin-sdk`
-
-A request enters through HTTP or gRPC and continues as actor messages, MQTT publishes or Kafka records. Bowire sees each protocol on its own, and already receives OTLP traces. Following one request across all of them by its trace id would show the whole path in one place. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1052)
+Found while testing #1049. `node --test` in `tests/Kuestenlogik.Bowire.Tests/wwwroot-js` has two failures on main: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1126)
 
 #### <a id="issue-kuestenlogik-bowire-620"></a>✅ Done · [#620](https://github.com/Kuestenlogik/Bowire/issues/620) Benchmark: measure time to first chunk, not just the whole round trip
 
@@ -210,6 +210,12 @@ Everything Bowire measures today is a request that completes. `bowire bench` cal
 
 Reproducing a bug in a message-driven system often needs the exact sequence of messages that led to it. Bowire records calls and can mock them; it cannot take a captured stream of messages (an Akka tap, an MQTT topic) and play it back into a system. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1051)
 
+#### <a id="issue-kuestenlogik-bowire-1052"></a>✅ Done · [#1052](https://github.com/Kuestenlogik/Bowire/issues/1052) Follow one request across protocols by its trace id
+
+> `area:plugin-sdk`
+
+A request enters through HTTP or gRPC and continues as actor messages, MQTT publishes or Kafka records. Bowire sees each protocol on its own, and already receives OTLP traces. Following one request across all of them by its trace id would show the whole path in one place. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1052)
+
 #### <a id="issue-kuestenlogik-bowire-1091"></a>✅ Done · [#1091](https://github.com/Kuestenlogik/Bowire/issues/1091) NATS E2E: services discovery and JetStream info failed once on a loaded machine
 
 In a full IntegrationTests run on a loaded machine (other builds running alongside), two NATS round-trip tests failed: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1091)
@@ -244,9 +250,13 @@ Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`
 
 Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
 
-#### <a id="issue-kuestenlogik-bowire-1125"></a>⬜ Open · [#1125](https://github.com/Kuestenlogik/Bowire/issues/1125) Trace context from NATS headers and AMQP application properties
+#### <a id="issue-kuestenlogik-bowire-1125"></a>⬜ Backlog · [#1125](https://github.com/Kuestenlogik/Bowire/issues/1125) Trace context from NATS headers and AMQP application properties
 
 Follow-up of #1052, which ships the trace convention (a top-level `traceparent` in a frame, the `trace.parent` kind), stamps every call Bowire makes, and reads it from MQTT v5 user properties. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1125)
+
+#### <a id="issue-kuestenlogik-bowire-1127"></a>⬜ Backlog · [#1127](https://github.com/Kuestenlogik/Bowire/issues/1127) Frames of a duplex channel never reach the field detectors
+
+Found while testing #1049. Unary answers and server-stream frames go through `FrameProbingMiddleware.Observe` in `BowireInvokeEndpoints`; frames received on a channel (WebSocket, SignalR, any `IBowireChannel`) do not. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1127)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
