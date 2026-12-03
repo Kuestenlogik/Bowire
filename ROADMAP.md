@@ -12,10 +12,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**16/16 done**
+**16/17 done** · 1 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
+| [1128](https://github.com/Kuestenlogik/Bowire/issues/1128) | Bowire | [Benchmark test of a stream's first chunk fails on Linux by a fraction of a millisecond](#issue-kuestenlogik-bowire-1128) | ⬜ Open |  |
 | [620](https://github.com/Kuestenlogik/Bowire/issues/620) | Bowire | [Benchmark: measure time to first chunk, not just the whole round trip](#issue-kuestenlogik-bowire-620) | ✅ Done | `area:cli` |
 | [621](https://github.com/Kuestenlogik/Bowire/issues/621) | Bowire | [Benchmark: gate on values the response reports, not just on the clock](#issue-kuestenlogik-bowire-621) | ✅ Done | `area:cli` |
 | [622](https://github.com/Kuestenlogik/Bowire/issues/622) | Bowire | [Benchmark: several targets in one run, so routing choices are comparable](#issue-kuestenlogik-bowire-622) | ✅ Done | `area:cli` |
@@ -163,6 +164,10 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 ## Details
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
+
+#### <a id="issue-kuestenlogik-bowire-1128"></a>⬜ Open · [#1128](https://github.com/Kuestenlogik/Bowire/issues/1128) Benchmark test of a stream's first chunk fails on Linux by a fraction of a millisecond
+
+The 2.13.0 release run failed on `BowireBenchmarkRunnerTests.RunAsync_StreamsAStreamingMethodAndTimesItsFirstChunk` (from #620): `whole call 79.6764 ms` against `>= 80`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1128)
 
 #### <a id="issue-kuestenlogik-bowire-620"></a>✅ Done · [#620](https://github.com/Kuestenlogik/Bowire/issues/620) Benchmark: measure time to first chunk, not just the whole round trip
 
