@@ -12,11 +12,10 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**8/14 done** · 6 backlog
+**9/14 done** · 5 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [623](https://github.com/Kuestenlogik/Bowire/issues/623) | Bowire | [Benchmark: report the shape of a run, not only its totals](#issue-kuestenlogik-bowire-623) | ⬜ Backlog | `area:cli` |
 | [624](https://github.com/Kuestenlogik/Bowire/issues/624) | Bowire | [Benchmark: hold connections open and report what became of them](#issue-kuestenlogik-bowire-624) | ⬜ Backlog | `area:cli` |
 | [1049](https://github.com/Kuestenlogik/Bowire/issues/1049) | Bowire | [Topology view: nodes and connections of a cluster, a broker or a set of sidecars](#issue-kuestenlogik-bowire-1049) | ⬜ Backlog | `area:workbench` |
 | [1050](https://github.com/Kuestenlogik/Bowire/issues/1050) | Bowire | [Flows: expect a frame on a stream within a time, after a step](#issue-kuestenlogik-bowire-1050) | ⬜ Backlog | `area:plugin-sdk` |
@@ -25,6 +24,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [620](https://github.com/Kuestenlogik/Bowire/issues/620) | Bowire | [Benchmark: measure time to first chunk, not just the whole round trip](#issue-kuestenlogik-bowire-620) | ✅ Done | `area:cli` |
 | [621](https://github.com/Kuestenlogik/Bowire/issues/621) | Bowire | [Benchmark: gate on values the response reports, not just on the clock](#issue-kuestenlogik-bowire-621) | ✅ Done | `area:cli` |
 | [622](https://github.com/Kuestenlogik/Bowire/issues/622) | Bowire | [Benchmark: several targets in one run, so routing choices are comparable](#issue-kuestenlogik-bowire-622) | ✅ Done | `area:cli` |
+| [623](https://github.com/Kuestenlogik/Bowire/issues/623) | Bowire | [Benchmark: report the shape of a run, not only its totals](#issue-kuestenlogik-bowire-623) | ✅ Done | `area:cli` |
 | [1091](https://github.com/Kuestenlogik/Bowire/issues/1091) | Bowire | [NATS E2E: services discovery and JetStream info failed once on a loaded machine](#issue-kuestenlogik-bowire-1091) | ✅ Done |  |
 | [1112](https://github.com/Kuestenlogik/Bowire/issues/1112) | Bowire | [Protocol.Mcp.Tests: one unexplained failure in a full gate run](#issue-kuestenlogik-bowire-1112) | ✅ Done |  |
 | [1119](https://github.com/Kuestenlogik/Bowire/issues/1119) | Bowire | [Security scan: security checks a protocol plugin contributes](#issue-kuestenlogik-bowire-1119) | ✅ Done |  |
@@ -154,12 +154,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-#### <a id="issue-kuestenlogik-bowire-623"></a>⬜ Backlog · [#623](https://github.com/Kuestenlogik/Bowire/issues/623) Benchmark: report the shape of a run, not only its totals
-
-> `area:cli`
-
-`error-rate` is one number for the whole run. That hides the difference between the two failures people most need to tell apart: [[more]](https://github.com/Kuestenlogik/Bowire/issues/623)
-
 #### <a id="issue-kuestenlogik-bowire-624"></a>⬜ Backlog · [#624](https://github.com/Kuestenlogik/Bowire/issues/624) Benchmark: hold connections open and report what became of them
 
 > `area:cli`
@@ -207,6 +201,12 @@ Every metric `bowire bench` produces comes from the clock: latency percentiles, 
 > `area:cli`
 
 A benchmark run targets one endpoint and produces one set of numbers. Anyone routing across several backends — several models behind one OpenAI-compatible surface, a primary and a fallback, two regions — has to run Bowire once per target and compare the reports by hand. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/622)
+
+#### <a id="issue-kuestenlogik-bowire-623"></a>✅ Done · [#623](https://github.com/Kuestenlogik/Bowire/issues/623) Benchmark: report the shape of a run, not only its totals
+
+> `area:cli`
+
+`error-rate` is one number for the whole run. That hides the difference between the two failures people most need to tell apart: [[more]](https://github.com/Kuestenlogik/Bowire/issues/623)
 
 #### <a id="issue-kuestenlogik-bowire-1091"></a>✅ Done · [#1091](https://github.com/Kuestenlogik/Bowire/issues/1091) NATS E2E: services discovery and JetStream info failed once on a loaded machine
 
