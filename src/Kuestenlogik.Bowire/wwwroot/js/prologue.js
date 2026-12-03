@@ -5181,10 +5181,21 @@
         }
         s.duplexConnected = false;
         s.isExecuting = false;
-        if (tab.serviceKey && tab.methodKey) {
+        // #1131 — the registry holds one entry per method. Another tab of
+        // the same method may be the one running it; leave its stream be.
+        if (tab.serviceKey && tab.methodKey && !otherTabRuns(tab)) {
             markJobDone(tab.serviceKey, tab.methodKey);
             unregisterSubscription(tab.serviceKey, tab.methodKey);
         }
+    }
+    /// Whether a tab other than `tab` on the same method has something live.
+    function otherTabRuns(tab) {
+        for (var i = 0; i < requestTabs.length; i++) {
+            var other = requestTabs[i];
+            if (other !== tab && other.serviceKey === tab.serviceKey && other.methodKey === tab.methodKey
+                && tabHasLiveWork(other)) return true;
+        }
+        return false;
     }
     /// The view-level knobs that belong to "what is on screen" rather
     /// than to a tab: stream selection, maximised panes, validation
@@ -6191,17 +6202,18 @@
             // `empty` flag fills a placeholder tab in place (case a:
             // "empty tabs get filled on selection").
             var sameMethod = current.serviceKey === svc.name && current.methodKey === method.name;
+            // Another method means another state; the same method
+            // clicked again keeps what was typed and what came back.
+            // #1131 — released while the tab still names the method it
+            // held: under the new one's name it would let go of a stream
+            // another tab runs.
+            if (!sameMethod) releaseTabState(current);
             current.serviceKey = svc.name;
             current.methodKey = method.name;
             current.service = svc;
             current.method = method;
             current.empty = false;
-            // Another method means another state; the same method
-            // clicked again keeps what was typed and what came back.
-            if (!sameMethod) {
-                releaseTabState(current);
-                current.state = newTabState(method);
-            }
+            if (!sameMethod) current.state = newTabState(method);
             tab = current;
         } else {
             tab = {
