@@ -1268,6 +1268,76 @@
             }
         };
 
+        // The frames received so far, captured into the running recording.
+        // On 'done', and (#1051) when the operator stops a stream that never
+        // ends on its own, an MQTT subscription or an actor tap: a recording
+        // of a live stream is what a replay plays back.
+        // What the step is, fixed at the start: the operator may have moved
+        // to another method by the time a stream is stopped.
+        var captureProtocol = (selectedService && selectedService.source) || selectedProtocol || 'grpc';
+        var captureMethodType = selectedMethod?.methodType || 'ServerStreaming';
+        var captureHttpPath = selectedMethod?.httpPath || null;
+        var captureHttpVerb = selectedMethod?.httpMethod || null;
+        function captureStream(statusText, streamErrorArg, elapsed, dataFrames) {
+            S.captureOnStop = null;
+            // Recorder hook — captured for HAR export, the recording log,
+            // AND for Phase-2c mock replay: receivedMessages preserves the
+            // full frame sequence with per-frame timestampMs so the mock
+            // server can reproduce the original stream cadence.
+            bowireCaptureStep({
+                protocol: captureProtocol,
+                service,
+                method,
+                methodType: captureMethodType,
+                serverUrl: _sentInvocationUrl,
+                body: messages[0] || '{}',
+                messages: messages.slice(),
+                metadata: metadata || null,
+                // #712 - this said 'OK' unconditionally, so a recording of
+                // a stream that was cut short claimed it had completed. The
+                // console and the history row were fixed first and this was
+                // missed; a recording outlives both of them.
+                status: statusText,
+                durationMs: elapsed,
+                // #712 - why it stopped, on the step rather than among the
+                // frames. A frame is what the server sent; this is what
+                // Bowire concluded, and a mock replaying it as a frame would
+                // be staging a sentence no server said.
+                streamError: streamErrorArg,
+                response: dataFrames.length > 0 ? dataFrames[dataFrames.length - 1] : null,
+                // The error frame itself is deliberately not among them --
+                // see streamError above. Everything before it is genuine
+                // server output and stays.
+                receivedMessages: dataFrames.map(function (m, i) {
+                    return {
+                        index: (m && typeof m.index === 'number') ? m.index : i,
+                        timestampMs: (m && typeof m.timestampMs === 'number') ? m.timestampMs : null,
+                        data: m ? m.data : null,
+                        // Protocols with a distinct binary wire form (gRPC)
+                        // supply per-frame wire bytes via the envelope's
+                        // responseBinary field. The Phase-2d mock-server
+                        // replay path emits them 1:1 without re-encoding.
+                        responseBinary: (m && typeof m.responseBinary === 'string') ? m.responseBinary : null,
+                        // Phase-5 per-frame discriminator + interpretations.
+                        // Older recordings (no Phase-5 server, no fields)
+                        // round-trip unchanged because both keys stay null.
+                        discriminator: (m && typeof m.discriminator === 'string') ? m.discriminator : null,
+                        interpretations: (m && Array.isArray(m.interpretations)) ? m.interpretations : null
+                    };
+                }),
+                httpPath: captureHttpPath,
+                httpVerb: captureHttpVerb,
+                // #126 Phase D — script source riding alongside the
+                // captured step so replay reproduces the dynamic
+                // shape (signed headers, captured tokens, …).
+                scripts: _captureRecordingScripts(service, method)
+            });
+        }
+        S.captureOnStop = function () {
+            captureStream('Cancelled', null, Math.round(performance.now() - startTime),  // i18n-exempt: status label, carried on the recording step
+                S.streamMessages.filter(function (m) { return !(m && m.error && m.error.message); }));
+        };
+
         es.addEventListener('done', function () {
             const elapsed = Math.round(performance.now() - startTime);
             // #712 - the kind is for reading, never for control flow: any
@@ -1331,58 +1401,7 @@
                 durationMs: elapsed
             });
 
-            // Recorder hook — captured for HAR export, the recording log,
-            // AND for Phase-2c mock replay: receivedMessages preserves the
-            // full frame sequence with per-frame timestampMs so the mock
-            // server can reproduce the original stream cadence.
-            bowireCaptureStep({
-                protocol: (selectedService && selectedService.source) || selectedProtocol || 'grpc',
-                service,
-                method,
-                methodType: selectedMethod?.methodType || 'ServerStreaming',
-                serverUrl: _sentInvocationUrl,
-                body: messages[0] || '{}',
-                messages: messages.slice(),
-                metadata: metadata || null,
-                // #712 - this said 'OK' unconditionally, so a recording of
-                // a stream that was cut short claimed it had completed. The
-                // console and the history row were fixed first and this was
-                // missed; a recording outlives both of them.
-                status: statusText,
-                durationMs: elapsed,
-                // #712 - why it stopped, on the step rather than among the
-                // frames. A frame is what the server sent; this is what
-                // Bowire concluded, and a mock replaying it as a frame would
-                // be staging a sentence no server said.
-                streamError: streamError || null,
-                response: dataFrames.length > 0 ? dataFrames[dataFrames.length - 1] : null,
-                // The error frame itself is deliberately not among them --
-                // see streamError above. Everything before it is genuine
-                // server output and stays.
-                receivedMessages: dataFrames.map(function (m, i) {
-                    return {
-                        index: (m && typeof m.index === 'number') ? m.index : i,
-                        timestampMs: (m && typeof m.timestampMs === 'number') ? m.timestampMs : null,
-                        data: m ? m.data : null,
-                        // Protocols with a distinct binary wire form (gRPC)
-                        // supply per-frame wire bytes via the envelope's
-                        // responseBinary field. The Phase-2d mock-server
-                        // replay path emits them 1:1 without re-encoding.
-                        responseBinary: (m && typeof m.responseBinary === 'string') ? m.responseBinary : null,
-                        // Phase-5 per-frame discriminator + interpretations.
-                        // Older recordings (no Phase-5 server, no fields)
-                        // round-trip unchanged because both keys stay null.
-                        discriminator: (m && typeof m.discriminator === 'string') ? m.discriminator : null,
-                        interpretations: (m && Array.isArray(m.interpretations)) ? m.interpretations : null
-                    };
-                }),
-                httpPath: selectedMethod?.httpPath || null,
-                httpVerb: selectedMethod?.httpMethod || null,
-                // #126 Phase D — script source riding alongside the
-                // captured step so replay reproduces the dynamic
-                // shape (signed headers, captured tokens, …).
-                scripts: _captureRecordingScripts(service, method)
-            });
+            captureStream(statusText, streamError || null, elapsed, dataFrames);
 
             render();
         });
@@ -1392,6 +1411,7 @@
             const elapsed = Math.round(performance.now() - startTime);
             S.responseError = 'Stream error occurred.';
             S.statusInfo = { status: 'Error', durationMs: elapsed };  // i18n-exempt: status label, carried on the console entry and the run summary
+            S.captureOnStop = null;
             S.isExecuting = false;
             markJobDone(service, method);
             markSubscriptionError(service, method, t('main.streamErrorShort'));
@@ -1414,6 +1434,7 @@
 
     function stopStreaming() {
         var S = activeState();
+        captureStoppedStream(S);
         if (S.sseSource) {
             S.sseSource.close();
             S.sseSource = null;
@@ -1425,6 +1446,16 @@
         }
         if (S.statusInfo) S.statusInfo.status = 'Cancelled';  // i18n-exempt: status label, carried on the console entry and the run summary
         render();
+    }
+
+    // #1051 - a stream the operator stops lands in the running recording with
+    // the frames it delivered, once.
+    function captureStoppedStream(S) {
+        if (S && typeof S.captureOnStop === 'function') {
+            var capture = S.captureOnStop;
+            S.captureOnStop = null;
+            capture();
+        }
     }
 
     // ---- Cross-method subscription stop ----
@@ -1447,6 +1478,7 @@
         }
         if (states.length === 0) states.push(activeState());
         states.forEach(function (S) {
+            captureStoppedStream(S);
             if (S.sseSource) { try { S.sseSource.close(); } catch { /* ignore */ } S.sseSource = null; }
             if (entry.kind === 'duplex' || entry.kind === 'client') {
                 if (S.duplexSseSource) { try { S.duplexSseSource.close(); } catch { /* ignore */ } S.duplexSseSource = null; }

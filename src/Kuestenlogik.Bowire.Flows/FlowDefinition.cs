@@ -107,6 +107,13 @@ public sealed class FlowStep
     public FlowStreamExpectation? Stream { get; set; }
 
     /// <summary>
+    /// #1051: on a step of type <c>replay</c>, the recording it plays back
+    /// into a system, and how. Null on every other step.
+    /// </summary>
+    [JsonPropertyName("replay")]
+    public FlowReplaySpec? Replay { get; set; }
+
+    /// <summary>
     /// Snapshot baseline config (#171). Null → no snapshotting for this
     /// step; presence opts the step into capture-once / diff-on-change.
     /// </summary>
@@ -181,6 +188,49 @@ public sealed class LegacyAssertionTuple
     /// <summary>Right-hand-side, stringly typed as in the legacy schema.</summary>
     [JsonPropertyName("value")]
     public string? Value { get; set; }
+}
+
+/// <summary>
+/// #1051 — what a <c>replay</c> step plays back: a recording (inline, or a
+/// file beside the flow), which of its steps and frames, at what pace and
+/// into which server. Each recorded call becomes one send; a recorded stream
+/// becomes one send per frame, through the plugin's
+/// <see cref="IBowireFrameSend"/>.
+/// </summary>
+public sealed class FlowReplaySpec
+{
+    /// <summary>The recording itself, as the workbench stores it in the flow.</summary>
+    [JsonPropertyName("recording")]
+    public Kuestenlogik.Bowire.Mocking.BowireRecording? Recording { get; set; }
+
+    /// <summary>A recording file, relative to the flow file (for <c>bowire test</c>).</summary>
+    [JsonPropertyName("file")]
+    public string? File { get; set; }
+
+    /// <summary>In a file holding several recordings, the id or name of the one to play.</summary>
+    [JsonPropertyName("select")]
+    public string? Select { get; set; }
+
+    /// <summary>The recording steps to play, by id; empty for all of them.</summary>
+    [JsonPropertyName("steps")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2227:Collection properties should be read only", Justification = "System.Text.Json populates the collection via the setter at deserialisation time.")]
+    public List<string>? Steps { get; set; }
+
+    /// <summary>The first frame of a recorded stream to play (its index); null for the first.</summary>
+    [JsonPropertyName("from")]
+    public int? From { get; set; }
+
+    /// <summary>The last frame of a recorded stream to play (its index, inclusive); null for the last.</summary>
+    [JsonPropertyName("to")]
+    public int? To { get; set; }
+
+    /// <summary><c>original</c> keeps the recorded spacing between sends; <c>fast</c> sends them back to back.</summary>
+    [JsonPropertyName("pace")]
+    public string? Pace { get; set; }
+
+    /// <summary>The server the sends go to; null for the one each was recorded against.</summary>
+    [JsonPropertyName("serverUrl")]
+    public string? ServerUrl { get; set; }
 }
 
 /// <summary>

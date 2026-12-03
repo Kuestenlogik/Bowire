@@ -16,6 +16,9 @@ Capture a sequence of API calls and replay them as a regression test or a live m
    SignalR, WebSocket. Every successful invocation is captured into
    the active recording, including the request body, metadata,
    server URL, status, duration and response payload.
+   A stream that never ends on its own, such as an MQTT subscription or
+   an actor tap, is captured when you stop it, with the frames it
+   delivered up to then ([#1051](https://github.com/Kuestenlogik/Bowire/issues/1051)).
 3. Click **Stop** when you're done. The recording is automatically
    named `Recording <timestamp>` and saved to disk at
    `~/.bowire/recordings.json`.
@@ -73,6 +76,14 @@ the same scenario runs against the new target.
 Streaming and channel methods are flagged with their `methodType`
 and skipped during replay (the SSE / channel endpoints aren't routed
 through `/api/invoke` so the replay path doesn't dispatch them).
+
+### Play a recorded stream back into a system
+
+A flow's **Replay** step plays a recording back as sends: each recorded
+call once, and each frame of a recorded stream as the send that
+produces it, for example an MQTT message published again to the topic
+it arrived on ([#1051](https://github.com/Kuestenlogik/Bowire/issues/1051)).
+See [Replaying a recording](flows.md#replaying-a-recording).
 
 ### Show a recorded stream
 

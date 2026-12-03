@@ -32,6 +32,10 @@ On a step that calls an MCP tool with an app, **Run the MCP App** runs the app w
 
 A request step can carry a **pre-request** and a **post-response script** ([#1058](https://github.com/Kuestenlogik/Bowire/issues/1058)), edited in the step panel with the [`ctx` surface of the Scripts tab](scripts.md). The pre-request script may change the body and add headers; the post-response script reads the response, and a failed `ctx.assert` in it fails the step. `ctx.env` is the flow's environment, the active one with the run's variables on top, and what a script sets there the later steps see; `ctx.vars.captured` is shared by every step of the run. The workbench's runner and `bowire test` run them the same way, through the same runtime.
 
+### Replay (PLAY)
+
+Plays a recording back into a system: the exact sequence of messages that led to a bug, played again before the expectations that test the fix ([#1051](https://github.com/Kuestenlogik/Bowire/issues/1051)). See [Replaying a recording](#replaying-a-recording).
+
 ### Delay (WAIT)
 
 Pauses execution for a configurable number of milliseconds. Useful for rate-limited APIs or when a service needs time to process a previous request before the next one fires.
@@ -106,6 +110,32 @@ The result is an expectation like the others: in the workbench's step result, an
 `sequence` (a list of condition lists) replaces `match` and `count` for frames in order.
 
 A plugin that implements `IBowireStreamSubscriber` confirms its subscription before the step runs. MQTT does: it waits for the broker's SUBACK. A plugin without it is watched through its ordinary stream, which cannot say when the subscription took hold. A failing result then says so, because a frame sent before that point is missed.
+
+## Replaying a recording
+
+A **Replay** step plays a [recording](recording.md) back through each plugin's own send path:
+
+- A recorded **call** is sent again as recorded.
+- A recorded **stream** becomes one send per frame, through the plugin: an MQTT frame is published again to the topic it arrived on, with its payload, QoS and retain flag. A plugin offers this by implementing `IBowireFrameSend`. Frames it cannot map, and channels, are skipped and counted.
+- **From frame / To frame** narrow a stream to a selection by frame index.
+- **Pace**: *as recorded* keeps the recorded spacing between sends. *As fast as possible* sends them back to back.
+- **Server URL** sends everything to another server, for example the recording of production played into a test system. Empty keeps the server each step was recorded against.
+- Flow variables are substituted in every method, body and server URL.
+
+The first send that fails or is refused, for example by a host's Tell policy or a broker's ACL, stops the playback. The step fails and names the send and the reason:
+
+```
+✗ replay: send 2 of 5 (mqtt sensors/hall) was refused: PermissionDenied: …; the playback stopped there
+```
+
+The step keeps a copy of the recording, so the flow runs the same in `bowire test`. In a flow file the step is:
+
+```json
+{ "id": "play", "type": "replay",
+  "replay": { "file": "burst.json", "pace": "original", "serverUrl": "mqtt://test-broker:1883" } }
+```
+
+`file` names a recording file beside the flow (a single recording, or a store from which `select` picks one by id or name). `recording` holds one inline, as the workbench writes it. `steps` lists recording step ids to play, and `from` / `to` give the frame range.
 
 ## Condition operators
 

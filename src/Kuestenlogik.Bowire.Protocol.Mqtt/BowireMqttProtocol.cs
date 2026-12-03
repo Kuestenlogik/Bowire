@@ -29,7 +29,7 @@ namespace Kuestenlogik.Bowire.Protocol.Mqtt;
 ///
 /// Auto-discovered by <see cref="BowireProtocolRegistry"/>.
 /// </summary>
-public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Kuestenlogik.Bowire.Net.IBowireProxySupport, IBowireStreamSubscriber
+public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Kuestenlogik.Bowire.Net.IBowireProxySupport, IBowireStreamSubscriber, IBowireFrameSend
 {
     /// <summary>The method types the freeform form offers (#995); the workbench has its own form for this protocol.</summary>
     public BowireManualEntryForm DescribeManualEntry() => BowireManualEntryForm.ForMethodTypes("Duplex");
@@ -269,6 +269,37 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
             if (client is not null) await MqttConnectionHelper.DisconnectQuietly(client);
             client?.Dispose();
         }
+    }
+
+    /// <summary>
+    /// #1051 — a received message published again: to the topic it arrived on
+    /// (not the subscription's filter), with its payload, QoS and retain flag.
+    /// </summary>
+    public BowireFrameSend? SendFor(string service, string method, string frameJson)
+    {
+        JsonElement root;
+        try
+        {
+            using var doc = JsonDocument.Parse(frameJson);
+            root = doc.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        if (root.ValueKind != JsonValueKind.Object
+            || !root.TryGetProperty("topic", out var topic) || topic.ValueKind != JsonValueKind.String
+            || !root.TryGetProperty("payload", out var payload))
+        {
+            return null;
+        }
+        var body = payload.ValueKind == JsonValueKind.String ? payload.GetString() ?? "" : payload.GetRawText();
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (root.TryGetProperty("qos", out var qos) && qos.TryGetInt32(out var q))
+            metadata["qos"] = q.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (root.TryGetProperty("retain", out var retain) && retain.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            metadata["retain"] = retain.GetBoolean() ? "true" : "false";
+        return new BowireFrameSend(service, topic.GetString()!, body, metadata);
     }
 
     private static MqttQualityOfServiceLevel QosOf(Dictionary<string, string>? metadata) =>

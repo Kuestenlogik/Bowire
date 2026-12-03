@@ -58,6 +58,13 @@ Frames are matched on fields with the existing operators, counted or taken in or
 The result appears in the workbench and in `bowire test`'s HTML, JUnit and SARIF reports, naming the stream.
 Plugins confirm their subscription through the new `IBowireStreamSubscriber`; MQTT does.
 
+### Play a recorded message sequence back into a system (#1051)
+A flow's new Replay step plays a recording back through each plugin's send path: recorded calls as they were, recorded streams frame by frame (an MQTT message is published again to its topic).
+It keeps the recorded pace or sends as fast as possible, substitutes variables, and can aim at another server.
+The first refused send stops the playback and says which send and why.
+A stream you stop while recording, such as an MQTT subscription, is now captured with the frames it delivered.
+Plugins map frames back to sends through the new `IBowireFrameSend`; MQTT does.
+
 ## Breaking changes
 
 <!-- Each change has been on a back-compat ramp through the prior minor

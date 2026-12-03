@@ -379,7 +379,7 @@ internal static class FlowTestRunner
                 await cli.Progress($"step {stepNumber}/{totalSteps} · {(string.IsNullOrEmpty(step.Method) ? step.Id : step.Service + "/" + step.Method)}" + (label is null ? "" : $" ({label})")).ConfigureAwait(false);
 
             var stepResult = await RunStepAsync(step, stepEnv, registry, discovery, cli.BaseUrl, label, scripts, apps,
-                cli.Configuration?["Bowire:Flows:StreamTimeoutMs"], ct).ConfigureAwait(false);
+                cli.Configuration?["Bowire:Flows:StreamTimeoutMs"], Path.GetDirectoryName(Path.GetFullPath(cli.FlowPath!)), ct).ConfigureAwait(false);
             if (dataSet is not null)
             {
                 stepResult.Iteration = currentRow.Iteration;
@@ -555,7 +555,7 @@ internal static class FlowTestRunner
     private static async Task<FlowStepRunResult> RunStepAsync(
         FlowStep step, Dictionary<string, string> env, BowireProtocolRegistry registry, RunDiscovery discovery,
         string? baseUrl, string? rowLabel, BowireScriptSession scripts, FlowAppRuns apps, string? streamTimeoutMs,
-        CancellationToken ct)
+        string? flowDirectory, CancellationToken ct)
     {
         var baseId = string.IsNullOrEmpty(step.Id) ? "(unnamed)" : step.Id;
         var result = new FlowStepRunResult
@@ -565,6 +565,13 @@ internal static class FlowTestRunner
             Service = step.Service ?? string.Empty,
             Method = step.Method ?? string.Empty,
         };
+
+        // #1051 — a replay step plays a recording back into a system.
+        if (string.Equals(step.Type, "replay", StringComparison.OrdinalIgnoreCase))
+        {
+            await RunReplayStepAsync(step, env, registry, baseUrl, flowDirectory, result, ct).ConfigureAwait(false);
+            return result;
+        }
 
         // Non-request steps (variable / delay / condition / loop) are
         // structural — T2 doesn't replay them in v0. They surface as
@@ -726,6 +733,64 @@ internal static class FlowTestRunner
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// #1051 — play a step's recording back: each recorded call and each frame
+    /// of a recorded stream as one send, at the recorded pace unless the step
+    /// says <c>fast</c>. The first send that fails or is refused stops it and
+    /// fails the step with the reason.
+    /// </summary>
+    private static async Task RunReplayStepAsync(FlowStep step, Dictionary<string, string> env, BowireProtocolRegistry registry,
+        string? baseUrl, string? flowDirectory, FlowStepRunResult result, CancellationToken ct)
+    {
+        var spec = step.Replay;
+        if (spec is null)
+        {
+            result.Error = "replay step has no recording";
+            return;
+        }
+        Kuestenlogik.Bowire.Mocking.BowireRecording recording;
+        try
+        {
+            if (spec.Recording is { } inline) recording = inline;
+            else if (!string.IsNullOrEmpty(spec.File))
+            {
+                var path = Path.IsPathRooted(spec.File) ? spec.File : Path.Combine(flowDirectory ?? ".", spec.File);
+                recording = FlowReplay.ParseRecording(await File.ReadAllTextAsync(path, ct).ConfigureAwait(false), spec.Select, spec.File);
+            }
+            else
+            {
+                result.Error = "replay step has no recording";
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or UnauthorizedAccessException)
+        {
+            result.Error = $"replay recording could not be read: {ex.Message}";
+            return;
+        }
+
+        result.Service = recording.Name;
+        result.Method = string.IsNullOrEmpty(spec.Pace) ? "original" : spec.Pace;
+        var sends = FlowReplay.SendsOf(recording, registry, spec, out var skipped);
+        if (sends.Count == 0)
+        {
+            result.Error = skipped > 0
+                ? $"replay: none of the recording's {skipped} step(s) or frame(s) can be sent again"
+                : "replay: the recording has no steps to play";
+            return;
+        }
+        var serverUrl = !string.IsNullOrEmpty(spec.ServerUrl) ? FlowVariableResolver.Resolve(spec.ServerUrl, env) : null;
+        var outcome = await FlowReplay.PlayAsync(sends, registry, FlowReplay.IsOriginalPace(spec.Pace), serverUrl,
+            s => FlowVariableResolver.Resolve(s, env), null, skipped, ct).ConfigureAwait(false);
+        result.LatencyMs = outcome.DurationMs;
+        result.Status = $"OK · {outcome.Sent}/{outcome.Total} sent" + (skipped > 0 ? $", {skipped} skipped" : "");
+        if (outcome.Error is not null)
+        {
+            result.Status = $"Error · {outcome.Sent}/{outcome.Total} sent";
+            result.Error = "replay: " + outcome.Error;
+        }
     }
 
     /// <summary>

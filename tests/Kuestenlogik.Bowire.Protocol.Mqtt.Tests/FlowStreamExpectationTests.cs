@@ -131,4 +131,72 @@ public sealed class FlowStreamExpectationTests : IAsyncLifetime
         Assert.Contains("0/1 expectations passed", output, StringComparison.Ordinal);
         Assert.Contains("0 of 1 matching frame(s) within 0.3 s; 1 frame(s) arrived", output, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_Received_Message_Maps_Back_To_A_Publish_On_Its_Own_Topic()
+    {
+        var send = new BowireMqttProtocol().SendFor("sensors", "sensors/+",
+            """{"topic":"sensors/hall","qos":2,"retain":true,"payload":"{\"temp\":21.5}","bytes":13}""");
+
+        Assert.NotNull(send);
+        Assert.Equal("sensors/hall", send.Method);
+        Assert.Equal("""{"temp":21.5}""", send.Body);
+        Assert.Equal("2", send.Metadata!["qos"]);
+        Assert.Equal("true", send.Metadata["retain"]);
+        Assert.Null(new BowireMqttProtocol().SendFor("s", "m", """{"no":"topic"}"""));
+    }
+
+    // #1051 — a recorded MQTT stream played back by bowire test arrives on the
+    // broker, message by message, on the topics it was recorded from.
+    [Fact]
+    public async Task A_Replay_Step_Publishes_A_Recorded_Stream_Again()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var received = System.Threading.Channels.Channel.CreateUnbounded<string>();
+        using var listener = new MqttClientFactory().CreateMqttClient();
+        listener.ApplicationMessageReceivedAsync += e =>
+        {
+            received.Writer.TryWrite(e.ApplicationMessage.Topic + " " + Encoding.UTF8.GetString(e.ApplicationMessage.Payload));
+            return Task.CompletedTask;
+        };
+        await listener.ConnectAsync(new MqttClientOptionsBuilder().WithTcpServer("localhost", _port).Build(), ct);
+        await listener.SubscribeAsync("replay/#", cancellationToken: ct);
+
+        var flow = $$$"""
+        {
+          "id":"flow_mqtt_replay",
+          "name":"MQTT replay",
+          "nodes":[
+            {
+              "id":"play",
+              "type":"replay",
+              "replay":{
+                "pace":"fast",
+                "serverUrl":"{{{BrokerUrl}}}",
+                "recording":{
+                  "id":"rec","name":"burst",
+                  "steps":[{
+                    "id":"s1","capturedAt":0,"protocol":"mqtt","service":"replay","method":"replay/+","methodType":"ServerStreaming",
+                    "receivedMessages":[
+                      { "index":0, "timestampMs":0,  "data":{ "topic":"replay/a","qos":1,"retain":false,"payload":"{\"n\":${first}}" } },
+                      { "index":1, "timestampMs":50, "data":{ "topic":"replay/b","qos":1,"retain":false,"payload":"{\"n\":2}" } }
+                    ]
+                  }]
+                }
+              }
+            }
+          ]
+        }
+        """;
+        var flowPath = SafePath.Combine(_tempDir, "replay.json");
+        await File.WriteAllTextAsync(flowPath, flow, ct);
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
+        var rc = await FlowTestRunner.RunAsync(new FlowTestCliOptions { FlowPath = flowPath, EnvOverrides = ["first=1"] }, stdout, stderr, ct);
+        Assert.True(rc == 0, stdout + stderr.ToString());
+        Assert.Contains("2/2 sent", stdout.ToString(), StringComparison.Ordinal);
+
+        Assert.Equal("replay/a {\"n\":1}", await received.Reader.ReadAsync(ct));
+        Assert.Equal("replay/b {\"n\":2}", await received.Reader.ReadAsync(ct));
+    }
 }

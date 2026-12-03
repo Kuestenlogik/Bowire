@@ -13973,6 +13973,7 @@ fade-in) but
 .bowire-flow-add-btn-gray:hover { border-color: #6b7280; color: #6b7280; }
 .bowire-flow-add-btn-purple:hover { border-color: #8b5cf6; color: #8b5cf6; }
 .bowire-flow-add-btn-teal:hover { border-color: #14b8a6; color: #14b8a6; }
+.bowire-flow-add-btn-rose:hover { border-color: #e11d48; color: #e11d48; }
 
 /* Drag handle */
 .bowire-flow-card-drag {
@@ -14064,6 +14065,10 @@ delete) */
 /* Teal badge for Loop nodes */
 .bowire-flow-card-badge.teal { background: #14b8a6; }
 .bowire-flow-card-teal:hover { border-color: #14b8a6; }
+
+/* Rose badge for Replay nodes (#1051) */
+.bowire-flow-card-badge.rose { background: #e11d48; }
+.bowire-flow-card-rose:hover { border-color: #e11d48; }
 
 /* Nested cards (inside branches/loops) — slightly narrower */
 .bowire-flow-card.nested { max-width: 420px; }

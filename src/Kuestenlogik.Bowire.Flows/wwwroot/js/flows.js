@@ -524,6 +524,10 @@
 };
                 }
 
+            } else if (node.type === 'replay') {
+                // #1051 - play a recording back into a system.
+                flowRunResults[node.id] = await executeFlowReplay(node);
+
             } else if (node.type === 'loop') {
                 var loopType = node.loopType || 'count';
                 if (loopType === 'foreach') {
@@ -1723,7 +1727,8 @@
         condition: 'orange',
         delay: 'gray',
         variable: 'purple',
-        loop: 'teal'
+        loop: 'teal',
+        replay: 'rose'
     };
 
     function renderNodeList(container, nodes, flow, depth) {
@@ -1811,6 +1816,7 @@
                     : node.type === 'condition' ? 'IF'
                     : node.type === 'delay' ? 'WAIT'
                     : node.type === 'variable' ? 'VAR'
+                    : node.type === 'replay' ? 'PLAY'
                     : node.type === 'loop' ? 'LOOP' : '?';
                 card.appendChild(el('div', { className: 'bowire-flow-card-badge ' + colorClass, textContent: badgeText }));
 
@@ -1837,6 +1843,12 @@
                         // shown as it will appear in the request.
                         textContent: (node.varName || '') + ' = {{prev.'
                             + (node.path || '') + '}}' }));
+                } else if (node.type === 'replay') {
+                    var replaySpec = node.replay || {};
+                    content.appendChild(el('div', { className: 'bowire-flow-card-title', textContent: t('flows.nodeReplay') }));
+                    content.appendChild(el('div', { className: 'bowire-flow-card-subtitle',
+                        textContent: (replaySpec.recording ? replaySpec.recording.name : t('flows.replayNoRecording'))
+                            + ' \u00B7 ' + (replaySpec.pace === 'fast' ? t('flows.replayPaceFast') : t('flows.replayPaceOriginal')) }));
                 } else if (node.type === 'loop') {
                     var loopTypeForLabel = node.loopType || 'count';
                     var loopLabel = loopTypeForLabel === 'while'
@@ -1974,6 +1986,8 @@
                     } else if (node.type === 'variable') {
                         editor.appendChild(flowField(t('flows.fieldVarName'), 'text', node.varName || '', function (v) { node.varName = v; persistFlows(); }));
                         editor.appendChild(flowField(t('flows.fieldResponsePath'), 'text', node.path || '', function (v) { node.path = v; persistFlows(); }));
+                    } else if (node.type === 'replay') {
+                        editor.appendChild(renderReplayEditor(node));
                     } else if (node.type === 'loop') {
                         var loopTypeNow = node.loopType || 'count';
                         editor.appendChild(flowField(t('flows.fieldLoopType'), 'select', loopTypeNow, function (v) { node.loopType = v; persistFlows(); render(); },
@@ -2201,7 +2215,8 @@
             { type: 'delay', label: t('flows.addDelay'), color: 'gray' },
             { type: 'condition', label: t('flows.addCondition'), color: 'orange' },
             { type: 'variable', label: t('flows.addVariable'), color: 'purple' },
-            { type: 'loop', label: t('flows.addLoop'), color: 'teal' }
+            { type: 'loop', label: t('flows.addLoop'), color: 'teal' },
+            { type: 'replay', label: t('flows.addReplay'), color: 'rose' }
         ];
         for (var ti = 0; ti < types.length; ti++) {
             (function (kind) {
@@ -2213,7 +2228,8 @@
                             delay: { type: 'delay', delayMs: 1000 },
                             condition: { type: 'condition', conditionPath: 'status', conditionOp: 'eq', conditionValue: 'OK', trueBranch: [], falseBranch: [] },
                             variable: { type: 'variable', varName: 'myVar', path: '' },
-                            loop: { type: 'loop', loopType: 'count', loopCount: 3, body: [] }
+                            loop: { type: 'loop', loopType: 'count', loopCount: 3, body: [] },
+                            replay: { type: 'replay', replay: { pace: 'original' } }
                         };
                         addNodeToFlow(flow.id, defaults[kind.type], targetArray);
                         render();
@@ -2716,6 +2732,96 @@
             persistFlows();
         }));
         return wrap;
+    }
+
+    // #1051 - a replay step: which recording (copied into the flow, so the
+    // flow runs the same in bowire test), which frames of its streams, the
+    // pace, and the server the sends go to.
+    function renderReplayEditor(node) {
+        var spec = node.replay = node.replay || { pace: 'original' };
+        var wrap = el('div', { id: 'bowire-flow-replay-' + node.id, className: 'bowire-flow-replay-editor' });
+        var recs = (typeof recordingsList !== 'undefined' && Array.isArray(recordingsList)) ? recordingsList : [];
+        var options = [{ value: '', label: t('flows.replayPickRecording') }].concat(recs.map(function (r) {
+            return { value: r.id, label: r.name + ' (' + ((r.steps || []).length) + ')' };
+        }));
+        wrap.appendChild(flowField(t('flows.replayRecording'), 'select', spec.recording ? spec.recording.id : '', function (v) {
+            var rec = recs.find(function (r) { return r.id === v; });
+            if (rec) spec.recording = replayableRecording(rec); else delete spec.recording;
+            persistFlows();
+            render();
+        }, options));
+        if (spec.recording && !recs.some(function (r) { return r.id === spec.recording.id; })) {
+            wrap.appendChild(el('div', { className: 'bowire-flow-assertions-hint', textContent: t('flows.replayCopyHint', { name: spec.recording.name }) }));
+        }
+        wrap.appendChild(flowField(t('flows.replayFrom'), 'number', spec.from === undefined || spec.from === null ? '' : String(spec.from), function (v) {
+            var n = parseInt(v, 10);
+            if (isNaN(n)) delete spec.from; else spec.from = n;
+            persistFlows();
+        }));
+        wrap.appendChild(flowField(t('flows.replayTo'), 'number', spec.to === undefined || spec.to === null ? '' : String(spec.to), function (v) {
+            var n = parseInt(v, 10);
+            if (isNaN(n)) delete spec.to; else spec.to = n;
+            persistFlows();
+        }));
+        wrap.appendChild(flowField(t('flows.replayPace'), 'select', spec.pace === 'fast' ? 'fast' : 'original', function (v) {
+            spec.pace = v;
+            persistFlows();
+        }, [{ value: 'original', label: t('flows.replayPaceOriginal') }, { value: 'fast', label: t('flows.replayPaceFast') }]));
+        wrap.appendChild(flowField(t('flows.replayServerUrl'), 'text', spec.serverUrl || '', function (v) {
+            if (v.trim()) spec.serverUrl = v.trim(); else delete spec.serverUrl;
+            persistFlows();
+        }));
+        return wrap;
+    }
+
+    // A copy of a recording in the shape a recording file has: the browser
+    // keeps a stream step's last frame as an object in `response`, where the
+    // file (and bowire test reading this flow) has its text.
+    function replayableRecording(rec) {
+        var copy = JSON.parse(JSON.stringify(rec));
+        (copy.steps || []).forEach(function (step) {
+            ['response', 'body'].forEach(function (k) {
+                if (step[k] !== null && step[k] !== undefined && typeof step[k] !== 'string') step[k] = JSON.stringify(step[k]);
+            });
+        });
+        return copy;
+    }
+
+    // Every string inside a value with the flow's variables substituted.
+    function substituteDeep(value) {
+        if (typeof value === 'string') return substituteVars(value);
+        if (Array.isArray(value)) return value.map(substituteDeep);
+        if (value && typeof value === 'object') {
+            var out = {};
+            Object.keys(value).forEach(function (k) { out[k] = substituteDeep(value[k]); });
+            return out;
+        }
+        return value;
+    }
+
+    // #1051 - play the step's recording back through the server's replay,
+    // with the flow's variables substituted. Resolves to a step result.
+    function executeFlowReplay(node) {
+        var spec = node.replay || {};
+        if (!spec.recording) return Promise.resolve({ pass: false, status: t('flows.replayNoRecording'), error: t('flows.replayNoRecording') });
+        var body = substituteDeep(Object.assign({}, spec, { recording: replayableRecording(spec.recording) }));
+        if (body.serverUrl === '') delete body.serverUrl;
+        return fetch(config.prefix + '/api/flows/replay', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        }).then(function (r) { return r.json(); }).then(function (out) {
+            if (!out || typeof out.sent !== 'number') {
+                var reason = (out && out.error) || '?';
+                return { pass: false, status: t('flows.replayFailed', { reason: reason }), error: reason };
+            }
+            var status = t('flows.replaySent', { sent: out.sent, total: out.total })
+                + (out.skipped ? ' \u00B7 ' + t('flows.replaySkipped', { count: out.skipped }) : '');
+            return { pass: !!out.completed, status: status, durationMs: out.durationMs || 0, error: out.error || null };
+        }).catch(function (err) {
+            var reason = (err && err.message) || String(err);
+            return { pass: false, status: t('flows.replayFailed', { reason: reason }), error: reason };
+        });
     }
 
     // #1050 - a stream expectation's conditions as the editor shows them: one
