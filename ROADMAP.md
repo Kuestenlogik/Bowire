@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.13 — Benchmark: connections held open, the shape of a run, several targets *(due 2027-06-15)*
 
-**17/17 done**
+**18/18 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -33,6 +33,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1124](https://github.com/Kuestenlogik/Bowire/issues/1124) | Bowire | [Flow editor: select fields show no value after the editor re-renders](#issue-kuestenlogik-bowire-1124) | ✅ Done |  |
 | [1126](https://github.com/Kuestenlogik/Bowire/issues/1126) | Bowire | [Workbench JS suite fails on main: a renamed stream-capture field, inline CSS read as prose](#issue-kuestenlogik-bowire-1126) | ✅ Done |  |
 | [1128](https://github.com/Kuestenlogik/Bowire/issues/1128) | Bowire | [Benchmark test of a stream's first chunk fails on Linux by a fraction of a millisecond](#issue-kuestenlogik-bowire-1128) | ✅ Done |  |
+| [1129](https://github.com/Kuestenlogik/Bowire/issues/1129) | Bowire | [Replay at the original pace can send up to a millisecond before a frame's recorded time](#issue-kuestenlogik-bowire-1129) | ✅ Done |  |
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
@@ -250,6 +251,10 @@ Found while testing #1049. `node --test` in `tests/Kuestenlogik.Bowire.Tests/www
 #### <a id="issue-kuestenlogik-bowire-1128"></a>✅ Done · [#1128](https://github.com/Kuestenlogik/Bowire/issues/1128) Benchmark test of a stream's first chunk fails on Linux by a fraction of a millisecond
 
 The 2.13.0 release run failed on `BowireBenchmarkRunnerTests.RunAsync_StreamsAStreamingMethodAndTimesItsFirstChunk` (from #620): `whole call 79.6764 ms` against `>= 80`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1128)
+
+#### <a id="issue-kuestenlogik-bowire-1129"></a>✅ Done · [#1129](https://github.com/Kuestenlogik/Bowire/issues/1129) Replay at the original pace can send up to a millisecond before a frame's recorded time
+
+The second 2.13.0 release run failed on `FlowReplayTests.The_Original_Pace_Keeps_The_Recorded_Spacing` (from #1051): `played in 299 ms` against `>= 300`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1129)
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
