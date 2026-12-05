@@ -133,6 +133,10 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [100](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100) | Protocol.Kafka | [Consuming an Avro decimal likely ends the process with a stack overflow](#issue-kuestenlogik-bowire-protocol-kafka-100) | ⬜ Backlog |  |
 | [102](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/102) | Protocol.Kafka | [Trace context in Kafka headers](#issue-kuestenlogik-bowire-protocol-kafka-102) | ⬜ Backlog |  |
 | [103](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/103) | Protocol.Kafka | [Brokers as a topology](#issue-kuestenlogik-bowire-protocol-kafka-103) | ⬜ Backlog |  |
+| [145](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/145) | Protocol.Akka | [Snapshot test of the SQLite journal fails now and then](#issue-kuestenlogik-bowire-protocol-akka-145) | ⬜ Backlog |  |
+| [146](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/146) | Protocol.Akka | [A refused tell's reason escapes its quotes as \\u0027](#issue-kuestenlogik-bowire-protocol-akka-146) | ⬜ Backlog |  |
+| [147](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/147) | Protocol.Akka | [Actor tree view test hangs for minutes on serving the bundle](#issue-kuestenlogik-bowire-protocol-akka-147) | ⬜ Backlog |  |
+| [148](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/148) | Protocol.Akka | [Remote discovery test times out now and then under the parallel suite](#issue-kuestenlogik-bowire-protocol-akka-148) | ⬜ Backlog |  |
 | [999](https://github.com/Kuestenlogik/Bowire/issues/999) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-999) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ⬜ Backlog |  |
 | [1047](https://github.com/Kuestenlogik/Bowire/issues/1047) | Bowire | [Winget: notice when a submitted PR is refused by validation](#issue-kuestenlogik-bowire-1047) | ⬜ Backlog |  |
@@ -478,6 +482,22 @@ Bowire 2.13 (Kuestenlogik/Bowire#1052) follows one request across protocols by i
 
 Bowire 2.13 (Kuestenlogik/Bowire#1049) brings a topology view and the `BowireTopology` contract (`Kuestenlogik.Bowire.Topology`): nodes with status, roles, detail and scoped actions, edges with status, written into a top-level `topology` field. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/103)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-145"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#145](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/145) Snapshot test of the SQLite journal fails now and then
+
+`SqliteJournalTests.The_Latest_Snapshot_Shows_Its_Sequence_Number_And_State` failed once (after 7.7 s) in a Release run of `Kuestenlogik.Bowire.Protocol.Akka.Persistence.Tests` from a fresh clone (Windows, 2026-12-03, gate for #110). It passed in the two reruns right after. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/145)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-146"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#146](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/146) A refused tell's reason escapes its quotes as \u0027
+
+A Tell the host's policy refuses answers `{"reason":"\u0027/user/dock-2\u0027 is not an actor this system allows messages to."}`. `TellJson` uses the default encoder, which escapes `'`. Where the response is shown as raw text, the escape shows too. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/146)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-147"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#147](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/147) Actor tree view test hangs for minutes on serving the bundle
+
+`ActorTreeViewTests.The_Host_Serves_The_Bundle_And_Its_Styles(asset: "actor-tree.js")` hung for 5 m 28 s in one of eight local runs of `Kuestenlogik.Bowire.Protocol.Akka.Tests` (Windows, 2026-12-03). … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/147)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-148"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#148](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/148) Remote discovery test times out now and then under the parallel suite
+
+`RemoteParityTests.Discovery_Offers_The_Hosts_Views_And_What_Its_Packages_Add_But_No_Sending` failed once after 10.1 s in a Release run of `Kuestenlogik.Bowire.Protocol.Akka.Remote.Tests` from a fresh clone (Windows, 2026-12-03, gate for #140). Three reruns of the suite right after passed. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/148)
+
 #### <a id="issue-kuestenlogik-bowire-999"></a>⬜ Backlog · [#999](https://github.com/Kuestenlogik/Bowire/issues/999) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/42047737460 - Workflow: `Roadmap field guard` - Commit: a097880038191e58036fa9b35819b42c802013b4 [[more]](https://github.com/Kuestenlogik/Bowire/issues/999)
@@ -496,4 +516,4 @@ Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto
 
 ---
 
-*Generated 2026-12-04 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-05 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
