@@ -516,4 +516,4 @@ Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto
 
 ---
 
-*Generated 2026-12-05 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-06 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
