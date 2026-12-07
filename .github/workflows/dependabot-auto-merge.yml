@@ -24,9 +24,14 @@
 # through this file. It also skipped the metadata check below and would have
 # auto-merged MAJOR bumps.
 #
+# Triggered by `pull_request`, not `pull_request_target`: GitHub restricts
+# `pull_request_target` on public repositories by default since December
+# 2026, and the run failed at startup. A Dependabot `pull_request` run gets
+# the write permissions below; nothing from the PR's branch is checked out.
+
 name: Dependabot auto-merge
 
-on: pull_request_target
+on: pull_request
 
 permissions:
   contents: write
@@ -35,7 +40,7 @@ permissions:
 jobs:
   auto-merge:
     runs-on: ubuntu-latest
-    if: ${{ github.actor == 'dependabot[bot]' }}
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
       - name: Fetch Dependabot metadata
         id: meta
