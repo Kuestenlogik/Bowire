@@ -80,12 +80,31 @@ public sealed class SecurityReportReadabilityTests : IDisposable
     {
         var md = SecurityReportBuilder.Build(DastSarif("Target serves plaintext http://", "http://127.0.0.1:6000")).ToMarkdown();
 
-        Assert.Contains("# Security scan report — http://127.0.0.1:6000", md, StringComparison.Ordinal);
+        Assert.Contains("# Security scan report — `http://127.0.0.1:6000`", md, StringComparison.Ordinal);
         Assert.Contains("### [high] Target serves plaintext http://", md, StringComparison.Ordinal);
-        Assert.Contains("**Target**: <http://127.0.0.1:6000>", md, StringComparison.Ordinal);
+        Assert.Contains("**Target**: `http://127.0.0.1:6000`", md, StringComparison.Ordinal);
         Assert.DoesNotContain("dogfood-pr-report.yml", md, StringComparison.Ordinal);
         Assert.Contains("**What to do**: Enforce https://", md, StringComparison.Ordinal);
         Assert.Contains("**Reference**: <https://cwe.mitre.org/data/definitions/319.html>", md, StringComparison.Ordinal);
+    }
+
+    // #1146 — a scan in CI runs against a host on the runner: its address
+    // is shown, but not as a link nobody who reads the PR comment can open.
+    [Theory]
+    [InlineData("http://localhost:5000", true)]
+    [InlineData("https://127.0.0.1:6000/api", true)]
+    [InlineData("grpc://[::1]:5001", true)]
+    [InlineData("http://0.0.0.0:8080", true)]
+    [InlineData("http://app.localhost:8080", true)]
+    [InlineData("https://api.example.com", false)]
+    [InlineData("http://10.0.0.5:4053", false)]
+    public void A_target_on_this_machine_is_code_and_any_other_a_link(string target, bool local)
+    {
+        var md = SecurityReportBuilder.Build(DastSarif("Target serves plaintext http://", target), target: target).ToMarkdown();
+
+        Assert.Equal(local, SecurityReport.IsLocalUrl(target));
+        Assert.Contains(local ? $"**Target**: `{target}`" : $"**Target**: <{target}>", md, StringComparison.Ordinal);
+        Assert.Contains(local ? $"# Security scan report — `{target}`" : $"# Security scan report — {target}", md, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -108,9 +127,9 @@ public sealed class SecurityReportReadabilityTests : IDisposable
         // Older SARIF, where the rule's name was its id: the message still
         // says what the check found.
         var md = SecurityReportBuilder.Build(DastSarif("BWR-BUILTIN-TLS-001", "http://127.0.0.1:6000")).ToMarkdown();
-        Assert.Contains("### [high] Target serves plaintext http:// (target: http://127.0.0.1:6000)", md, StringComparison.Ordinal);
+        Assert.Contains("### [high] Target serves plaintext http:// (target: `http://127.0.0.1:6000`)", md, StringComparison.Ordinal);
         Assert.DoesNotContain("### [high] BWR-BUILTIN-TLS-001", md, StringComparison.Ordinal);
-        Assert.Contains("**Target**: <http://127.0.0.1:6000>", md, StringComparison.Ordinal);
+        Assert.Contains("**Target**: `http://127.0.0.1:6000`", md, StringComparison.Ordinal);
     }
 
     [Fact]

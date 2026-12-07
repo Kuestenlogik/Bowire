@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Globalization;
+using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -45,7 +47,7 @@ public sealed record SecurityReport(
     {
         var sb = new StringBuilder();
         sb.Append("# Security scan report");
-        if (!string.IsNullOrWhiteSpace(Target)) sb.Append(" — ").Append(Target);
+        if (!string.IsNullOrWhiteSpace(Target)) sb.Append(" — ").Append(LocalUrlsAsCode(Target));
         sb.Append("\n\n");
 
         var totals = string.Join(", ", s_severityOrder
@@ -76,7 +78,7 @@ public sealed record SecurityReport(
         {
             foreach (var f in Findings.OrderBy(f => SeverityRank(f.Severity)).ThenBy(f => f.RuleId, StringComparer.Ordinal))
             {
-                sb.Append("### [").Append(f.Severity).Append("] ").Append(f.Title).Append('\n');
+                sb.Append("### [").Append(f.Severity).Append("] ").Append(LocalUrlsAsCode(f.Title)).Append('\n');
                 var meta = new List<string> { $"**Rule**: `{f.RuleId}`" };
                 if (!string.IsNullOrEmpty(f.OwaspApi)) meta.Add($"**OWASP**: {OwaspLink(f.OwaspApi)} — {OwaspName(f.OwaspApi)}");
                 if (f.Cvss is { } c) meta.Add($"**CVSS**: {c.ToString("F1", CultureInfo.InvariantCulture)}");
@@ -169,14 +171,37 @@ public sealed record SecurityReport(
     private static string LocationLabel(string location) => IsUrl(location) ? "Target" : "Location";
 
     /// <summary>
-    /// A location the reader can open: a URL as an autolink, a
+    /// #1146 — whether a URL names this machine: loopback or the
+    /// unspecified address. A scan in CI runs against such a host on the
+    /// runner, and nobody who reads the report elsewhere can open it.
+    /// </summary>
+    internal static bool IsLocalUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+        var host = uri.Host.Trim('[', ']');
+        if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)) return true;
+        return IPAddress.TryParse(host, out var ip)
+            && (IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any));
+    }
+
+    private static readonly Regex s_url = new(@"\b(?:https?|wss?|grpcs?)://[^\s<>`)]+",
+        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+
+    /// <summary>Text with every URL on this machine as code, so no renderer makes a link of it (#1146).</summary>
+    internal static string LocalUrlsAsCode(string text)
+        => s_url.Replace(text, m => IsLocalUrl(m.Value) ? "`" + m.Value + "`" : m.Value);
+
+    /// <summary>
+    /// A location the reader can open: a URL as an autolink (one on this
+    /// machine as code, #1146), a
     /// checkout-relative file as a link into the repository at the
     /// commit under test when the GitHub Actions environment says which
     /// one that is, and plain text otherwise.
     /// </summary>
     private static string LocationLink(string location)
     {
-        if (IsUrl(location)) return "<" + location + ">";
+        if (IsUrl(location)) return IsLocalUrl(location) ? "`" + location + "`" : "<" + location + ">";
         if (!location.Contains('/', StringComparison.Ordinal) && !location.Contains('.', StringComparison.Ordinal)) return location;
         var server = Environment.GetEnvironmentVariable("GITHUB_SERVER_URL");
         var repo = Environment.GetEnvironmentVariable("GITHUB_REPOSITORY");
