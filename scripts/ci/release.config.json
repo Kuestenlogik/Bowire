@@ -8,6 +8,7 @@
     "Bowire.Protocol.Amqp": "Protocol.Amqp",
     "Bowire.Protocol.Dis": "Protocol.Dis",
     "Bowire.Protocol.Kafka": "Protocol.Kafka",
+    "Bowire.Protocol.OnboardApi": "Protocol.OnboardApi",
     "Bowire.Protocol.Surgewave": "Protocol.Surgewave",
     "Bowire.Protocol.TacticalApi": "Protocol.TacticalApi",
     "Bowire.Protocol.Udp": "Protocol.Udp",
