@@ -130,17 +130,23 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
+| [1](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1) | Protocol.OnboardApi | [onboardapi (DDS) protocol plugin for Bowire](#issue-kuestenlogik-bowire-protocol-onboardapi-1) | ⬜ Backlog |  |
+| [2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) | Protocol.OnboardApi | [Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time](#issue-kuestenlogik-bowire-protocol-onboardapi-2) | ⬜ Backlog |  |
+| [3](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3) | Protocol.OnboardApi | [Discovery: the services and clients of a DDS domain](#issue-kuestenlogik-bowire-protocol-onboardapi-3) | ⬜ Backlog |  |
+| [4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) | Protocol.OnboardApi | [Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams](#issue-kuestenlogik-bowire-protocol-onboardapi-4) | ⬜ Backlog |  |
+| [5](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5) | Protocol.OnboardApi | [Record and replay a session on a domain](#issue-kuestenlogik-bowire-protocol-onboardapi-5) | ⬜ Backlog |  |
+| [6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) | Protocol.OnboardApi | [Integration test against the digital twin on a Windows runner](#issue-kuestenlogik-bowire-protocol-onboardapi-6) | ⬜ Backlog |  |
+| [7](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7) | Protocol.OnboardApi | [Decoys: camera and gimbal played by Bowire's mock server over DDS](#issue-kuestenlogik-bowire-protocol-onboardapi-7) | ⬜ Backlog |  |
+| [8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) | Protocol.OnboardApi | [An AI agent flies the drone over Bowire's MCP sidecar](#issue-kuestenlogik-bowire-protocol-onboardapi-8) | ⬜ Backlog |  |
 | [100](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100) | Protocol.Kafka | [Consuming an Avro decimal likely ends the process with a stack overflow](#issue-kuestenlogik-bowire-protocol-kafka-100) | ⬜ Backlog |  |
 | [102](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/102) | Protocol.Kafka | [Trace context in Kafka headers](#issue-kuestenlogik-bowire-protocol-kafka-102) | ⬜ Backlog |  |
 | [103](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/103) | Protocol.Kafka | [Brokers as a topology](#issue-kuestenlogik-bowire-protocol-kafka-103) | ⬜ Backlog |  |
-| [145](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/145) | Protocol.Akka | [Snapshot test of the SQLite journal fails now and then](#issue-kuestenlogik-bowire-protocol-akka-145) | ⬜ Backlog |  |
-| [146](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/146) | Protocol.Akka | [A refused tell's reason escapes its quotes as \\u0027](#issue-kuestenlogik-bowire-protocol-akka-146) | ⬜ Backlog |  |
 | [147](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/147) | Protocol.Akka | [Actor tree view test hangs for minutes on serving the bundle](#issue-kuestenlogik-bowire-protocol-akka-147) | ⬜ Backlog |  |
-| [148](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/148) | Protocol.Akka | [Remote discovery test times out now and then under the parallel suite](#issue-kuestenlogik-bowire-protocol-akka-148) | ⬜ Backlog |  |
 | [999](https://github.com/Kuestenlogik/Bowire/issues/999) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-999) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ⬜ Backlog |  |
 | [1047](https://github.com/Kuestenlogik/Bowire/issues/1047) | Bowire | [Winget: notice when a submitted PR is refused by validation](#issue-kuestenlogik-bowire-1047) | ⬜ Backlog |  |
 | [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
+| [1146](https://github.com/Kuestenlogik/Bowire/issues/1146) | Bowire | [Security report links targets on loopback that no reader of a PR comment can open](#issue-kuestenlogik-bowire-1146) | ⬜ Backlog |  |
 
 ## Details
 
@@ -470,6 +476,38 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 
 ### Backlog (not yet scheduled)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-1"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#1](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1) onboardapi (DDS) protocol plugin for Bowire
+
+Bowire gets a protocol plugin for Rheinmetall's [onboardapi](https://github.com/Rheinmetall/onboardapi): the onboard interface of the Battlesuite, published with the [TacticalAPI](https://github.com/Rheinmetall/tacticalapi) in September 2026. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-2"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time
+
+Part of #1. Settle before code lands. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-3"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#3](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3) Discovery: the services and clients of a DDS domain
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-4"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-5"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#5](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5) Record and replay a session on a domain
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-6"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) Integration test against the digital twin on a Windows runner
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-7"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#7](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7) Decoys: camera and gimbal played by Bowire's mock server over DDS
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-8"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) An AI agent flies the drone over Bowire's MCP sidecar
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8)
+
 #### <a id="issue-kuestenlogik-bowire-protocol-kafka-100"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Kafka#100](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100) Consuming an Avro decimal likely ends the process with a stack overflow
 
 `AvroValueToJson.ToJsonNode` renders a value it has no case for with `Convert.ToString(value, CultureInfo.InvariantCulture)` (the `default:` branch). … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100)
@@ -482,21 +520,9 @@ Bowire 2.13 (Kuestenlogik/Bowire#1052) follows one request across protocols by i
 
 Bowire 2.13 (Kuestenlogik/Bowire#1049) brings a topology view and the `BowireTopology` contract (`Kuestenlogik.Bowire.Topology`): nodes with status, roles, detail and scoped actions, edges with status, written into a top-level `topology` field. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/103)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-145"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#145](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/145) Snapshot test of the SQLite journal fails now and then
-
-`SqliteJournalTests.The_Latest_Snapshot_Shows_Its_Sequence_Number_And_State` failed once (after 7.7 s) in a Release run of `Kuestenlogik.Bowire.Protocol.Akka.Persistence.Tests` from a fresh clone (Windows, 2026-12-03, gate for #110). It passed in the two reruns right after. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/145)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-146"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#146](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/146) A refused tell's reason escapes its quotes as \u0027
-
-A Tell the host's policy refuses answers `{"reason":"\u0027/user/dock-2\u0027 is not an actor this system allows messages to."}`. `TellJson` uses the default encoder, which escapes `'`. Where the response is shown as raw text, the escape shows too. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/146)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-147"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#147](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/147) Actor tree view test hangs for minutes on serving the bundle
 
 `ActorTreeViewTests.The_Host_Serves_The_Bundle_And_Its_Styles(asset: "actor-tree.js")` hung for 5 m 28 s in one of eight local runs of `Kuestenlogik.Bowire.Protocol.Akka.Tests` (Windows, 2026-12-03). … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/147)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-148"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#148](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/148) Remote discovery test times out now and then under the parallel suite
-
-`RemoteParityTests.Discovery_Offers_The_Hosts_Views_And_What_Its_Packages_Add_But_No_Sending` failed once after 10.1 s in a Release run of `Kuestenlogik.Bowire.Protocol.Akka.Remote.Tests` from a fresh clone (Windows, 2026-12-03, gate for #140). Three reruns of the suite right after passed. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/148)
 
 #### <a id="issue-kuestenlogik-bowire-999"></a>⬜ Backlog · [#999](https://github.com/Kuestenlogik/Bowire/issues/999) roadmap-release-field publish is failing
 
@@ -513,6 +539,10 @@ The winget workflow ends when `wingetcreate submit` has opened the PR against mi
 #### <a id="issue-kuestenlogik-bowire-1122"></a>⬜ Backlog · [#1122](https://github.com/Kuestenlogik/Bowire/issues/1122) Security scan: match the MQTT broker version from $SYS against the CVE database
 
 Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto 2.1 through 2.1.2, `protocol websockets` listener). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1122)
+
+#### <a id="issue-kuestenlogik-bowire-1146"></a>⬜ Backlog · [#1146](https://github.com/Kuestenlogik/Bowire/issues/1146) Security report links targets on loopback that no reader of a PR comment can open
+
+The Bowire PR report on #1134 shows `# Security scan report — http://127.0.0.1:6000` and `**Target**: <http://127.0.0.1:6000>`. The scan ran inside the CI job against a host on the runner's loopback; GitHub renders the address as a link, which leads nowhere for anyone reading the comment. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1146)
 
 ---
 
