@@ -45,12 +45,12 @@ The SemVer contract on the Bowire side that makes this work: inside any 1.x rele
 | [`Bowire.Protocol.Amqp`](https://github.com/Kuestenlogik/Bowire.Protocol.Amqp)           | v1.0.6 | 2.2.1 | 2.2.1 ≤ x < 3.0 |
 | [`Bowire.Protocol.TacticalApi`](https://github.com/Kuestenlogik/Bowire.Protocol.TacticalApi) | v1.0.8 | 2.2.1 | 2.2.1 ≤ x < 3.0 |
 | [`Bowire.Protocol.Kafka`](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka)         | v1.0.14 | 2.2.1 | 2.2.1 ≤ x < 3.0 |
-| [`Bowire.Protocol.Akka`](https://github.com/Kuestenlogik/Bowire.Protocol.Akka)           | v1.2.0 | 2.11.0 | 2.11.0 ≤ x < 3.0 |
+| [`Bowire.Protocol.Akka`](https://github.com/Kuestenlogik/Bowire.Protocol.Akka)           | v1.5.0 | 2.13.0 | 2.13.0 ≤ x < 3.0 |
 | [`Bowire.Protocol.Dis`](https://github.com/Kuestenlogik/Bowire.Protocol.Dis)             | v1.0.14 | 2.2.1 | 2.2.1 ≤ x < 3.0 |
 | [`Bowire.Protocol.Udp`](https://github.com/Kuestenlogik/Bowire.Protocol.Udp)             | v1.0.14 | 2.2.1 | 2.2.1 ≤ x < 3.0 |
 | [`Bowire.Protocol.Surgewave`](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave) | v0.1.10 | 2.2.1 | 2.2.1 ≤ x < 3.0 |
 
-Note: each row's "Built against" reflects the Bowire-library version the *currently released* NuGet package was compiled with — not the HEAD `Directory.Packages.props` pin. Every row above is on Bowire 2.2.1 as of its latest release; the release cascade keeps each sibling-repo's pin current, so these rows track the newest published plugin.
+Note: each row's "Built against" reflects the Bowire-library version the *currently released* NuGet package was compiled with — not the HEAD `Directory.Packages.props` pin. Most rows are on Bowire 2.2.1 as of their latest release; `Bowire.Protocol.Akka` is built against 2.13.0 because it uses features of that release (flow stream expectations, replay, traces, the security scan). The release cascade keeps each sibling repo's pin current, so these rows track the newest published plugin.
 
 "Built against" is the `Kuestenlogik.Bowire` `PackageReference` the plugin was compiled with — the floor of what the consuming host must carry. "Works with" applies the SemVer contract: floor is the build-against version; ceiling is the next major.
 
