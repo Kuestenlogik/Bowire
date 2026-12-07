@@ -153,6 +153,14 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [87](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/87) | Protocol.Surgewave | [Describe the hand-entry form: produce and consume, topic, key and partition](#issue-kuestenlogik-bowire-protocol-surgewave-87) | ✅ Done |  |
 | [88](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/88) | Protocol.Surgewave | [?protocol=kafka fails: the plugin does not ship the Kafka wire transport](#issue-kuestenlogik-bowire-protocol-surgewave-88) | ✅ Done |  |
 
+### Samples v0.1.22 — engine.io advisory
+
+**0/1 done** · 1 backlog
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [176](https://github.com/Kuestenlogik/Bowire.Samples/issues/176) | Samples | [engine.io in the Socket.IO sample is open to a DoS (GHSA-2gc4-cqfq-p2gv)](#issue-kuestenlogik-bowire-samples-176) | ⬜ Backlog |  |
+
 ### Templates v1.1.17 — No warning suppressions *(due 2026-11-14)*
 
 **2/3 done** · 1 in progress
@@ -564,6 +572,12 @@ Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand 
 #### <a id="issue-kuestenlogik-bowire-protocol-surgewave-88"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Surgewave#88](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/88) ?protocol=kafka fails: the plugin does not ship the Kafka wire transport
 
 README and `docs/protocol.md` offer `surgewave://broker:9092?protocol=kafka` (the interoperable wire, with Confluent Schema Registry decode). `BuildSurgewaveClientAsync` then calls `UseKafkaProtocol()`, and every call fails with: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/88)
+
+### Samples v0.1.22 — engine.io advisory
+
+#### <a id="issue-kuestenlogik-bowire-samples-176"></a>⬜ Backlog · [Kuestenlogik/Bowire.Samples#176](https://github.com/Kuestenlogik/Bowire.Samples/issues/176) engine.io in the Socket.IO sample is open to a DoS (GHSA-2gc4-cqfq-p2gv)
+
+Dependabot alert #5 (high): `engine.io` >= 6.6.0, < 6.6.10 — Engine.IO protocol revision mismatch DoS ([GHSA-2gc4-cqfq-p2gv](https://github.com/advisories/GHSA-2gc4-cqfq-p2gv)). [[more]](https://github.com/Kuestenlogik/Bowire.Samples/issues/176)
 
 ### Templates v1.1.17 — No warning suppressions *(due 2026-11-14)*
 
