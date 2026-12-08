@@ -5037,12 +5037,7 @@
                     if (aliased && aliased !== originUrl) {
                         sourceLabel = aliased;
                     } else {
-                        try {
-                            var u = new URL(originUrl);
-                            sourceLabel = u.host + (u.pathname && u.pathname !== '/' ? u.pathname : '');
-                        } catch {
-                            sourceLabel = originUrl;
-                        }
+                        sourceLabel = sourceUrlLabel(originUrl);
                     }
                 } else {
                     sourceLabel = t('sidebar.sources.noSource');

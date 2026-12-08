@@ -78,6 +78,23 @@
     // as it is. With the package known only that prefix is dropped. Without
     // it (a favourite or a history entry stores only the name) a last token
     // shorter than four characters is taken for part of the name, not a type.
+    // #1153 — the label of a source in the sidebar: host and path of a URL
+    // that has a host (http://localhost:4310/a.yaml -> localhost:4310/a.yaml),
+    // anything else as it was given. A local path is not a URL: the browser
+    // reads the drive letter of C:/docs/a.yaml as a scheme and its pathname
+    // as /C:/docs/a.yaml.
+    function sourceUrlLabel(url) {
+        if (!url) return url || '';
+        if (/^[A-Za-z]:[\\/]/.test(url)) return url;
+        try {
+            var u = new URL(url);
+            if (!u.host) return url;
+            return u.host + (u.pathname && u.pathname !== '/' ? u.pathname : '');
+        } catch {
+            return url;
+        }
+    }
+
     function serviceDisplayName(name, pkg) {
         if (!name) return name || '';
         if (pkg) return name.startsWith(pkg + '.') ? name.slice(pkg.length + 1) : name;
