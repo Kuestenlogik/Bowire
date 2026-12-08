@@ -599,6 +599,13 @@
             // the placeholder intact so the operator notices instead of
             // sending an empty credential. Resolved values are scrubbed to
             // '***' at every export boundary.
+            // {{vault.secret/app#token}} and the other secret stores
+            // (#682): read by prefetchSecretSourceVars before a send; a miss
+            // leaves the placeholder, as with the keyring.
+            if (typeof isSecretSourceKey === 'function' && isSecretSourceKey(key)) {
+                var sourced = resolveSecretSourceVar(key);
+                return sourced === null ? match : sourced;
+            }
             if (key.indexOf('keyring.') === 0) {
                 var keyringRef = key.substring('keyring.'.length);
                 var keyringValue = (typeof resolveKeyringVar === 'function')

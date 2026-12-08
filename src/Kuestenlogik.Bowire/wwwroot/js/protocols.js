@@ -405,6 +405,9 @@
             if (typeof window.bowirePrefetchKeyringVars === 'function') {
                 try { await window.bowirePrefetchKeyringVars(metadataTemplates); } catch (e) { console.warn('[keyring-prefetch] channel connect failed', e); }
             }
+            if (typeof window.bowirePrefetchSecretSourceVars === 'function') {
+                try { await window.bowirePrefetchSecretSourceVars(metadataTemplates); } catch (e) { console.warn('[secret-source-prefetch] channel connect failed', e); }
+            }
         }
         var channelMetadata = {};
         for (var ri = 0; ri < metadataRows.length; ri++) {
@@ -666,6 +669,10 @@ toast(t(n === 1 ? 'rb.validationErrorsOne' : 'rb.validationErrorsMany',
         if (typeof window.bowirePrefetchKeyringVars === 'function') {
             try { await window.bowirePrefetchKeyringVars([message]); }
             catch (e) { console.warn('[keyring-prefetch] channel frame failed', e); }
+        }
+        if (typeof window.bowirePrefetchSecretSourceVars === 'function') {
+            try { await window.bowirePrefetchSecretSourceVars([message]); }
+            catch (e) { console.warn('[secret-source-prefetch] channel frame failed', e); }
         }
         // Substitute ${var} placeholders from active environment
         message = substituteVars(message);

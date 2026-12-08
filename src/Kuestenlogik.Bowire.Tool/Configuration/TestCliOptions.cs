@@ -158,6 +158,12 @@ internal sealed class TestCliOptions
     public bool AppBrowserHeaded { get; set; }
 
     /// <summary>
+    /// #682 - reads <c>{{vault.…}}</c> and the other secret-store references;
+    /// null means the installed sources. Tests set one.
+    /// </summary>
+    public Kuestenlogik.Bowire.Secrets.BowireSecretResolver? SecretResolver { get; set; }
+
+    /// <summary>
     /// #802 — called before each test with a short line (<c>step 3/12 · Get user</c>);
     /// the MCP tool <c>bowire.test.run</c> turns it into task status. Null on the command line.
     /// </summary>

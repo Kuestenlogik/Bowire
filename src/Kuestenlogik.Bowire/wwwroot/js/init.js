@@ -71,6 +71,11 @@
         try { initShelf(); }
         catch (e) { console.warn('[bowire] shelf init failed', e); }
 
+        // #682 — learn the host's secret-store prefixes early, so a code or
+        // .http export holds {{vault.…}} back even before the first send.
+        // Fire-and-forget: a failure retries on the next send.
+        if (typeof loadSecretSourcePrefixes === 'function') loadSecretSourcePrefixes();
+
         // Apply stored theme preference (or auto → OS) immediately so
         // the first paint is correct. Replaces the old
         // `setAttribute('data-theme', config.theme)` hard-wire, which

@@ -88,6 +88,7 @@ To emit a literal `{{name}}` without substitution, double the braces: `{{{{name}
 | `captured.` | `{{captured.token}}` | Values written by a pre/post script |
 | `ai.` | `{{ai.subject}}` | Session-cached AI-suggested values |
 | `keyring.` | `{{keyring.github.com/deploy-bot}}` | OS credential store — Windows Credential Manager / macOS Keychain / libsecret (see below) |
+| `vault.`, … | `{{vault.secret/app#token}}` | A secret store — HashiCorp Vault and, as their packages land, AWS Secrets Manager (`awssm.`), Azure Key Vault (`akv.`), 1Password (`onepassword.`) (see below) |
 
 ### OS keyring (`keyring.*`)
 
@@ -108,6 +109,31 @@ The read is **local-first and on-demand**: nothing leaves the machine, and the s
 The source ships in the optional **`Kuestenlogik.Bowire.Keyring`** package (bundled in the standalone CLI; embedded hosts add it explicitly). When the package isn't installed — or an operator switches the **OS Keyring** module off in **Settings → Modules** — `{{keyring.*}}` placeholders are left intact so a missing credential surfaces loudly instead of sending an empty value. A machine-wide kill-switch is `Bowire:Keyring:Enabled=false`.
 
 For CI, the same resolution is available headless: `bowire test <flow.json> --keyring` reads every `{{keyring.*}}` ref the flow touches from the runner's credential store, so pipeline secrets stay out of the flow file and the `--env-file`.
+
+### Secret stores (`vault.*`, …)
+
+A team's credentials often live in a secret store already. A reference names a secret there, and Bowire reads it when a request needs it: `{{vault.secret/harbor/api#token}}` is the field `token` of the secret `harbor/api` in the Vault mount `secret`.
+
+Each store is its own package, so a host that does not use it carries no client for it:
+
+| Prefix | Store | Package | Reference |
+|--------|-------|---------|-----------|
+| `vault.` | HashiCorp Vault | `Kuestenlogik.Bowire.Secrets.Vault` | `vault.<mount>/<path>#<field>` |
+| `awssm.` | AWS Secrets Manager | `Kuestenlogik.Bowire.Secrets.AwsSecretsManager` (planned, #1157) | `awssm.prod/db#password` |
+| `akv.` | Azure Key Vault | `Kuestenlogik.Bowire.Secrets.AzureKeyVault` (planned, #1158) | `akv.my-vault/db-password` |
+| `onepassword.` | 1Password | `Kuestenlogik.Bowire.Secrets.OnePassword` (planned, #1159) | `onepassword.Staging/api/credential` |
+
+Install one into the standalone CLI with `bowire plugin install Kuestenlogik.Bowire.Secrets.Vault`; an embedding host adds a package reference. A reference whose package is missing is not sent: the workbench says which package to install, and `bowire test` stops with that message and exit code 2.
+
+**Vault.** The first segment of the reference is the mount, the rest up to `#` the path, and after `#` the field. Without a field, a secret with a single field gives that field. Key/value version 2 is read unless `VAULT_KV_VERSION=1`. Bowire connects as the Vault CLI does, so CI needs no Bowire-specific credentials:
+
+- `VAULT_ADDR`, and `VAULT_NAMESPACE` where one is used;
+- a token from `VAULT_TOKEN`, or from `~/.vault-token` after `vault login`;
+- or AppRole, with `VAULT_ROLE_ID` and `VAULT_SECRET_ID`.
+
+The read is **on demand and read-only**: only a reference a request contains is read, each one once per workbench session or test run, and nothing is ever written to the store. Read values are masked like `{{secret.*}}`: scrubbed to `***` at every export boundary (recordings, HAR/curl export, collection share), held back as references in code, CLI and `.http` exports, and masked in every `bowire test` report (console, JUnit, SARIF, HTML, annotations and the `bowire.test.run` MCP result). An explicit `--env vault.secret/app#token=…` wins over the store.
+
+The workbench reads them through the `SecretSources` gRPC service, also reachable as `GET /api/v1/secret-sources` (the known stores, paged, and whether each is installed) and `POST /api/v1/secrets:resolve`. Like the keyring endpoint, it hands a value to whoever may use the workbench, and only the workbench calls it; no MCP tool returns a secret value.
 
 ### AI-suggested values (`ai.*`)
 
@@ -152,7 +178,7 @@ Substitution happens client-side, just before the request is sent. It applies to
 
 Metadata **keys** are not substituted — only values.
 
-**Per-frame resolution in streaming sends.** For duplex / client-streaming channels (WebSocket, gRPC), substitution runs on **every** outbound frame, not just the initial connect. So `{{runtime.now}}` / `{{runtime.uuid}}` produce a fresh value per frame, and the async sources (`{{ai.*}}` / `{{keyring.*}}`) are prefetched per frame before substitution — a frame that references one resolves it live instead of sending a stale or empty value.
+**Per-frame resolution in streaming sends.** For duplex / client-streaming channels (WebSocket, gRPC), substitution runs on **every** outbound frame, not just the initial connect. So `{{runtime.now}}` / `{{runtime.uuid}}` produce a fresh value per frame, and the async sources (`{{ai.*}}` / `{{keyring.*}}` / the secret stores) are prefetched per frame before substitution — a frame that references one resolves it live instead of sending a stale or empty value.
 
 ## The `.bww` file format
 

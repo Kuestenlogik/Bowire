@@ -216,7 +216,9 @@
             authKind: raw.authKind || 'none',
             authLocation: raw.authLocation || ''
         });
-        var secretRef = /\{\{\s*(?:secret|keyring)\.[^}]*\}\}|\$\{\s*(?:secret|keyring)\.[^}]*\}/;
+        // #682 — secret-store references ({{vault.…}}) are held back like secrets.
+        var secretAlt = typeof secretRefPrefixPattern === 'function' ? secretRefPrefixPattern() : 'secret|keyring';
+        var secretRef = new RegExp('\\{\\{\\s*(?:' + secretAlt + ')\\.[^}]*\\}\\}|\\$\\{\\s*(?:' + secretAlt + ')\\.[^}]*\\}'); // i18n-exempt: regex source
         ctx.secretRefs = secretRef.test(bodyRaw)
             || Object.keys(metaRaw).some(function (k) { return secretRef.test(String(metaRaw[k])); });
         return ctx;

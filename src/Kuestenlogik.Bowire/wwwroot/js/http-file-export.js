@@ -36,7 +36,9 @@
                 case 'timestamp': return '{{$isoTimestamp}}';
                 case 'random': return '{{$randomInt}}';
             }
-            var secret = /^(?:secret|keyring)\.(.+)$/.exec(name);
+            // #682 — a secret-store reference keeps its prefix: vault.secret/app#token → vault_secret_app_token.
+            var secret = /^(?:secret|keyring)\.(.+)$/.exec(name)
+                || (typeof isSecretSourceKey === 'function' && isSecretSourceKey(name) ? [name, name] : null);
             if (secret) {
                 var plain = httpFilePlainName(secret[1]);
                 if (notes.privateNames.indexOf(plain) === -1) notes.privateNames.push(plain);

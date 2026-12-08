@@ -89,6 +89,8 @@
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.Protocol.Mcp.Tests" />
     <!-- #1050: flows with stream expectations against an in-process MQTT broker. -->
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.Protocol.Mqtt.Tests" />
+    <!-- #682: `bowire test` reading {{vault.…}} from a Vault dev server. -->
+    <InternalsVisibleTo Include="Kuestenlogik.Bowire.Secrets.Vault.Tests" />
   </ItemGroup>
   <ItemGroup>
     <!-- #688: CLDR plural categories for the translations check of bowire docs. -->

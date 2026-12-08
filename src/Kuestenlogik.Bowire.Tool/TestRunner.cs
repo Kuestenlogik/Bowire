@@ -13,6 +13,8 @@ using Kuestenlogik.Bowire.Paths;
 using Kuestenlogik.Bowire.DataSets;
 using Kuestenlogik.Bowire.DataSets.V1;
 
+using Kuestenlogik.Bowire.Secrets;
+
 namespace Kuestenlogik.Bowire.App;
 
 /// <summary>
@@ -233,6 +235,7 @@ internal static class TestRunner
             // per row.
             DataPath = cli.DataPath,
             FailFast = cli.FailFast,
+            SecretResolver = cli.SecretResolver,
         };
 
     /// <summary>
@@ -320,6 +323,7 @@ internal static class TestRunner
                 OnReport = cli.OnReport,
                 Configuration = cli.Configuration,
                 AppBrowserHeaded = cli.AppBrowserHeaded,
+                SecretResolver = cli.SecretResolver,
             };
             if (!string.IsNullOrEmpty(cli.OnlyTest))
             {
@@ -376,14 +380,27 @@ internal static class TestRunner
                 return 2;
             }
         }
+        // #682 - {{vault.…}} and the other secret-store references, read once
+        // before the first request into the collection's variables. Their
+        // values are secrets without being named so.
+        collection.Environment ??= new Dictionary<string, string>(StringComparer.Ordinal);
+        var (sourcedSecrets, sourceErrors) = await SecretSourceVars.SeedAsync(
+            CollectionTexts(collection), collection.Environment,
+            cli.SecretResolver ?? BowireSecretResolver.ForInstalledSources(), ct).ConfigureAwait(false);
+        if (sourceErrors.Count > 0)
+        {
+            foreach (var line in sourceErrors) await WriteErrorAsync(stderr, line).ConfigureAwait(false);
+            return 2;
+        }
+
         var redactor = SecretRedactor.Empty;
+        var secretValues = new List<string>(sourcedSecrets);
         if (secretNames.Count > 0)
         {
-            var secretValues = new List<string>();
             CollectSecretValues(collection.Environment, secretNames, secretValues);
             foreach (var t in collection.Tests) CollectSecretValues(t.Environment, secretNames, secretValues);
-            if (secretValues.Count > 0) redactor = new SecretRedactor(secretValues);
         }
+        if (secretValues.Count > 0) redactor = new SecretRedactor(secretValues);
 
         // #675 — the data set is read in full before the first request: an
         // empty or malformed file fails here, naming the line or item.
@@ -948,6 +965,21 @@ internal static class TestRunner
         }
 
         return env.TryGetValue(key, out var v) ? v : null;
+    }
+
+    /// <summary>#682 - every text of a collection a variable may stand in.</summary>
+    private static IEnumerable<string?> CollectionTexts(TestCollection collection)
+    {
+        yield return collection.ServerUrl;
+        foreach (var value in collection.Environment?.Values ?? Enumerable.Empty<string>()) yield return value;
+        foreach (var test in collection.Tests)
+        {
+            yield return test.ServerUrl;
+            foreach (var message in test.Messages ?? []) yield return message;
+            foreach (var value in test.Metadata?.Values ?? Enumerable.Empty<string>()) yield return value;
+            foreach (var value in test.Environment?.Values ?? Enumerable.Empty<string>()) yield return value;
+            foreach (var assertion in test.Assert ?? []) yield return assertion.Expected;
+        }
     }
 
     private static Dictionary<string, string> MergeEnvironments(

@@ -80,6 +80,9 @@ the strip.
 - <xref:Kuestenlogik.Bowire.Monitoring> — the Monitoring rail plus the probe scheduler, executor and signaler contracts behind `bowire monitor run`.
 - <xref:Kuestenlogik.Bowire.Monitoring.Cli> — the `bowire monitor` command surface.
 - <xref:Kuestenlogik.Bowire.Keyring> — the Keyring module and `IKeyringBackend`, whose shipped implementation reads the OS credential store with no NuGet dependency.
+- <xref:Kuestenlogik.Bowire.Secrets> — the secret-store seam (#682): `IBowireSecretSource`, the catalogue of known stores and their packages, and the run-scoped `BowireSecretResolver` behind `{{vault.…}}` and its siblings.
+- <xref:Kuestenlogik.Bowire.SecretSources> — the `SecretSources` gRPC service (with its REST transcoding) the workbench lists the stores and reads references through.
+- <xref:Kuestenlogik.Bowire.Secrets.Vault> — the HashiCorp Vault secret source, authenticating as the Vault CLI does.
 - <xref:Kuestenlogik.Bowire.Flows.Expectations> — Flow expectations: the evaluator, the per-step rollup, and the snapshot comparer.
 - <xref:Kuestenlogik.Bowire.Recordings.Correlation> — the correlation analyser behind both the Timeline tab and `bowire recording correlate`.
 - <xref:Kuestenlogik.Bowire.Mock.Management> — the `{basePath}/api/mocks` surface for UI-driven mock servers, plus the host manager.

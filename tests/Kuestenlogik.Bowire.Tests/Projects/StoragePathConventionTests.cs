@@ -61,6 +61,11 @@ public sealed class StoragePathConventionTests
         // machine scope or BOWIRE_INSTANCE must not move it — an entry anywhere
         // else would never start.
         Path.Combine("Kuestenlogik.Bowire.Desktop", "XdgAutostart.cs"),
+
+        // Not Bowire's storage but the Vault CLI's: ~/.vault-token is where
+        // `vault login` leaves its token (#682), so the Vault secret source
+        // reads it from there, whatever scope or instance Bowire runs in.
+        Path.Combine("Kuestenlogik.Bowire.Secrets.Vault", "VaultSecretSource.cs"),
     ];
 
     private static string? RepoRoot()

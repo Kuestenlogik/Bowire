@@ -83,6 +83,10 @@
        the CommandLine package transitively. Subcommand authors
        reference Kuestenlogik.Bowire.Cli explicitly. -->
   <ItemGroup>
+    <!-- #682 - the secret sources Bowire knows of, each in its own package. -->
+    <EmbeddedResource Include="Secrets\secret-sources.json" LogicalName="Kuestenlogik.Bowire.Secrets.secret-sources.json" />
+    <!-- Embedded only: the Razor SDK would also copy a .json as content into every consumer's output. -->
+    <Content Remove="Secrets\secret-sources.json" />
     <EmbeddedResource Include="wwwroot\bowire.css" LogicalName="Kuestenlogik.Bowire.wwwroot.bowire.css" />
     <EmbeddedResource Include="wwwroot\bowire.js" LogicalName="Kuestenlogik.Bowire.wwwroot.bowire.js" />
     <!-- #117 - every catalogue, embedded. `bowire docs translations` reads

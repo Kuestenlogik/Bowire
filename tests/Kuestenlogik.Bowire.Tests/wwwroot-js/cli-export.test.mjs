@@ -53,6 +53,10 @@ function loadCliExport(state) {
         // platform and would make the flavour tests machine-dependent).
         var navigator = state.platform ? { platform: state.platform } : undefined;
         function getMergedVars() { return _vars; }
+        // #682 — the host's secret-store prefixes, as prologue.js learns them.
+        var _storePrefixes = state.storePrefixes || [];
+        function secretRefPrefixPattern() { return ['secret', 'keyring'].concat(_storePrefixes).join('|'); }
+        function isSecretSourceKey(key) { var d = key.indexOf('.'); return d > 0 && _storePrefixes.indexOf(key.substring(0, d)) >= 0; }
         function getActiveEnv() { return null; }
         function $() { return null; }
         function $$() { return []; }
@@ -154,6 +158,17 @@ test('keyring refs survive substitution verbatim', () => {
     }, {});
     assert.equal(spec.data[0], '{"t":"{{keyring.gh/deploy}}"}');
     assert.ok(spec.secretRefs);
+});
+
+test('#682: secret-store refs survive substitution verbatim and are no --env name', () => {
+    const sb = loadCliExport({ storePrefixes: ['vault'], vars: { 'vault.secret/app#token': 'SHOULD-NEVER-APPEAR' } });
+    const spec = sb.buildCliCommandSpec({
+        serverUrl: 'https://api.example.com', service: 's', method: 'm',
+        protocolId: 'rest', bodyJsonRaw: '{"t":"{{vault.secret/app#token}}","u":"${vault.secret/app#user}"}', metadata: {}, messages: []
+    }, {});
+    assert.equal(spec.data[0], '{"t":"{{vault.secret/app#token}}","u":"${vault.secret/app#user}"}');
+    assert.ok(spec.secretRefs);
+    assert.deepEqual(sb.cliVarRefs('{{vault.secret/app#token}} {{host}}'), ['host']);
 });
 
 test('header values come from the RAW map, so a secret in a header never leaks', () => {

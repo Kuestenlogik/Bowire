@@ -29,7 +29,9 @@
     // copying the behaviour into a string an operator is likely to paste
     // into a ticket or a shell history file.
     function cliSecretRefPattern() {
-        return /\{\{\s*(?:secret|keyring)\.[^}]*\}\}|\$\{\s*(?:secret|keyring)\.[^}]*\}/g;
+        // #682 — and every secret store the host knows ({{vault.…}}, …).
+        var alt = typeof secretRefPrefixPattern === 'function' ? secretRefPrefixPattern() : 'secret|keyring';
+        return new RegExp('\\{\\{\\s*(?:' + alt + ')\\.[^}]*\\}\\}|\\$\\{\\s*(?:' + alt + ')\\.[^}]*\\}', 'g'); // i18n-exempt: regex source
     }
 
     // Every {{name}} / ${name} ref in a string, minus the prefixes that
@@ -44,6 +46,7 @@
             var name = (m[1] || m[2] || '').trim();
             if (!name) continue;
             if (/^(secret|keyring|response|prev|runtime)\./.test(name)) continue;
+            if (typeof isSecretSourceKey === 'function' && isSecretSourceKey(name)) continue;
             if (/^(now|nowMs|timestamp|uuid|random)$/.test(name)) continue;
             if (/^now[+-]\d+$/.test(name)) continue;
             if (out.indexOf(name) === -1) out.push(name);

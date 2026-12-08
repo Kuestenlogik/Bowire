@@ -120,6 +120,12 @@
          broker for the Bowire Pulsar plugin's live produce/subscribe
          integration suite. Same 4.12.x line as the NATS sibling. -->
     <PackageVersion Include="Testcontainers.Pulsar" Version="4.17.0" />
+    <!-- #682 - a Vault dev server for the Vault secret source's integration tests. -->
+    <PackageVersion Include="Testcontainers.Vault" Version="4.17.0" />
+    <!-- #682 - VaultSharp, the maintained .NET client for HashiCorp Vault
+         (Apache-2.0); HashiCorp's own .NET client stopped at 0.3.0 in 2023.
+         Used only by Kuestenlogik.Bowire.Secrets.Vault, never by core. -->
+    <PackageVersion Include="VaultSharp" Version="1.17.5.1" />
     <!-- Microsoft.OData.Edm — held on the 8.4.x line, NOT bumped to 9.x.
          The OData sample hosts Microsoft.AspNetCore.OData next to the
          OData plugin, and every stable AspNetCore.OData (up to 9.5.0)

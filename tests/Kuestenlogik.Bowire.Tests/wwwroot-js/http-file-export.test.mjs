@@ -32,6 +32,10 @@ function loadHttpExport(state) {
     const prelude = `
         var _vars = state.vars || {};
         var uiMode = 'standalone', cliExportShell = null, cliExportKeepVars = !!state.keepVars;
+        // #682 — the host's secret-store prefixes, as prologue.js learns them.
+        var _storePrefixes = state.storePrefixes || [];
+        function secretRefPrefixPattern() { return ['secret', 'keyring'].concat(_storePrefixes).join('|'); }
+        function isSecretSourceKey(key) { var d = key.indexOf('.'); return d > 0 && _storePrefixes.indexOf(key.substring(0, d)) >= 0; }
         var selectedService = null, selectedMethod = null, serverUrls = [];
         function getMergedVars() { return _vars; }
         function getActiveEnv() { return null; }
@@ -84,6 +88,18 @@ test('a secret value never reaches the text, with or without keepVars', () => {
         }, { keepVars });
         assert.ok(!out.includes('SHOULD-NEVER-APPEAR') && !out.includes('NOR-THIS'), out);
         assert.ok(out.includes('{{tok}}') && out.includes('{{svc_acct}}'), out);
+    }
+});
+
+test('#682: a secret-store value never reaches the text; the ref becomes a private name', () => {
+    for (const keepVars of [false, true]) {
+        const sb = loadHttpExport({ storePrefixes: ['vault'], vars: { 'vault.secret/app#token': 'SHOULD-NEVER-APPEAR' } });
+        const out = sb.generateHttpFileSnippet({
+            serverUrl: 'https://api.example.com', method: 'Ping', httpMethod: 'POST', httpPath: '/ping', source: 'rest',
+            bodyJsonRaw: '{}', metadataRaw: { Authorization: 'Bearer {{vault.secret/app#token}}' }
+        }, { keepVars });
+        assert.ok(!out.includes('SHOULD-NEVER-APPEAR'), out);
+        assert.ok(out.includes('{{vault_secret_app_token}}'), out);
     }
 });
 

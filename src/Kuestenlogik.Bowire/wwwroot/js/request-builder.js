@@ -2359,6 +2359,20 @@
         if (!freeformRequest) return;
         var fr = freeformRequest;
         ensureHoppState(fr);
+        // #682 — the async variable sources ({{keyring.…}}, {{vault.…}} and
+        // the other secret stores) are read before any protocol substitutes:
+        // the whole request (URL, params, headers, auth, body, per-protocol
+        // state) is one template, so every place a reference can stand is seen.
+        var asyncTemplates = [];
+        try { asyncTemplates.push(JSON.stringify(fr)); } catch (_) { /* nothing to prefetch */ }
+        if (asyncTemplates.length > 0) {
+            if (typeof window.bowirePrefetchKeyringVars === 'function') {
+                try { await window.bowirePrefetchKeyringVars(asyncTemplates); } catch (e) { console.warn('[keyring-prefetch] request builder failed', e); }
+            }
+            if (typeof window.bowirePrefetchSecretSourceVars === 'function') {
+                try { await window.bowirePrefetchSecretSourceVars(asyncTemplates); } catch (e) { console.warn('[secret-source-prefetch] request builder failed', e); }
+            }
+        }
         // #291 — Dispatch through the layout. Non-REST protocols install
         // their own execute handler that owns the wire conversation
         // (gRPC's UnaryAsync, MQTT's pub/sub, WS's connect/send/close,

@@ -10,6 +10,7 @@ using Kuestenlogik.Bowire.App.Configuration;
 using Kuestenlogik.Bowire.Flows;
 using Kuestenlogik.Bowire.Flows.Expectations;
 using Kuestenlogik.Bowire.Keyring;
+using Kuestenlogik.Bowire.Secrets;
 using Kuestenlogik.Bowire.DataSets.V1;
 using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Scripting;
@@ -293,6 +294,19 @@ internal static class FlowTestRunner
             SeedAiVars(flow, env, cli.AiSeed);
         }
 
+        // #682 — {{vault.…}} and the other secret-store references in a
+        // step's body or server URL, read once before the first request and
+        // seeded like keyring entries. A reference that cannot be read stops
+        // the run here, naming the package to install or what the store said.
+        var (sourcedSecrets, sourceErrors) = await SecretSourceVars.SeedAsync(
+            flow.Nodes.SelectMany(n => new[] { n.Body, n.ServerUrl }), env,
+            cli.SecretResolver ?? BowireSecretResolver.ForInstalledSources(), ct).ConfigureAwait(false);
+        if (sourceErrors.Count > 0)
+        {
+            foreach (var line in sourceErrors) await stderr.WriteLineAsync("error: " + line).ConfigureAwait(false);
+            return 2;
+        }
+
         // #361 — run-scoped secret redactor. The --secret / --secret-file
         // names resolve against the same merged env (after --env-file,
         // --env, keyring, and ai seeding), so a secret sourced from any of
@@ -326,7 +340,7 @@ internal static class FlowTestRunner
 
         // A secret may be a column of the data set: its value differs per
         // row, and every row's value is masked.
-        var secretValues = new List<string>();
+        var secretValues = new List<string>(sourcedSecrets);
         foreach (var row in rows)
         {
             var rowScope = new Dictionary<string, string>(env, StringComparer.Ordinal);
@@ -1161,6 +1175,12 @@ internal sealed class FlowTestCliOptions
 
     /// <summary>#1071: run MCP Apps in a visible browser window (<c>--app-browser headed</c>) instead of headless.</summary>
     public bool AppBrowserHeaded { get; set; }
+
+    /// <summary>
+    /// #682 - reads <c>{{vault.…}}</c> and the other secret-store references;
+    /// null means the installed sources. Tests set one.
+    /// </summary>
+    public Kuestenlogik.Bowire.Secrets.BowireSecretResolver? SecretResolver { get; set; }
 
     /// <summary>
     /// #361 — <c>--secret KEY</c> (repeatable): names of variables whose

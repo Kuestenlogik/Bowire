@@ -7835,6 +7835,125 @@
         await batch;
     }
 
+    // #682 — secret stores: {{vault.secret/app#token}}, {{awssm.…}}, and
+    // whichever other store the host has a package for. Same session-cache
+    // shape as the keyring: prefetchSecretSourceVars(templates) reads the
+    // references a request names from /api/v1/secrets:resolve before a send,
+    // and substituteVars reads the cache synchronously. Keyed by the full
+    // reference ('vault.secret/app#token'). Never persisted, and scrubbed to
+    // '***' at every export boundary. The prefixes come from the host's
+    // /api/v1/secret-sources, so a store the host does not know is no secret.
+    var _secretSourceCache = {};       // 'vault.secret/app#token' → value
+    var _secretSourceInflight = {};    // full reference → Promise (dedup)
+    var _secretSourceReported = {};    // full reference → true once its error was shown
+    var _secretSourcePrefixes = [];    // e.g. ['akv', 'awssm', 'onepassword', 'vault']
+    var _secretSourcePrefixesLoad = null;
+
+    function _escapeSecretPrefix(p) { return String(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+    // The reference prefixes no export may resolve into its text: workspace
+    // secrets, keyring entries and every secret store, as a regex alternation.
+    function secretRefPrefixPattern() {
+        return ['secret', 'keyring'].concat(_secretSourcePrefixes).map(_escapeSecretPrefix).join('|');
+    }
+    function isSecretSourceKey(key) {
+        var dot = typeof key === 'string' ? key.indexOf('.') : -1;
+        return dot > 0 && _secretSourcePrefixes.indexOf(key.substring(0, dot)) >= 0;
+    }
+    function resolveSecretSourceVar(key) {
+        return Object.prototype.hasOwnProperty.call(_secretSourceCache, key)
+            ? _secretSourceCache[key] : null;
+    }
+    function clearSecretSourceCache() { _secretSourceCache = {}; _secretSourceInflight = {}; _secretSourceReported = {}; }
+
+    // The host's secret-store prefixes, every page of them, once per session.
+    function loadSecretSourcePrefixes() {
+        if (typeof isModuleEnabled === 'function' && !isModuleEnabled('secret-sources')) return Promise.resolve([]);
+        if (_secretSourcePrefixesLoad) return _secretSourcePrefixesLoad;
+        _secretSourcePrefixesLoad = (async function () {
+            var found = [];
+            var token = '';
+            do {
+                var url = config.prefix + '/api/v1/secret-sources?pageSize=100'
+                    + (token ? '&pageToken=' + encodeURIComponent(token) : '');
+                var resp = await fetch(url);
+                if (!resp.ok) throw new Error('secret-sources ' + resp.status);
+                var data = await resp.json();
+                (data.sources || []).forEach(function (src) { if (src && src.prefix) found.push(src.prefix); });
+                token = data.nextPageToken || '';
+            } while (token);
+            _secretSourcePrefixes = found;
+            return found;
+        })().catch(function () {
+            // Try again on the next send rather than never.
+            _secretSourcePrefixesLoad = null;
+            return [];
+        });
+        return _secretSourcePrefixesLoad;
+    }
+    if (typeof window !== 'undefined') window.bowirePrefetchSecretSourceVars = function (list) { return prefetchSecretSourceVars(list); };
+
+    async function prefetchSecretSourceVars(templates) {
+        if (typeof isModuleEnabled === 'function' && !isModuleEnabled('secret-sources')) return;
+        if (typeof templates === 'string') templates = [templates];
+        if (!Array.isArray(templates) || templates.length === 0) return;
+        if (!templates.some(function (tpl) { return typeof tpl === 'string' && (tpl.indexOf('{{') >= 0 || tpl.indexOf('${') >= 0); })) return;
+
+        var prefixes = await loadSecretSourcePrefixes();
+        if (!prefixes || prefixes.length === 0) return;
+        var alt = prefixes.map(_escapeSecretPrefix).join('|');
+        var re = new RegExp('\\{\\{\\s*((?:' + alt + ')\\.[^}\\s]+)\\s*\\}\\}|\\$\\{\\s*((?:' + alt + ')\\.[^}\\s]+)\\s*\\}', 'g'); // i18n-exempt: regex source
+        var keys = new Set();
+        templates.forEach(function (tpl) {
+            if (typeof tpl !== 'string') return;
+            var m;
+            re.lastIndex = 0;
+            while ((m = re.exec(tpl)) !== null) keys.add(m[1] || m[2]);
+        });
+        if (keys.size === 0) return;
+
+        var wanted = [];
+        var waiting = [];
+        keys.forEach(function (key) {
+            if (resolveSecretSourceVar(key) !== null) return;
+            if (_secretSourceInflight[key]) { waiting.push(_secretSourceInflight[key]); return; }
+            wanted.push(key);
+        });
+
+        // The service reads at most 100 references a call.
+        for (var i = 0; i < wanted.length; i += 100) {
+            var chunk = wanted.slice(i, i + 100);
+            var batch = fetch(config.prefix + '/api/v1/secrets:resolve', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ references: chunk })
+            }).then(function (resp) {
+                return resp.ok ? resp.json() : null;
+            }).then(function (data) {
+                if (!data) return;
+                var values = data.values || {};
+                for (var key in values) {
+                    if (Object.prototype.hasOwnProperty.call(values, key)) _secretSourceCache[key] = String(values[key]);
+                }
+                // A reference that could not be read stays a placeholder;
+                // say why once, naming the package to install where one is missing.
+                var errors = data.errors || {};
+                for (var ek in errors) {
+                    if (!Object.prototype.hasOwnProperty.call(errors, ek) || _secretSourceReported[ek]) continue;
+                    _secretSourceReported[ek] = true;
+                    if (typeof toast === 'function') toast('{{' + ek + '}}: ' + errors[ek], 'error');
+                }
+            }).catch(function () {
+                // Leave the cache unset; the placeholder shows in the request.
+            }).finally((function (keysOfChunk) {
+                return function () { keysOfChunk.forEach(function (key) { delete _secretSourceInflight[key]; }); };
+            })(chunk));
+            chunk.forEach(function (key) { _secretSourceInflight[key] = batch; });
+            waiting.push(batch);
+        }
+        await Promise.all(waiting);
+    }
+
     // #125 Phase 4 — secret sanitiser. Walk a JSON-serialisable value
     // and replace any string occurrence of a current secret's value
     // with '***'. Used at every export boundary (recording step disk
@@ -7863,6 +7982,12 @@
         for (var kr in _keyringVarsCache) {
             if (Object.prototype.hasOwnProperty.call(_keyringVarsCache, kr) && _keyringVarsCache[kr]) {
                 values.push(_keyringVarsCache[kr]);
+            }
+        }
+        // #682 — so are the values read from a secret store.
+        for (var sk in _secretSourceCache) {
+            if (Object.prototype.hasOwnProperty.call(_secretSourceCache, sk) && _secretSourceCache[sk]) {
+                values.push(_secretSourceCache[sk]);
             }
         }
         if (values.length === 0) return value;

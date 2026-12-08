@@ -108,6 +108,10 @@
                     keyringTemplates.push(selectedService.originUrl);
                 }
                 await window.bowirePrefetchKeyringVars(keyringTemplates);
+                // #682 — the same templates name the secret-store references.
+                if (typeof window.bowirePrefetchSecretSourceVars === 'function') {
+                    await window.bowirePrefetchSecretSourceVars(keyringTemplates);
+                }
             } catch (e) { console.warn('[keyring-prefetch] failed', e); }
         }
 
