@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**13/24 done** · 11 backlog
+**14/24 done** · 10 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -24,7 +24,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
-| [1157](https://github.com/Kuestenlogik/Bowire/issues/1157) | Bowire | [Secret sources: AWS Secrets Manager (`{{awssm.…}}`)](#issue-kuestenlogik-bowire-1157) | ⬜ Backlog |  |
 | [1158](https://github.com/Kuestenlogik/Bowire/issues/1158) | Bowire | [Secret sources: Azure Key Vault (`{{akv.…}}`)](#issue-kuestenlogik-bowire-1158) | ⬜ Backlog |  |
 | [1159](https://github.com/Kuestenlogik/Bowire/issues/1159) | Bowire | [Secret sources: 1Password (`{{onepassword.…}}`)](#issue-kuestenlogik-bowire-1159) | ⬜ Backlog |  |
 | [682](https://github.com/Kuestenlogik/Bowire/issues/682) | Bowire | [Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password](#issue-kuestenlogik-bowire-682) | ✅ Done | `area:workbench` |
@@ -40,6 +39,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1152](https://github.com/Kuestenlogik/Bowire/issues/1152) | Bowire | [AsyncAPI: no binding resolver in the workbench host, every operation call fails](#issue-kuestenlogik-bowire-1152) | ✅ Done |  |
 | [1153](https://github.com/Kuestenlogik/Bowire/issues/1153) | Bowire | [Workbench: a Windows file path as --url shows as /C:/… with no services](#issue-kuestenlogik-bowire-1153) | ✅ Done |  |
 | [1154](https://github.com/Kuestenlogik/Bowire/issues/1154) | Bowire | [Learned methods: forget them from MCP and the CLI](#issue-kuestenlogik-bowire-1154) | ✅ Done |  |
+| [1157](https://github.com/Kuestenlogik/Bowire/issues/1157) | Bowire | [Secret sources: AWS Secrets Manager (`{{awssm.…}}`)](#issue-kuestenlogik-bowire-1157) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -209,10 +209,6 @@ Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto
 
 Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
 
-#### <a id="issue-kuestenlogik-bowire-1157"></a>⬜ Backlog · [#1157](https://github.com/Kuestenlogik/Bowire/issues/1157) Secret sources: AWS Secrets Manager (`{{awssm.…}}`)
-
-Follow-up of #682, which ships the secret-source seam and HashiCorp Vault. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1157)
-
 #### <a id="issue-kuestenlogik-bowire-1158"></a>⬜ Backlog · [#1158](https://github.com/Kuestenlogik/Bowire/issues/1158) Secret sources: Azure Key Vault (`{{akv.…}}`)
 
 Follow-up of #682, which ships the secret-source seam and HashiCorp Vault. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1158)
@@ -274,6 +270,10 @@ In the workbench (`bowire --url <asyncapi document>`), every call of an AsyncAPI
 #### <a id="issue-kuestenlogik-bowire-1154"></a>✅ Done · [#1154](https://github.com/Kuestenlogik/Bowire/issues/1154) Learned methods: forget them from MCP and the CLI
 
 Follow-up of #1151, which ships `bowire.learnedmethods.v1.LearnedMethods/ForgetLearnedMethod` with its REST form (`POST /api/v1/learned-methods:forget`) and the workbench's context-menu entry. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1154)
+
+#### <a id="issue-kuestenlogik-bowire-1157"></a>✅ Done · [#1157](https://github.com/Kuestenlogik/Bowire/issues/1157) Secret sources: AWS Secrets Manager (`{{awssm.…}}`)
+
+Follow-up of #682, which ships the secret-source seam and HashiCorp Vault. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1157)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
