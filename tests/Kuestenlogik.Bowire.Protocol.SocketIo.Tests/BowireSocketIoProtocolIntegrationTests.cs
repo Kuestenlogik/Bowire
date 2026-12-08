@@ -63,6 +63,47 @@ public sealed class BowireSocketIoProtocolIntegrationTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_Learned_Event_Is_Listed_After_A_Restart_And_Can_Be_Forgotten()
+    {
+        // #1151: the workspace file, a host restart (new plugin, new store),
+        // discovery, and forget.
+        var ct = TestContext.Current.CancellationToken;
+        _server = MiniSocketIoServer.Start();
+        var root = Path.Combine(Path.GetTempPath(), $"socketio-learned-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            using var scope = BowirePluginSettingsScope.Enter("harbor", root);
+            var before = new BowireSocketIoProtocol();
+            before.Initialize(new StateProvider(new BowirePluginStateStore()));
+            await using (var subscription = await before.SubscribeAsync(
+                             _server.Url, "Socket.IO", "listen", ["{}"], metadata: null, ct))
+            {
+                _server.QueueServerEvent("tick", JsonDocument.Parse("\"first\"").RootElement);
+                // The event is learned before its frame is written.
+                await FirstFrameAsync(subscription, ct);
+            }
+            Assert.True(File.Exists(Path.Combine(root, "plugin-state.json")));
+
+            var after = new BowireSocketIoProtocol();
+            after.Initialize(new StateProvider(new BowirePluginStateStore()));
+            var tick = Assert.Single(Assert.Single(await after.DiscoverAsync(_server.Url, false, ct)).Methods, m => m.Name == "tick");
+            Assert.True(tick.Learned);
+
+            Assert.True(await after.ForgetLearnedMethodAsync(_server.Url, "Socket.IO", "tick", ct));
+            Assert.DoesNotContain(Assert.Single(await after.DiscoverAsync(_server.Url, false, ct)).Methods, m => m.Name == "tick");
+
+            var restarted = new BowireSocketIoProtocol();
+            restarted.Initialize(new StateProvider(new BowirePluginStateStore()));
+            Assert.DoesNotContain(Assert.Single(await restarted.DiscoverAsync(_server.Url, false, ct)).Methods, m => m.Name == "tick");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task DiscoverAsync_ServerThatNeverResponds_ReturnsEmpty()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -256,6 +297,11 @@ public sealed class BowireSocketIoProtocolIntegrationTests : IAsyncDisposable
     {
         await foreach (var frame in subscription.ReadFramesAsync(ct)) return frame;
         throw new InvalidOperationException("The subscription ended without a frame.");
+    }
+
+    private sealed class StateProvider(IBowirePluginState state) : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => serviceType == typeof(IBowirePluginState) ? state : null;
     }
 
     private sealed class SettingsProvider(Dictionary<string, string> values) : IServiceProvider, IBowirePluginSettings

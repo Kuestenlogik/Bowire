@@ -75,4 +75,11 @@ public sealed record BowireMethodInfo(
     /// when it is not marked; the hint is the server's word, not a guarantee.
     /// </summary>
     public bool Destructive { get; init; }
+
+    /// <summary>
+    /// #1151 - a method the plugin learned from traffic, not from a schema or
+    /// configuration. The workbench offers to forget it
+    /// (<see cref="IBowireLearnedMethods"/>).
+    /// </summary>
+    public bool Learned { get; init; }
 }

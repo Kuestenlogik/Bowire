@@ -3,6 +3,7 @@
 
 using System.Text.Json;
 using System.Threading.Channels;
+using Kuestenlogik.Bowire.Plugins;
 using SocketIOClient;
 
 namespace Kuestenlogik.Bowire.Protocol.SocketIo;
@@ -29,9 +30,16 @@ internal sealed class SocketIoSubscription : IBowireStreamSubscription
         { Reconnection = false, ConnectionTimeout = TimeSpan.FromSeconds(10) });
         var subscription = new SocketIoSubscription(client);
 
+        // #1151 - events arrive on the client's threads, after the request
+        // that started the listen has returned: learn them in its workspace.
+        var scope = BowirePluginSettingsScope.Current;
+
         client.OnAny((name, response) =>
         {
-            catalog.Learn(url, name, SocketIoDirection.Listen);
+            using (BowirePluginSettingsScope.Enter(scope?.WorkspaceId, scope?.StorageRoot))
+            {
+                catalog.Learn(url, name, SocketIoDirection.Listen);
+            }
             if (specificEvent is not null && name != specificEvent) return Task.CompletedTask;
             subscription._frames.Writer.TryWrite(JsonSerializer.Serialize(new
             {

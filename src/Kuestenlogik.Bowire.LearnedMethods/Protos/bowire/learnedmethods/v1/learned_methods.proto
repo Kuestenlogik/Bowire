@@ -1,0 +1,43 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package bowire.learnedmethods.v1;
+
+option csharp_namespace = "Kuestenlogik.Bowire.LearnedMethods.V1";
+
+import "google/api/annotations.proto";
+
+// Methods a protocol plugin learned from traffic rather than from a schema or
+// configuration (#1151): a Socket.IO event a listen received or an emit sent.
+// Discovery lists them, marked `learned`, and they are kept per workspace.
+// This service forgets one again, for a name the server no longer uses.
+service LearnedMethods {
+  // Forget one learned method. NOT_FOUND when the protocol is not loaded or
+  // the method was not learned on that server URL; FAILED_PRECONDITION when
+  // the protocol does not learn methods.
+  rpc ForgetLearnedMethod(ForgetLearnedMethodRequest) returns (ForgetLearnedMethodResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/learned-methods:forget"
+      body: "*"
+    };
+  }
+}
+
+message ForgetLearnedMethodRequest {
+  // The plugin's protocol id, e.g. "socketio".
+  string protocol = 1;
+  // The server URL the method was learned on, as discovery reported it.
+  string server_url = 2;
+  // The method's service and name, as discovery listed them.
+  string service = 3;
+  string method = 4;
+  // The workspace whose learned methods change.
+  string workspace_id = 5;
+  // A git-backed workspace's checkout, when it has one (an absolute path).
+  string storage_root = 6;
+}
+
+message ForgetLearnedMethodResponse {
+}

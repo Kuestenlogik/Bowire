@@ -168,6 +168,14 @@ public sealed class MyBrokerProtocol : IBowireProtocol, IBowireManualEntry
 
 The workbench reads the descriptions through the `bowire.manualentry.v1.ManualEntry` service (`GET /api/v1/manual-entry-forms`, paged), in the `Kuestenlogik.Bowire.ManualEntry` package.
 
+### Methods learned from traffic
+
+A protocol without reflection can list methods it saw on the wire, as the Socket.IO plugin does with events. Keep what you learn with the workspace and let the user forget it again:
+
+- **Keep it.** Resolve `IBowirePluginState` in `Initialize`. It reads and writes string values per plugin and key in the workspace's `plugin-state.json`, for the workspace of the call in progress (`BowirePluginSettingsScope`). Outside a workspace it reads nothing and writes nothing. Work that outlives its request, such as a stream's callbacks, captures `BowirePluginSettingsScope.Current` when it starts and enters it again to record.
+- **Mark it.** Set `Learned = true` on the `BowireMethodInfo` of a method that came from traffic, not on one from a schema or from configuration.
+- **Forget it.** Implement `IBowireLearnedMethods.ForgetLearnedMethodAsync(serverUrl, service, method)` and return whether the method was learned there. The workbench offers *Forget this learned method* on a learned method's context menu and calls the `bowire.learnedmethods.v1.LearnedMethods` service (`POST /api/v1/learned-methods:forget`), in the `Kuestenlogik.Bowire.LearnedMethods` package, inside the request's workspace.
+
 ## Registration
 
 Auto-discovery is the only path. `BowireProtocolRegistry.Discover` (in `src/Kuestenlogik.Bowire/BowireProtocolRegistry.cs`) does the work:

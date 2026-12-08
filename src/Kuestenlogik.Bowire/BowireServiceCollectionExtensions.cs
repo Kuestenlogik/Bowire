@@ -165,6 +165,10 @@ public static class BowireServiceCollectionExtensions
         // BowirePluginSettingsScope, not from the lifetime.
         services.TryAddSingleton<BowirePluginSettingsStore>();
 
+        // #1151 - what plugins learn per workspace (plugin-state.json), the
+        // same scoping as their settings.
+        services.TryAddSingleton<IBowirePluginState, BowirePluginStateStore>();
+
         // #1089 — this host's protocol registry, filled by MapBowire, so a
         // surface mounted on the host reads its own plugins and not those of
         // whichever host in the process mapped last.

@@ -34,7 +34,10 @@ namespace Kuestenlogik.Bowire.Plugins;
 /// </remarks>
 public sealed class BowirePluginSettingsStore : IBowirePluginSettings
 {
-    private const string FileName = "plugin-settings.json";
+    private const string SettingsFileName = "plugin-settings.json";
+
+    /// <summary>The file under the workspace path this store reads and writes.</summary>
+    private readonly string _fileName;
 
     private static readonly JsonSerializerOptions s_write = new() { WriteIndented = true };
 
@@ -62,6 +65,22 @@ public sealed class BowirePluginSettingsStore : IBowirePluginSettings
     /// </remarks>
     private readonly Dictionary<string, (DateTime WrittenUtc, long Length)> _stampByPath =
         new(StringComparer.Ordinal);
+
+    /// <summary>The store behind <see cref="IBowireProtocol.Settings"/>: <c>plugin-settings.json</c>.</summary>
+    public BowirePluginSettingsStore() : this(SettingsFileName)
+    {
+    }
+
+    /// <summary>
+    /// #1151 - the same per-workspace file of plugin id to key to value under
+    /// another name, for what a plugin records rather than what a user sets
+    /// (<see cref="BowirePluginStateStore"/>).
+    /// </summary>
+    internal BowirePluginSettingsStore(string fileName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        _fileName = fileName;
+    }
 
     /// <inheritdoc />
     public string? GetValue(string pluginId, string key)
@@ -161,13 +180,13 @@ public sealed class BowirePluginSettingsStore : IBowirePluginSettings
     /// plugin then gets its declared default, which is what it got before
     /// this existed.
     /// </summary>
-    private static string? ResolvePath()
+    private string? ResolvePath()
     {
         if (BowirePluginSettingsScope.Current is not { } scope) return null;
 
         try
         {
-            return BowireUserContext.GetWorkspacePath(scope.WorkspaceId, scope.StorageRoot, FileName);
+            return BowireUserContext.GetWorkspacePath(scope.WorkspaceId, scope.StorageRoot, _fileName);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {

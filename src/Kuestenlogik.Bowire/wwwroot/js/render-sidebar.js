@@ -600,6 +600,13 @@
                         onClick: function () { _benchmarkMethod(svc, m); }
                     });
                 }
+                if (m.learned) {
+                    items.push({ separator: true });
+                    items.push({
+                        label: t('sidebar.method.forget'),
+                        onClick: function () { _forgetLearnedMethod(svc, m); }
+                    });
+                }
                 // #251 — the shelf joins THIS menu rather than raising a
                 // rival one. A row with two context menus racing to be the
                 // one that shows is not a feature, and the sidebar's menu is
@@ -630,7 +637,9 @@
             // whether either of the optional tags is shown.
             el('span', {
                 className: 'bowire-method-name' + (m.deprecated ? ' deprecated' : ''),
-                title: methodRowTitle(m),
+                // #1151 — say where a learned method came from; its
+                // context menu offers to forget it.
+                title: methodRowTitle(m) + (m.learned ? '\n' + t('sidebar.method.learned') : ''),
                 textContent: methodRowLabel(m)
             }),
             m.deprecated ? el('span', { className: 'bowire-method-deprecated-tag', textContent: 'DEPR' }) : null,
@@ -1532,6 +1541,40 @@
 
     // #363 — benchmark a discovered method: create a single-target
     // spec, select it, and jump to the Benchmarks rail.
+    // #1151 — forget a method the plugin learned from traffic (a Socket.IO
+    // event the server no longer uses), through the LearnedMethods rpc, then
+    // rediscover the source so the row goes.
+    async function _forgetLearnedMethod(svc, m) {
+        var ws = (typeof activeWorkspace === 'function') ? activeWorkspace() : null;
+        try {
+            var resp = await fetch(config.prefix + '/api/v1/learned-methods:forget', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    protocol: svc.source || '',
+                    serverUrl: svc.originUrl || '',
+                    service: svc.name,
+                    method: m.name,
+                    workspaceId: (typeof activeWorkspaceId === 'string' && activeWorkspaceId) ? activeWorkspaceId : '',
+                    storageRoot: (ws && ws.storageRoot) || ''
+                })
+            });
+            if (!resp.ok) {
+                var problem = null;
+                try { problem = await resp.json(); } catch { /* not JSON */ }
+                toast(t('sidebar.method.forgetFailed', {
+                    name: m.name,
+                    reason: (problem && (problem.message || problem.title)) || ('HTTP ' + resp.status)
+                }), 'error');
+                return;
+            }
+            toast(t('sidebar.method.forgotten', { name: m.name }), 'success');
+            if (svc.originUrl && typeof refreshSourceServices === 'function') refreshSourceServices(svc.originUrl);
+        } catch (err) {
+            toast(t('sidebar.method.forgetFailed', { name: m.name, reason: String(err && err.message || err) }), 'error');
+        }
+    }
+
     function _benchmarkMethod(svc, m) {
         if (typeof createBenchmarkSpec !== 'function') return;
         var spec = createBenchmarkSpec({

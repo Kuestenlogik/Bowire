@@ -26,7 +26,7 @@ The URL's path is the namespace (`/harbor`); a call can also set it with the `X-
 Socket.IO has no reflection: nothing on the wire names the events a server handles or sends. Bowire takes them from three places and lists them together:
 
 1. **Configuration.** In the plugin's settings, *Events the client sends* (`emitEvents`) and *Events the server sends* (`listenEvents`) take event names separated by commas, e.g. `join-dock, radio`. They apply to every Socket.IO server of the workspace.
-2. **Traffic.** Every event a `listen` receives, and every event an `emit` sends, is learned for the URL. The next discovery lists it, as long as the host runs.
+2. **Traffic.** Every event a `listen` receives, and every event an `emit` sends, is learned for the URL. The next discovery lists it. Learned events are kept with the workspace, in `plugin-state.json` beside `plugin-settings.json`, so they are listed again after a restart. A learned method says so in its tooltip; to drop one the server no longer uses, right-click it in the sidebar and choose *Forget this learned method*. It comes back if the server sends or receives it again. Without a workspace (the CLI, an embedded host) learned events last as long as the process.
 3. **An AsyncAPI document.** For the events in both directions with their messages, describe the server in AsyncAPI; see [below](#asyncapi).
 
 Discovery connects to check that a Socket.IO server is there and lists what it knows. It does not listen for a while: what a short sniff catches is chance, and events the server only receives never show up on the wire.

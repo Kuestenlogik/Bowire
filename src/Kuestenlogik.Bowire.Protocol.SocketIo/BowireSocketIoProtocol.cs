@@ -12,7 +12,7 @@ namespace Kuestenlogik.Bowire.Protocol.SocketIo;
 /// <summary>
 /// Bowire protocol plugin for Socket.IO 4.x servers via SocketIOClient.
 /// </summary>
-public sealed class BowireSocketIoProtocol : IBowireProtocol, IBowireStreamSubscriber, IBowireManualEntry, Kuestenlogik.Bowire.Net.IBowireProxySupport
+public sealed class BowireSocketIoProtocol : IBowireProtocol, IBowireStreamSubscriber, IBowireManualEntry, IBowireLearnedMethods, Kuestenlogik.Bowire.Net.IBowireProxySupport
 {
     /// <inheritdoc />
     public BowireManualEntryForm DescribeManualEntry() => SocketIoManualEntry.Form;
@@ -70,11 +70,18 @@ public sealed class BowireSocketIoProtocol : IBowireProtocol, IBowireStreamSubsc
     /// <summary>Resolved in <see cref="Initialize"/>; null where the host registered none (the CLI).</summary>
     private IBowirePluginSettings? _settings;
 
+    /// <summary>The one service a Socket.IO server is listed as.</summary>
+    internal const string ServiceName = "Socket.IO";
+
     /// <summary>#1148: what a listen or an emit has shown on each URL.</summary>
     internal SocketIoEventCatalog Catalog { get; } = new();
 
     public void Initialize(IServiceProvider? serviceProvider)
-        => _settings = serviceProvider?.GetService(typeof(IBowirePluginSettings)) as IBowirePluginSettings;
+    {
+        _settings = serviceProvider?.GetService(typeof(IBowirePluginSettings)) as IBowirePluginSettings;
+        // #1151 - learned events are kept with the workspace.
+        Catalog.State = serviceProvider?.GetService(typeof(IBowirePluginState)) as IBowirePluginState;
+    }
 
     /// <summary>
     /// #1148: discovery connects, which says whether a Socket.IO server is
@@ -111,16 +118,32 @@ public sealed class BowireSocketIoProtocol : IBowireProtocol, IBowireStreamSubsc
             return [];
         }
 
-        var events = SocketIoConfiguredEvents.Read(
-                _settings?.GetValue(Id, SocketIoConfiguredEvents.EmitSetting),
-                _settings?.GetValue(Id, SocketIoConfiguredEvents.ListenSetting))
-            .Concat(Catalog.Known(url));
+        var configured = SocketIoConfiguredEvents.Read(
+            _settings?.GetValue(Id, SocketIoConfiguredEvents.EmitSetting),
+            _settings?.GetValue(Id, SocketIoConfiguredEvents.ListenSetting));
 
-        return [new BowireServiceInfo("Socket.IO", "socketio", SocketIoMethods.Build(events))
+        return [new BowireServiceInfo(ServiceName, "socketio", SocketIoMethods.Build(configured, Catalog.Known(url)))
         {
             Source = "socketio", OriginUrl = serverUrl,
             Description = $"Socket.IO server at {url}"
         }];
+    }
+
+    /// <summary>
+    /// #1151: forget an event learned on <paramref name="serverUrl"/>, in the
+    /// workspace in scope. A configured event, and the generic <c>emit</c> and
+    /// <c>listen</c>, are not learned and stay.
+    /// </summary>
+    public Task<bool> ForgetLearnedMethodAsync(
+        string serverUrl, string service, string method, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(serverUrl)
+            || !string.Equals(service, ServiceName, StringComparison.Ordinal)
+            || SocketIoMethods.EventOf(method) is not { } learned)
+        {
+            return Task.FromResult(false);
+        }
+        return Task.FromResult(Catalog.Forget(serverUrl.TrimEnd('/'), learned.Name, learned.Direction));
     }
 
     /// <summary>

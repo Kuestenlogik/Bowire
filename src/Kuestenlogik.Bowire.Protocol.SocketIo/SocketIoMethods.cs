@@ -16,8 +16,15 @@ internal static class SocketIoMethods
     /// <summary>The prefix of a per-event emit method's name.</summary>
     public const string EmitPrefix = "emit:";
 
-    public static List<BowireMethodInfo> Build(IEnumerable<(string Name, SocketIoDirection Direction)> events)
+    public static List<BowireMethodInfo> Build(
+        IEnumerable<(string Name, SocketIoDirection Direction)> events,
+        IEnumerable<(string Name, SocketIoDirection Direction)>? learned = null)
     {
+        // #1151 - a learned event is marked so the workbench can forget it;
+        // one that is also configured is the configured one.
+        var configured = events.ToHashSet();
+        var learnedOnly = (learned ?? []).Where(e => !configured.Contains(e)).ToHashSet();
+
         var methods = new List<BowireMethodInfo>
         {
             new("emit", "socketio/emit", false, false, EmitInput(withEvent: true), EmitOutput(), "Unary")
@@ -26,21 +33,40 @@ internal static class SocketIoMethods
             { Summary = "Listen for events from the server" },
         };
 
-        foreach (var (name, direction) in events
+        foreach (var (name, direction) in configured
+                     .Concat(learnedOnly)
                      .Distinct()
                      .OrderBy(e => e.Name, StringComparer.Ordinal)
                      .ThenBy(e => e.Direction))
         {
             methods.Add(direction == SocketIoDirection.Listen
                 ? new BowireMethodInfo(name, $"socketio/{name}/listen", false, true, Empty(), EventOutput(), "ServerStreaming")
-                { Summary = $"Listen for '{name}' events" }
+                { Summary = $"Listen for '{name}' events", Learned = learnedOnly.Contains((name, direction)) }
                 : new BowireMethodInfo(EmitPrefix + name, $"socketio/{name}/emit", false, false, EmitInput(withEvent: false), EmitOutput(), "Unary")
-                { Summary = $"Emit '{name}' to the server" });
+                { Summary = $"Emit '{name}' to the server", Learned = learnedOnly.Contains((name, direction)) });
         }
         return methods;
     }
 
     /// <summary>The event a per-event emit method sends, or null for any other method.</summary>
+    /// <summary>
+    /// #1151 - the event and direction of a per-event method, by its name
+    /// (<c>emit:join-dock</c>, <c>radio</c>) or full name
+    /// (<c>socketio/join-dock/emit</c>, <c>socketio/radio/listen</c>); null
+    /// for the generic <c>emit</c> and <c>listen</c>.
+    /// </summary>
+    public static (string Name, SocketIoDirection Direction)? EventOf(string method)
+    {
+        if (EmitEventOf(method) is { } emitted) return (emitted, SocketIoDirection.Emit);
+        if (method.StartsWith("socketio/", StringComparison.Ordinal) && method.EndsWith("/listen", StringComparison.Ordinal)
+            && method.Length > "socketio//listen".Length)
+            return (method["socketio/".Length..^"/listen".Length], SocketIoDirection.Listen);
+        if (method is "" or "emit" or "listen" or "socketio/emit" or "socketio/listen"
+            || method.StartsWith(EmitPrefix, StringComparison.Ordinal))
+            return null;
+        return (method, SocketIoDirection.Listen);
+    }
+
     public static string? EmitEventOf(string method)
     {
         if (method.StartsWith(EmitPrefix, StringComparison.Ordinal) && method.Length > EmitPrefix.Length)
