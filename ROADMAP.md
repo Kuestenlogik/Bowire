@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**2/14 done** · 12 backlog
+**3/14 done** · 11 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -27,7 +27,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
 | [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ⬜ Backlog |  |
-| [1127](https://github.com/Kuestenlogik/Bowire/issues/1127) | Bowire | [Frames of a duplex channel never reach the field detectors](#issue-kuestenlogik-bowire-1127) | ⬜ Backlog |  |
+| [1127](https://github.com/Kuestenlogik/Bowire/issues/1127) | Bowire | [Frames of a duplex channel never reach the field detectors](#issue-kuestenlogik-bowire-1127) | ✅ Done |  |
 | [1131](https://github.com/Kuestenlogik/Bowire/issues/1131) | Bowire | [Reusing a tab for a method that streams in another tab closes that stream](#issue-kuestenlogik-bowire-1131) | ✅ Done |  |
 | [1147](https://github.com/Kuestenlogik/Bowire/issues/1147) | Bowire | [Plaintext http:// on a loopback target is reported as high](#issue-kuestenlogik-bowire-1147) | ✅ Done |  |
 
@@ -251,7 +251,7 @@ Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
 
 Follow-up of #1052, which ships the trace convention (a top-level `traceparent` in a frame, the `trace.parent` kind), stamps every call Bowire makes, and reads it from MQTT v5 user properties. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1125)
 
-#### <a id="issue-kuestenlogik-bowire-1127"></a>⬜ Backlog · [#1127](https://github.com/Kuestenlogik/Bowire/issues/1127) Frames of a duplex channel never reach the field detectors
+#### <a id="issue-kuestenlogik-bowire-1127"></a>✅ Done · [#1127](https://github.com/Kuestenlogik/Bowire/issues/1127) Frames of a duplex channel never reach the field detectors
 
 Found while testing #1049. Unary answers and server-stream frames go through `FrameProbingMiddleware.Observe` in `BowireInvokeEndpoints`; frames received on a channel (WebSocket, SignalR, any `IBowireChannel`) do not. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1127)
 
