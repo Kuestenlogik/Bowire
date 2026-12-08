@@ -40,7 +40,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
-**1/27 done** · 26 backlog
+**2/27 done** · 25 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -68,9 +68,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [584](https://github.com/Kuestenlogik/Bowire/issues/584) | Bowire | [Secrets redaction: extend to HTML report, snapshot files, and recordings](#issue-kuestenlogik-bowire-584) | ⬜ Backlog |  |
 | [611](https://github.com/Kuestenlogik/Bowire/issues/611) | Bowire | [Sidecar: add gRPC as a third transport alongside stdio and HTTP](#issue-kuestenlogik-bowire-611) | ⬜ Backlog |  |
 | [709](https://github.com/Kuestenlogik/Bowire/issues/709) | Bowire | [UnaryReplayer: eight protocol paths, each with its own copy of the shared rules](#issue-kuestenlogik-bowire-709) | ⬜ Backlog |  |
-| [782](https://github.com/Kuestenlogik/Bowire/issues/782) | Bowire | [Document the public API and drop the CS1591 suppression](#issue-kuestenlogik-bowire-782) | ⬜ Backlog |  |
 | [997](https://github.com/Kuestenlogik/Bowire/issues/997) | Bowire | [AOT and trimming readiness: explicit plugin registration, annotated reflection paths](#issue-kuestenlogik-bowire-997) | ⬜ Backlog | `area:plugin-sdk` |
 | [215](https://github.com/Kuestenlogik/Bowire/issues/215) | Bowire | [Test infra: IProcessLauncher seam in PluginManager to cover dotnet-shell-out paths](#issue-kuestenlogik-bowire-215) | ✅ Done | `area:plugin-sdk` |
+| [782](https://github.com/Kuestenlogik/Bowire/issues/782) | Bowire | [Document the public API and drop the CS1591 suppression](#issue-kuestenlogik-bowire-782) | ✅ Done |  |
 
 ### Protocol.Akka v1.6 — Hosting, cluster metrics, leases, the whole journal
 
@@ -154,6 +154,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [24](https://github.com/Kuestenlogik/Bowire.Templates/issues/24) | Templates | [Warning suppressions: NU5128 on the template pack, CS1591 in the plugin template](#issue-kuestenlogik-bowire-templates-24) | 🟡 In progress | `area:plugin-sdk` |
 | [23](https://github.com/Kuestenlogik/Bowire.Templates/issues/23) | Templates | [Scaffolded plugins start without a known advisory: SignalR.Client and TestHost pins to 10.0.13](#issue-kuestenlogik-bowire-templates-23) | ✅ Done | `area:plugin-sdk` |
 | [25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) | Templates | [No suppression without a reason in the template package](#issue-kuestenlogik-bowire-templates-25) | ✅ Done |  |
+
+### Backlog (not yet scheduled)
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [1155](https://github.com/Kuestenlogik/Bowire/issues/1155) | Bowire | [Make the types that are public only by accident internal](#issue-kuestenlogik-bowire-1155) | ⬜ Backlog |  |
 
 ## Details
 
@@ -393,10 +399,6 @@ Sidecars speak JSON-RPC 2.0 over two transports today: `stdio` (NDJSON) and `htt
 
 `UnaryReplayer.cs` is ~2700 lines with eight protocol paths — REST, gRPC unary/stream/client-stream/bidi, SSE, WebSocket, GraphQL subscription, SignalR, Socket.IO. Each runs its own frame loop, and the rules they all share are copied into each one. [[more]](https://github.com/Kuestenlogik/Bowire/issues/709)
 
-#### <a id="issue-kuestenlogik-bowire-782"></a>⬜ Backlog · [#782](https://github.com/Kuestenlogik/Bowire/issues/782) Document the public API and drop the CS1591 suppression
-
-Every packable project generates its XML documentation file, but `Directory.Build.props` suppresses CS1591 (missing XML comment for a publicly visible member). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/782)
-
 #### <a id="issue-kuestenlogik-bowire-997"></a>⬜ Backlog · [#997](https://github.com/Kuestenlogik/Bowire/issues/997) AOT and trimming readiness: explicit plugin registration, annotated reflection paths
 
 > `area:plugin-sdk`
@@ -408,6 +410,10 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 > `area:plugin-sdk`
 
 > **Status:** obsolete, not done. The premise no longer holds — the body below records why; the original proposal is in the issue history. [[more]](https://github.com/Kuestenlogik/Bowire/issues/215)
+
+#### <a id="issue-kuestenlogik-bowire-782"></a>✅ Done · [#782](https://github.com/Kuestenlogik/Bowire/issues/782) Document the public API and drop the CS1591 suppression
+
+Every packable project generates its XML documentation file, but `Directory.Build.props` suppresses CS1591 (missing XML comment for a publicly visible member). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/782)
 
 ### Protocol.Akka v1.6 — Hosting, cluster metrics, leases, the whole journal
 
@@ -540,6 +546,12 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 #### <a id="issue-kuestenlogik-bowire-templates-25"></a>✅ Done · [Kuestenlogik/Bowire.Templates#25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) No suppression without a reason in the template package
 
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
+
+### Backlog (not yet scheduled)
+
+#### <a id="issue-kuestenlogik-bowire-1155"></a>⬜ Backlog · [#1155](https://github.com/Kuestenlogik/Bowire/issues/1155) Make the types that are public only by accident internal
+
+Found while documenting the public API (#782). These types are public, but only their own project, its tests or the host's discovery use them. Each one becomes `internal` (with `InternalsVisibleTo` for tests where needed), or stays public with a stated reason. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1155)
 
 ---
 
