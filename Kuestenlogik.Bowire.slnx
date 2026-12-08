@@ -46,6 +46,7 @@
     <Project Path="tests/Kuestenlogik.Bowire.ManualEntry.Tests/Kuestenlogik.Bowire.ManualEntry.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.LearnedMethods.Tests/Kuestenlogik.Bowire.LearnedMethods.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.SecretSources.Tests/Kuestenlogik.Bowire.SecretSources.Tests.csproj" />
+    <Project Path="tests/Kuestenlogik.Bowire.Secrets.AwsSecretsManager.Tests/Kuestenlogik.Bowire.Secrets.AwsSecretsManager.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Secrets.Vault.Tests/Kuestenlogik.Bowire.Secrets.Vault.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.DataSets.Tests/Kuestenlogik.Bowire.DataSets.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Help.Tests/Kuestenlogik.Bowire.Help.Tests.csproj" />
@@ -78,6 +79,7 @@
     <Project Path="src/Kuestenlogik.Bowire.ManualEntry/Kuestenlogik.Bowire.ManualEntry.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.LearnedMethods/Kuestenlogik.Bowire.LearnedMethods.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.SecretSources/Kuestenlogik.Bowire.SecretSources.csproj" />
+    <Project Path="src/Kuestenlogik.Bowire.Secrets.AwsSecretsManager/Kuestenlogik.Bowire.Secrets.AwsSecretsManager.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.Secrets.Vault/Kuestenlogik.Bowire.Secrets.Vault.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.DataSets/Kuestenlogik.Bowire.DataSets.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.Interceptor/Kuestenlogik.Bowire.Interceptor.csproj" />

@@ -88,7 +88,7 @@ To emit a literal `{{name}}` without substitution, double the braces: `{{{{name}
 | `captured.` | `{{captured.token}}` | Values written by a pre/post script |
 | `ai.` | `{{ai.subject}}` | Session-cached AI-suggested values |
 | `keyring.` | `{{keyring.github.com/deploy-bot}}` | OS credential store — Windows Credential Manager / macOS Keychain / libsecret (see below) |
-| `vault.`, … | `{{vault.secret/app#token}}` | A secret store — HashiCorp Vault and, as their packages land, AWS Secrets Manager (`awssm.`), Azure Key Vault (`akv.`), 1Password (`onepassword.`) (see below) |
+| `vault.`, `awssm.`, … | `{{vault.secret/app#token}}` | A secret store — HashiCorp Vault, AWS Secrets Manager (`awssm.`) and, as their packages land, Azure Key Vault (`akv.`), 1Password (`onepassword.`) (see below) |
 
 ### OS keyring (`keyring.*`)
 
@@ -119,7 +119,7 @@ Each store is its own package, so a host that does not use it carries no client 
 | Prefix | Store | Package | Reference |
 |--------|-------|---------|-----------|
 | `vault.` | HashiCorp Vault | `Kuestenlogik.Bowire.Secrets.Vault` | `vault.<mount>/<path>#<field>` |
-| `awssm.` | AWS Secrets Manager | `Kuestenlogik.Bowire.Secrets.AwsSecretsManager` (planned, #1157) | `awssm.prod/db#password` |
+| `awssm.` | AWS Secrets Manager | `Kuestenlogik.Bowire.Secrets.AwsSecretsManager` | `awssm.<secret-id>` or `awssm.<secret-id>#<field>` |
 | `akv.` | Azure Key Vault | `Kuestenlogik.Bowire.Secrets.AzureKeyVault` (planned, #1158) | `akv.my-vault/db-password` |
 | `onepassword.` | 1Password | `Kuestenlogik.Bowire.Secrets.OnePassword` (planned, #1159) | `onepassword.Staging/api/credential` |
 
@@ -130,6 +130,12 @@ Install one into the standalone CLI with `bowire plugin install Kuestenlogik.Bow
 - `VAULT_ADDR`, and `VAULT_NAMESPACE` where one is used;
 - a token from `VAULT_TOKEN`, or from `~/.vault-token` after `vault login`;
 - or AppRole, with `VAULT_ROLE_ID` and `VAULT_SECRET_ID`.
+
+**AWS Secrets Manager.** The reference is the secret's name or ARN, optionally followed by `#` and a field of a secret stored as a JSON object: `{{awssm.prod/db#password}}`. Without a field the whole secret string is used; a binary secret is given as base64. The current version (`AWSCURRENT`) is read. Bowire builds the client as the AWS CLI does, so CI needs no Bowire-specific credentials:
+
+- credentials from the default chain: `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (and `AWS_SESSION_TOKEN`), `AWS_PROFILE` and the shared files, SSO, web identity (e.g. GitHub Actions OIDC), or the container or instance role;
+- the region from `AWS_REGION` or the profile;
+- `AWS_ENDPOINT_URL` where an endpoint other than AWS's is wanted.
 
 The read is **on demand and read-only**: only a reference a request contains is read, each one once per workbench session or test run, and nothing is ever written to the store. Read values are masked like `{{secret.*}}`: scrubbed to `***` at every export boundary (recordings, HAR/curl export, collection share), held back as references in code, CLI and `.http` exports, and masked in every `bowire test` report (console, JUnit, SARIF, HTML, annotations and the `bowire.test.run` MCP result). An explicit `--env vault.secret/app#token=…` wins over the store.
 

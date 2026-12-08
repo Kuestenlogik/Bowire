@@ -29,9 +29,10 @@ A message's payload schema becomes the form of the method that carries it: the i
 As with MQTT 5 since 2.13, every NATS publish, request, JetStream publish and Services request carries the call's `traceparent` and `tracestate`, as message headers. AMQP 0-9-1 carries them as headers, AMQP 1.0 as application properties (Bowire.Protocol.Amqp).
 Received messages show their headers or application properties in the frame, and a `traceparent` among them as the frame's top-level `traceparent`, so the frames join their trace on the correlated timeline.
 
-### Secrets come from Vault (#682)
+### Secrets come from Vault and AWS Secrets Manager (#682, #1157)
 `{{vault.secret/harbor/api#token}}` reads a field of a key/value secret from HashiCorp Vault when a request needs it, in the workbench and under `bowire test`. It authenticates as the Vault CLI does: `VAULT_ADDR` with `VAULT_TOKEN`, `~/.vault-token` or AppRole. The value is masked in every export, recording and test report.
-Each secret store is a package of its own (`bowire plugin install Kuestenlogik.Bowire.Secrets.Vault`), so core carries no store's client. A reference whose package is missing names the package instead of sending a placeholder. AWS Secrets Manager, Azure Key Vault and 1Password follow (#1157, #1158, #1159).
+Each secret store is a package of its own (`bowire plugin install Kuestenlogik.Bowire.Secrets.Vault`), so core carries no store's client. A reference whose package is missing names the package instead of sending a placeholder.
+`{{awssm.prod/db#password}}` reads a secret, or a field of a JSON secret, from AWS Secrets Manager through the AWS default credential chain (`Kuestenlogik.Bowire.Secrets.AwsSecretsManager`, #1157). Azure Key Vault and 1Password follow (#1158, #1159).
 The Compose request builder now also reads `{{keyring.…}}` references before it sends.
 
 ### The public API is documented (#782)

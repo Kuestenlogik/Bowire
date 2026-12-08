@@ -91,6 +91,8 @@
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.Protocol.Mqtt.Tests" />
     <!-- #682: `bowire test` reading {{vault.…}} from a Vault dev server. -->
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.Secrets.Vault.Tests" />
+    <!-- #1157: `bowire test` reading {{awssm.…}} from the moto server. -->
+    <InternalsVisibleTo Include="Kuestenlogik.Bowire.Secrets.AwsSecretsManager.Tests" />
   </ItemGroup>
   <ItemGroup>
     <!-- #688: CLDR plural categories for the translations check of bowire docs. -->

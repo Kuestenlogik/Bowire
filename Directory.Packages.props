@@ -126,6 +126,11 @@
          (Apache-2.0); HashiCorp's own .NET client stopped at 0.3.0 in 2023.
          Used only by Kuestenlogik.Bowire.Secrets.Vault, never by core. -->
     <PackageVersion Include="VaultSharp" Version="1.17.5.1" />
+    <!-- #1157 - the AWS SDK's Secrets Manager client (Apache-2.0), used only by
+         Kuestenlogik.Bowire.Secrets.AwsSecretsManager, never by core.
+         AWSSDK.Core is pinned past GHSA-9cvc-h2w8-phrp (< 4.0.3.3). -->
+    <PackageVersion Include="AWSSDK.SecretsManager" Version="4.1.1.4" />
+    <PackageVersion Include="AWSSDK.Core" Version="4.1.2" />
     <!-- Microsoft.OData.Edm — held on the 8.4.x line, NOT bumped to 9.x.
          The OData sample hosts Microsoft.AspNetCore.OData next to the
          OData plugin, and every stable AspNetCore.OData (up to 9.5.0)

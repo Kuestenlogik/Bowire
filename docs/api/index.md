@@ -83,6 +83,7 @@ the strip.
 - <xref:Kuestenlogik.Bowire.Secrets> — the secret-store seam (#682): `IBowireSecretSource`, the catalogue of known stores and their packages, and the run-scoped `BowireSecretResolver` behind `{{vault.…}}` and its siblings.
 - <xref:Kuestenlogik.Bowire.SecretSources> — the `SecretSources` gRPC service (with its REST transcoding) the workbench lists the stores and reads references through.
 - <xref:Kuestenlogik.Bowire.Secrets.Vault> — the HashiCorp Vault secret source, authenticating as the Vault CLI does.
+- <xref:Kuestenlogik.Bowire.Secrets.AwsSecretsManager> — the AWS Secrets Manager secret source, authenticating through the AWS default credential chain.
 - <xref:Kuestenlogik.Bowire.Flows.Expectations> — Flow expectations: the evaluator, the per-step rollup, and the snapshot comparer.
 - <xref:Kuestenlogik.Bowire.Recordings.Correlation> — the correlation analyser behind both the Timeline tab and `bowire recording correlate`.
 - <xref:Kuestenlogik.Bowire.Mock.Management> — the `{basePath}/api/mocks` surface for UI-driven mock servers, plus the host manager.
