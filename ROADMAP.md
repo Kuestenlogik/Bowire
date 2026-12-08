@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**8/20 done** · 12 backlog
+**9/20 done** · 11 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -27,7 +27,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
 | [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ⬜ Backlog |  |
 | [1151](https://github.com/Kuestenlogik/Bowire/issues/1151) | Bowire | [Socket.IO: learned events survive a restart](#issue-kuestenlogik-bowire-1151) | ⬜ Backlog |  |
-| [1153](https://github.com/Kuestenlogik/Bowire/issues/1153) | Bowire | [Workbench: a Windows file path as --url shows as /C:/… with no services](#issue-kuestenlogik-bowire-1153) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ✅ Done |  |
 | [1127](https://github.com/Kuestenlogik/Bowire/issues/1127) | Bowire | [Frames of a duplex channel never reach the field detectors](#issue-kuestenlogik-bowire-1127) | ✅ Done |  |
 | [1131](https://github.com/Kuestenlogik/Bowire/issues/1131) | Bowire | [Reusing a tab for a method that streams in another tab closes that stream](#issue-kuestenlogik-bowire-1131) | ✅ Done |  |
@@ -36,6 +35,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1149](https://github.com/Kuestenlogik/Bowire/issues/1149) | Bowire | [Explore sidebar shows the Socket.IO service as 'IO'](#issue-kuestenlogik-bowire-1149) | ✅ Done |  |
 | [1150](https://github.com/Kuestenlogik/Bowire/issues/1150) | Bowire | [AsyncAPI: message payload schemas become the form fields of send and receive operations](#issue-kuestenlogik-bowire-1150) | ✅ Done |  |
 | [1152](https://github.com/Kuestenlogik/Bowire/issues/1152) | Bowire | [AsyncAPI: no binding resolver in the workbench host, every operation call fails](#issue-kuestenlogik-bowire-1152) | ✅ Done |  |
+| [1153](https://github.com/Kuestenlogik/Bowire/issues/1153) | Bowire | [Workbench: a Windows file path as --url shows as /C:/… with no services](#issue-kuestenlogik-bowire-1153) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -212,10 +212,6 @@ Follow-up of #1052, which ships the trace convention (a top-level `traceparent` 
 
 Since #1148, the Socket.IO plugin learns every event a listen receives or an emit sends, per URL, and lists it at the next discovery. The catalog lives in memory: when the host restarts, the learned events are gone until traffic shows them again. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1151)
 
-#### <a id="issue-kuestenlogik-bowire-1153"></a>⬜ Backlog · [#1153](https://github.com/Kuestenlogik/Bowire/issues/1153) Workbench: a Windows file path as --url shows as /C:/… with no services
-
-`bowire --url C:/path/harbor.asyncapi.yaml` (a Windows path with a forward slash, here to an AsyncAPI document): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1153)
-
 #### <a id="issue-kuestenlogik-bowire-1017"></a>✅ Done · [#1017](https://github.com/Kuestenlogik/Bowire/issues/1017) bowire discover refuses the grpcweb@ hint that list and the workbench accept
 
 `bowire discover` refuses the `grpcweb@` hint, while `bowire list` and the workbench accept it. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1017)
@@ -247,6 +243,10 @@ AsyncAPI methods carry no fields: `BuildV3Method` (and the v2 path) gives every 
 #### <a id="issue-kuestenlogik-bowire-1152"></a>✅ Done · [#1152](https://github.com/Kuestenlogik/Bowire/issues/1152) AsyncAPI: no binding resolver in the workbench host, every operation call fails
 
 In the workbench (`bowire --url <asyncapi document>`), every call of an AsyncAPI operation fails with: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1152)
+
+#### <a id="issue-kuestenlogik-bowire-1153"></a>✅ Done · [#1153](https://github.com/Kuestenlogik/Bowire/issues/1153) Workbench: a Windows file path as --url shows as /C:/… with no services
+
+`bowire --url C:/path/harbor.asyncapi.yaml` (a Windows path with a forward slash, here to an AsyncAPI document): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1153)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
