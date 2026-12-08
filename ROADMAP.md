@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**1/14 done** · 13 backlog
+**2/14 done** · 12 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -28,8 +28,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
 | [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ⬜ Backlog |  |
 | [1127](https://github.com/Kuestenlogik/Bowire/issues/1127) | Bowire | [Frames of a duplex channel never reach the field detectors](#issue-kuestenlogik-bowire-1127) | ⬜ Backlog |  |
-| [1147](https://github.com/Kuestenlogik/Bowire/issues/1147) | Bowire | [Plaintext http:// on a loopback target is reported as high](#issue-kuestenlogik-bowire-1147) | ⬜ Backlog |  |
 | [1131](https://github.com/Kuestenlogik/Bowire/issues/1131) | Bowire | [Reusing a tab for a method that streams in another tab closes that stream](#issue-kuestenlogik-bowire-1131) | ✅ Done |  |
+| [1147](https://github.com/Kuestenlogik/Bowire/issues/1147) | Bowire | [Plaintext http:// on a loopback target is reported as high](#issue-kuestenlogik-bowire-1147) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -255,13 +255,13 @@ Follow-up of #1052, which ships the trace convention (a top-level `traceparent` 
 
 Found while testing #1049. Unary answers and server-stream frames go through `FrameProbingMiddleware.Observe` in `BowireInvokeEndpoints`; frames received on a channel (WebSocket, SignalR, any `IBowireChannel`) do not. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1127)
 
-#### <a id="issue-kuestenlogik-bowire-1147"></a>⬜ Backlog · [#1147](https://github.com/Kuestenlogik/Bowire/issues/1147) Plaintext http:// on a loopback target is reported as high
-
-`BWR-BUILTIN-TLS-001` (src/Kuestenlogik.Bowire.Security.Scanner/SecurityBuiltins.cs) reports "Target serves plaintext http://" as **high** (CVSS 7.4) for every http:// target, also one on loopback. In CI the scan runs against a host on the runner (e.g. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1147)
-
 #### <a id="issue-kuestenlogik-bowire-1131"></a>✅ Done · [#1131](https://github.com/Kuestenlogik/Bowire/issues/1131) Reusing a tab for a method that streams in another tab closes that stream
 
 Found while browser-checking the Akka plugin's cluster topology (Kuestenlogik/Bowire.Protocol.Akka#149). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1131)
+
+#### <a id="issue-kuestenlogik-bowire-1147"></a>✅ Done · [#1147](https://github.com/Kuestenlogik/Bowire/issues/1147) Plaintext http:// on a loopback target is reported as high
+
+`BWR-BUILTIN-TLS-001` (src/Kuestenlogik.Bowire.Security.Scanner/SecurityBuiltins.cs) reports "Target serves plaintext http://" as **high** (CVSS 7.4) for every http:// target, also one on loopback. In CI the scan runs against a host on the runner (e.g. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1147)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
