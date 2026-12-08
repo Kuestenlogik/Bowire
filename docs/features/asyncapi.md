@@ -37,6 +37,31 @@ The sidebar now shows every channel as a service, every operation as a method, e
 
 The document does not have to be reachable under a URL or a path on the machine Bowire runs on. Drop it on **Upload schema files** in a workspace's **Sources** (`.yaml`, `.yml` or `.json`; see [schema files](schema-files.md)). A file with a top-level `asyncapi` key is read by this plugin, whatever else shares its extension. Its channels are listed under the file's name, and calls go to the servers and bindings the document declares.
 
+## Message forms
+
+A message's payload schema is the form of the method that carries it: the input of a `send`, the output of a `receive`. The form follows JSON Schema the way the OpenAPI forms do:
+
+| Schema | Form |
+|---|---|
+| `object` with `properties` | one field per property; `required` marks the field |
+| nested `object` | a nested group of fields |
+| `array` | a repeated field of its `items` type |
+| `enum` | a dropdown |
+| `integer` / `number` / `boolean` / `string` | a typed input; `format` (`int32`, `float`, `date-time`, …) is shown with it |
+| `object` with only `additionalProperties` | key/value pairs |
+| `allOf` | the properties of all branches, merged |
+| `oneOf` / `anyOf`, `type: [x, "null"]` | the first branch that is not `null` |
+
+`description` and `example` (else `examples[0]`, else `default`) are shown with each field. A schema that reaches itself is cut where it recurs.
+
+A payload that is not an object (`type: integer`, `type: string`, an array) has no properties to make fields of: the form has one field, `value`, and the call sends the value itself, `3` rather than `{"value": 3}`. A free-form object (no `properties`) has no fields; write it in the JSON tab.
+
+References are followed inside the document: `#/components/messages/…`, `#/channels/…/messages/…`, `#/components/schemas/…`. A reference to another file is not, and a payload in another schema format (`schemaFormat` Avro or Protobuf) has no fields.
+
+Which message an operation carries: its `messages[]` (one method per message when there are several), else its channel's message when the channel has exactly one. In AsyncAPI 2.x, the `message` of `publish` / `subscribe`, and one method per `message.oneOf[]` entry.
+
+A `send` is one message: the workbench shows it as one payload with its form, not as a list of messages.
+
 ## Supported bindings
 
 Every binding key below resolves to a resolver that maps the AsyncAPI channel and its `bindings.*` fields onto a wire plugin's call. What each can do differs by direction: a `send` operation is a unary publish, a `receive` operation is a subscription that streams into the response pane. Nothing here throws at you: a binding without a subscribe shape yet answers a `receive` with one `{"error": …}` frame that says so, and a binding whose wire plugin is not loaded says which package to add.

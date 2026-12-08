@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Collections.Concurrent;
+using System.Text.Json.Nodes;
 using Kuestenlogik.Bowire.Mocking;
 using Kuestenlogik.Bowire.Models;
 using Neuroglia.AsyncApi;
@@ -150,11 +151,25 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>>>>
         _v2BindingsByUrl = new(StringComparer.Ordinal);
 
+    // #1150 - the methods whose form wraps a payload that is not an
+    // object in one `value` field: source URL -> "channel\nmethod". Their
+    // messages are unwrapped before they are sent.
+    private readonly ConcurrentDictionary<string, HashSet<string>> _wrappedByUrl = new(StringComparer.Ordinal);
+
     // Resolvers picked up at Initialize time (one per wire-binding key).
     // The dict is populated once the host hands us a service provider
     // carrying a BowireProtocolRegistry; until then InvokeAsync returns
     // a clear "no registry available" error rather than guessing.
-    private readonly Dictionary<string, IAsyncApiBindingResolver> _resolvers = new(StringComparer.OrdinalIgnoreCase);
+    //
+    // #1152 - built against the registry the plugin is called with, not
+    // only at Initialize: a host keeps its registry in BowireHostRegistry,
+    // which it sets after the plugins' Initialize loop, and a plugin
+    // refresh replaces it. The table is rebuilt when the registry changes.
+    private volatile ResolverTable? _resolverTable;
+    private IServiceProvider? _services;
+
+    private sealed record ResolverTable(
+        BowireProtocolRegistry Registry, IReadOnlyDictionary<string, IAsyncApiBindingResolver> Resolvers);
 
     public string Name => "AsyncAPI";
     public string Description => "AsyncAPI-described event-driven APIs — channel discovery across pub/sub bindings.";
@@ -183,9 +198,33 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
     /// </summary>
     public void Initialize(IServiceProvider? serviceProvider)
     {
-        if (serviceProvider is null) return;
-        var registry = (BowireProtocolRegistry?)serviceProvider.GetService(typeof(BowireProtocolRegistry));
-        if (registry is null) return;
+        _services = serviceProvider;
+        _resolverTable = null;
+        _ = Resolvers();
+    }
+
+    /// <summary>
+    /// The binding resolvers for the registry the host holds now: the one
+    /// registered as a service, else the host's <see cref="BowireHostRegistry"/>
+    /// (#1152). Empty until the host has one.
+    /// </summary>
+    private IReadOnlyDictionary<string, IAsyncApiBindingResolver> Resolvers()
+    {
+        var registry = (BowireProtocolRegistry?)_services?.GetService(typeof(BowireProtocolRegistry))
+            ?? ((BowireHostRegistry?)_services?.GetService(typeof(BowireHostRegistry)))?.Registry;
+        if (registry is null) return new Dictionary<string, IAsyncApiBindingResolver>();
+        var table = _resolverTable;
+        if (table is null || !ReferenceEquals(table.Registry, registry))
+        {
+            table = new ResolverTable(registry, BuildResolvers(registry));
+            _resolverTable = table;
+        }
+        return table.Resolvers;
+    }
+
+    private static Dictionary<string, IAsyncApiBindingResolver> BuildResolvers(BowireProtocolRegistry registry)
+    {
+        var resolvers = new Dictionary<string, IAsyncApiBindingResolver>(StringComparer.OrdinalIgnoreCase);
 
         // Resolvers are owned by this plugin and pinned to the registry the
         // host wires up at startup. Phase A3 shipped MQTT; Phase B added
@@ -206,27 +245,27 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
         // drives HttpClient directly, because AsyncAPI HTTP-bound
         // documents don't carry an OpenAPI overlay the REST plugin
         // would need to invoke against.
-        _resolvers["mqtt"] = new MqttBindingResolver(registry);
-        _resolvers["mqtt5"] = new MqttBindingResolver(registry, bindingId: "mqtt5");
-        _resolvers["kafka"] = new KafkaBindingResolver(registry);
-        _resolvers["ws"] = new WebSocketBindingResolver(registry);
+        resolvers["mqtt"] = new MqttBindingResolver(registry);
+        resolvers["mqtt5"] = new MqttBindingResolver(registry, bindingId: "mqtt5");
+        resolvers["kafka"] = new KafkaBindingResolver(registry);
+        resolvers["ws"] = new WebSocketBindingResolver(registry);
         // #1148 - Socket.IO. AsyncAPI names no Socket.IO protocol, so the
         // ids are Bowire's own: `socketio` over HTTP, `socketio-secure` over
         // HTTPS, like `kafka-secure`. Each channel is one event.
-        _resolvers["socketio"] = new SocketIoBindingResolver(registry);
-        _resolvers["socketio-secure"] = new SocketIoBindingResolver(registry, bindingId: "socketio-secure");
-        _resolvers["http"] = new HttpBindingResolver();
+        resolvers["socketio"] = new SocketIoBindingResolver(registry);
+        resolvers["socketio-secure"] = new SocketIoBindingResolver(registry, bindingId: "socketio-secure");
+        resolvers["http"] = new HttpBindingResolver();
         // Phase C — AMQP. One plugin, two binding keys: `amqp` for the
         // 0.9.1 spec, `amqp1` for the 1.0 spec. The wire plugin's URL
         // scheme decides which actual wire (RabbitMQ.Client vs
         // AMQPNetLite) carries the publish.
-        _resolvers["amqp"] = new AmqpBindingResolver(registry);
-        _resolvers["amqp1"] = new AmqpBindingResolver(registry, bindingId: "amqp1");
+        resolvers["amqp"] = new AmqpBindingResolver(registry);
+        resolvers["amqp1"] = new AmqpBindingResolver(registry, bindingId: "amqp1");
         // Phase C — NATS. Dispatches `send` operations to the NATS
         // wire plugin's publish method; `queue` / `replyTo` from
         // bindings.nats land on the plugin's `queue_group` /
         // `reply_to` metadata.
-        _resolvers["nats"] = new NatsBindingResolver(registry);
+        resolvers["nats"] = new NatsBindingResolver(registry);
         // Phase C — SNS + SQS. AWS wire plugins still pending; the
         // resolvers register now so document discovery recognises the
         // binding keys and the invoke path surfaces a meaningful
@@ -234,8 +273,9 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
         // resolver registered" fall-through. Once the wire plugins
         // land the resolvers wire through to the registered Bowire
         // protocol with id "sns" / "sqs" automatically.
-        _resolvers["sns"] = new SnsBindingResolver(registry);
-        _resolvers["sqs"] = new SqsBindingResolver(registry);
+        resolvers["sns"] = new SnsBindingResolver(registry);
+        resolvers["sqs"] = new SqsBindingResolver(registry);
+        return resolvers;
     }
 
     public async Task<List<BowireServiceInfo>> DiscoverAsync(
@@ -301,7 +341,11 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
                 _bindingsByUrl[serverUrl] =
                     AsyncApiBindingsExtractor.ExtractV3OperationBindings(load.NormalisedYaml);
                 var v3Messages = AsyncApiBindingsExtractor.ExtractV3OperationMessages(load.NormalisedYaml);
-                return MapV3Channels(v3, serverUrl, v3Messages);
+                var v3Wrapped = new HashSet<string>(StringComparer.Ordinal);
+                var v3Services = MapV3Channels(v3, serverUrl, v3Messages,
+                    AsyncApiPayloads.ReadV3(load.NormalisedYaml), v3Wrapped);
+                _wrappedByUrl[serverUrl] = v3Wrapped;
+                return v3Services;
             case V2AsyncApiDocument v2:
                 // V2 cache lives alongside V3 so InvokeAsync's branch
                 // can find the channel + operation + server without
@@ -317,7 +361,11 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
                     AsyncApiBindingsExtractor.ExtractV2ChannelBindings(load.NormalisedYaml);
                 var v2Messages =
                     AsyncApiBindingsExtractor.ExtractV2OperationMessages(load.NormalisedYaml);
-                return MapV2Channels(v2, serverUrl, v2Messages);
+                var v2Wrapped = new HashSet<string>(StringComparer.Ordinal);
+                var v2Services = MapV2Channels(v2, serverUrl, v2Messages,
+                    AsyncApiPayloads.ReadV2(load.NormalisedYaml), v2Wrapped);
+                _wrappedByUrl[serverUrl] = v2Wrapped;
+                return v2Services;
             default:
                 return [];
         }
@@ -330,7 +378,7 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
     /// The operation's <c>action</c> (send / receive) drives the streaming
     /// direction:
     /// <list type="bullet">
-    ///   <item><c>send</c> → client streams toward the broker (we publish)</item>
+    ///   <item><c>send</c> → one message toward the broker (we publish)</item>
     ///   <item><c>receive</c> → server streams toward us (we subscribe)</item>
     /// </list>
     /// Channels that no operation references still get a service entry so the
@@ -349,7 +397,8 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
 
     private static List<BowireServiceInfo> MapV3Channels(
         V3AsyncApiDocument document, string sourceUrl,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> messagesByOp)
+        IReadOnlyDictionary<string, IReadOnlyList<string>> messagesByOp,
+        AsyncApiPayloads payloads, HashSet<string> wrapped)
     {
         var apiTitle = document.Info?.Title ?? "AsyncAPI";
         var apiVersion = document.Info?.Version;
@@ -397,13 +446,15 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
                         {
                             methods.Add(BuildV3Method(
                                 $"{opKey}{MessageOverloadSeparator}{messageName}",
-                                messageName, isSend, channel, channelKey, apiTitle));
+                                messageName, isSend, channel, channelKey, apiTitle,
+                                payloads.Payload(opKey, messageName), payloads.Root, wrapped));
                         }
                     }
                     else
                     {
                         methods.Add(BuildV3Method(
-                            opKey, messageName: null, isSend, channel, channelKey, apiTitle));
+                            opKey, messageName: null, isSend, channel, channelKey, apiTitle,
+                            payloads.Payload(opKey, null), payloads.Root, wrapped));
                     }
                 }
             }
@@ -450,17 +501,22 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
     /// </summary>
     private static BowireMethodInfo BuildV3Method(
         string methodName, string? messageName, bool isSend,
-        V3ChannelDefinition channel, string channelKey, string apiTitle)
+        V3ChannelDefinition channel, string channelKey, string apiTitle,
+        JsonNode? payload, JsonNode? root, HashSet<string> wrapped)
     {
         var inputName = messageName ?? methodName + "Request";
-        var outputName = messageName is null ? methodName + "Response" : methodName + "Response";
+        var outputName = methodName + "Response";
+        var (input, output) = PayloadTypes(inputName, outputName, isSend, payload, root, channelKey, methodName, wrapped);
         return new BowireMethodInfo(
             Name: methodName,
             FullName: $"{apiTitle}.{channelKey}.{methodName}",
-            ClientStreaming: isSend,
+            // #1150 - a send is one message: the wire plugins publish the
+            // first message they are given, so the workbench shows it as a
+            // single payload with its form, not a list of messages.
+            ClientStreaming: false,
             ServerStreaming: !isSend,
-            InputType: new BowireMessageInfo(inputName, inputName, []),
-            OutputType: new BowireMessageInfo(outputName, outputName, []),
+            InputType: input,
+            OutputType: output,
             MethodType: isSend ? "asyncapi-send" : "asyncapi-receive")
         {
             Summary = channel.Title ?? channel.Summary,
@@ -477,7 +533,7 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
     /// <summary>
     /// V2 channel + operation walker. Same shape as the V3 walker — one
     /// service per channel, methods carry the send/receive direction on
-    /// <c>ClientStreaming</c> / <c>ServerStreaming</c> — but V2 wires
+    /// <c>MethodType</c> and <c>ServerStreaming</c> — but V2 wires
     /// operations into the channel directly via the <c>publish</c> and
     /// <c>subscribe</c> properties instead of a separate top-level
     /// <c>operations</c> block. Polarity inverts as in V3: AsyncAPI tags
@@ -486,14 +542,15 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
     ///   <item><c>channel.subscribe</c> = application subscribes from the
     ///     broker → Bowire receives (server-streaming, "asyncapi-receive")</item>
     ///   <item><c>channel.publish</c> = application publishes to the
-    ///     broker → Bowire sends (client-streaming, "asyncapi-send")</item>
+    ///     broker → Bowire sends (one message, "asyncapi-send")</item>
     /// </list>
     /// Channels without operations still get a service entry so the
     /// sidebar surfaces the topology — matches V3.
     /// </summary>
     private static List<BowireServiceInfo> MapV2Channels(
         V2AsyncApiDocument document, string sourceUrl,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> messagesByChannelSlot)
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> messagesByChannelSlot,
+        AsyncApiPayloads payloads, HashSet<string> wrapped)
     {
         var apiTitle = document.Info?.Title ?? "AsyncAPI";
         var apiVersion = document.Info?.Version;
@@ -508,12 +565,12 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
             if (channel.Publish is not null)
             {
                 AppendV2Methods(methods, channel.Publish, channel, channelKey, apiTitle,
-                    isSend: true, oneOfMessages: TryGetSlotMessages(perSlot, "publish"));
+                    isSend: true, oneOfMessages: TryGetSlotMessages(perSlot, "publish"), payloads, wrapped);
             }
             if (channel.Subscribe is not null)
             {
                 AppendV2Methods(methods, channel.Subscribe, channel, channelKey, apiTitle,
-                    isSend: false, oneOfMessages: TryGetSlotMessages(perSlot, "subscribe"));
+                    isSend: false, oneOfMessages: TryGetSlotMessages(perSlot, "subscribe"), payloads, wrapped);
             }
 
             services.Add(new BowireServiceInfo(
@@ -559,8 +616,10 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
     /// </summary>
     private static void AppendV2Methods(
         List<BowireMethodInfo> methods, V2OperationDefinition op, V2ChannelDefinition channel,
-        string channelKey, string apiTitle, bool isSend, IReadOnlyList<string> oneOfMessages)
+        string channelKey, string apiTitle, bool isSend, IReadOnlyList<string> oneOfMessages,
+        AsyncApiPayloads payloads, HashSet<string> wrapped)
     {
+        var slot = AsyncApiPayloads.V2Key(channelKey, isSend ? "publish" : "subscribe");
         if (oneOfMessages.Count > 1)
         {
             // Multi-message slot — emit one method per declared
@@ -576,13 +635,15 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
                 methods.Add(BuildV2Method(
                     op, channel, channelKey, apiTitle, isSend,
                     overrideName: $"{opBase}{MessageOverloadSeparator}{messageName}",
-                    messageName: messageName));
+                    messageName: messageName,
+                    payloads.Payload(slot, messageName), payloads.Root, wrapped));
             }
         }
         else
         {
             methods.Add(BuildV2Method(op, channel, channelKey, apiTitle, isSend,
-                overrideName: null, messageName: null));
+                overrideName: null, messageName: null,
+                payloads.Payload(slot, null), payloads.Root, wrapped));
         }
     }
 
@@ -596,7 +657,8 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
     private static BowireMethodInfo BuildV2Method(
         V2OperationDefinition op, V2ChannelDefinition channel,
         string channelKey, string apiTitle, bool isSend,
-        string? overrideName, string? messageName)
+        string? overrideName, string? messageName,
+        JsonNode? payload, JsonNode? root, HashSet<string> wrapped)
     {
         var opName = overrideName ??
             (!string.IsNullOrWhiteSpace(op.OperationId)
@@ -608,13 +670,17 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
         // for backwards compatibility with the V2 sample tests.
         var inputName = messageName ?? opName + "Request";
         var outputName = messageName ?? opName + "Response";
+        var (input, output) = PayloadTypes(inputName, outputName, isSend, payload, root, channelKey, opName, wrapped);
         return new BowireMethodInfo(
             Name: opName,
             FullName: $"{apiTitle}.{channelKey}.{opName}",
-            ClientStreaming: isSend,
+            // #1150 - a send is one message: the wire plugins publish the
+            // first message they are given, so the workbench shows it as a
+            // single payload with its form, not a list of messages.
+            ClientStreaming: false,
             ServerStreaming: !isSend,
-            InputType: new BowireMessageInfo(inputName, inputName, []),
-            OutputType: new BowireMessageInfo(outputName, outputName, []),
+            InputType: input,
+            OutputType: output,
             MethodType: isSend ? "asyncapi-send" : "asyncapi-receive")
         {
             Summary = op.Summary ?? channel.Description,
@@ -625,6 +691,28 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
             HttpPath = channelKey
         };
     }
+
+    /// <summary>
+    /// #1150 - a method's input and output types: the message's payload
+    /// fields on the side the message travels (input for a send, output for a
+    /// receive), an empty type on the other. A send whose form wraps a payload
+    /// that is not an object is recorded in <paramref name="wrapped"/>.
+    /// </summary>
+    private static (BowireMessageInfo Input, BowireMessageInfo Output) PayloadTypes(
+        string inputName, string outputName, bool isSend, JsonNode? payload, JsonNode? root,
+        string channelKey, string methodName, HashSet<string> wrapped)
+    {
+        var empty = (string name) => new BowireMessageInfo(name, name, []);
+        if (isSend)
+        {
+            var (input, wraps) = JsonSchemaForm.Describe(inputName, payload, root);
+            if (wraps) wrapped.Add(WrappedKey(channelKey, methodName));
+            return (input, empty(outputName));
+        }
+        return (empty(inputName), JsonSchemaForm.Describe(outputName, payload, root).Message);
+    }
+
+    private static string WrappedKey(string service, string method) => service + "\n" + method;
 
     public async Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
@@ -641,6 +729,8 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
         // cached as such, and only then report "not discovered".
         var (resolver, ctx, error) = ResolveInvocation(serverUrl, service, method);
         if (error is not null) return Error(error);
+        if (_wrappedByUrl.TryGetValue(serverUrl, out var wrapped) && wrapped.Contains(WrappedKey(service, method)))
+            jsonMessages = jsonMessages.ConvertAll(JsonSchemaForm.Unwrap);
         return await resolver!.InvokeAsync(ctx!, jsonMessages, metadata, ct).ConfigureAwait(false);
     }
 
@@ -694,7 +784,7 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
             return (null, null, $"Server '{serverName}' has no protocol declared.");
         }
 
-        if (!_resolvers.TryGetValue(server.Protocol, out var resolver))
+        if (!Resolvers().TryGetValue(server.Protocol, out var resolver))
         {
             return (null, null, 
                 $"No AsyncAPI binding resolver registered for protocol '{server.Protocol}'. " +
@@ -778,7 +868,7 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
             return (null, null, $"V2 server '{serverName}' has no protocol declared.");
         }
 
-        if (!_resolvers.TryGetValue(server.Protocol, out var resolver))
+        if (!Resolvers().TryGetValue(server.Protocol, out var resolver))
         {
             return (null, null, 
                 $"No AsyncAPI binding resolver registered for protocol '{server.Protocol}'. " +

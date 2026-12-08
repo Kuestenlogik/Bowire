@@ -261,7 +261,7 @@ public sealed class BowireAsyncApiProtocolTests
         var sendOp = Assert.Single(turnOnOff.Methods);
         Assert.Equal("sendTurnOnOff", sendOp.Name);
         Assert.Equal("asyncapi-send", sendOp.MethodType);
-        Assert.True(sendOp.ClientStreaming);
+        Assert.False(sendOp.ClientStreaming); // #1150: one message, not a stream
         Assert.False(sendOp.ServerStreaming);
         Assert.Equal("smarthome/light/{room}/action", sendOp.HttpPath);
     }
@@ -324,12 +324,12 @@ public sealed class BowireAsyncApiProtocolTests
         Assert.True(measuredOp.ServerStreaming);
         Assert.Equal("smarthome/light/measured", measuredOp.HttpPath);
 
-        // Send operation → client-streaming (us → broker)
+        // Send operation → one message (us → broker)
         var turnOnOff = services.Single(s => s.Name == "turnOnOff");
         var sendOp = Assert.Single(turnOnOff.Methods);
         Assert.Equal("sendTurnOnOff", sendOp.Name);
         Assert.Equal("asyncapi-send", sendOp.MethodType);
-        Assert.True(sendOp.ClientStreaming);
+        Assert.False(sendOp.ClientStreaming); // #1150: one message, not a stream
         Assert.False(sendOp.ServerStreaming);
         Assert.Equal("smarthome/light/{room}/action", sendOp.HttpPath);
     }
