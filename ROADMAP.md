@@ -140,6 +140,28 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [102](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/102) | Protocol.Kafka | [Trace context in Kafka headers](#issue-kuestenlogik-bowire-protocol-kafka-102) | ⬜ Backlog |  |
 | [103](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/103) | Protocol.Kafka | [Brokers as a topology](#issue-kuestenlogik-bowire-protocol-kafka-103) | ⬜ Backlog |  |
 
+### Protocol.OnboardApi v0.1 — See a domain, send to it, record and replay
+
+**0/6 done** · 6 backlog
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [1](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1) | Protocol.OnboardApi | [onboardapi (DDS) protocol plugin for Bowire](#issue-kuestenlogik-bowire-protocol-onboardapi-1) | ⬜ Backlog |  |
+| [2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) | Protocol.OnboardApi | [Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time](#issue-kuestenlogik-bowire-protocol-onboardapi-2) | ⬜ Backlog |  |
+| [3](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3) | Protocol.OnboardApi | [Discovery: the services and clients of a DDS domain](#issue-kuestenlogik-bowire-protocol-onboardapi-3) | ⬜ Backlog |  |
+| [4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) | Protocol.OnboardApi | [Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams](#issue-kuestenlogik-bowire-protocol-onboardapi-4) | ⬜ Backlog |  |
+| [5](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5) | Protocol.OnboardApi | [Record and replay a session on a domain](#issue-kuestenlogik-bowire-protocol-onboardapi-5) | ⬜ Backlog |  |
+| [6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) | Protocol.OnboardApi | [Integration test against the digital twin on a Windows runner](#issue-kuestenlogik-bowire-protocol-onboardapi-6) | ⬜ Backlog |  |
+
+### Protocol.OnboardApi v0.2 — Without hardware: decoys and an agent at the controls
+
+**0/2 done** · 2 backlog
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [7](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7) | Protocol.OnboardApi | [Decoys: camera and gimbal played by Bowire's mock server over DDS](#issue-kuestenlogik-bowire-protocol-onboardapi-7) | ⬜ Backlog |  |
+| [8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) | Protocol.OnboardApi | [An AI agent flies the drone over Bowire's MCP sidecar](#issue-kuestenlogik-bowire-protocol-onboardapi-8) | ⬜ Backlog |  |
+
 ### Protocol.Surgewave v0.2 — Typed produce through the Schema Registry
 
 **3/6 done** · 3 backlog
@@ -170,20 +192,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [24](https://github.com/Kuestenlogik/Bowire.Templates/issues/24) | Templates | [Warning suppressions: NU5128 on the template pack, CS1591 in the plugin template](#issue-kuestenlogik-bowire-templates-24) | 🟡 In progress | `area:plugin-sdk` |
 | [23](https://github.com/Kuestenlogik/Bowire.Templates/issues/23) | Templates | [Scaffolded plugins start without a known advisory: SignalR.Client and TestHost pins to 10.0.13](#issue-kuestenlogik-bowire-templates-23) | ✅ Done | `area:plugin-sdk` |
 | [25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) | Templates | [No suppression without a reason in the template package](#issue-kuestenlogik-bowire-templates-25) | ✅ Done |  |
-
-### Backlog (not yet scheduled)
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [1](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1) | Protocol.OnboardApi | [onboardapi (DDS) protocol plugin for Bowire](#issue-kuestenlogik-bowire-protocol-onboardapi-1) | ⬜ Backlog |  |
-| [2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) | Protocol.OnboardApi | [Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time](#issue-kuestenlogik-bowire-protocol-onboardapi-2) | ⬜ Backlog |  |
-| [3](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3) | Protocol.OnboardApi | [Discovery: the services and clients of a DDS domain](#issue-kuestenlogik-bowire-protocol-onboardapi-3) | ⬜ Backlog |  |
-| [4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) | Protocol.OnboardApi | [Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams](#issue-kuestenlogik-bowire-protocol-onboardapi-4) | ⬜ Backlog |  |
-| [5](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5) | Protocol.OnboardApi | [Record and replay a session on a domain](#issue-kuestenlogik-bowire-protocol-onboardapi-5) | ⬜ Backlog |  |
-| [6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) | Protocol.OnboardApi | [Integration test against the digital twin on a Windows runner](#issue-kuestenlogik-bowire-protocol-onboardapi-6) | ⬜ Backlog |  |
-| [7](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7) | Protocol.OnboardApi | [Decoys: camera and gimbal played by Bowire's mock server over DDS](#issue-kuestenlogik-bowire-protocol-onboardapi-7) | ⬜ Backlog |  |
-| [8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) | Protocol.OnboardApi | [An AI agent flies the drone over Bowire's MCP sidecar](#issue-kuestenlogik-bowire-protocol-onboardapi-8) | ⬜ Backlog |  |
-| [999](https://github.com/Kuestenlogik/Bowire/issues/999) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-999) | ⬜ Backlog |  |
 
 ## Details
 
@@ -545,6 +553,42 @@ Bowire 2.13 (Kuestenlogik/Bowire#1052) follows one request across protocols by i
 
 Bowire 2.13 (Kuestenlogik/Bowire#1049) brings a topology view and the `BowireTopology` contract (`Kuestenlogik.Bowire.Topology`): nodes with status, roles, detail and scoped actions, edges with status, written into a top-level `topology` field. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/103)
 
+### Protocol.OnboardApi v0.1 — See a domain, send to it, record and replay
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-1"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#1](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1) onboardapi (DDS) protocol plugin for Bowire
+
+Bowire gets a protocol plugin for Rheinmetall's [onboardapi](https://github.com/Rheinmetall/onboardapi): the onboard interface of the Battlesuite, published with the [TacticalAPI](https://github.com/Rheinmetall/tacticalapi) in September 2026. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-2"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time
+
+Part of #1. Settle before code lands. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-3"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#3](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3) Discovery: the services and clients of a DDS domain
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-4"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-5"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#5](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5) Record and replay a session on a domain
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-6"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) Integration test against the digital twin on a Windows runner
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6)
+
+### Protocol.OnboardApi v0.2 — Without hardware: decoys and an agent at the controls
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-7"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#7](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7) Decoys: camera and gimbal played by Bowire's mock server over DDS
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-8"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) An AI agent flies the drone over Bowire's MCP sidecar
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8)
+
 ### Protocol.Surgewave v0.2 — Typed produce through the Schema Registry
 
 #### <a id="issue-kuestenlogik-bowire-protocol-surgewave-85"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Surgewave#85](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/85) Typed produce through the Schema Registry: field shapes and Avro / Protobuf encoding
@@ -597,44 +641,6 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
 
-### Backlog (not yet scheduled)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-1"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#1](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1) onboardapi (DDS) protocol plugin for Bowire
-
-Bowire gets a protocol plugin for Rheinmetall's [onboardapi](https://github.com/Rheinmetall/onboardapi): the onboard interface of the Battlesuite, published with the [TacticalAPI](https://github.com/Rheinmetall/tacticalapi) in September 2026. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-2"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time
-
-Part of #1. Settle before code lands. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-3"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#3](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3) Discovery: the services and clients of a DDS domain
-
-Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-4"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams
-
-Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-5"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#5](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5) Record and replay a session on a domain
-
-Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-6"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) Integration test against the digital twin on a Windows runner
-
-Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-7"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#7](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7) Decoys: camera and gimbal played by Bowire's mock server over DDS
-
-Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-8"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) An AI agent flies the drone over Bowire's MCP sidecar
-
-Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8)
-
-#### <a id="issue-kuestenlogik-bowire-999"></a>⬜ Backlog · [#999](https://github.com/Kuestenlogik/Bowire/issues/999) roadmap-release-field publish is failing
-
-<!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/42047737460 - Workflow: `Roadmap field guard` - Commit: a097880038191e58036fa9b35819b42c802013b4 [[more]](https://github.com/Kuestenlogik/Bowire/issues/999)
-
 ---
 
-*Generated 2026-12-07 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-08 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
