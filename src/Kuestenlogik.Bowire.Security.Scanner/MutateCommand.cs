@@ -12,7 +12,7 @@ namespace Kuestenlogik.Bowire.Security.Scanner;
 /// budgeted, so the same flags always print the same set — the reproducible
 /// building block the scan/fuzz replay layer walks a whole schema with.
 /// </summary>
-public static class MutateCommand
+internal static class MutateCommand
 {
     /// <summary>Prints the schema-aware mutations for one field type.</summary>
     /// <param name="options">The parsed command-line flags.</param>
@@ -55,7 +55,7 @@ public static class MutateCommand
 }
 
 /// <summary>Options for <c>bowire scan mutate</c>.</summary>
-public sealed class MutateOptions
+internal sealed class MutateOptions
 {
     /// <summary>Field type to mutate: <c>integer</c>, <c>number</c>, <c>string</c>, <c>boolean</c>, <c>enum</c>, <c>array</c> or <c>object</c>. Required.</summary>
     public string? Type { get; init; }

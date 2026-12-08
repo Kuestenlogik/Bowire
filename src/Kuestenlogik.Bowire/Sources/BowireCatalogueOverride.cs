@@ -25,7 +25,7 @@ namespace Kuestenlogik.Bowire.Sources;
 /// who switches workspaces re-applies the right config) but the
 /// applied state on the host is shared.
 /// </remarks>
-public sealed class BowireCatalogueOverride
+internal sealed class BowireCatalogueOverride
 {
     /// <summary>Provider id (e.g. <c>"local"</c>, <c>"http"</c>, <c>"consul"</c>).
     /// Null / empty clears the override and falls back to appsettings.</summary>
@@ -71,7 +71,7 @@ public sealed class BowireCatalogueOverride
 /// Settings UI sends this shape; the override store forwards values
 /// to the actual provider via reflection.
 /// </summary>
-public sealed class BowireKubernetesCatalogueOverrideOptions
+internal sealed class BowireKubernetesCatalogueOverrideOptions
 {
     /// <summary>
     /// API-server URL, such as <c>https://kubernetes.default.svc</c>. Null or
@@ -105,7 +105,7 @@ public sealed class BowireKubernetesCatalogueOverrideOptions
 /// <summary>
 /// Core-side mirror of <c>BowireAgentCatalogueOptions</c>.
 /// </summary>
-public sealed class BowireAgentCatalogueOverrideOptions
+internal sealed class BowireAgentCatalogueOverrideOptions
 {
     /// <summary>
     /// URL of the Bowire Agent hub whose catalogue is read. Null or empty
@@ -128,7 +128,7 @@ public sealed class BowireAgentCatalogueOverrideOptions
 /// <c>~/.bowire/catalogue-config.json</c> and hydrates the
 /// <see cref="BowireCatalogueProviderAccessor"/> on first construction.
 /// </summary>
-public sealed class BowireCatalogueOverrideStore
+internal sealed class BowireCatalogueOverrideStore
 {
     private readonly BowireCatalogueProviderAccessor _accessor;
     private readonly ILogger? _logger;

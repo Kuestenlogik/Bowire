@@ -11,7 +11,7 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// and denial-of-service risk: it grows with the data set and there is no way
 /// for a caller to ask for a page.
 /// </summary>
-public sealed class MissingPaginationRule : IBowireLintRule
+internal sealed class MissingPaginationRule : IBowireLintRule
 {
     /// <inheritdoc />
     public string Id => "BWR-LINT-MISSING-PAGINATION";

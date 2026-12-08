@@ -45,7 +45,7 @@ namespace Kuestenlogik.Bowire.Plugins.Sidecar;
 // the registry). Mirroring IDisposable through IBowireProtocol just
 // for one disposable field would ripple through every plugin.
 #pragma warning disable CA1001
-public sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSettings, IBowireManualEntry
+internal sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSettings, IBowireManualEntry
 #pragma warning restore CA1001
 {
     /// <summary>

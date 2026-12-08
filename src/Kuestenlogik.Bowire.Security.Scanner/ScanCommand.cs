@@ -41,7 +41,7 @@ namespace Kuestenlogik.Bowire.Security.Scanner;
 /// just don't run yet.
 /// </para>
 /// </remarks>
-public static class ScanCommand
+internal static class ScanCommand
 {
     /// <summary>Loaded JSON options shared across template parse + finding write.</summary>
     private static readonly JsonSerializerOptions s_jsonOpts = new()
@@ -1446,7 +1446,7 @@ public static class ScanCommand
 internal sealed record LoadedTemplate(string Path, BowireRecording Recording, string? OastHost = null);
 
 /// <summary>Bag of <c>bowire scan</c> CLI options resolved from System.CommandLine.</summary>
-public sealed class ScanOptions
+internal sealed class ScanOptions
 {
     /// <summary>Base URL of the target to scan (e.g. <c>https://api.example.com</c>); its scheme picks the protocol probes. Required.</summary>
     public string Target { get; init; } = "";

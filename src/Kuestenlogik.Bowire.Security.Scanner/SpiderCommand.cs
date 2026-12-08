@@ -20,7 +20,7 @@ namespace Kuestenlogik.Bowire.Security.Scanner;
 /// links on the base page. Candidates are surfaced for the operator to confirm
 /// or ignore — never auto-added to a schema.
 /// </remarks>
-public static partial class SpiderCommand
+internal static partial class SpiderCommand
 {
     private static readonly JsonSerializerOptions s_jsonOpts = new() { WriteIndented = true };
 
@@ -364,7 +364,7 @@ public static partial class SpiderCommand
 public sealed record SpiderCandidate(string Method, string Url, string Source, int Status);
 
 /// <summary>Options for <c>bowire scan spider</c>.</summary>
-public sealed class SpiderOptions
+internal sealed class SpiderOptions
 {
     /// <summary>Absolute base URL to crawl; robots.txt, the sitemap and the OpenAPI probes are resolved against its authority. Required.</summary>
     public string Url { get; init; } = "";

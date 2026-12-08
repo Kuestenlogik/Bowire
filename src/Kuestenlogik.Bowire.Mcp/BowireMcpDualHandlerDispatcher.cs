@@ -54,7 +54,7 @@ namespace Kuestenlogik.Bowire.Mcp;
 /// path-detection sound in stateless transport mode.
 /// </para>
 /// </remarks>
-public sealed class BowireMcpDualHandlerDispatcher
+internal sealed class BowireMcpDualHandlerDispatcher
 {
     private readonly BowireMcpEndpointRegistry _registry;
 

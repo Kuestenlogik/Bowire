@@ -13,7 +13,7 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// out-of-band knowledge. Prefer a typed timestamp / date. Low severity — a
 /// modelling nit, not a defect.
 /// </summary>
-public sealed partial class StringTimestampFieldRule : IBowireLintRule
+internal sealed partial class StringTimestampFieldRule : IBowireLintRule
 {
     /// <inheritdoc />
     public string Id => "BWR-LINT-STRING-TIMESTAMP";

@@ -26,7 +26,7 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// clean bill of health.
 /// </para>
 /// </remarks>
-public sealed class PiiErrorFieldRule : IBowireLintRule
+internal sealed class PiiErrorFieldRule : IBowireLintRule
 {
     /// <inheritdoc />
     public string Id => "BWR-LINT-PII-IN-ERROR";

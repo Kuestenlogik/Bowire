@@ -13,7 +13,7 @@ namespace Kuestenlogik.Bowire.Security.Scanner;
 /// orchestrator triages. Best-effort — a probe failure yields no findings for
 /// that endpoint rather than aborting the whole pipeline.
 /// </summary>
-public sealed class ScannerProbeRunner : ISecurityScanProbeRunner
+internal sealed class ScannerProbeRunner : ISecurityScanProbeRunner
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<OrchestratedFinding>> RunAsync(OrchestratorEndpoint endpoint, string target, CancellationToken ct)

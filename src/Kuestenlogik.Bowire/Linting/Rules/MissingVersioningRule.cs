@@ -12,7 +12,7 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// (<c>/v1/</c>, <c>.v2.</c>, <c>_v3</c>). An unversioned API cannot evolve
 /// without breaking its consumers.
 /// </summary>
-public sealed partial class MissingVersioningRule : IBowireLintRule
+internal sealed partial class MissingVersioningRule : IBowireLintRule
 {
     /// <inheritdoc />
     public string Id => "BWR-LINT-MISSING-VERSIONING";

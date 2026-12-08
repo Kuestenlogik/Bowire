@@ -21,7 +21,7 @@ namespace Kuestenlogik.Bowire.Protocol.Rest;
 /// service list anyway, but the log entry helps diagnose silent zero-
 /// result discovery passes).
 /// </remarks>
-public static class RestProbeLog
+internal static class RestProbeLog
 {
     private const int Capacity = 128;
     private static readonly ConcurrentQueue<RestProbeLogEntry> _entries = new();
@@ -51,7 +51,7 @@ public static class RestProbeLog
 }
 
 /// <summary>Severity bucket for <see cref="RestProbeLogEntry"/>.</summary>
-public enum RestProbeLogLevel
+internal enum RestProbeLogLevel
 {
     /// <summary>A probe that found nothing: no OpenAPI document at an origin, a timeout or a failed request.</summary>
     Debug,
@@ -61,4 +61,4 @@ public enum RestProbeLogLevel
 }
 
 /// <summary>One entry in the REST probe ring buffer.</summary>
-public sealed record RestProbeLogEntry(DateTimeOffset Timestamp, RestProbeLogLevel Level, string Message);
+internal sealed record RestProbeLogEntry(DateTimeOffset Timestamp, RestProbeLogLevel Level, string Message);

@@ -11,7 +11,7 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// is a classic data-exposure defect that a schema makes visible before a
 /// single request is sent.
 /// </summary>
-public sealed class SensitiveResponseFieldRule : IBowireLintRule
+internal sealed class SensitiveResponseFieldRule : IBowireLintRule
 {
     /// <inheritdoc />
     public string Id => "BWR-LINT-SENSITIVE-RESPONSE";

@@ -11,7 +11,7 @@ namespace Kuestenlogik.Bowire.Plugins.Sidecar;
 /// discovered manifest becomes one <see cref="SidecarBowireProtocol"/>
 /// registered alongside the .NET plugins the assembly scanner picks up.
 /// </summary>
-public static class SidecarPluginDiscovery
+internal static class SidecarPluginDiscovery
 {
     /// <summary>The conventional filename that marks a directory as a sidecar plugin.</summary>
     public const string ManifestFileName = SidecarPluginManifest.FileName;

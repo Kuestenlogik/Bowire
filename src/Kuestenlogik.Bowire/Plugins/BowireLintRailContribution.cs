@@ -12,7 +12,7 @@ namespace Kuestenlogik.Bowire.Plugins;
 /// (the findings live in the main pane), and it works without an active
 /// workspace, so it stays reachable at all times.
 /// </summary>
-public sealed class BowireLintRailContribution : IBowireRailContribution
+internal sealed class BowireLintRailContribution : IBowireRailContribution
 {
     /// <inheritdoc />
     public string Id => "lint";

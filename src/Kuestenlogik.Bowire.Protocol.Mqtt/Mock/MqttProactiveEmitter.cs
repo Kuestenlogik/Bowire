@@ -19,7 +19,7 @@ namespace Kuestenlogik.Bowire.Protocol.Mqtt.Mock;
 /// comes first). Subscribers that connect late miss already-fired
 /// publishes (retained messages stick around per MQTT semantics).
 /// </summary>
-public sealed class MqttProactiveEmitter : IAsyncDisposable
+internal sealed class MqttProactiveEmitter : IAsyncDisposable
 {
     private readonly MqttServer _broker;
     private readonly BowireRecording _recording;

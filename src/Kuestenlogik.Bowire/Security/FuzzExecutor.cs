@@ -37,7 +37,7 @@ namespace Kuestenlogik.Bowire.Security;
 /// to run the categories that survive that filter.
 /// </para>
 /// </remarks>
-public static class FuzzExecutor
+internal static class FuzzExecutor
 {
     private static readonly JsonSerializerOptions s_jsonOpts = new()
     {
@@ -347,7 +347,7 @@ public static class FuzzExecutor
 }
 
 /// <summary>Input bundle for <see cref="FuzzExecutor.RunAsync"/>.</summary>
-public sealed class FuzzExecutorRequest
+internal sealed class FuzzExecutorRequest
 {
     /// <summary>Base URL of the server under test; <see cref="HttpPath"/> is appended to it.</summary>
     public string Target { get; init; } = "";
@@ -423,7 +423,7 @@ public enum FuzzOutcome
 }
 
 /// <summary>Aggregate result of one fuzz run.</summary>
-public sealed class FuzzRunResult
+internal sealed class FuzzRunResult
 {
     /// <summary>One row per payload, in payload order. Empty when the run was refused.</summary>
     public IReadOnlyList<FuzzResultRow> Rows { get; init; } = Array.Empty<FuzzResultRow>();

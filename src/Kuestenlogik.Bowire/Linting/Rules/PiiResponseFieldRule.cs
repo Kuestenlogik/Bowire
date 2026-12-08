@@ -12,7 +12,7 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// likely defect at High), returning PII is a privacy design smell worth a
 /// second look rather than an outright leak, so it carries Medium severity.
 /// </summary>
-public sealed class PiiResponseFieldRule : IBowireLintRule
+internal sealed class PiiResponseFieldRule : IBowireLintRule
 {
     /// <inheritdoc />
     public string Id => "BWR-LINT-PII-RESPONSE";

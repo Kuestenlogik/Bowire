@@ -13,7 +13,7 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// as a service sticks to one (#583). Info — a nit, until somebody generates
 /// a client from it.
 /// </summary>
-public sealed class MixedMethodNamingRule : IBowireLintRule
+internal sealed class MixedMethodNamingRule : IBowireLintRule
 {
     /// <inheritdoc />
     public string Id => "BWR-LINT-MIXED-METHOD-NAMING";

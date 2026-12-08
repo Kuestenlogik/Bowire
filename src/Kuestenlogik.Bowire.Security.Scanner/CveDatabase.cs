@@ -36,7 +36,7 @@ public sealed record CveEntry(
 /// built-in set of well-known server CVEs so the probe does something useful
 /// out of the box.
 /// </summary>
-public sealed class CveDatabase
+internal sealed class CveDatabase
 {
     private readonly IReadOnlyList<CveEntry> _entries;
 

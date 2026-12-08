@@ -330,7 +330,7 @@ public sealed class BowireRecordingSessionState
     /// What the session is doing. Changes only from capture or proxy to
     /// <see cref="BowireRecordingMode.Replay"/>.
     /// </summary>
-    public BowireRecordingMode Mode { get; set; }
+    public BowireRecordingMode Mode { get; internal set; }
 
     /// <summary>Display name; <c>"Untitled recording"</c> when none was given at start.</summary>
     public required string Name { get; init; }

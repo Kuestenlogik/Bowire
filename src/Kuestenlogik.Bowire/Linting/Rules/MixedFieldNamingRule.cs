@@ -16,7 +16,7 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// the transport, not of the API, and a body in camelCase next to an
 /// <c>x-api-key</c> header is exactly how it should look.
 /// </remarks>
-public sealed class MixedFieldNamingRule : IBowireLintRule
+internal sealed class MixedFieldNamingRule : IBowireLintRule
 {
     /// <inheritdoc />
     public string Id => "BWR-LINT-MIXED-FIELD-NAMING";

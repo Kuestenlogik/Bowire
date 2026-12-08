@@ -54,7 +54,7 @@ namespace Kuestenlogik.Bowire.Protocol.Mqtt.Mock;
 ///   pair request/response.</item>
 /// </list>
 /// </remarks>
-public sealed class MqttReactiveResponder : IDisposable
+internal sealed class MqttReactiveResponder : IDisposable
 {
     private readonly MqttServer _broker;
     private readonly List<ReactiveStep> _steps;

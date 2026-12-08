@@ -27,7 +27,7 @@ namespace Kuestenlogik.Bowire.Plugins;
 /// <see cref="BowirePluginUpdateCheckOptions.IntervalHours"/>.
 /// </para>
 /// </remarks>
-public sealed class PluginUpdateCheckHostedService : BackgroundService
+internal sealed class PluginUpdateCheckHostedService : BackgroundService
 {
     private readonly PluginUpdateCheckService _service;
     private readonly IOptions<BowirePluginUpdateCheckOptions> _options;
