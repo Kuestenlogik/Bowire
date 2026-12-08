@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**12/21 done** · 9 backlog
+**12/23 done** · 11 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -25,6 +25,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
+| [1157](https://github.com/Kuestenlogik/Bowire/issues/1157) | Bowire | [Secret sources: AWS Secrets Manager (`{{awssm.…}}`)](#issue-kuestenlogik-bowire-1157) | ⬜ Backlog |  |
+| [1159](https://github.com/Kuestenlogik/Bowire/issues/1159) | Bowire | [Secret sources: 1Password (`{{onepassword.…}}`)](#issue-kuestenlogik-bowire-1159) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ✅ Done |  |
 | [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ✅ Done |  |
 | [1127](https://github.com/Kuestenlogik/Bowire/issues/1127) | Bowire | [Frames of a duplex channel never reach the field detectors](#issue-kuestenlogik-bowire-1127) | ✅ Done |  |
@@ -204,6 +206,14 @@ Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto
 #### <a id="issue-kuestenlogik-bowire-1123"></a>⬜ Backlog · [#1123](https://github.com/Kuestenlogik/Bowire/issues/1123) Scheduled benchmarks: declared response metrics and a price profile
 
 Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
+
+#### <a id="issue-kuestenlogik-bowire-1157"></a>⬜ Backlog · [#1157](https://github.com/Kuestenlogik/Bowire/issues/1157) Secret sources: AWS Secrets Manager (`{{awssm.…}}`)
+
+Follow-up of #682, which ships the secret-source seam and HashiCorp Vault. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1157)
+
+#### <a id="issue-kuestenlogik-bowire-1159"></a>⬜ Backlog · [#1159](https://github.com/Kuestenlogik/Bowire/issues/1159) Secret sources: 1Password (`{{onepassword.…}}`)
+
+Follow-up of #682, which ships the secret-source seam and HashiCorp Vault. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1159)
 
 #### <a id="issue-kuestenlogik-bowire-1017"></a>✅ Done · [#1017](https://github.com/Kuestenlogik/Bowire/issues/1017) bowire discover refuses the grpcweb@ hint that list and the workbench accept
 
