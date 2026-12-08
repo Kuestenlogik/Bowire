@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**10/21 done** · 11 backlog
+**11/21 done** · 10 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -25,9 +25,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
-| [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ⬜ Backlog |  |
 | [1154](https://github.com/Kuestenlogik/Bowire/issues/1154) | Bowire | [Learned methods: forget them from MCP and the CLI](#issue-kuestenlogik-bowire-1154) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ✅ Done |  |
+| [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ✅ Done |  |
 | [1127](https://github.com/Kuestenlogik/Bowire/issues/1127) | Bowire | [Frames of a duplex channel never reach the field detectors](#issue-kuestenlogik-bowire-1127) | ✅ Done |  |
 | [1131](https://github.com/Kuestenlogik/Bowire/issues/1131) | Bowire | [Reusing a tab for a method that streams in another tab closes that stream](#issue-kuestenlogik-bowire-1131) | ✅ Done |  |
 | [1147](https://github.com/Kuestenlogik/Bowire/issues/1147) | Bowire | [Plaintext http:// on a loopback target is reported as high](#issue-kuestenlogik-bowire-1147) | ✅ Done |  |
@@ -205,10 +205,6 @@ Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto
 
 Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
 
-#### <a id="issue-kuestenlogik-bowire-1125"></a>⬜ Backlog · [#1125](https://github.com/Kuestenlogik/Bowire/issues/1125) Trace context from NATS headers and AMQP application properties
-
-Follow-up of #1052, which ships the trace convention (a top-level `traceparent` in a frame, the `trace.parent` kind), stamps every call Bowire makes, and reads it from MQTT v5 user properties. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1125)
-
 #### <a id="issue-kuestenlogik-bowire-1154"></a>⬜ Backlog · [#1154](https://github.com/Kuestenlogik/Bowire/issues/1154) Learned methods: forget them from MCP and the CLI
 
 Follow-up of #1151, which ships `bowire.learnedmethods.v1.LearnedMethods/ForgetLearnedMethod` with its REST form (`POST /api/v1/learned-methods:forget`) and the workbench's context-menu entry. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1154)
@@ -216,6 +212,10 @@ Follow-up of #1151, which ships `bowire.learnedmethods.v1.LearnedMethods/ForgetL
 #### <a id="issue-kuestenlogik-bowire-1017"></a>✅ Done · [#1017](https://github.com/Kuestenlogik/Bowire/issues/1017) bowire discover refuses the grpcweb@ hint that list and the workbench accept
 
 `bowire discover` refuses the `grpcweb@` hint, while `bowire list` and the workbench accept it. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1017)
+
+#### <a id="issue-kuestenlogik-bowire-1125"></a>✅ Done · [#1125](https://github.com/Kuestenlogik/Bowire/issues/1125) Trace context from NATS headers and AMQP application properties
+
+Follow-up of #1052, which ships the trace convention (a top-level `traceparent` in a frame, the `trace.parent` kind), stamps every call Bowire makes, and reads it from MQTT v5 user properties. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1125)
 
 #### <a id="issue-kuestenlogik-bowire-1127"></a>✅ Done · [#1127](https://github.com/Kuestenlogik/Bowire/issues/1127) Frames of a duplex channel never reach the field detectors
 
