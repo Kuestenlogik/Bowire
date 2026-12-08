@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**12/23 done** · 11 backlog
+**12/24 done** · 12 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -26,6 +26,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
 | [1157](https://github.com/Kuestenlogik/Bowire/issues/1157) | Bowire | [Secret sources: AWS Secrets Manager (`{{awssm.…}}`)](#issue-kuestenlogik-bowire-1157) | ⬜ Backlog |  |
+| [1158](https://github.com/Kuestenlogik/Bowire/issues/1158) | Bowire | [Secret sources: Azure Key Vault (`{{akv.…}}`)](#issue-kuestenlogik-bowire-1158) | ⬜ Backlog |  |
 | [1159](https://github.com/Kuestenlogik/Bowire/issues/1159) | Bowire | [Secret sources: 1Password (`{{onepassword.…}}`)](#issue-kuestenlogik-bowire-1159) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ✅ Done |  |
 | [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ✅ Done |  |
@@ -210,6 +211,10 @@ Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
 #### <a id="issue-kuestenlogik-bowire-1157"></a>⬜ Backlog · [#1157](https://github.com/Kuestenlogik/Bowire/issues/1157) Secret sources: AWS Secrets Manager (`{{awssm.…}}`)
 
 Follow-up of #682, which ships the secret-source seam and HashiCorp Vault. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1157)
+
+#### <a id="issue-kuestenlogik-bowire-1158"></a>⬜ Backlog · [#1158](https://github.com/Kuestenlogik/Bowire/issues/1158) Secret sources: Azure Key Vault (`{{akv.…}}`)
+
+Follow-up of #682, which ships the secret-source seam and HashiCorp Vault. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1158)
 
 #### <a id="issue-kuestenlogik-bowire-1159"></a>⬜ Backlog · [#1159](https://github.com/Kuestenlogik/Bowire/issues/1159) Secret sources: 1Password (`{{onepassword.…}}`)
 
