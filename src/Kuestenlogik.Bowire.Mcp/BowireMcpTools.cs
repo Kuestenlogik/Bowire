@@ -155,7 +155,7 @@ public sealed class BowireMcpTools
     [Description("Run discovery against a server URL and return the discovered services and methods. Optional `protocol` filters to one plugin (grpc, rest, graphql, signalr, mqtt, ws, sse, mcp, odata, socketio); without it every registered protocol that handles the URL gets a turn. The `attempts` array reports what each plugin did — outcome is ok / empty / partial / error / timeout — so an empty `services` list always comes with an explanation instead of leaving you to guess. `partial` means that plugin returned services AND hit a fault while producing them, so its contribution is incomplete; the optional `details` array breaks the message down step by step.")]
     public async Task<string> Discover(
         [Description("Server URL to discover (must be on the allowlist unless arbitrary URLs are allowed).")] string url,
-        [Description("Optional protocol id (grpc, rest, graphql, signalr, mqtt, ws, sse, mcp, odata, socketio).")] string? protocol = null,
+        [Description("Optional protocol id (grpc, rest, graphql, signalr, mqtt, ws, sse, mcp, odata, socketio), or a transport variant of one (grpcweb, connect).")] string? protocol = null,
         [Description("Optional path to a compiled gRPC descriptor set (protoc --descriptor_set_out=api.protoset --include_imports), for a gRPC server that does not answer Server Reflection. Ignored by every other protocol.")] string? grpcDescriptorSet = null,
         CancellationToken ct = default)
     {
@@ -202,7 +202,7 @@ public sealed class BowireMcpTools
     [Description("Discover a server URL and run Bowire's design-time linter over the API surface — the same rules `bowire lint` and the workbench Lint rail use. Flags design smells (secrets or PII in responses, unbounded list responses, missing versioning, string-typed timestamps, ...) each with a severity, honouring the workspace's .bowire/rules.json. Returns { findings: [{ ruleId, severity, service, method, field, message }], summary: { total, high, medium, low, info } }.")]
     public async Task<string> Lint(
         [Description("Server URL to discover + lint (must be on the allowlist unless arbitrary URLs are allowed).")] string url,
-        [Description("Optional protocol id (grpc, rest, graphql, signalr, mqtt, ws, sse, mcp, odata, socketio) to pin one plugin.")] string? protocol = null,
+        [Description("Optional protocol id (grpc, rest, graphql, signalr, mqtt, ws, sse, mcp, odata, socketio), or a transport variant of one (grpcweb, connect), to pin one plugin.")] string? protocol = null,
         [Description("Optional path to a compiled gRPC descriptor set (protoc --descriptor_set_out=api.protoset --include_imports), for a gRPC server that does not answer Server Reflection. Ignored by every other protocol.")] string? grpcDescriptorSet = null,
         CancellationToken ct = default)
     {
@@ -332,6 +332,9 @@ public sealed class BowireMcpTools
 
         var plugin = ResolveProtocol(protocol);
         if (plugin is null) return "No protocol plugin matched.";
+        // A transport variant (`grpcweb`) also switches the plugin's transport (#1017).
+        if (!string.IsNullOrWhiteSpace(protocol))
+            metadata = BowireUrlHints.Resolve(protocol.Trim()).WithTransport(metadata);
 
         // #1059 — the method's scripts from the workspace's scripts.json, the
         // file the workbench writes them to.
@@ -421,6 +424,9 @@ public sealed class BowireMcpTools
 
         var plugin = ResolveProtocol(protocol);
         if (plugin is null) return "No protocol plugin matched.";
+        // A transport variant (`grpcweb`) also switches the plugin's transport (#1017).
+        if (!string.IsNullOrWhiteSpace(protocol))
+            metadata = BowireUrlHints.Resolve(protocol.Trim()).WithTransport(metadata);
 
         var window = Math.Min(durationMs ?? _options.DefaultSubscribeMs, _options.MaxSubscribeMs);
         var frames = new List<string>();
@@ -1707,7 +1713,8 @@ public sealed class BowireMcpTools
     private IReadOnlyList<IBowireProtocol> SelectProtocols(string? protocolId)
     {
         if (string.IsNullOrWhiteSpace(protocolId)) return _registry.Protocols;
-        var p = _registry.GetById(protocolId);
+        // A transport variant (`grpcweb`) names its plugin (#1017).
+        var p = _registry.GetById(BowireUrlHints.Resolve(protocolId.Trim()).PluginId);
         return p is null ? Array.Empty<IBowireProtocol>() : [p];
     }
 
@@ -1717,7 +1724,7 @@ public sealed class BowireMcpTools
     // server on a different machine.
     private IBowireProtocol? ResolveProtocol(string? protocolId)
     {
-        if (!string.IsNullOrWhiteSpace(protocolId)) return _registry.GetById(protocolId);
+        if (!string.IsNullOrWhiteSpace(protocolId)) return _registry.GetById(BowireUrlHints.Resolve(protocolId.Trim()).PluginId);
         return _registry.DefaultProtocol();
     }
 }

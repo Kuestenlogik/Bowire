@@ -146,39 +146,10 @@ internal static class BowireDiscoveryEndpoints
             // afterwards" is not an option — it would mean probing twice.
             var includeAttempts = IsTruthy(ctx.Request.Query["includeAttempts"].FirstOrDefault());
 
-            // Transport-variant hints (e.g. `grpcweb@`) map to an existing
-            // plugin id plus a side-channel metadata entry. DiscoverAsync
-            // takes no metadata bag, so we stitch the side-channel onto the
-            // URL as a __bowireGrpcTransport=web marker; the gRPC plugin
-            // strips it before opening the channel. Plain hints (no
-            // transport variant) flow through unchanged.
-            if (pluginHint is not null)
-            {
-                var (mappedId, transportMeta) = BowireEndpointHelpers.ResolveHint(pluginHint);
-                pluginHint = mappedId;
-                if (transportMeta is { } tm && string.Equals(mappedId, "grpc", StringComparison.OrdinalIgnoreCase))
-                {
-                    var sep = serverUrl.Contains('?', StringComparison.Ordinal) ? '&' : '?';
-                    // grpc plugin's URL marker name — must stay aligned with
-                    // GrpcChannelBuilder.TransportUrlMarker. Hard-coded as a
-                    // string here so core doesn't take a plugin reference.
-                    serverUrl = $"{serverUrl}{sep}{BowireMetadataKeys.GrpcTransport}={Uri.EscapeDataString(tm.Value)}";
-                }
-
-                // The resolved plugin id travels to the plugins in the
-                // discovery METADATA (see the probe call below), never on
-                // the URL.
-                //
-                // It used to go on the URL, and an acceptance run caught
-                // what that costs: every marker in this method is paired
-                // with a plugin that strips it again — gRPC strips its
-                // transport marker, SSE and SignalR stripped their own —
-                // and a marker appended for EVERY hint has no such pair.
-                // A `rest@`, `graphql@` or `odata@` discovery would have
-                // carried `?__bowirePluginHint=rest` to the operator's own
-                // server. Metadata has no such reach: it is a bag the
-                // plugin reads, not a string it dials.
-            }
+            // The hint goes to the probe as typed: it resolves transport
+            // variants (`grpcweb@`) itself, for every surface (#1017). The
+            // pinned plugin id reaches the plugins as discovery metadata,
+            // never on the URL.
 
             if (NothingToDiscover(options, serverUrl))
             {

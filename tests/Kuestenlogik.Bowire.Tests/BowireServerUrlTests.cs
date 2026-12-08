@@ -138,7 +138,7 @@ public sealed class BowireServerUrlTests
     {
         // The grammar is opaque to plugin variant names; grpcweb is no
         // different from grpc here. The mapping to plugin id + transport
-        // metadata happens later in BowireEndpointHelpers.ResolveHint.
+        // metadata happens later in BowireUrlHints.Resolve.
         var (hint, url) = BowireServerUrl.Parse("grpcweb@http://localhost:4268");
 
         Assert.Equal("grpcweb", hint);

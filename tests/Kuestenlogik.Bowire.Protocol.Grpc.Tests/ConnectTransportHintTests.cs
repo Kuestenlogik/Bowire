@@ -9,7 +9,7 @@ namespace Kuestenlogik.Bowire.Protocol.Grpc.Tests;
 /// <summary>
 /// Unit tests for the Connect (Buf) transport hint plumbing. Mirrors
 /// the gRPC-Web hint tests — same three bridges
-/// (<see cref="BowireEndpointHelpers.ResolveHint"/>,
+/// (<see cref="BowireUrlHints.Resolve"/>,
 /// <see cref="GrpcChannelBuilder.ResolveMode"/>,
 /// <see cref="GrpcChannelBuilder.ExtractTransportFromUrl"/>) plus the
 /// shared <c>X-Bowire-Grpc-Transport</c> metadata key.
@@ -19,7 +19,7 @@ public sealed class ConnectTransportHintTests
     [Fact]
     public void ResolveHint_connect_Maps_To_Grpc_Plugin_With_Connect_Metadata()
     {
-        var (pluginId, meta) = BowireEndpointHelpers.ResolveHint("connect");
+        var (pluginId, meta) = BowireUrlHints.Resolve("connect");
 
         Assert.Equal("grpc", pluginId);
         Assert.NotNull(meta);
@@ -30,8 +30,8 @@ public sealed class ConnectTransportHintTests
     [Fact]
     public void ResolveHint_Is_Case_Insensitive()
     {
-        var upper = BowireEndpointHelpers.ResolveHint("CONNECT");
-        var mixed = BowireEndpointHelpers.ResolveHint("Connect");
+        var upper = BowireUrlHints.Resolve("CONNECT");
+        var mixed = BowireUrlHints.Resolve("Connect");
 
         Assert.Equal("grpc", upper.PluginId);
         Assert.Equal("grpc", mixed.PluginId);

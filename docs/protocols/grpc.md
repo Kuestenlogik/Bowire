@@ -265,7 +265,7 @@ If you need client-streaming or duplex against a TacticalAPI-style server, point
 
 ### How the URL hint resolves
 
-`grpcweb@<url>` is handled by `BowireEndpointHelpers.ResolveHint`, which expands it to `("grpc", X-Bowire-Grpc-Transport=web)` and dispatches into this plugin. Discovery — which has no metadata bag on the public `IBowireProtocol.DiscoverAsync` interface — piggy-backs the choice on a `__bowireGrpcTransport=web` query-string marker that `GrpcChannelBuilder.ExtractTransportFromUrl(...)` strips before opening the channel. The end server never sees the marker; downstream services don't see the `X-Bowire-Grpc-Transport` header either, because `GrpcChannelBuilder.StripTransportMarker(...)` removes it from the forwarded metadata.
+`grpcweb@<url>` is resolved by `BowireUrlHints.Resolve`, which expands it to `("grpc", X-Bowire-Grpc-Transport=web)` and dispatches into this plugin. The workbench, `bowire discover`, `bowire call` and the MCP tools all use this one table, so the hint means the same on every surface. Discovery — which has no metadata bag on the public `IBowireProtocol.DiscoverAsync` interface — piggy-backs the choice on a `__bowireGrpcTransport=web` query-string marker that `GrpcChannelBuilder.ExtractTransportFromUrl(...)` strips before opening the channel. The end server never sees the marker; downstream services don't see the `X-Bowire-Grpc-Transport` header either, because `GrpcChannelBuilder.StripTransportMarker(...)` removes it from the forwarded metadata.
 
 ### mTLS composes with web mode
 

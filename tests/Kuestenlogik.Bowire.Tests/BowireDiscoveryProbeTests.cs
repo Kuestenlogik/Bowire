@@ -123,6 +123,43 @@ public class BowireDiscoveryProbeTests
     }
 
     [Fact]
+    public async Task RunAsync_Resolves_A_Transport_Variant_Hint_To_Its_Plugin()
+    {
+        // #1017: `grpcweb` is no plugin id. It pins the gRPC plugin, and the
+        // transport goes on the URL that plugin dials (its discovery has no
+        // metadata bag), so every surface that probes gets the same answer.
+        var registry = new BowireProtocolRegistry();
+        var grpc = new RecordingProtocol("grpc", "gRPC");
+        registry.Register(grpc);
+        registry.Register(new ThrowingProtocol("rest", "REST", "must not be probed"));
+
+        var result = await BowireDiscoveryProbe.RunAsync(
+            registry, "https://localhost:5110", pluginHint: "grpcweb",
+            showInternalServices: false, perProbeCeiling: Ceiling,
+            ct: TestContext.Current.CancellationToken);
+
+        var attempt = Assert.Single(result.Attempts);
+        Assert.Equal("grpc", attempt.PluginId);
+        Assert.Equal($"https://localhost:5110?{BowireMetadataKeys.GrpcTransport}=web", grpc.DialledUrl);
+        Assert.Equal("grpc", grpc.Metadata?[BowireMetadataKeys.PluginHint]);
+    }
+
+    [Fact]
+    public async Task RunAsync_Leaves_The_Url_Of_A_Plain_Plugin_Hint_Alone()
+    {
+        var registry = new BowireProtocolRegistry();
+        var grpc = new RecordingProtocol("grpc", "gRPC");
+        registry.Register(grpc);
+
+        await BowireDiscoveryProbe.RunAsync(
+            registry, "https://localhost:5110", pluginHint: "grpc",
+            showInternalServices: false, perProbeCeiling: Ceiling,
+            ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal("https://localhost:5110", grpc.DialledUrl);
+    }
+
+    [Fact]
     public async Task RunAsync_Returns_No_Attempts_When_The_Hint_Matches_Nothing()
     {
         var registry = new BowireProtocolRegistry();
@@ -330,6 +367,28 @@ public class BowireDiscoveryProbeTests
             => Task.FromResult(Enumerable.Range(0, services)
                 .Select(i => new BowireServiceInfo($"{Id}.Service{i}", Id, []))
                 .ToList());
+    }
+
+    /// <summary>The URL and metadata the probe handed to the plugin.</summary>
+    private sealed class RecordingProtocol(string id, string name) : StubProtocolBase(id, name), IBowireProtocol
+    {
+        public string? DialledUrl { get; private set; }
+        public IReadOnlyDictionary<string, string>? Metadata { get; private set; }
+
+        public override Task<List<BowireServiceInfo>> DiscoverAsync(
+            string serverUrl, bool showInternalServices, CancellationToken ct = default)
+        {
+            DialledUrl = serverUrl;
+            return Task.FromResult(new List<BowireServiceInfo>());
+        }
+
+        public Task<List<BowireServiceInfo>> DiscoverAsync(
+            string serverUrl, bool showInternalServices,
+            IReadOnlyDictionary<string, string>? metadata, CancellationToken ct = default)
+        {
+            Metadata = metadata;
+            return DiscoverAsync(serverUrl, showInternalServices, ct);
+        }
     }
 
     /// <summary>

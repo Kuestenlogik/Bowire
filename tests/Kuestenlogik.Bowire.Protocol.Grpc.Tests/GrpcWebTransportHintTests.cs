@@ -12,14 +12,14 @@ namespace Kuestenlogik.Bowire.Protocol.Grpc.Tests;
 /// key, and the bidirectional bridges between the two
 /// (<see cref="GrpcChannelBuilder.ResolveMode"/>,
 /// <see cref="GrpcChannelBuilder.ExtractTransportFromUrl"/>,
-/// <see cref="BowireEndpointHelpers.ResolveHint"/>).
+/// <see cref="BowireUrlHints.Resolve"/>).
 /// </summary>
 public sealed class GrpcWebTransportHintTests
 {
     [Fact]
     public void ResolveHint_grpcweb_Maps_To_Grpc_Plugin_With_Web_Metadata()
     {
-        var (pluginId, meta) = BowireEndpointHelpers.ResolveHint("grpcweb");
+        var (pluginId, meta) = BowireUrlHints.Resolve("grpcweb");
 
         Assert.Equal("grpc", pluginId);
         Assert.NotNull(meta);
@@ -30,7 +30,7 @@ public sealed class GrpcWebTransportHintTests
     [Fact]
     public void ResolveHint_Plain_Grpc_Does_Not_Add_Metadata()
     {
-        var (pluginId, meta) = BowireEndpointHelpers.ResolveHint("grpc");
+        var (pluginId, meta) = BowireUrlHints.Resolve("grpc");
 
         Assert.Equal("grpc", pluginId);
         Assert.Null(meta);
@@ -42,8 +42,8 @@ public sealed class GrpcWebTransportHintTests
         // The hint grammar (BowireServerUrl) accepts mixed case; the
         // resolver normalises before mapping. GRPCWEB and GrpcWeb both
         // route the same way.
-        var upper = BowireEndpointHelpers.ResolveHint("GRPCWEB");
-        var mixed = BowireEndpointHelpers.ResolveHint("GrpcWeb");
+        var upper = BowireUrlHints.Resolve("GRPCWEB");
+        var mixed = BowireUrlHints.Resolve("GrpcWeb");
 
         Assert.Equal("grpc", upper.PluginId);
         Assert.Equal("grpc", mixed.PluginId);
@@ -54,7 +54,7 @@ public sealed class GrpcWebTransportHintTests
     [Fact]
     public void ResolveHint_Unknown_Hint_Passes_Through()
     {
-        var (pluginId, meta) = BowireEndpointHelpers.ResolveHint("signalr");
+        var (pluginId, meta) = BowireUrlHints.Resolve("signalr");
 
         Assert.Equal("signalr", pluginId);
         Assert.Null(meta);

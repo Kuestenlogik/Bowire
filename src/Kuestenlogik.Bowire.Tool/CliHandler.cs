@@ -520,11 +520,15 @@ internal static class CliHandler
 
         // GetById matches ordinally; the CLI is case-insensitive
         // everywhere else a plugin id appears, so resolve it here.
+        // A transport variant (`grpcweb@`) pins its plugin and carries the
+        // transport in the call's metadata, as in the workbench (#1017).
         IBowireProtocol? pinned = null;
         if (cli.Protocol is not null)
         {
+            var target = BowireUrlHints.Resolve(cli.Protocol);
+            metadata = target.WithTransport(metadata);
             pinned = registry.Protocols.FirstOrDefault(p =>
-                string.Equals(p.Id, cli.Protocol, StringComparison.OrdinalIgnoreCase));
+                string.Equals(p.Id, target.PluginId, StringComparison.OrdinalIgnoreCase));
             if (pinned is null)
             {
                 WriteError(io, $"Unknown protocol '{cli.Protocol}'.");
@@ -539,7 +543,7 @@ internal static class CliHandler
         // resolve step cannot see a service on a reflection-less server, and
         // an unpinned call would fail before reaching the plugin at all.
         var probe = await BowireDiscoveryProbe.RunAsync(
-            registry, cli.Url, pinned?.Id,
+            registry, cli.Url, pinned is null ? null : cli.Protocol,
             showInternalServices: false,
             perProbeCeiling: TimeSpan.FromSeconds(8),
             logger: null, ct: ct, metadata: metadata).ConfigureAwait(false);

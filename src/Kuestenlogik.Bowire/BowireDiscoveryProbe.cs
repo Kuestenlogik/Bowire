@@ -47,8 +47,11 @@ public static class BowireDiscoveryProbe
     /// separately.
     /// </param>
     /// <param name="pluginHint">
-    /// When non-null, only the plugin whose <see cref="IBowireProtocol.Id"/>
-    /// matches (case-insensitively) is probed. Saves the ~12 s cost of
+    /// When non-null, only the plugin it names is probed: the plugin whose
+    /// <see cref="IBowireProtocol.Id"/> matches (case-insensitively), or for a
+    /// transport variant such as <c>grpcweb</c> the plugin
+    /// <see cref="BowireUrlHints.Resolve"/> maps it to, with the transport
+    /// marked on the URL it dials (#1017). Saves the ~12 s cost of
     /// probing every plugin against a URL the caller already knows the
     /// owner of. An unknown hint yields zero attempts — callers that need
     /// to tell "unknown hint" apart from "no plugins loaded" check the
@@ -82,6 +85,17 @@ public static class BowireDiscoveryProbe
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(registry);
+
+        // A transport variant (`grpcweb`, `connect`) pins its plugin and
+        // marks the transport on the URL, since DiscoverAsync has no
+        // metadata bag for it. Resolved here, so the workbench, `bowire
+        // discover` and the MCP tools cannot differ on a hint (#1017).
+        if (pluginHint is not null)
+        {
+            var target = BowireUrlHints.Resolve(pluginHint);
+            pluginHint = target.PluginId;
+            serverUrl = target.DiscoveryUrl(serverUrl);
+        }
 
         // Materialised so the caller's terminal diagnostics can tell
         // "no plugin matched the hint" apart from "no plugins at all".

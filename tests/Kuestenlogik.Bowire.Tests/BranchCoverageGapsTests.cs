@@ -36,7 +36,7 @@ namespace Kuestenlogik.Bowire.Tests;
 /// not just "doesn't throw". The targets — picked by deepest gap first
 /// from the cov-branch baseline — are:
 /// <list type="bullet">
-/// <item><c>BowireEndpointHelpers.ResolveHint</c> + <c>ResetRegistry</c> +
+/// <item><c>BowireUrlHints.Resolve</c> + <c>ResetRegistry</c> +
 ///   <c>Problem</c> reserved-key filter.</item>
 /// <item><c>BowireProtocolRegistry</c> Discover() catch-and-skip, disabled
 ///   plugin path with a null logger, <c>ForceLoadReferencedBowireAssemblies</c>
@@ -72,7 +72,7 @@ public sealed class BranchCoverageGapsTests
         // string.IsNullOrEmpty short-circuits before the variant lookup so
         // the empty input flows back unchanged with a null transport hint —
         // a callsite handing in "" must not synthesise a phantom plugin id.
-        var (plugin, meta) = BowireEndpointHelpers.ResolveHint("");
+        var (plugin, meta) = BowireUrlHints.Resolve("");
 
         Assert.Equal("", plugin);
         Assert.Null(meta);
@@ -86,7 +86,7 @@ public sealed class BranchCoverageGapsTests
     public void ResolveHint_Known_Variant_Resolves_To_Grpc_With_Transport_Metadata(
         string hint, string expectedPlugin, string expectedKey, string expectedValue)
     {
-        var (plugin, meta) = BowireEndpointHelpers.ResolveHint(hint);
+        var (plugin, meta) = BowireUrlHints.Resolve(hint);
 
         Assert.Equal(expectedPlugin, plugin);
         Assert.NotNull(meta);
@@ -100,7 +100,7 @@ public sealed class BranchCoverageGapsTests
     [InlineData("custom-plugin-id")]
     public void ResolveHint_Unknown_Hint_Returns_Input_As_Plugin_Id_And_No_Metadata(string hint)
     {
-        var (plugin, meta) = BowireEndpointHelpers.ResolveHint(hint);
+        var (plugin, meta) = BowireUrlHints.Resolve(hint);
 
         Assert.Equal(hint, plugin);
         Assert.Null(meta);

@@ -73,7 +73,7 @@ internal static class BowireInvokeEndpoints
                 // existing plugin id plus a side-channel metadata entry. The
                 // plugin id pins dispatch; the metadata entry is added to
                 // body.Metadata so the plugin sees both knobs at once.
-                var (mappedId, transportMeta) = BowireEndpointHelpers.ResolveHint(urlHint);
+                var (mappedId, transportMeta) = BowireUrlHints.Resolve(urlHint);
                 body = body with { Protocol = mappedId };
                 if (transportMeta is { } tm)
                 {
@@ -448,7 +448,7 @@ internal static class BowireInvokeEndpoints
             {
                 // Transport-variant hints (e.g. `grpcweb@`) resolve to an
                 // existing plugin id plus a side-channel metadata entry.
-                var (mappedId, transportMeta) = BowireEndpointHelpers.ResolveHint(urlHint);
+                var (mappedId, transportMeta) = BowireUrlHints.Resolve(urlHint);
                 protocolId = mappedId;
                 if (transportMeta is { } tm)
                 {

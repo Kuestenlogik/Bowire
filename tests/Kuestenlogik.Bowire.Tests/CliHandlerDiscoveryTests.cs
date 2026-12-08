@@ -109,6 +109,19 @@ public sealed class CliHandlerDiscoveryTests : IDisposable
     // ---- describe ----
 
     [Fact]
+    public async Task Discover_Takes_The_GrpcWeb_Hint_That_The_Workbench_Takes()
+    {
+        // #1017: `grpcweb@` names the gRPC plugin over gRPC-Web. Discover
+        // used to look it up as a plugin id and report "No plugin registered
+        // for hint 'grpcweb'" without probing anything.
+        await CliHandler.DiscoverAsync(Options(protocol: "grpcweb"), _out, _err);
+
+        var output = _out.ToString() + _err.ToString();
+        Assert.DoesNotContain("No plugin registered for hint", output, StringComparison.Ordinal);
+        Assert.Contains("grpc", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Describing_Without_A_Target_Is_A_Usage_Error()
     {
         // The service name is the whole argument; guessing one would describe
@@ -156,6 +169,18 @@ public sealed class CliHandlerDiscoveryTests : IDisposable
 
         Assert.NotEqual(0, exit);
         Assert.DoesNotContain("Unhandled exception", _err.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Call_Takes_The_GrpcWeb_Hint_That_The_Workbench_Takes()
+    {
+        // #1017: the same hint pins the gRPC plugin for a call, rather than
+        // being refused as an unknown protocol.
+        await CliHandler.CallAsync(
+            Options(protocol: "grpcweb", target: "orders.v1.OrderService/GetOrder"), _out, _err,
+            TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain("Unknown protocol", _err.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

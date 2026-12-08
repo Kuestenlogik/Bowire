@@ -44,7 +44,7 @@ internal static class BowireChannelEndpoints
             if (urlHint is not null)
             {
                 // Transport-variant hints (`grpcweb@`) resolve to plugin + metadata.
-                var (mappedId, transportMeta) = BowireEndpointHelpers.ResolveHint(urlHint);
+                var (mappedId, transportMeta) = BowireUrlHints.Resolve(urlHint);
                 body = body with { Protocol = mappedId };
                 if (transportMeta is { } tm)
                 {
