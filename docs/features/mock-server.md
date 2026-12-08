@@ -781,7 +781,7 @@ Recordings that predate Phase 1c (i.e. have no `schemaDescriptor`) still replay 
 
 The strongest correctness signal a mock can get isn't its own test suite &mdash; the test suite was written by the same hands that wrote the mock. A third-party client built for the **real** server is a much harder yardstick, because nobody bent it to pass the mock's tests.
 
-The TacticalAPI ecosystem ships exactly such a client: [Rheinmetall's official C# test client](https://github.com/Rheinmetall/tacticalapi/tree/main/testclient/csharp). It's a small CLI built against the upstream `.proto` set, used in `TacNet` development for ad-hoc poking. Pointing it at `bowire mock` is a single line that exercises every call type the mock claims to support &mdash; unary CRUD plus server-streaming subscribe &mdash; using bytes the mock never sees from its own test fixtures.
+The TacticalAPI ecosystem ships exactly such a client: [the official C# test client](https://github.com/Rheinmetall/tacticalapi/tree/main/testclient/csharp). It's a small CLI built against the upstream `.proto` set, used for ad-hoc poking at a TacticalAPI server. Pointing it at `bowire mock` is a single line that exercises every call type the mock claims to support &mdash; unary CRUD plus server-streaming subscribe &mdash; using bytes the mock never sees from its own test fixtures.
 
 Walkthrough &mdash; one terminal serving the mock, one running the client:
 
@@ -790,7 +790,7 @@ Walkthrough &mdash; one terminal serving the mock, one running the client:
 # The proto set covers Identity, Situation, EditableSituationObjects, …
 bowire mock --schema rheinmetall/tactical_api/v0/situation.proto --port 4267
 
-# Terminal 2 — run Rheinmetall's test client against the mock.
+# Terminal 2 — run the upstream test client against the mock.
 git clone https://github.com/Rheinmetall/tacticalapi
 cd tacticalapi/testclient/csharp
 dotnet build TacticalApi.TestClient.csproj
@@ -825,7 +825,7 @@ Each step crosses a different mock surface: stateful storage (sendsymbol persist
 
 The point of the exercise isn't that the mock is "correct" once these commands pass &mdash; the test client also has its own assumptions baked in. It's that an *independent third party's* assumptions about the protocol are met. When they aren't, you have a concrete, reproducible delta that's easy to fix on whichever side is wrong.
 
-**Bowire's [TacticalAPI plugin docs](../protocols/tacticalapi.md#try-it--upstream-test-client-as-data-populator)** include a companion walkthrough that points the same test client at a real Rheinmetall server instead &mdash; useful for the inverse comparison ("does Bowire reproduce what the real server does?").
+**Bowire's [TacticalAPI plugin docs](../protocols/tacticalapi.md#try-it--upstream-test-client-as-data-populator)** include a companion walkthrough that points the same test client at a real TacticalAPI server instead &mdash; useful for the inverse comparison ("does Bowire reproduce what the real server does?").
 
 ## See also
 

@@ -115,7 +115,7 @@ public sealed partial class Wgs84CoordinateDetector : IBowireFieldDetector
     // Anchored case-insensitive name patterns. ADR keeps them strict —
     // "Lat" / "latitude" yes, "latency" no. The optional `coordinate`
     // suffix accepts schemas that spell their geo fields out fully
-    // (Rheinmetall TacticalAPI's `latitudeCoordinate` /
+    // (TacticalAPI's `latitudeCoordinate` /
     // `longitudeCoordinate` are the upstream example) without
     // widening to `*lat*` substring matches that would catch
     // `latency`, `latex`, etc.

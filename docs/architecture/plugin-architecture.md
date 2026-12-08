@@ -167,7 +167,7 @@ public interface IBowireMockEmitter : IAsyncDisposable
 
 The mock host calls `CanEmit` on every registered emitter when a recording loads, gives the recording to the one that claims it, and `StartAsync` runs for the lifetime of the mock server. `MockEmitterOptions.ReplaySpeed` (multiplier on the original timing) and `MockEmitterOptions.Loop` (re-emit after the last step) are the two operator-visible knobs.
 
-First-party implementations: `KafkaMockEmitter` (Confluent producer against a configured bootstrap CSV), `DisMockEmitter` (UDP multicast PDUs), `UdpMockEmitter` (raw UDP datagrams), `AmqpMockEmitter` (RabbitMQ.Client publisher for 0.9.1 recordings), `TacticalApiMockEmitter` (gRPC client replay for Rheinmetall TacticalAPI). Payload-decoding precedence is shared across all of them: `BowireRecordingStep.ResponseBinary` (base64) wins so binary payloads round-trip byte-for-byte; `Body` (JSON / text) is the fallback.
+First-party implementations: `KafkaMockEmitter` (Confluent producer against a configured bootstrap CSV), `DisMockEmitter` (UDP multicast PDUs), `UdpMockEmitter` (raw UDP datagrams), `AmqpMockEmitter` (RabbitMQ.Client publisher for 0.9.1 recordings), `TacticalApiMockEmitter` (gRPC client replay for TacticalAPI). Payload-decoding precedence is shared across all of them: `BowireRecordingStep.ResponseBinary` (base64) wins so binary payloads round-trip byte-for-byte; `Body` (JSON / text) is the fallback.
 
 ## IBowireUiExtension
 

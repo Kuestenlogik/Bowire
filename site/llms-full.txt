@@ -82,7 +82,7 @@ Sister-repo plugins:
 - `Kuestenlogik.Bowire.Protocol.Dis` — IEEE 1278.1 DIS with typed PDU decode
 - `Kuestenlogik.Bowire.Protocol.Kafka` — Apache Kafka via Confluent.Kafka, schema registry
 - `Kuestenlogik.Bowire.Protocol.Amqp` — AMQP 0.9.1 + 1.0 via URL scheme (RabbitMQ-tested)
-- `Kuestenlogik.Bowire.Protocol.TacticalApi` — Rheinmetall situational-awareness gRPC
+- `Kuestenlogik.Bowire.Protocol.TacticalApi` — TacticalAPI situational-awareness gRPC
 - `Kuestenlogik.Bowire.Protocol.Akka` — Akka.NET remote actors
 - `Kuestenlogik.Bowire.Protocol.Surgewave` — Küstenlogik Surgewave distribution-fabric tap (native wire + Kafka-compat mode)
 

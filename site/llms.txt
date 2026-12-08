@@ -49,5 +49,5 @@ Apache-2.0 licensed. Source at https://github.com/Kuestenlogik/Bowire. Distribut
 - [Bowire.Protocol.Kafka](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka): Apache Kafka producer / consumer plugin.
 - [Bowire.Protocol.Amqp](https://github.com/Kuestenlogik/Bowire.Protocol.Amqp): AMQP 0.9.1 + 1.0 plugin (RabbitMQ-tested).
 - [Bowire.Protocol.Akka](https://github.com/Kuestenlogik/Bowire.Protocol.Akka): Akka.NET remote actors plugin.
-- [Bowire.Protocol.TacticalApi](https://github.com/Kuestenlogik/Bowire.Protocol.TacticalApi): Rheinmetall situational-awareness gRPC plugin.
+- [Bowire.Protocol.TacticalApi](https://github.com/Kuestenlogik/Bowire.Protocol.TacticalApi): TacticalAPI situational-awareness gRPC plugin.
 - [llms.txt](https://llmstxt.org/): about this file format.

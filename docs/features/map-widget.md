@@ -19,7 +19,7 @@ The widget mounts when a response payload contains one or more fields tagged wit
    |---|---|
    | `{lat, lon}` | `{ "lat": 53.55, "lon": 9.99 }` |
    | `{latitude, longitude}` | `{ "latitude": 53.55, "longitude": 9.99 }` |
-   | `{latitudeCoordinate, longitudeCoordinate}` | `{ "latitudeCoordinate": 53.55, "longitudeCoordinate": 9.99 }` (Rheinmetall TacticalAPI naming) |
+   | `{latitudeCoordinate, longitudeCoordinate}` | `{ "latitudeCoordinate": 53.55, "longitudeCoordinate": 9.99 }` (TacticalAPI naming) |
 
    The detector matches case-insensitively via anchored regex and supports both top-level coordinates and coordinates nested inside arrays of feature objects.
 

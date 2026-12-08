@@ -238,7 +238,7 @@ When a descriptor set and a `.proto` describe the same service, the descriptor s
 
 ## gRPC-Web transport
 
-The same plugin can speak **gRPC-Web** instead of native HTTP/2 gRPC. Useful for services that only expose gRPC-Web behind an L7 proxy (Envoy, `grpcwebproxy`, browser-fronted backends behind ASP.NET's `UseGrpcWeb()`), or that publish *both* a native and a gRPC-Web endpoint on different ports — Rheinmetall's [TacticalAPI](tacticalapi.md) is the canonical case (`:4267` native, `:4268` gRPC-Web).
+The same plugin can speak **gRPC-Web** instead of native HTTP/2 gRPC. Useful for services that only expose gRPC-Web behind an L7 proxy (Envoy, `grpcwebproxy`, browser-fronted backends behind ASP.NET's `UseGrpcWeb()`), or that publish *both* a native and a gRPC-Web endpoint on different ports — [TacticalAPI](tacticalapi.md) is the canonical case (`:4267` native, `:4268` gRPC-Web).
 
 Two equivalent opt-in paths, in priority order:
 

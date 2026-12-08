@@ -164,7 +164,7 @@ Each lives in its own repo with its own release cadence; pulled into Bowire as a
 | `Protocol.Dis` | IEEE 1278.1 DIS | [`Bowire.Protocol.Dis`](https://github.com/Kuestenlogik/Bowire.Protocol.Dis) |
 | `Protocol.Kafka` | Apache Kafka + Schema Registry | [`Bowire.Protocol.Kafka`](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka) |
 | `Protocol.Surgewave` | Surgewave tap streams | [`Bowire.Protocol.Surgewave`](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave) |
-| `Protocol.TacticalApi` | Rheinmetall TacticalAPI (gRPC) | [`Bowire.Protocol.TacticalApi`](https://github.com/Kuestenlogik/Bowire.Protocol.TacticalApi) |
+| `Protocol.TacticalApi` | TacticalAPI (gRPC) | [`Bowire.Protocol.TacticalApi`](https://github.com/Kuestenlogik/Bowire.Protocol.TacticalApi) |
 | `Protocol.Udp` | Generic UDP listener | [`Bowire.Protocol.Udp`](https://github.com/Kuestenlogik/Bowire.Protocol.Udp) |
 
 Sibling plugins follow their own SemVer track — see [Plugin Compatibility](compatibility.md) for which plugin version works with which Bowire host. The release cadence is decoupled by design (Kafka 1.0.3 is stable; AMQP 1.0-rc.1 is still settling); pinning all of them to a fleet-wide version would either lie about Plugin-API maturity or force release-spam on every Bowire patch.

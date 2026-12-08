@@ -684,13 +684,13 @@ The MapLibre map widget now ships as a separate NuGet package and is loaded as a
   `grpcweb@<server>` or the metadata header
   `X-Bowire-Grpc-Transport: web`. The default stays native HTTP/2,
   so existing callers are unaffected. Useful for services that ship
-  gRPC-Web alongside native gRPC (e.g. Rheinmetall TacticalAPI on
+  gRPC-Web alongside native gRPC (e.g. TacticalAPI on
   4267/4268) and for browser-fronted backends behind an HTTP/1.1
   ingress. Server-streaming + unary work fully; client-streaming
   and duplex stay native-only — the HTTP/1.1 trailer + framing
   constraints in `GrpcWebMode.GrpcWeb` don't carry them cleanly.
 - **New sibling plugin: `Kuestenlogik.Bowire.Protocol.TacticalApi`
-  (v0.1.0, preview).** Wraps Rheinmetall's TacticalAPI for
+  (v0.1.0, preview).** Wraps TacticalAPI for
   situational-awareness systems. Build-time fetch of the upstream
   `.proto` files from a pinned commit, compile via `Grpc.Tools`,
   ship only the generated bindings — the EPL-2.0 `.proto` source

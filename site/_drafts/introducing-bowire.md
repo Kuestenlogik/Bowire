@@ -105,7 +105,7 @@ That is the whole contract: **discover, invoke, stream**, optionally a duplex ch
 
 ### How far it can go: situational awareness on a map
 
-[TacticalAPI](https://github.com/Rheinmetall/tacticalapi) is an open-source gRPC interface for situational-awareness systems, published by Rheinmetall: tracks, the reporting platform's own position, blue-force tracking — streams of moving objects with military symbol codes. It is a good test for a workbench, because a JSON tree of coordinates tells you very little.
+[TacticalAPI](https://github.com/Rheinmetall/tacticalapi) is an open-source gRPC interface for situational-awareness systems: tracks, the reporting platform's own position, blue-force tracking — streams of moving objects with military symbol codes. It is a good test for a workbench, because a JSON tree of coordinates tells you very little.
 
 The [TacticalAPI plugin](https://github.com/Kuestenlogik/Bowire.Protocol.TacticalApi) is built on exactly the interface above, and shows what a plugin can add once the basics work:
 

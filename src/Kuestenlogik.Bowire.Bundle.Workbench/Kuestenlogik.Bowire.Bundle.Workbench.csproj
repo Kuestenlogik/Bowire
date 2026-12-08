@@ -164,7 +164,7 @@
          reference in this bundle is a UNIVERSAL web protocol (REST, gRPC,
          GraphQL, MQTT, WS, SSE, MCP, SignalR, JSON-RPC, SOAP, OData,
          Socket.IO) that any operator using an API workbench might touch.
-         TacticalApi is a DOMAIN-SPECIFIC Rheinmetall gRPC schema — it
+         TacticalApi is a DOMAIN-SPECIFIC gRPC schema — it
          only makes sense for operators working with tactical situation
          services + it accidentally surfaced Situation methods against
          every added source URL (Petstore, arbitrary REST APIs, …),

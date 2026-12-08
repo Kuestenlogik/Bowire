@@ -16,7 +16,7 @@ namespace Kuestenlogik.Bowire.Protocol.Grpc;
 /// with <see cref="GrpcWebHandler"/> so calls travel as gRPC-Web (base64 or
 /// length-prefixed binary inside HTTP/1.1 + HTTP/2 messages) — required for
 /// services that only expose gRPC-Web behind an L7 proxy (Envoy, browser-
-/// fronted backends, Rheinmetall's TacticalAPI on its 4268 port).
+/// fronted backends, TacticalAPI on its 4268 port).
 /// </para>
 /// </summary>
 public enum GrpcTransportMode
