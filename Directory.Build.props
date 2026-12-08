@@ -66,13 +66,14 @@
        So when creating a new project the only question is: a host without PackAsTool? Then
        IsPackable=false. -->
 
-  <!-- CS1591 (missing XML comment on a public member) stays off for now:
-       the public API has around 560 undocumented members, and the
-       documentation file is still generated so the documented ones ship
-       their comments. Tracked for removal in #782. -->
-  <PropertyGroup Condition="'$(IsPackable)' != 'false'">
+  <!-- #782: the packable projects ship their XML documentation, and a public
+       member without a doc comment fails the build (CS1591): the comments are
+       what a consumer sees in IntelliSense. Decided by folder, because
+       IsPackable is set in the project files, after this file is read; a
+       condition on it here saw every project as packable, tests and samples
+       included. Every project outside tests/ and samples/ is packable. -->
+  <PropertyGroup Condition="!$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)tests')) and !$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)samples'))">
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(IsPackable)' != 'false'">
