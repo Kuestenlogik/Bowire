@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**5/16 done** · 11 backlog
+**5/17 done** · 12 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -27,6 +27,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
 | [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ⬜ Backlog |  |
 | [1148](https://github.com/Kuestenlogik/Bowire/issues/1148) | Bowire | [Socket.IO: events from AsyncAPI, learned while listening and configured, instead of a 2-second sniff](#issue-kuestenlogik-bowire-1148) | ⬜ Backlog |  |
+| [1150](https://github.com/Kuestenlogik/Bowire/issues/1150) | Bowire | [AsyncAPI: message payload schemas become the form fields of send and receive operations](#issue-kuestenlogik-bowire-1150) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ✅ Done |  |
 | [1127](https://github.com/Kuestenlogik/Bowire/issues/1127) | Bowire | [Frames of a duplex channel never reach the field detectors](#issue-kuestenlogik-bowire-1127) | ✅ Done |  |
 | [1131](https://github.com/Kuestenlogik/Bowire/issues/1131) | Bowire | [Reusing a tab for a method that streams in another tab closes that stream](#issue-kuestenlogik-bowire-1131) | ✅ Done |  |
@@ -88,12 +89,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Kafka v1.1 — Typed produce through the Schema Registry
 
-**1/3 done** · 2 backlog
+**2/3 done** · 1 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [92](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/92) | Protocol.Kafka | [Typed produce through the Schema Registry: field shapes and Avro / Protobuf encoding](#issue-kuestenlogik-bowire-protocol-kafka-92) | ⬜ Backlog | `area:plugin-sdk` |
 | [94](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/94) | Protocol.Kafka | [Describe the hand-entry form: produce and consume, topic, key and partition](#issue-kuestenlogik-bowire-protocol-kafka-94) | ⬜ Backlog |  |
+| [92](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/92) | Protocol.Kafka | [Typed produce through the Schema Registry: field shapes and Avro / Protobuf encoding](#issue-kuestenlogik-bowire-protocol-kafka-92) | ✅ Done | `area:plugin-sdk` |
 | [93](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/93) | Protocol.Kafka | [Produce sends none of the call's metadata as Kafka headers, although the code says it does](#issue-kuestenlogik-bowire-protocol-kafka-93) | ✅ Done |  |
 
 ### Protocol.Kafka v1.2 — Traces and the broker topology (Bowire 2.13)
@@ -207,6 +208,10 @@ Follow-up of #1052, which ships the trace convention (a top-level `traceparent` 
 #### <a id="issue-kuestenlogik-bowire-1148"></a>⬜ Backlog · [#1148](https://github.com/Kuestenlogik/Bowire/issues/1148) Socket.IO: events from AsyncAPI, learned while listening and configured, instead of a 2-second sniff
 
 The Socket.IO plugin's discovery connects, listens for a fixed 2 s (`Task.Delay(2000)`), and turns every event it hears in that time into a `listen` method next to the generic `emit` and `listen`. That leaves the tree incomplete in three ways: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1148)
+
+#### <a id="issue-kuestenlogik-bowire-1150"></a>⬜ Backlog · [#1150](https://github.com/Kuestenlogik/Bowire/issues/1150) AsyncAPI: message payload schemas become the form fields of send and receive operations
+
+AsyncAPI methods carry no fields: `BuildV3Method` (and the v2 path) gives every operation an empty input and output type. A document with message payload schemas therefore shows no form in the workbench, for any binding (MQTT, Kafka, WebSocket, NATS, Socket.IO …). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1150)
 
 #### <a id="issue-kuestenlogik-bowire-1017"></a>✅ Done · [#1017](https://github.com/Kuestenlogik/Bowire/issues/1017) bowire discover refuses the grpcweb@ hint that list and the workbench accept
 
@@ -410,15 +415,15 @@ Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand 
 
 ### Protocol.Kafka v1.1 — Typed produce through the Schema Registry
 
-#### <a id="issue-kuestenlogik-bowire-protocol-kafka-92"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Kafka#92](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/92) Typed produce through the Schema Registry: field shapes and Avro / Protobuf encoding
+#### <a id="issue-kuestenlogik-bowire-protocol-kafka-94"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Kafka#94](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/94) Describe the hand-entry form: produce and consume, topic, key and partition
+
+Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand (Kuestenlogik/Bowire#995): `IBowireManualEntry` returns the call kinds (each with a method type and its `service` / `method` as templates over the fields) and the fields (each going into the templates or into the metadat … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/94)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-kafka-92"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Kafka#92](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/92) Typed produce through the Schema Registry: field shapes and Avro / Protobuf encoding
 
 > `area:plugin-sdk`
 
 Produce sends the value as UTF-8 text only (`BowireKafkaProtocol.cs:431-438`). The plugin already talks to the Schema Registry, but only to summarise subjects and to decode on consume (`:158-175`); topics with an Avro or Protobuf value schema cannot be produced to from the workbench, and their methods show no fields. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/92)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-kafka-94"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Kafka#94](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/94) Describe the hand-entry form: produce and consume, topic, key and partition
-
-Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand (Kuestenlogik/Bowire#995): `IBowireManualEntry` returns the call kinds (each with a method type and its `service` / `method` as templates over the fields) and the fields (each going into the templates or into the metadat … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/94)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-kafka-93"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Kafka#93](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/93) Produce sends none of the call's metadata as Kafka headers, although the code says it does
 
