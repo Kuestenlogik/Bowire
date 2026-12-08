@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**3/14 done** · 11 backlog
+**4/14 done** · 10 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -20,13 +20,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [667](https://github.com/Kuestenlogik/Bowire/issues/667) | Bowire | [Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench](#issue-kuestenlogik-bowire-667) | ⬜ Backlog | `area:multi` |
 | [670](https://github.com/Kuestenlogik/Bowire/issues/670) | Bowire | [Get listed where developers and models actually look](#issue-kuestenlogik-bowire-670) | ⬜ Backlog | `area:site` |
 | [682](https://github.com/Kuestenlogik/Bowire/issues/682) | Bowire | [Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password](#issue-kuestenlogik-bowire-682) | ⬜ Backlog | `area:workbench` |
-| [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ⬜ Backlog |  |
 | [1047](https://github.com/Kuestenlogik/Bowire/issues/1047) | Bowire | [Winget: notice when a submitted PR is refused by validation](#issue-kuestenlogik-bowire-1047) | ⬜ Backlog |  |
 | [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
 | [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ⬜ Backlog |  |
+| [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ✅ Done |  |
 | [1127](https://github.com/Kuestenlogik/Bowire/issues/1127) | Bowire | [Frames of a duplex channel never reach the field detectors](#issue-kuestenlogik-bowire-1127) | ✅ Done |  |
 | [1131](https://github.com/Kuestenlogik/Bowire/issues/1131) | Bowire | [Reusing a tab for a method that streams in another tab closes that stream](#issue-kuestenlogik-bowire-1131) | ✅ Done |  |
 | [1147](https://github.com/Kuestenlogik/Bowire/issues/1147) | Bowire | [Plaintext http:// on a loopback target is reported as high](#issue-kuestenlogik-bowire-1147) | ✅ Done |  |
@@ -65,34 +65,16 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [997](https://github.com/Kuestenlogik/Bowire/issues/997) | Bowire | [AOT and trimming readiness: explicit plugin registration, annotated reflection paths](#issue-kuestenlogik-bowire-997) | ⬜ Backlog | `area:plugin-sdk` |
 | [215](https://github.com/Kuestenlogik/Bowire/issues/215) | Bowire | [Test infra: IProcessLauncher seam in PluginManager to cover dotnet-shell-out paths](#issue-kuestenlogik-bowire-215) | ✅ Done | `area:plugin-sdk` |
 
-### Protocol.Akka v1.5 — Deeper: persistence, streams, routers, serialization, security checks
-
-**11/11 done**
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [106](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/106) | Protocol.Akka | [Akka.Persistence inspector: journal, snapshots and recovery per persistenceId](#issue-kuestenlogik-bowire-protocol-akka-106) | ✅ Done | `area:workbench` |
-| [107](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/107) | Protocol.Akka | [Akka.Streams: the running stages of a materialized graph, with throughput and backpressure](#issue-kuestenlogik-bowire-protocol-akka-107) | ✅ Done | `area:plugin-sdk` |
-| [108](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/108) | Protocol.Akka | [Routers, dispatchers and the scheduler: routees, thread-pool load and scheduled messages](#issue-kuestenlogik-bowire-protocol-akka-108) | ✅ Done | `area:plugin-sdk` |
-| [110](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/110) | Protocol.Akka | [Security checks for Akka: remoting without TLS, a wide Tell policy, an open receptionist](#issue-kuestenlogik-bowire-protocol-akka-110) | ✅ Done | `area:plugin-sdk` |
-| [118](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/118) | Protocol.Akka | [Serialization diagnostics: serializer per type, message sizes, and what would fail on the wire](#issue-kuestenlogik-bowire-protocol-akka-118) | ✅ Done | `area:plugin-sdk` |
-| [120](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120) | Protocol.Akka | [Watching in trimmed and AOT hosts: the tap's answers without reflection, payloads rendered from registered type info](#issue-kuestenlogik-bowire-protocol-akka-120) | ✅ Done |  |
-| [125](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/125) | Protocol.Akka | [Counting throughput builds a full envelope per message nobody reads](#issue-kuestenlogik-bowire-protocol-akka-125) | ✅ Done | `area:plugin-sdk` |
-| [139](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/139) | Protocol.Akka | [The actor tap confirms its subscription for flow stream expectations](#issue-kuestenlogik-bowire-protocol-akka-139) | ✅ Done |  |
-| [140](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/140) | Protocol.Akka | [Replay a recorded actor tap into an actor system](#issue-kuestenlogik-bowire-protocol-akka-140) | ✅ Done |  |
-| [141](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/141) | Protocol.Akka | [Trace context in tapped messages](#issue-kuestenlogik-bowire-protocol-akka-141) | ✅ Done |  |
-| [142](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/142) | Protocol.Akka | [Cluster members as a topology](#issue-kuestenlogik-bowire-protocol-akka-142) | ✅ Done |  |
-
 ### Protocol.Akka v1.6 — Hosting, cluster metrics, leases, the whole journal
 
-**0/4 done** · 4 backlog
+**1/4 done** · 3 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [162](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/162) | Protocol.Akka | [Akka.Hosting: the tap, Tell and the ActorRegistry from the host's builder](#issue-kuestenlogik-bowire-protocol-akka-162) | ⬜ Backlog |  |
 | [163](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/163) | Protocol.Akka | [Cluster metrics: CPU and memory per node, live, in the topology](#issue-kuestenlogik-bowire-protocol-akka-163) | ⬜ Backlog |  |
 | [164](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/164) | Protocol.Akka | [Leases: which leases the system uses and whether it holds them](#issue-kuestenlogik-bowire-protocol-akka-164) | ⬜ Backlog |  |
 | [165](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/165) | Protocol.Akka | [Persistence: the whole journal by offset, paged and followed live](#issue-kuestenlogik-bowire-protocol-akka-165) | ⬜ Backlog |  |
+| [162](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/162) | Protocol.Akka | [Akka.Hosting: the tap, Tell and the ActorRegistry from the host's builder](#issue-kuestenlogik-bowire-protocol-akka-162) | ✅ Done |  |
 
 ### Protocol.Amqp v1.2 — Hand-entry form
 
@@ -101,25 +83,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [86](https://github.com/Kuestenlogik/Bowire.Protocol.Amqp/issues/86) | Protocol.Amqp | [Describe the hand-entry form: send and receive, for AMQP 0.9.1 and 1.0](#issue-kuestenlogik-bowire-protocol-amqp-86) | ⬜ Backlog |  |
-
-### Protocol.Dis v1.2 — Interactive DIS sandbox *(due 2026-11-29)*
-
-**2/4 done** · 2 backlog
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [68](https://github.com/Kuestenlogik/Bowire.Protocol.Dis/issues/68) | Protocol.Dis | [Show datum IDs with their SISO name (Variable Record Types)](#issue-kuestenlogik-bowire-protocol-dis-68) | ⬜ Backlog |  |
-| [69](https://github.com/Kuestenlogik/Bowire.Protocol.Dis/issues/69) | Protocol.Dis | [DIS sandbox: receive objects of other instances and show them read-only](#issue-kuestenlogik-bowire-protocol-dis-69) | ⬜ Backlog |  |
-| [67](https://github.com/Kuestenlogik/Bowire.Protocol.Dis/issues/67) | Protocol.Dis | [DIS sandbox: place and move objects on a map, state as key-value pairs](#issue-kuestenlogik-bowire-protocol-dis-67) | ✅ Done |  |
-| [70](https://github.com/Kuestenlogik/Bowire.Protocol.Dis/issues/70) | Protocol.Dis | [Pin the .NET SDK to 10.0.402 and check for packages with known advisories](#issue-kuestenlogik-bowire-protocol-dis-70) | ✅ Done | `area:plugin-sdk` |
-
-### Protocol.Kafka v1.0.27 — Avro decimal
-
-**0/1 done** · 1 backlog
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [100](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100) | Protocol.Kafka | [Consuming an Avro decimal likely ends the process with a stack overflow](#issue-kuestenlogik-bowire-protocol-kafka-100) | ⬜ Backlog |  |
 
 ### Protocol.Kafka v1.1 — Typed produce through the Schema Registry
 
@@ -175,14 +138,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [87](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/87) | Protocol.Surgewave | [Describe the hand-entry form: produce and consume, topic, key and partition](#issue-kuestenlogik-bowire-protocol-surgewave-87) | ✅ Done |  |
 | [88](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/88) | Protocol.Surgewave | [?protocol=kafka fails: the plugin does not ship the Kafka wire transport](#issue-kuestenlogik-bowire-protocol-surgewave-88) | ✅ Done |  |
 
-### Samples v0.1.22 — engine.io advisory
-
-**0/1 done** · 1 backlog
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [176](https://github.com/Kuestenlogik/Bowire.Samples/issues/176) | Samples | [engine.io in the Socket.IO sample is open to a DoS (GHSA-2gc4-cqfq-p2gv)](#issue-kuestenlogik-bowire-samples-176) | ⬜ Backlog |  |
-
 ### Templates v1.1.17 — No warning suppressions *(due 2026-11-14)*
 
 **2/3 done** · 1 in progress
@@ -221,10 +176,6 @@ Six credible competitors turned up during the competitive survey **via openalter
 
 Bowire has the keyring — `{{keyring.*}}` resolves a secret from the machine's credential store, and `bowire test --keyring` reads them in CI. That solves the single-developer case well. [[more]](https://github.com/Kuestenlogik/Bowire/issues/682)
 
-#### <a id="issue-kuestenlogik-bowire-1017"></a>⬜ Backlog · [#1017](https://github.com/Kuestenlogik/Bowire/issues/1017) bowire discover refuses the grpcweb@ hint that list and the workbench accept
-
-`bowire discover` refuses the `grpcweb@` hint, while `bowire list` and the workbench accept it. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1017)
-
 #### <a id="issue-kuestenlogik-bowire-1047"></a>⬜ Backlog · [#1047](https://github.com/Kuestenlogik/Bowire/issues/1047) Winget: notice when a submitted PR is refused by validation
 
 The winget workflow ends when `wingetcreate submit` has opened the PR against microsoft/winget-pkgs, and reports green. Whether Microsoft's validation accepts that PR is never looked at. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1047)
@@ -250,6 +201,10 @@ Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
 #### <a id="issue-kuestenlogik-bowire-1125"></a>⬜ Backlog · [#1125](https://github.com/Kuestenlogik/Bowire/issues/1125) Trace context from NATS headers and AMQP application properties
 
 Follow-up of #1052, which ships the trace convention (a top-level `traceparent` in a frame, the `trace.parent` kind), stamps every call Bowire makes, and reads it from MQTT v5 user properties. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1125)
+
+#### <a id="issue-kuestenlogik-bowire-1017"></a>✅ Done · [#1017](https://github.com/Kuestenlogik/Bowire/issues/1017) bowire discover refuses the grpcweb@ hint that list and the workbench accept
+
+`bowire discover` refuses the `grpcweb@` hint, while `bowire list` and the workbench accept it. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1017)
 
 #### <a id="issue-kuestenlogik-bowire-1127"></a>✅ Done · [#1127](https://github.com/Kuestenlogik/Bowire/issues/1127) Frames of a duplex channel never reach the field detectors
 
@@ -419,69 +374,7 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 
 > **Status:** obsolete, not done. The premise no longer holds — the body below records why; the original proposal is in the issue history. [[more]](https://github.com/Kuestenlogik/Bowire/issues/215)
 
-### Protocol.Akka v1.5 — Deeper: persistence, streams, routers, serialization, security checks
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-106"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#106](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/106) Akka.Persistence inspector: journal, snapshots and recovery per persistenceId
-
-> `area:workbench`
-
-Event-sourced actors are hard to debug without seeing their journal: which events a `persistenceId` holds, in which order, what the last snapshot contains, how long recovery takes. Today that means querying the journal's database by hand, in its storage format. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/106)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-107"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#107](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/107) Akka.Streams: the running stages of a materialized graph, with throughput and backpressure
-
-> `area:plugin-sdk`
-
-A stream that stalls shows nothing from outside: which stage is slow, where backpressure builds up, which stage failed. That is the hardest part of Akka.Streams to debug. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/107)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-108"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#108](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/108) Routers, dispatchers and the scheduler: routees, thread-pool load and scheduled messages
-
-> `area:plugin-sdk`
-
-Three smaller questions without an answer today: how a router spreads messages over its routees, whether a dispatcher's threads are saturated, and which messages are scheduled to be sent when. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/108)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-110"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#110](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/110) Security checks for Akka: remoting without TLS, a wide Tell policy, an open receptionist
-
-> `area:plugin-sdk`
-
-Bowire's security scan covers HTTP, gRPC, WebSocket, MQTT and SSE. An Akka cluster has its own exposures: remoting that is not encrypted or authenticated, a ClusterClient receptionist anyone on the network can talk to, and in Bowire's own plugin a Tell policy wider than it needs to be. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/110)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-118"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#118](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/118) Serialization diagnostics: serializer per type, message sizes, and what would fail on the wire
-
-> `area:plugin-sdk`
-
-Inside one process Akka never serializes, so a message type that cannot cross the network, or crosses it in a format nobody intended, is found only in a cluster. Large messages that exceed the frame size are found the same way. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/118)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-120"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#120](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120) Watching in trimmed and AOT hosts: the tap's answers without reflection, payloads rendered from registered type info
-
-Follow-up to #90, which made Tell work in a trimmed or AOT host. With the trim and AOT analyzers on (`-p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true`), the rest of the embedded plugin still reports: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/120)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-125"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#125](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/125) Counting throughput builds a full envelope per message nobody reads
-
-> `area:plugin-sdk`
-
-While a throughput view is open and no message reader is attached, every tapped enqueue still builds a full `TappedMessage`, including the message's `ToString()` and the sender path, only for `Publish` to count it under the recipient's path. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/125)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-139"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#139](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/139) The actor tap confirms its subscription for flow stream expectations
-
-Bowire 2.13 lets a flow step expect frames on a stream after its call (Kuestenlogik/Bowire#1050). The stream is subscribed before the step, and a plugin that implements `IBowireStreamSubscriber` confirms that the subscription took hold before the step runs. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/139)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-140"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#140](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/140) Replay a recorded actor tap into an actor system
-
-Bowire 2.13 plays recordings back into a system as a flow step (Kuestenlogik/Bowire#1051): recorded calls as they were, and recorded streams frame by frame through the plugin's `IBowireFrameSend`. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/140)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-141"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#141](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/141) Trace context in tapped messages
-
-Bowire 2.13 (Kuestenlogik/Bowire#1052) follows one request across protocols by its W3C trace id. A frame that carries a top-level `traceparent` field joins its trace on the timeline. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/141)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-142"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#142](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/142) Cluster members as a topology
-
-Bowire 2.13 (Kuestenlogik/Bowire#1049) brings a topology view and the `BowireTopology` contract (`Kuestenlogik.Bowire.Topology`): nodes with status, roles, detail and scoped actions, edges with status, written into a top-level `topology` field. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/142)
-
 ### Protocol.Akka v1.6 — Hosting, cluster metrics, leases, the whole journal
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-162"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#162](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/162) Akka.Hosting: the tap, Tell and the ActorRegistry from the host's builder
-
-Most .NET hosts no longer build their actor system by hand. They use [Akka.Hosting](https://github.com/akkadotnet/Akka.Hosting): `services.AddAkka("name", builder => …)`. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/162)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-163"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#163](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/163) Cluster metrics: CPU and memory per node, live, in the topology
 
@@ -495,37 +388,15 @@ Leases ([Akka.Coordination](https://getakka.net/articles/clustering/split-brain-
 
 The Persistence inspector (#106) reads the journal per persistence id and per tag. It cannot answer "what happened in the system between 10:02 and 10:05" across all event-sourced actors. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/165)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-162"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#162](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/162) Akka.Hosting: the tap, Tell and the ActorRegistry from the host's builder
+
+Most .NET hosts no longer build their actor system by hand. They use [Akka.Hosting](https://github.com/akkadotnet/Akka.Hosting): `services.AddAkka("name", builder => …)`. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/162)
+
 ### Protocol.Amqp v1.2 — Hand-entry form
 
 #### <a id="issue-kuestenlogik-bowire-protocol-amqp-86"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Amqp#86](https://github.com/Kuestenlogik/Bowire.Protocol.Amqp/issues/86) Describe the hand-entry form: send and receive, for AMQP 0.9.1 and 1.0
 
 Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand (Kuestenlogik/Bowire#995): `IBowireManualEntry` returns the call kinds (each with a method type and its `service` / `method` as templates over the fields) and the fields (each going into the templates or into the metadat … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Amqp/issues/86)
-
-### Protocol.Dis v1.2 — Interactive DIS sandbox *(due 2026-11-29)*
-
-#### <a id="issue-kuestenlogik-bowire-protocol-dis-68"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Dis#68](https://github.com/Kuestenlogik/Bowire.Protocol.Dis/issues/68) Show datum IDs with their SISO name (Variable Record Types)
-
-Variable and Fixed Datum Records show only the bare datum ID (`30000`) in Bowire and the value as raw bytes. What the ID means you have to look up in SISO-REF-010. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Dis/issues/68)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-dis-69"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Dis#69](https://github.com/Kuestenlogik/Bowire.Protocol.Dis/issues/69) DIS sandbox: receive objects of other instances and show them read-only
-
-Die DIS-Sandbox (#67) sendet nur. Laufen zwei Instanzen nebeneinander, zeigt keine von beiden, was die andere sendet. Was zwischen den beiden auf dem Netz passiert, sieht nur Bowire. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Dis/issues/69)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-dis-67"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Dis#67](https://github.com/Kuestenlogik/Bowire.Protocol.Dis/issues/67) DIS sandbox: place and move objects on a map, state as key-value pairs
-
-A test program with which you **drive DIS in Bowire by hand**. The existing sample (`samples/Kuestenlogik.Bowire.Protocol.Dis.Sample`) only plays a fixed recording with three `EntityState` PDUs in a loop. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Dis/issues/67)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-dis-70"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Dis#70](https://github.com/Kuestenlogik/Bowire.Protocol.Dis/issues/70) Pin the .NET SDK to 10.0.402 and check for packages with known advisories
-
-> `area:plugin-sdk`
-
-`global.json` pins the .NET SDK to 10.0.401, which has been superseded by the 10.0.402 patch (a machine that took the update only has 10.0.402). [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Dis/issues/70)
-
-### Protocol.Kafka v1.0.27 — Avro decimal
-
-#### <a id="issue-kuestenlogik-bowire-protocol-kafka-100"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Kafka#100](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100) Consuming an Avro decimal likely ends the process with a stack overflow
-
-`AvroValueToJson.ToJsonNode` renders a value it has no case for with `Convert.ToString(value, CultureInfo.InvariantCulture)` (the `default:` branch). … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Kafka/issues/100)
 
 ### Protocol.Kafka v1.1 — Typed produce through the Schema Registry
 
@@ -616,12 +487,6 @@ Bowire 2.11 lets a protocol plugin describe how a call to it is entered by hand 
 #### <a id="issue-kuestenlogik-bowire-protocol-surgewave-88"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Surgewave#88](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/88) ?protocol=kafka fails: the plugin does not ship the Kafka wire transport
 
 README and `docs/protocol.md` offer `surgewave://broker:9092?protocol=kafka` (the interoperable wire, with Confluent Schema Registry decode). `BuildSurgewaveClientAsync` then calls `UseKafkaProtocol()`, and every call fails with: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Surgewave/issues/88)
-
-### Samples v0.1.22 — engine.io advisory
-
-#### <a id="issue-kuestenlogik-bowire-samples-176"></a>⬜ Backlog · [Kuestenlogik/Bowire.Samples#176](https://github.com/Kuestenlogik/Bowire.Samples/issues/176) engine.io in the Socket.IO sample is open to a DoS (GHSA-2gc4-cqfq-p2gv)
-
-Dependabot alert #5 (high): `engine.io` >= 6.6.0, < 6.6.10 — Engine.IO protocol revision mismatch DoS ([GHSA-2gc4-cqfq-p2gv](https://github.com/advisories/GHSA-2gc4-cqfq-p2gv)). [[more]](https://github.com/Kuestenlogik/Bowire.Samples/issues/176)
 
 ### Templates v1.1.17 — No warning suppressions *(due 2026-11-14)*
 
