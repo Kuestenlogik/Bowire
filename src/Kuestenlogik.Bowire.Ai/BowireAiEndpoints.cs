@@ -44,6 +44,14 @@ public static class BowireAiEndpoints
         Timeout = TimeSpan.FromMilliseconds(300),
     };
 
+    /// <summary>
+    /// Maps the AI endpoints (local-model probe, status, provider config, chat, triage,
+    /// security report and scan, threat model, template and fuzz-value suggestions,
+    /// scaffold) under <c>{basePath}/api/ai/</c>. The routes are excluded from the API description.
+    /// </summary>
+    /// <param name="endpoints">Route builder of the host.</param>
+    /// <param name="basePath">Path prefix the workbench is mounted at, without a trailing slash.</param>
+    /// <returns><paramref name="endpoints"/>, for chaining.</returns>
     public static IEndpointRouteBuilder MapBowireAiEndpoints(
         this IEndpointRouteBuilder endpoints, string basePath = "/bowire")
     {

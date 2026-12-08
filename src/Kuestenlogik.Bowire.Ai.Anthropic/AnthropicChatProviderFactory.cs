@@ -45,6 +45,9 @@ internal sealed class AnthropicChatProviderFactory : IBowireAiProviderFactory
 /// </summary>
 public static class BowireAiAnthropicServiceCollectionExtensions
 {
+    /// <summary>Registers <see cref="AnthropicChatProviderFactory"/> as a provider factory, once even when called again.</summary>
+    /// <param name="services">Service collection of the host.</param>
+    /// <returns><paramref name="services"/>, for chaining.</returns>
     public static IServiceCollection AddBowireAiAnthropic(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);

@@ -24,15 +24,18 @@ namespace Kuestenlogik.Bowire.Contracts;
 /// </remarks>
 public sealed class PactContract
 {
+    /// <summary>The service that sends the requests (<c>consumer.name</c> in the Pact document).</summary>
     [JsonPropertyName("consumer")]
     public PactParty Consumer { get; set; } = new();
 
+    /// <summary>The service that answers the requests and is verified against this contract.</summary>
     [JsonPropertyName("provider")]
     public PactParty Provider { get; set; } = new();
 
     // `init` rather than a full setter: CA2227 forbids settable collection
     // properties on public types, but System.Text.Json still populates an
     // init-only collection when deserialising a broker-fetched contract.
+    /// <summary>The request/response pairs, in recording order. Empty when the recording held no HTTP steps.</summary>
     [JsonPropertyName("interactions")]
     public List<PactInteraction> Interactions { get; init; } = [];
 
@@ -160,70 +163,92 @@ public sealed class PactContract
     }
 }
 
+/// <summary>One side of a Pact contract, identified by name only.</summary>
 public sealed class PactParty
 {
+    /// <summary>Service name as the Pact Broker knows it.</summary>
     [JsonPropertyName("name")]
     public string Name { get; set; } = "";
 }
 
+/// <summary>One expected exchange: a request the consumer sends and the response it relies on.</summary>
 public sealed class PactInteraction
 {
+    /// <summary>Human-readable label: the recorded method name, else <c>"VERB /path"</c>. Shown in verify output.</summary>
     [JsonPropertyName("description")]
     public string Description { get; set; } = "";
 
+    /// <summary>The request replayed against the provider during verify.</summary>
     [JsonPropertyName("request")]
     public PactRequest Request { get; set; } = new();
 
+    /// <summary>The response the provider must give: status and, if set, body shape.</summary>
     [JsonPropertyName("response")]
     public PactResponse Response { get; set; } = new();
 }
 
+/// <summary>HTTP request half of a <see cref="PactInteraction"/>.</summary>
 public sealed class PactRequest
 {
+    /// <summary>HTTP verb, upper case.</summary>
     [JsonPropertyName("method")]
     public string Method { get; set; } = "GET";
 
+    /// <summary>Request path relative to the provider's base URL, including any query string; starts with <c>/</c>.</summary>
     [JsonPropertyName("path")]
     public string Path { get; set; } = "/";
 
     // init-only — see the note on PactContract.Interactions (CA2227).
+    /// <summary>Request headers sent during verify, without pseudo-headers and <c>grpc-*</c> metadata; <c>null</c> when there are none.</summary>
     [JsonPropertyName("headers")]
     public Dictionary<string, string>? Headers { get; init; }
 
+    /// <summary>JSON request body; a non-JSON body is carried as a JSON string. <c>null</c> sends no body.</summary>
     [JsonPropertyName("body")]
     public JsonNode? Body { get; set; }
 }
 
+/// <summary>HTTP response half of a <see cref="PactInteraction"/>: what verify asserts against.</summary>
 public sealed class PactResponse
 {
+    /// <summary>Expected HTTP status code; verify requires an exact match. Defaults to 200.</summary>
     [JsonPropertyName("status")]
     public int Status { get; set; } = 200;
 
     // init-only — see the note on PactContract.Interactions (CA2227).
+    /// <summary>Expected response headers. Kept for brokers that send them; verify does not check them, and contracts built from a recording leave them <c>null</c>.</summary>
     [JsonPropertyName("headers")]
     public Dictionary<string, string>? Headers { get; init; }
 
+    /// <summary>Expected JSON body; verify requires the actual body to match its structure. <c>null</c> accepts any body.</summary>
     [JsonPropertyName("body")]
     public JsonNode? Body { get; set; }
 }
 
+/// <summary>The <c>metadata</c> block of a Pact document.</summary>
 public sealed class PactMetadata
 {
+    /// <summary>Pact specification version the document follows; brokers read it to pick a parser.</summary>
     [JsonPropertyName("pactSpecification")]
     public PactSpecification PactSpecification { get; set; } = new();
 
+    /// <summary>Provenance stamp saying Bowire produced the document.</summary>
     [JsonPropertyName("bowire")]
     public PactBowireStamp Bowire { get; set; } = new();
 }
 
+/// <summary>The <c>metadata.pactSpecification</c> entry of a Pact document.</summary>
 public sealed class PactSpecification
 {
+    /// <summary>Pact specification version; Bowire writes <c>3.0.0</c>.</summary>
     [JsonPropertyName("version")]
     public string Version { get; set; } = "3.0.0";
 }
 
+/// <summary>The <c>metadata.bowire</c> entry that marks a contract as produced by Bowire.</summary>
 public sealed class PactBowireStamp
 {
+    /// <summary>The tool that produced the document; defaults to <c>bowire contract publish</c>.</summary>
     [JsonPropertyName("generatedBy")]
     public string GeneratedBy { get; set; } = "bowire contract publish";
 }

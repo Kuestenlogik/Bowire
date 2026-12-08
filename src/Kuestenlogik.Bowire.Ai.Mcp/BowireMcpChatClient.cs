@@ -61,6 +61,10 @@ public sealed class BowireMcpChatClient : IChatClient
     private McpClientTool? _chatTool;
     private bool _disposed;
 
+    /// <summary>Creates the client. No connection is made until the first chat call.</summary>
+    /// <param name="endpoint">MCP endpoint: an absolute HTTP(S) URL, or <c>stdio:</c> followed by the command line to spawn.</param>
+    /// <param name="modelId">Model name passed as the tool's <c>model</c> argument and reported on the response; empty or <c>null</c> leaves both out.</param>
+    /// <exception cref="ArgumentException"><paramref name="endpoint"/> is <c>null</c>, empty or white space.</exception>
     public BowireMcpChatClient(string endpoint, string modelId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);
@@ -68,6 +72,8 @@ public sealed class BowireMcpChatClient : IChatClient
         _modelId = modelId ?? string.Empty;
     }
 
+    /// <inheritdoc />
+    /// <remarks>Connects on first use and calls the upstream's chat tool once; the tool's text content becomes the assistant message.</remarks>
     public async Task<ChatResponse> GetResponseAsync(
         IEnumerable<ChatMessage> messages,
         ChatOptions? options = null,
@@ -88,6 +94,8 @@ public sealed class BowireMcpChatClient : IChatClient
         };
     }
 
+    /// <inheritdoc />
+    /// <remarks>MCP tool calls are unary, so the whole reply arrives as a single update.</remarks>
     public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
         IEnumerable<ChatMessage> messages,
         ChatOptions? options = null,
@@ -105,9 +113,11 @@ public sealed class BowireMcpChatClient : IChatClient
         }
     }
 
+    /// <inheritdoc />
     public object? GetService(Type serviceType, object? serviceKey = null) =>
         serviceType?.IsInstanceOfType(this) == true ? this : null;
 
+    /// <inheritdoc />
     public void Dispose()
     {
         // The synchronous path delegates to DisposeAsync so the
@@ -117,6 +127,8 @@ public sealed class BowireMcpChatClient : IChatClient
         DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
+    /// <inheritdoc />
+    /// <remarks>Closes the MCP client and its transport. Later calls do nothing.</remarks>
     public async ValueTask DisposeAsync()
     {
         if (_disposed) return;

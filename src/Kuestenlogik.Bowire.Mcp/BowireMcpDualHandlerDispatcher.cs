@@ -68,6 +68,9 @@ public sealed class BowireMcpDualHandlerDispatcher
     private McpRequestHandler<ListPromptsRequestParams, ListPromptsResult>? _adapterListPrompts;
     private McpRequestHandler<GetPromptRequestParams, GetPromptResult>? _adapterGetPrompt;
 
+    /// <summary>Creates the dispatcher. Adapter handlers start unset until the adapter wires them.</summary>
+    /// <param name="registry">Registry that maps a request path to the Bowire-self server or the adapter endpoint.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="registry"/> is <c>null</c>.</exception>
     public BowireMcpDualHandlerDispatcher(BowireMcpEndpointRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);

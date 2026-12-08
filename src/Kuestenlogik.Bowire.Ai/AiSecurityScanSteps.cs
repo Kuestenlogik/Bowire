@@ -25,6 +25,10 @@ public sealed partial class AiSecurityScanSteps : ISecurityScanSteps
     private readonly ISecurityScanProbeRunner? _probeRunner;
     private readonly string _target;
 
+    /// <summary>Creates the steps for one scan run.</summary>
+    /// <param name="client">Model that drives threat-model, triage and report summary; <c>null</c> falls back to the deterministic defaults.</param>
+    /// <param name="probeRunner">Executes the probe stage; <c>null</c> makes every probe return no findings.</param>
+    /// <param name="target">Base URL of the scanned service, handed to the probe runner; <c>null</c> becomes empty.</param>
     public AiSecurityScanSteps(IChatClient? client, ISecurityScanProbeRunner? probeRunner, string target)
     {
         _client = client;
@@ -32,6 +36,8 @@ public sealed partial class AiSecurityScanSteps : ISecurityScanSteps
         _target = target ?? "";
     }
 
+    /// <inheritdoc />
+    /// <remarks>Falls back to a path heuristic when no model is connected, the call fails, or the answer ranks nothing.</remarks>
     public async Task<IReadOnlyList<RankedEndpoint>> ThreatModelAsync(IReadOnlyList<OrchestratorEndpoint> endpoints, CancellationToken ct)
     {
         if (_client is not null)
@@ -58,11 +64,14 @@ public sealed partial class AiSecurityScanSteps : ISecurityScanSteps
         return endpoints.Select(e => new RankedEndpoint(e, HeuristicRisk(e), "path heuristic")).ToArray();
     }
 
+    /// <inheritdoc />
     public Task<IReadOnlyList<OrchestratedFinding>> ProbeAsync(RankedEndpoint endpoint, CancellationToken ct)
         => _probeRunner is null
             ? Task.FromResult<IReadOnlyList<OrchestratedFinding>>([])
             : _probeRunner.RunAsync(endpoint.Endpoint, _target, ct);
 
+    /// <inheritdoc />
+    /// <remarks>Keeps the finding with score 100 when no model is connected or the call fails.</remarks>
     public async Task<(int RealScore, string? Reasoning)> TriageAsync(OrchestratedFinding finding, CancellationToken ct)
     {
         if (_client is null) return (100, "kept by default (no AI triage available)");
@@ -83,6 +92,8 @@ public sealed partial class AiSecurityScanSteps : ISecurityScanSteps
         }
     }
 
+    /// <inheritdoc />
+    /// <remarks>Returns the deterministic markdown without an AI summary when no model is connected, there are no findings, or the call fails.</remarks>
     public async Task<string?> ReportAsync(OrchestratedScanResult interim, CancellationToken ct)
     {
         var deterministic = BuildMarkdown(interim, summary: null);

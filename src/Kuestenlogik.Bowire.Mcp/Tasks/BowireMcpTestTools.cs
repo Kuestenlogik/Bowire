@@ -31,6 +31,17 @@ public sealed class BowireMcpTestTools
 
     private static readonly JsonSerializerOptions s_json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
+    /// <summary>The <c>bowire.test.run</c> tool: runs a test collection or flow like <c>bowire test</c>, optionally once per data row.</summary>
+    /// <param name="server">The MCP server of the calling session; it carries task status notifications while the run is an MCP task.</param>
+    /// <param name="services">Service provider the test runner is resolved from.</param>
+    /// <param name="path">Path to the test collection or flow file.</param>
+    /// <param name="data">CSV or JSON data set; the collection runs once per row. <c>null</c> runs it once.</param>
+    /// <param name="failFast">With <paramref name="data"/>: stop after the first failing iteration.</param>
+    /// <param name="junitPath">Where to write a JUnit XML report; <c>null</c> writes none.</param>
+    /// <param name="reportPath">Where to write an HTML report; <c>null</c> writes none.</param>
+    /// <param name="test">Runs only the collection's test of this name; not for flows.</param>
+    /// <param name="cancellationToken">Stops the run before the next step.</param>
+    /// <returns>JSON with exit code, pass flag, output, errors and the step report; a plain error text when <paramref name="path"/> is blank or the host has no test runner.</returns>
     [McpServerTool(Name = TestRunName)]
     [ModelContextProtocol.Extensions.Apps.McpAppUi(ResourceUri = Apps.BowireMcpApps.TestRunUri)]
     [Description("Run a Bowire test collection or flow, as `bowire test` does: invoke every test, evaluate its assertions, and report what passed and failed. With `data` (a CSV or JSON file), the collection runs once per row, with the row's columns as variables; failures name the iteration and the source row. Runs as an MCP task for clients that declare the tasks extension (status messages report each step; tasks/cancel stops before the next step). With `test`, only the collection's test of that name runs. Returns { exitCode, passed, path, output, errors, report } — exitCode 0 when everything passed, 1 when a test failed, 2 when the input was refused; report lists every test or flow step with its checks.")]

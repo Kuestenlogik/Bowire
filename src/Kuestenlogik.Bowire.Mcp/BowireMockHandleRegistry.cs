@@ -26,6 +26,9 @@ public sealed class BowireMockHandleRegistry : IAsyncDisposable
     // typed accessors filter with `as MockServer`.
     private readonly ConcurrentDictionary<string, IAsyncDisposable> _handles = new();
 
+    /// <summary>Takes ownership of a running mock server and returns its new handle.</summary>
+    /// <param name="server">The started mock server; disposed when it is removed or the registry is disposed.</param>
+    /// <returns>A random 12-character hex handle for <c>bowire.mock.stop</c>.</returns>
     public string Register(MockServer server)
     {
         var handle = Guid.NewGuid().ToString("N")[..12];
@@ -33,6 +36,10 @@ public sealed class BowireMockHandleRegistry : IAsyncDisposable
         return handle;
     }
 
+    /// <summary>Looks up a mock server by handle.</summary>
+    /// <param name="handle">Handle returned by <see cref="Register(MockServer)"/>.</param>
+    /// <param name="server">The mock server, or <c>null</c> when the handle is unknown.</param>
+    /// <returns><c>true</c> when the handle names a registered mock server.</returns>
     public bool TryGet(string handle, out MockServer? server)
     {
         if (_handles.TryGetValue(handle, out var s) && s is MockServer ms)
@@ -44,6 +51,7 @@ public sealed class BowireMockHandleRegistry : IAsyncDisposable
         return false;
     }
 
+    /// <summary>Copies the current handle-to-server map; later registrations do not change the copy.</summary>
     public IReadOnlyDictionary<string, MockServer> Snapshot()
     {
         var result = new Dictionary<string, MockServer>(_handles.Count);
@@ -54,6 +62,9 @@ public sealed class BowireMockHandleRegistry : IAsyncDisposable
         return result;
     }
 
+    /// <summary>Removes a mock server and stops it.</summary>
+    /// <param name="handle">Handle returned by <see cref="Register(MockServer)"/>.</param>
+    /// <returns><c>false</c> when the handle is unknown or was already removed.</returns>
     public async Task<bool> RemoveAndDisposeAsync(string handle)
     {
         if (!_handles.TryRemove(handle, out var server)) return false;
@@ -74,6 +85,7 @@ public sealed class BowireMockHandleRegistry : IAsyncDisposable
         return handle;
     }
 
+    /// <summary>Stops every registered mock server. A server that fails to dispose does not stop the others.</summary>
     public async ValueTask DisposeAsync()
     {
         foreach (var kvp in _handles.ToArray())

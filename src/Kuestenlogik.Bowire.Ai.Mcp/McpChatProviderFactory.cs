@@ -44,6 +44,9 @@ internal sealed class McpChatProviderFactory : IBowireAiProviderFactory
 /// </summary>
 public static class BowireAiMcpServiceCollectionExtensions
 {
+    /// <summary>Registers <see cref="McpChatProviderFactory"/> as a provider factory, once even when called again.</summary>
+    /// <param name="services">Service collection of the host.</param>
+    /// <returns><paramref name="services"/>, for chaining.</returns>
     public static IServiceCollection AddBowireAiMcp(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);

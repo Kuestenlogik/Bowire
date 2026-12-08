@@ -17,8 +17,11 @@ namespace Kuestenlogik.Bowire.Ai;
 /// </remarks>
 public sealed class BowireAiModuleContribution : IBowireModuleContribution
 {
+    /// <inheritdoc />
     public string Id => "ai";
+    /// <inheritdoc />
     public string DisplayName => "AI Assistant";
+    /// <inheritdoc />
     public string Description
         => "Chat-with-your-API panel, schema-grounded hints, and assistant drawer toggle.";
 }

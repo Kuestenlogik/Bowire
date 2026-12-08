@@ -27,6 +27,10 @@ public sealed class BowireMcpPrompts
     private static ChatMessage UserText(string text)
         => new(ChatRole.User, text);
 
+    /// <summary>The <c>replay-recording</c> prompt: replay a recording step by step and report per-step PASS/FAIL.</summary>
+    /// <param name="recordingId">Id of the recording to replay.</param>
+    /// <param name="targetUrl">Server URL to replay against instead of the captured one; <c>null</c> or blank keeps the captured URL.</param>
+    /// <returns>A single user message with the task.</returns>
     [McpServerPrompt(Name = "replay-recording")]
     [Description("Replay a captured recording against its original target and report whether every response still matches. Useful as a smoke-check after a deploy or schema change.")]
     public static ChatMessage ReplayRecording(
@@ -48,6 +52,10 @@ public sealed class BowireMcpPrompts
         return UserText(string.Join("\n", lines));
     }
 
+    /// <summary>The <c>compare-responses</c> prompt: diff two recordings step by step and summarise the kind of drift.</summary>
+    /// <param name="baselineId">Id of the known-good recording.</param>
+    /// <param name="candidateId">Id of the recording suspected to have changed.</param>
+    /// <returns>A single user message with the task.</returns>
     [McpServerPrompt(Name = "compare-responses")]
     [Description("Diff two recordings step-by-step — useful for catching regressions or drift between staging and prod captures.")]
     public static ChatMessage CompareResponses(
@@ -67,6 +75,12 @@ public sealed class BowireMcpPrompts
         return UserText(text);
     }
 
+    /// <summary>The <c>fuzz-method</c> prompt: send malformed inputs to one method and report findings by severity.</summary>
+    /// <param name="url">Server URL; it must be on the allowlist.</param>
+    /// <param name="service">Fully qualified service name.</param>
+    /// <param name="method">Method name.</param>
+    /// <param name="payloadClass">Restricts payloads to one class (string, number, bytes, json) and drops the type-confusion inputs; <c>null</c> or blank uses all.</param>
+    /// <returns>A single user message with the task.</returns>
     [McpServerPrompt(Name = "fuzz-method")]
     [Description("Run Bowire's fuzz scan against one method and summarise findings. Maps to the existing `bowire fuzz` CLI flow via the bowire.invoke tool.")]
     public static ChatMessage FuzzMethod(
@@ -89,6 +103,10 @@ public sealed class BowireMcpPrompts
         return UserText(string.Join("\n", lines));
     }
 
+    /// <summary>The <c>scan-service</c> prompt: run the security scanner and summarise its SARIF findings by severity.</summary>
+    /// <param name="url">Server URL; it must be on the allowlist.</param>
+    /// <param name="profile">Scan profile: <c>fast</c> (default rules) or <c>full</c> (all built-ins and Nuclei templates).</param>
+    /// <returns>A single user message with the task.</returns>
     [McpServerPrompt(Name = "scan-service")]
     [Description("Run the Bowire security scanner against a URL and summarise SARIF findings. Operator workflow: scan → triage top severities → propose fixes.")]
     public static ChatMessage ScanService(
@@ -108,6 +126,10 @@ public sealed class BowireMcpPrompts
         return UserText(text);
     }
 
+    /// <summary>The <c>mock-from-recording</c> prompt: start a mock from a recording and check that it answers.</summary>
+    /// <param name="recordingId">Id of the recording the mock replays.</param>
+    /// <param name="port">Listen port for the mock; 0 lets the OS pick one.</param>
+    /// <returns>A single user message with the task.</returns>
     [McpServerPrompt(Name = "mock-from-recording")]
     [Description("Spin up a Bowire mock server from a recording and walk the user through verifying it. Maps to bowire.mock.start + a follow-up bowire.invoke.")]
     public static ChatMessage MockFromRecording(

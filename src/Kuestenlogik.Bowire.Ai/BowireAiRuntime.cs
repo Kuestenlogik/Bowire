@@ -47,6 +47,9 @@ public sealed class BowireAiRuntime : IDisposable
     private IDisposable? _innerClient;
     private bool _disposed;
 
+    /// <summary>Builds the first provider client from <paramref name="initialOptions"/>.</summary>
+    /// <param name="initialOptions">Starting configuration; copied, so later changes to the instance have no effect.</param>
+    /// <param name="factories">Provider factories asked in order; the first that matches the provider id builds the client. <c>null</c> or empty means the Ollama factory alone.</param>
     public BowireAiRuntime(BowireAiOptions initialOptions, IEnumerable<IBowireAiProviderFactory>? factories = null)
     {
         ArgumentNullException.ThrowIfNull(initialOptions);
@@ -112,6 +115,7 @@ public sealed class BowireAiRuntime : IDisposable
         return Clone(snapshot);
     }
 
+    /// <summary>Disposes the current provider client. Later calls do nothing.</summary>
     public void Dispose()
     {
         IChatClient? clientToDispose;

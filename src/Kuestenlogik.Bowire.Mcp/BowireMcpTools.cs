@@ -71,6 +71,11 @@ public sealed class BowireMcpTools
     private readonly Kuestenlogik.Bowire.Mocking.IAuthFlowCapturer? _flowCapturer;
     private readonly BowireMcpMockSources? _mockSources;
 
+    /// <summary>
+    /// The tools without the plugins' mock contributions: <c>bowire.mock.start</c>
+    /// then has no plugin schema sources, live schema handlers, hosting
+    /// extensions or auth recordings to draw on.
+    /// </summary>
     public BowireMcpTools(
         BowireProtocolRegistry registry,
         BowireMockHandleRegistry mockHandles,
@@ -150,6 +155,8 @@ public sealed class BowireMcpTools
                 [BowireMetadataKeys.GrpcDescriptorSet] = path,
             };
 
+    /// <summary>The <c>bowire.discover</c> tool: runs discovery against a URL with one protocol plugin or every plugin that handles it.</summary>
+    /// <returns>JSON with the discovered services and, per plugin, an attempt record (ok, empty, partial, error, timeout) that explains an empty result.</returns>
     [McpServerTool(Name = "bowire.discover")]
     [ModelContextProtocol.Extensions.Apps.McpAppUi(ResourceUri = Apps.BowireMcpApps.DiscoverUri)]
     [Description("Run discovery against a server URL and return the discovered services and methods. Optional `protocol` filters to one plugin (grpc, rest, graphql, signalr, mqtt, ws, sse, mcp, odata, socketio); without it every registered protocol that handles the URL gets a turn. The `attempts` array reports what each plugin did — outcome is ok / empty / partial / error / timeout — so an empty `services` list always comes with an explanation instead of leaving you to guess. `partial` means that plugin returned services AND hit a fault while producing them, so its contribution is incomplete; the optional `details` array breaks the message down step by step.")]
@@ -198,6 +205,8 @@ public sealed class BowireMcpTools
             new { url, services = collected, attempts = probe.Attempts }, JsonOpts);
     }
 
+    /// <summary>The <c>bowire.lint</c> tool: discovers a URL and runs the design-time linter over its API surface, honouring the workspace's <c>.bowire/rules.json</c>.</summary>
+    /// <returns>JSON with the findings and a count per severity.</returns>
     [McpServerTool(Name = "bowire.lint")]
     [Description("Discover a server URL and run Bowire's design-time linter over the API surface — the same rules `bowire lint` and the workbench Lint rail use. Flags design smells (secrets or PII in responses, unbounded list responses, missing versioning, string-typed timestamps, ...) each with a severity, honouring the workspace's .bowire/rules.json. Returns { findings: [{ ruleId, severity, service, method, field, message }], summary: { total, high, medium, low, info } }.")]
     public async Task<string> Lint(
@@ -244,6 +253,8 @@ public sealed class BowireMcpTools
         return JsonSerializer.Serialize(payload, JsonOpts);
     }
 
+    /// <summary>The <c>bowire.contract.matrix</c> tool: rolls the stored contract-verification results up into a consumer-by-provider matrix. Calls no provider.</summary>
+    /// <returns>JSON with consumers, providers, one cell per pair and a pass/fail summary.</returns>
     [McpServerTool(Name = "bowire.contract.matrix")]
     [Description("Read the contract-verification results stored under .bowire/contract-results (written by `bowire contract verify`) and roll them up into the same consumer x provider matrix the workbench Contracts rail and `bowire contract matrix` render. Purely local: it reports stored verdicts and never calls a provider itself. Returns { consumers: [...], providers: [...], cells: [{ consumer, provider, status: pass|fail|notRun, lastRun, passedInteractions, totalInteractions, failures: [{ description, method, error }] }], summary: { passed, failed } }.")]
     // Static: the matrix is assembled purely from the on-disk store, with
@@ -288,6 +299,8 @@ public sealed class BowireMcpTools
         return JsonSerializer.Serialize(payload, JsonOpts);
     }
 
+    /// <summary>The <c>bowire.report.rollup</c> tool: reads the reports Bowire wrote (lint, contracts, benchmarks, k6, scans, tests) and rolls them up per service. Calls no service.</summary>
+    /// <returns>JSON with one row per service, its worst severity and sources, and a summary.</returns>
     [McpServerTool(Name = "bowire.report.rollup")]
     [Description("Roll the reports Bowire writes up into one view across services — the portfolio question. Reads lint findings, contract-verification results, benchmark run histories, k6 summaries, scan SARIF and test JUnit from the given paths (directories are walked recursively) and returns one row per service. Purely local: it reads files that already exist and never calls a service. Returns { services: [{ service, worst: high|medium|low|info|null, lint, contracts, tests, benchmark, scanErrors, lastReportAt, sources }], summary: { services, atHigh, clean, skipped } }.")]
     public static async Task<string> ReportRollup(
@@ -315,6 +328,8 @@ public sealed class BowireMcpTools
         }
     }
 
+    /// <summary>The <c>bowire.invoke</c> tool: invokes one unary method on an allowlisted URL, optionally with the scripts the workbench saved for it in a workspace.</summary>
+    /// <returns>JSON with the call's status, response and timing; a plain error text when the URL is not allowed, no plugin matches or the workspace is unknown.</returns>
     [McpServerTool(Name = "bowire.invoke")]
     [Description("Invoke a unary method discovered via bowire.discover. body is a JSON string; metadata is a flat object of header / gRPC metadata key-value pairs. With workspaceId the method runs with the pre-request and post-response scripts the workbench saved for it in that workspace (bowire://workspaces lists the ids); scripts: false runs it without them.")]
     public async Task<string> Invoke(
@@ -403,6 +418,8 @@ public sealed class BowireMcpTools
             ? inner(request, ct)
             : Task.FromResult(new BowireScriptSendResponse { Error = AllowlistDeniedMessage(request.ServerUrl) });
 
+    /// <summary>The <c>bowire.subscribe</c> tool: subscribes to a streaming method on an allowlisted URL and collects frames for a sample window.</summary>
+    /// <returns>JSON with the frames received in the window, as raw strings.</returns>
     [McpServerTool(Name = "bowire.subscribe")]
     [Description("Subscribe to a streaming method (server-streaming, SSE, MQTT topic, websocket) and return collected frames after the sample window elapses. Frames are returned as raw strings; the agent decodes them in follow-up reasoning.")]
     public async Task<string> Subscribe(
@@ -456,6 +473,8 @@ public sealed class BowireMcpTools
         }, JsonOpts);
     }
 
+    /// <summary>The <c>bowire.env.list</c> tool: the environments stored in <c>environments.json</c>.</summary>
+    /// <returns>JSON with the file path and the environments (an empty list when the file does not exist), or an error text when it cannot be read.</returns>
     [McpServerTool(Name = "bowire.env.list")]
     [Description("List Bowire environments stored under ~/.bowire/environments.json — names, server URLs, variables.")]
     public static string EnvList()
@@ -475,6 +494,8 @@ public sealed class BowireMcpTools
         }
     }
 
+    /// <summary>The <c>bowire.network.get</c> tool: the effective outbound network settings (proxy, bypass list, CA bundle), where each value came from and what is misconfigured.</summary>
+    /// <returns>JSON describing the settings; passwords appear only as their reference.</returns>
     [McpServerTool(Name = "bowire.network.get")]
     [Description("Show how Bowire's outbound connections leave the machine (#680): proxy mode and URL, bypass list, CA bundle, which layer set each value, what is misconfigured, and which protocol plugins can use the proxy. Passwords are shown only as their reference, never the value.")]
     public static string NetworkGet(
@@ -486,6 +507,8 @@ public sealed class BowireMcpTools
             JsonOpts);
     }
 
+    /// <summary>The <c>bowire.cookies.list</c> tool: the cookie jar of each environment, with values masked.</summary>
+    /// <returns>JSON with the cookies per environment.</returns>
     [McpServerTool(Name = "bowire.cookies.list")]
     [Description("List the cookie jars (#681): per environment, the cookies Bowire's calls send and keep — domain, path, name, expiry, Secure / HttpOnly / SameSite. Values are credentials and are masked.")]
     public static string CookiesList(
@@ -506,6 +529,8 @@ public sealed class BowireMcpTools
         }), JsonOpts);
     }
 
+    /// <summary>The <c>bowire.cookies.clear</c> tool: clears an environment's cookie jar or one domain in it, after confirmation.</summary>
+    /// <returns>JSON: a pending plan with a confirmation token on the first call, the outcome once confirmed.</returns>
     [McpServerTool(Name = "bowire.cookies.clear")]
     [Description("Clear a cookie jar (#681): an environment's whole jar, or one domain in it. Two-step by default: the first call returns { pending, confirmationToken, plan }; re-invoke with confirm=true or pass the token back.")]
     public string CookiesClear(
@@ -528,6 +553,8 @@ public sealed class BowireMcpTools
         return JsonSerializer.Serialize(new { cleared = true, removed }, JsonOpts);
     }
 
+    /// <summary>The <c>bowire.record.list</c> tool: id, name, step count and capture time of every recording in <c>recordings.json</c>, without step bodies.</summary>
+    /// <returns>JSON with the recording summaries; an empty list when the file does not exist.</returns>
     [McpServerTool(Name = "bowire.record.list")]
     [Description("List Bowire recordings stored under ~/.bowire/recordings.json — id, name, step count, captured at. Step bodies omitted; ask for details via the (planned) record.replay tool.")]
     public static string RecordList()
@@ -580,6 +607,8 @@ public sealed class BowireMcpTools
     // three surfaces, so a recording captured via MCP is immediately selectable
     // in the UI and resolvable by a running mock.
 
+    /// <summary>The <c>bowire.auth-recording.list</c> tool: the captured auth recordings a mock's auth requirement can name. Credential values are never returned.</summary>
+    /// <returns>JSON with the workspace and id, name, scheme and capture time per recording.</returns>
     [McpServerTool(Name = "bowire.auth-recording.list")]
     [Description("List captured auth recordings (credential-free) that a mock's auth requirement can resolve by id. Returns { workspace, recordings: [{ id, name, scheme, capturedAt }] }. The credential value is never returned.")]
     public static string AuthRecordingList(
@@ -590,6 +619,8 @@ public sealed class BowireMcpTools
         return JsonSerializer.Serialize(new { workspace = workspace ?? string.Empty, recordings }, JsonOpts);
     }
 
+    /// <summary>The <c>bowire.auth-recording.capture</c> tool: stores a credential as a named auth recording, after confirmation. The credential is not echoed back.</summary>
+    /// <returns>JSON: a pending plan with a confirmation token on the first call, the stored recording's id once confirmed.</returns>
     [McpServerTool(Name = "bowire.auth-recording.capture")]
     [Description("Store a credential as a named auth recording so a mock's auth requirement can resolve it by id — parity with `bowire auth-recording capture` and the workbench picker. Two-step by default: the first call returns { pending, confirmationToken, plan }; re-invoke with confirm=true or the token to store it. The credential is written to the local store only and is never echoed back.")]
     public string AuthRecordingCapture(
@@ -631,6 +662,8 @@ public sealed class BowireMcpTools
         }
     }
 
+    /// <summary>The <c>bowire.auth-recording.remove</c> tool: deletes a captured auth recording, after confirmation.</summary>
+    /// <returns>JSON: a pending plan on the first call, then whether a file was removed.</returns>
     [McpServerTool(Name = "bowire.auth-recording.remove")]
     [Description("Delete a captured auth recording. Idempotent — reports whether a file was removed. Two-step by default (confirm=true or confirmationToken).")]
     public string AuthRecordingRemove(
@@ -647,6 +680,8 @@ public sealed class BowireMcpTools
         return JsonSerializer.Serialize(new { removed, id }, JsonOpts);
     }
 
+    /// <summary>The <c>bowire.auth-recording.capture-flow</c> tool: runs an auth flow (outbound HTTP calls) and stores the token it yields as a named auth recording, after confirmation.</summary>
+    /// <returns>JSON: a pending plan on the first call, the stored recording once confirmed, or an error when the host cannot run flows.</returns>
     [McpServerTool(Name = "bowire.auth-recording.capture-flow")]
     [Description("Run an auth flow (a scriptable login → token chain) and store the captured token as a named auth recording. Bowire EXECUTES the flow — an outbound HTTP call — so this is two-step by default (confirm=true / confirmationToken). Secrets in the flow are read from {{env.NAME}}, never inlined. Requires a host with flow-capture enabled; returns an error otherwise. Parity with `bowire auth-recording capture --flow` and the workbench's flow-capture.")]
     public async Task<string> AuthRecordingCaptureFlow(
@@ -737,6 +772,8 @@ public sealed class BowireMcpTools
         return hosts.Count == 0 ? "(no step URLs found)" : string.Join(", ", hosts);
     }
 
+    /// <summary>The <c>bowire.har.import</c> tool: converts a HAR 1.2 file into a Bowire recording, optionally stripping credential headers.</summary>
+    /// <returns>JSON summary with recording id and step count, plus the recording itself unless it was written to a file.</returns>
     [McpServerTool(Name = "bowire.har.import")]
     [Description("Convert a HAR 1.2 trace into a Bowire recording. Reads the HAR file at `harPath`, optionally writes the recording JSON to `outPath` (use \"-\" or omit to return the JSON inline), and returns a summary { recordingId, stepCount, authHeaders, redacted, outPath?, recording? }. Set `redactSecrets` to strip credential headers (Authorization, Cookie, X-Api-Key, …) before import. Pair with bowire.mock.start { recording: <outPath> } to serve the trace back.")]
     public static async Task<string> HarImport(
@@ -794,6 +831,8 @@ public sealed class BowireMcpTools
         }, JsonOpts);
     }
 
+    /// <summary>The <c>bowire.import</c> tool: imports an Insomnia, Yaak or Bruno export or <c>.http</c> files into Bowire collections and environments.</summary>
+    /// <returns>JSON with the detected format, collections, environments and a report of what was approximated, skipped or holds clear-text credentials.</returns>
     [McpServerTool(Name = "bowire.import")]
     [Description("Import an Insomnia export (v4 JSON/YAML or v5 YAML), a Yaak export (JSON), a Bruno collection (a directory of .bru files or OpenCollection YAML, or a bundled OpenCollection file) or .http files (one file, or a directory of them with http-client.env.json) into Bowire collections and environments (#674). Returns { format, collections, environments, report } where report lists what was approximated or skipped and which credentials sit in clear text. With `outPath`, also writes a .bww workspace file the workbench or `bowire workspace import` reads.")]
     public static async Task<string> Import(
@@ -830,6 +869,8 @@ public sealed class BowireMcpTools
         return written is null ? json : JsonSerializer.Serialize(new { outPath = written, result = JsonDocument.Parse(json).RootElement }, JsonOpts);
     }
 
+    /// <summary>The <c>bowire.export.http</c> tool: writes Bowire collections as a <c>.http</c> file plus <c>http-client.env.json</c>. Secrets are never written.</summary>
+    /// <returns>JSON with the <c>.http</c> text, the environment JSON and a report.</returns>
     [McpServerTool(Name = "bowire.export.http")]
     [Description("Write Bowire collections as a .http file the IDEs run (Rider, IntelliJ, Visual Studio 2022, VS Code REST Client) plus http-client.env.json (#673). Reads a .bww workspace file, a workspace's collections.json or an array of collections. Secrets are never written: {{secret.x}} references become names to fill into http-client.private.env.json. Returns { http, envJson, report }.")]
     public static async Task<string> ExportHttp(
@@ -856,6 +897,8 @@ public sealed class BowireMcpTools
         }
     }
 
+    /// <summary>The <c>bowire.assert</c> tool: appends an assertion (<c>path</c>, <c>op</c>, <c>expected</c>) to one step of a recording on disk.</summary>
+    /// <returns>JSON with the new assertion's id and the step it was attached to, or an error text naming what was wrong.</returns>
     [McpServerTool(Name = "bowire.assert")]
     [Description("Append a test assertion onto a step inside an on-disk recording. Targets either ~/.bowire/recordings.json (when recordingId is set) or the supplied recordingPath. The assertion shape matches the Newman-style probe Bowire runs after replay: { path, op, expected }. Supported ops: eq, ne, gt, gte, lt, lte, contains, matches, exists, notexists, type. Use path=\"status\" to assert on the HTTP/gRPC status name; otherwise path is a JSONPath rooted at the response body. Returns the assertion id + the step it was attached to.")]
     public static async Task<string> Assert(
@@ -973,6 +1016,8 @@ public sealed class BowireMcpTools
         }, JsonOpts);
     }
 
+    /// <summary>The <c>bowire.allowlist.permit</c> tool: adds a URL to the session's allowlist and to <c>typed-urls.json</c>.</summary>
+    /// <returns>JSON saying whether the URL was new and how long the allowlist now is.</returns>
     [McpServerTool(Name = "bowire.allowlist.permit")]
     [Description("Record that a URL is now allowed for bowire.invoke / bowire.subscribe — appends to ~/.bowire/typed-urls.json (the same file --allow-invoke seeds from) and adds the URL to the in-memory allowlist for the rest of this session. Use to surface \"the user just typed this URL into the workbench\" without re-reading the file. Returns whether the URL was new + the resulting list size.")]
     public string AllowlistPermit(
@@ -1011,6 +1056,8 @@ public sealed class BowireMcpTools
         MockStart(recording, schema, grpcSchema, graphqlSchema, mockConfig: null, deriveBuckets: false,
             port, host, confirm, confirmationToken, server, ct);
 
+    /// <summary>The <c>bowire.mock.start</c> tool: starts a local mock server from a recording, a schema or a mock configuration, after confirmation.</summary>
+    /// <returns>JSON: a pending plan on the first call, then the mock's handle, port and URL for <c>bowire.mock.stop</c>.</returns>
     [McpServerTool(Name = "bowire.mock.start")]
     [Description("Spin up a local Bowire mock server that replays a recording (or synthesises responses from a schema). `mockConfig` refines it with a mock configuration (field overrides, rules, data buckets and CRUD routes); a configuration with CRUD routes is a mock on its own, with no recording or schema. Returns a handle the agent uses with bowire.mock.stop. Multiple mocks can run concurrently on different ports. Two-step by default (controlled by RequireConfirmationForMutations): the first call returns { pending: true, confirmationToken, plan }; re-invoke with confirm=true or pass the token back as confirmationToken to actually start the mock.")]
     public async Task<string> MockStart(
@@ -1111,6 +1158,8 @@ public sealed class BowireMcpTools
         }
     }
 
+    /// <summary>The <c>bowire.mock.data</c> tool: reads and changes the data buckets and CRUD routes of a running mock that was started with a mock configuration.</summary>
+    /// <returns>The action's result as JSON, or an error text when the handle, bucket or content is not valid.</returns>
     [McpServerTool(Name = "bowire.mock.data")]
     [Description("Read and change the data of a mock started by bowire.mock.start with a mockConfig, so a test starts from a known state. action: `buckets` (list with id property, kind and count), `get` (a bucket's content), `set` (replace a bucket's content with `content`, a JSON array of records or one object, as the bucket holds), `reset` (one bucket back to its seed), `reset-all`, `routes` (CRUD routes and whether each is on), `enable-route` / `disable-route` (by `path`; a route that is off lets its requests go on to the recording or schema), `reload` (read the configuration file's buckets and routes again; unchanged buckets keep their data).")]
     public async Task<string> MockData(
@@ -1174,6 +1223,8 @@ public sealed class BowireMcpTools
         }
     }
 
+    /// <summary>The <c>bowire.mock.stop</c> tool: stops a mock server by handle.</summary>
+    /// <returns>JSON saying whether a running mock was stopped; <c>false</c> for an unknown or already stopped handle.</returns>
     [McpServerTool(Name = "bowire.mock.stop")]
     [Description("Stop a mock server previously started by bowire.mock.start. Idempotent — returns false if the handle is unknown or already stopped.")]
     public async Task<string> MockStop(
@@ -1183,6 +1234,8 @@ public sealed class BowireMcpTools
         return JsonSerializer.Serialize(new { handle, stopped }, JsonOpts);
     }
 
+    /// <summary>The <c>bowire.mock.list</c> tool: the running mock servers started through <c>bowire.mock.start</c>.</summary>
+    /// <returns>JSON with handle, port and connect URL per mock.</returns>
     [McpServerTool(Name = "bowire.mock.list")]
     [Description("List currently running mock servers spawned via bowire.mock.start. Includes handle, port, and a connect URL per mock.")]
     public string MockList()
@@ -1198,6 +1251,8 @@ public sealed class BowireMcpTools
         return JsonSerializer.Serialize(new { count = entries.Length, mocks = entries }, JsonOpts);
     }
 
+    /// <summary>The <c>bowire.record.start</c> tool: opens the process's server-side recording session in capture, proxy or replay mode, after confirmation.</summary>
+    /// <returns>JSON: a pending plan on the first call, then the session state, or an error when a session is already open.</returns>
     [McpServerTool(Name = "bowire.record.start")]
     [Description("Begin a new server-side recording (#285). Subsequent capture-mode invocations on the same workspace land in the buffer until bowire.record.stop. Two-step by default: the first call returns { pending, confirmationToken, plan }; re-invoke with confirm=true or pass the token back. Mode: capture (default, record live invokes), proxy (record proxied flows), replay (drive replay from a pre-existing recording). One active session per process — start fails with a 409-equivalent message when a session is already open.")]
     public async Task<string> RecordStart(
@@ -1242,6 +1297,8 @@ public sealed class BowireMcpTools
         }
     }
 
+    /// <summary>The <c>bowire.record.stop</c> tool: closes the active recording session and writes its steps to <c>recordings.json</c>, after confirmation.</summary>
+    /// <returns>JSON with the recording id and step count, or <c>stopped: false</c> with a reason when no session is open or the store file is unusable; in that case the session stays open.</returns>
     [McpServerTool(Name = "bowire.record.stop")]
     [Description("Stop the active server-side recording (#285) and flush the buffer into ~/.bowire/recordings.json. Returns { stopped, recordingId, stepCount }. When that file is not a {\"recordings\":[…]} store the call is refused and the session stays open. Idempotent — returns { stopped: false, reason: \"no-active-session\" } when no session is open. Two-step by default; pass confirm=true to skip the confirmation gate.")]
     public string RecordStop(
@@ -1298,6 +1355,8 @@ public sealed class BowireMcpTools
         }
     }
 
+    /// <summary>The <c>bowire.record.replay</c> tool: switches the recording session to replay a recording, opening a session when none is open, after confirmation.</summary>
+    /// <returns>JSON with the resulting session state, or a refusal when the open session belongs to another recording.</returns>
     [McpServerTool(Name = "bowire.record.replay")]
     [Description("Switch the active server-side recording session into replay mode for the given recording id (#285); a session that belongs to another recording is left alone and the call is refused. When no session is open, opens a fresh one bound to the supplied recording id so the workbench can drive replay. Returns the resulting session state. Two-step by default; pass confirm=true to skip the confirmation gate.")]
     public string RecordReplay(
@@ -1454,6 +1513,8 @@ public sealed class BowireMcpTools
         return store;
     }
 
+    /// <summary>The <c>bowire.allowlist.show</c> tool: the URLs <c>bowire.invoke</c> and <c>bowire.subscribe</c> may call, and the settings that filled the list.</summary>
+    /// <returns>JSON with the allowed URLs and the seeding toggles.</returns>
     [McpServerTool(Name = "bowire.allowlist.show")]
     [Description("Diagnostic: show the URLs the agent is currently allowed to call via bowire.invoke / bowire.subscribe, plus the toggles that fed the list (environments seed, typed-URLs seed, --allow-arbitrary-urls).")]
     public string AllowlistShow() =>

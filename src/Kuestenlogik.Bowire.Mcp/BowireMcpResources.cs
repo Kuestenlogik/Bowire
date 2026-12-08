@@ -30,6 +30,8 @@ public sealed class BowireMcpResources
 
     // -------- Environments --------
 
+    /// <summary>The <c>bowire://environments</c> resource: <c>environments.json</c> from the config directory as is.</summary>
+    /// <returns>The file's JSON; an empty item list when the file does not exist, or an error text when it cannot be read.</returns>
     [McpServerResource(
         UriTemplate = "bowire://environments",
         Name = "Environments",
@@ -43,6 +45,8 @@ public sealed class BowireMcpResources
 
     // -------- Recordings --------
 
+    /// <summary>The <c>bowire://recordings</c> resource: id, name, protocol, creation time and step count of every recording, without step bodies.</summary>
+    /// <returns>JSON with the file path and the summaries; an empty list when the file does not exist, or an error text when it cannot be read.</returns>
     [McpServerResource(
         UriTemplate = "bowire://recordings",
         Name = "Recordings (index)",
@@ -91,6 +95,9 @@ public sealed class BowireMcpResources
         }
     }
 
+    /// <summary>The <c>bowire://recordings/{id}</c> resource: one full recording, steps included.</summary>
+    /// <param name="id">Recording id; compared case-sensitively.</param>
+    /// <returns>The recording's JSON; <c>{}</c> when the file is missing, or a JSON error object when no recording has the id.</returns>
     [McpServerResource(
         UriTemplate = "bowire://recordings/{id}",
         Name = "Recording (full)",
@@ -105,6 +112,8 @@ public sealed class BowireMcpResources
 
     // -------- Collections --------
 
+    /// <summary>The <c>bowire://collections</c> resource: the workspace-less <c>collections.json</c> as is.</summary>
+    /// <returns>The file's JSON; an empty item list when the file does not exist, or an error text when it cannot be read.</returns>
     [McpServerResource(
         UriTemplate = "bowire://collections",
         Name = "Collections (index)",
@@ -113,6 +122,9 @@ public sealed class BowireMcpResources
     public static TextResourceContents CollectionsIndex()
         => ReadJsonFile(ConfigPath("collections.json"), "bowire://collections");
 
+    /// <summary>The <c>bowire://collections/{id}</c> resource: one collection from the workspace-less <c>collections.json</c>.</summary>
+    /// <param name="id">Collection id; compared case-sensitively.</param>
+    /// <returns>The collection's JSON; <c>{}</c> when the file is missing, or a JSON error object when no collection has the id.</returns>
     [McpServerResource(
         UriTemplate = "bowire://collections/{id}",
         Name = "Collection",
@@ -124,6 +136,8 @@ public sealed class BowireMcpResources
 
     // -------- Flows --------
 
+    /// <summary>The <c>bowire://flows</c> resource: the workspace-less <c>flows.json</c> as is.</summary>
+    /// <returns>The file's JSON; an empty item list when the file does not exist, or an error text when it cannot be read.</returns>
     [McpServerResource(
         UriTemplate = "bowire://flows",
         Name = "Flows (index)",
@@ -132,6 +146,9 @@ public sealed class BowireMcpResources
     public static TextResourceContents FlowsIndex()
         => ReadJsonFile(ConfigPath("flows.json"), "bowire://flows");
 
+    /// <summary>The <c>bowire://flows/{id}</c> resource: one flow from the workspace-less <c>flows.json</c>.</summary>
+    /// <param name="id">Flow id; compared case-sensitively.</param>
+    /// <returns>The flow's JSON; <c>{}</c> when the file is missing, or a JSON error object when no flow has the id.</returns>
     [McpServerResource(
         UriTemplate = "bowire://flows/{id}",
         Name = "Flow",
@@ -154,6 +171,8 @@ public sealed class BowireMcpResources
     // data exactly where they look, and breaking that to fix this would trade
     // one wrong answer for another.
 
+    /// <summary>The <c>bowire://workspaces</c> resource: id, name, storage root and whether each workspace lives in a git checkout.</summary>
+    /// <returns>JSON with the workspace list; empty when the host does not use workspaces.</returns>
     [McpServerResource(
         UriTemplate = "bowire://workspaces",
         Name = "Workspaces (index)",
@@ -179,6 +198,9 @@ public sealed class BowireMcpResources
             JsonOpts));
     }
 
+    /// <summary>The <c>bowire://workspaces/{workspaceId}/collections</c> resource: the collections of one workspace.</summary>
+    /// <param name="workspaceId">Workspace id from <c>bowire://workspaces</c>.</param>
+    /// <returns>The workspace's <c>collections.json</c>, or a text naming <c>bowire://workspaces</c> when the id is unknown.</returns>
     [McpServerResource(
         UriTemplate = "bowire://workspaces/{workspaceId}/collections",
         Name = "Collections (workspace)",
@@ -188,6 +210,9 @@ public sealed class BowireMcpResources
         [Description("Workspace id from bowire://workspaces.")] string workspaceId)
         => WorkspaceFile(workspaceId, "collections.json", "collections");
 
+    /// <summary>The <c>bowire://workspaces/{workspaceId}/recordings</c> resource: the recordings of one workspace.</summary>
+    /// <param name="workspaceId">Workspace id from <c>bowire://workspaces</c>.</param>
+    /// <returns>The workspace's <c>recordings.json</c>, or a text naming <c>bowire://workspaces</c> when the id is unknown.</returns>
     [McpServerResource(
         UriTemplate = "bowire://workspaces/{workspaceId}/recordings",
         Name = "Recordings (workspace)",
@@ -197,6 +222,9 @@ public sealed class BowireMcpResources
         [Description("Workspace id from bowire://workspaces.")] string workspaceId)
         => WorkspaceFile(workspaceId, "recordings.json", "recordings");
 
+    /// <summary>The <c>bowire://workspaces/{workspaceId}/flows</c> resource: the flows of one workspace.</summary>
+    /// <param name="workspaceId">Workspace id from <c>bowire://workspaces</c>.</param>
+    /// <returns>The workspace's <c>flows.json</c>, or a text naming <c>bowire://workspaces</c> when the id is unknown.</returns>
     [McpServerResource(
         UriTemplate = "bowire://workspaces/{workspaceId}/flows",
         Name = "Flows (workspace)",
@@ -230,6 +258,8 @@ public sealed class BowireMcpResources
 
     // -------- Plugins + allowlist --------
 
+    /// <summary>The <c>bowire://plugins</c> resource: package id, version and directory of each plugin in the host's plugin directory.</summary>
+    /// <returns>JSON with the plugin list. Directories without a readable <c>plugin.json</c> are left out; bundled plugins are not listed.</returns>
     [McpServerResource(
         UriTemplate = "bowire://plugins",
         Name = "Installed plugins",

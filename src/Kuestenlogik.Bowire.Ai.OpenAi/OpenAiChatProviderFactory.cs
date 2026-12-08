@@ -57,6 +57,9 @@ internal sealed class OpenAiChatProviderFactory : IBowireAiProviderFactory
 /// </summary>
 public static class BowireAiOpenAiServiceCollectionExtensions
 {
+    /// <summary>Registers <see cref="OpenAiChatProviderFactory"/> as a provider factory, once even when called again.</summary>
+    /// <param name="services">Service collection of the host.</param>
+    /// <returns><paramref name="services"/>, for chaining.</returns>
     public static IServiceCollection AddBowireAiOpenAi(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);

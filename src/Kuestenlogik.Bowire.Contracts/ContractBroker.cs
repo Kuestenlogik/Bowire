@@ -110,7 +110,13 @@ public static class ContractBroker
 /// <summary>Broker interaction failed (non-success status or unparseable body).</summary>
 public sealed class ContractBrokerException : Exception
 {
+    /// <summary>Creates the exception with a message that says what the broker returned.</summary>
+    /// <param name="message">Description of the failure.</param>
     public ContractBrokerException(string message) : base(message) { }
+    /// <summary>Creates the exception with a message and the error that caused it.</summary>
+    /// <param name="message">Description of the failure.</param>
+    /// <param name="inner">The underlying error, e.g. a JSON parse failure.</param>
     public ContractBrokerException(string message, Exception inner) : base(message, inner) { }
+    /// <summary>Creates the exception with the default message.</summary>
     public ContractBrokerException() { }
 }
