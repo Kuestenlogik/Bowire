@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**11/21 done** · 10 backlog
+**12/21 done** · 9 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -25,7 +25,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
-| [1154](https://github.com/Kuestenlogik/Bowire/issues/1154) | Bowire | [Learned methods: forget them from MCP and the CLI](#issue-kuestenlogik-bowire-1154) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ✅ Done |  |
 | [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ✅ Done |  |
 | [1127](https://github.com/Kuestenlogik/Bowire/issues/1127) | Bowire | [Frames of a duplex channel never reach the field detectors](#issue-kuestenlogik-bowire-1127) | ✅ Done |  |
@@ -37,6 +36,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1151](https://github.com/Kuestenlogik/Bowire/issues/1151) | Bowire | [Socket.IO: learned events survive a restart](#issue-kuestenlogik-bowire-1151) | ✅ Done |  |
 | [1152](https://github.com/Kuestenlogik/Bowire/issues/1152) | Bowire | [AsyncAPI: no binding resolver in the workbench host, every operation call fails](#issue-kuestenlogik-bowire-1152) | ✅ Done |  |
 | [1153](https://github.com/Kuestenlogik/Bowire/issues/1153) | Bowire | [Workbench: a Windows file path as --url shows as /C:/… with no services](#issue-kuestenlogik-bowire-1153) | ✅ Done |  |
+| [1154](https://github.com/Kuestenlogik/Bowire/issues/1154) | Bowire | [Learned methods: forget them from MCP and the CLI](#issue-kuestenlogik-bowire-1154) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -155,12 +155,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [23](https://github.com/Kuestenlogik/Bowire.Templates/issues/23) | Templates | [Scaffolded plugins start without a known advisory: SignalR.Client and TestHost pins to 10.0.13](#issue-kuestenlogik-bowire-templates-23) | ✅ Done | `area:plugin-sdk` |
 | [25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) | Templates | [No suppression without a reason in the template package](#issue-kuestenlogik-bowire-templates-25) | ✅ Done |  |
 
-### Backlog (not yet scheduled)
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [1156](https://github.com/Kuestenlogik/Bowire/issues/1156) | Bowire | [NATS: a plain publish can be reported OK although the message never left the client](#issue-kuestenlogik-bowire-1156) | ⬜ Open |  |
-
 ## Details
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
@@ -211,10 +205,6 @@ Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto
 
 Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
 
-#### <a id="issue-kuestenlogik-bowire-1154"></a>⬜ Backlog · [#1154](https://github.com/Kuestenlogik/Bowire/issues/1154) Learned methods: forget them from MCP and the CLI
-
-Follow-up of #1151, which ships `bowire.learnedmethods.v1.LearnedMethods/ForgetLearnedMethod` with its REST form (`POST /api/v1/learned-methods:forget`) and the workbench's context-menu entry. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1154)
-
 #### <a id="issue-kuestenlogik-bowire-1017"></a>✅ Done · [#1017](https://github.com/Kuestenlogik/Bowire/issues/1017) bowire discover refuses the grpcweb@ hint that list and the workbench accept
 
 `bowire discover` refuses the `grpcweb@` hint, while `bowire list` and the workbench accept it. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1017)
@@ -258,6 +248,10 @@ In the workbench (`bowire --url <asyncapi document>`), every call of an AsyncAPI
 #### <a id="issue-kuestenlogik-bowire-1153"></a>✅ Done · [#1153](https://github.com/Kuestenlogik/Bowire/issues/1153) Workbench: a Windows file path as --url shows as /C:/… with no services
 
 `bowire --url C:/path/harbor.asyncapi.yaml` (a Windows path with a forward slash, here to an AsyncAPI document): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1153)
+
+#### <a id="issue-kuestenlogik-bowire-1154"></a>✅ Done · [#1154](https://github.com/Kuestenlogik/Bowire/issues/1154) Learned methods: forget them from MCP and the CLI
+
+Follow-up of #1151, which ships `bowire.learnedmethods.v1.LearnedMethods/ForgetLearnedMethod` with its REST form (`POST /api/v1/learned-methods:forget`) and the workbench's context-menu entry. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1154)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -546,12 +540,6 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 #### <a id="issue-kuestenlogik-bowire-templates-25"></a>✅ Done · [Kuestenlogik/Bowire.Templates#25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) No suppression without a reason in the template package
 
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
-
-### Backlog (not yet scheduled)
-
-#### <a id="issue-kuestenlogik-bowire-1156"></a>⬜ Open · [#1156](https://github.com/Kuestenlogik/Bowire/issues/1156) NATS: a plain publish can be reported OK although the message never left the client
-
-Found while gating #1154: `NatsTraceContextTests.A_Publish_Carries_The_Calls_Trace_Context` (added in #1125) hung for two hours waiting for the published message. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1156)
 
 ---
 
