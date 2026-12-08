@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using Kuestenlogik.Bowire.Plugins;
 using Kuestenlogik.Bowire.Protocol.SocketIo;
 
 namespace Kuestenlogik.Bowire.Protocol.SocketIo.Tests;
@@ -31,25 +32,34 @@ public sealed class BowireSocketIoProtocolIntegrationTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task DiscoverAsync_HappyPath_ReturnsServiceWithDetectedEvents()
+    public async Task DiscoverAsync_Lists_Configured_Events_And_Those_A_Listen_Has_Seen()
     {
         var ct = TestContext.Current.CancellationToken;
         _server = MiniSocketIoServer.Start();
-        _server.QueueServerEvent("tick", JsonDocument.Parse("\"first\"").RootElement);
-        _server.QueueServerEvent("status", JsonDocument.Parse("{\"ok\":true}").RootElement);
-
         var protocol = new BowireSocketIoProtocol();
-        var services = await protocol.DiscoverAsync(_server.Url, showInternalServices: false, ct);
+        protocol.Initialize(new SettingsProvider(new()
+        {
+            ["emitEvents"] = "join-dock",
+            ["listenEvents"] = "port-call-changed",
+        }));
 
-        var svc = Assert.Single(services);
-        Assert.Equal("Socket.IO", svc.Name);
-        Assert.Equal("socketio", svc.Package);
-        Assert.Equal("socketio", svc.Source);
-        Assert.Equal(_server.Url, svc.OriginUrl);
-        Assert.Contains(svc.Methods, m => m.Name == "emit" && m.MethodType == "Unary");
-        Assert.Contains(svc.Methods, m => m.Name == "listen" && m.MethodType == "ServerStreaming");
-        Assert.Contains(svc.Methods, m => m.Name == "tick" && m.MethodType == "ServerStreaming");
-        Assert.Contains(svc.Methods, m => m.Name == "status" && m.MethodType == "ServerStreaming");
+        var before = Assert.Single(await protocol.DiscoverAsync(_server.Url, showInternalServices: false, ct));
+        Assert.Equal("Socket.IO", before.Name);
+        Assert.Equal("socketio", before.Package);
+        Assert.Equal("socketio", before.Source);
+        Assert.Equal(_server.Url, before.OriginUrl);
+        Assert.Equal(["emit", "listen", "emit:join-dock", "port-call-changed"], before.Methods.Select(m => m.Name));
+
+        // #1148: a listen learns what the server sends.
+        await using (var subscription = await protocol.SubscribeAsync(
+                         _server.Url, "Socket.IO", "listen", ["{}"], metadata: null, ct))
+        {
+            _server.QueueServerEvent("tick", JsonDocument.Parse("\"first\"").RootElement);
+            await FirstFrameAsync(subscription, ct);
+        }
+
+        var after = Assert.Single(await protocol.DiscoverAsync(_server.Url, showInternalServices: false, ct));
+        Assert.Contains(after.Methods, m => m.Name == "tick" && m.MethodType == "ServerStreaming");
     }
 
     [Fact]
@@ -58,7 +68,7 @@ public sealed class BowireSocketIoProtocolIntegrationTests : IAsyncDisposable
         var ct = TestContext.Current.CancellationToken;
         // Bind a TCP listener that accepts connections but never returns a
         // valid engine.io OPEN packet, so SocketIOClient times out and the
-        // plugin's catch returns [].
+        // plugin returns [].
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
@@ -71,54 +81,63 @@ public sealed class BowireSocketIoProtocolIntegrationTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task InvokeAsync_EmitAndReceive_RoundtripsAsResponseEnvelope()
+    public async Task InvokeAsync_With_Ack_Returns_The_Servers_Acknowledgement()
     {
         var ct = TestContext.Current.CancellationToken;
         _server = MiniSocketIoServer.Start();
-        // Echo each incoming client emit straight back as an "ack" event.
+        JsonElement? received = null;
         _server.OnClientEvent = (name, payload) =>
         {
-            _server.QueueServerEvent("ack",
-                JsonSerializer.SerializeToElement(new { echo = name, payload }));
+            received = payload;
+            return name == "join-dock" ? JsonSerializer.SerializeToElement(new { joined = true }) : null;
         };
 
         var protocol = new BowireSocketIoProtocol();
         var result = await protocol.InvokeAsync(
             _server.Url,
-            service: "Socket.IO", method: "socketio/emit",
-            jsonMessages: ["{\"event\":\"ping\",\"data\":\"hello\"}"],
+            service: "Socket.IO", method: "emit:join-dock",
+            jsonMessages: ["{\"data\":\"3\",\"ack\":true}"],
             showInternalServices: false, metadata: null, ct: ct);
 
         Assert.Equal("OK", result.Status);
-        Assert.Equal("ping", result.Metadata["event"]);
-        Assert.NotNull(result.Response);
-        using var doc = JsonDocument.Parse(result.Response);
-        Assert.Equal("ack", doc.RootElement.GetProperty("event").GetString());
-        var data = doc.RootElement.GetProperty("data");
-        Assert.Equal("ping", data.GetProperty("echo").GetString());
+        Assert.Equal("join-dock", result.Metadata["event"]);
+        using var doc = JsonDocument.Parse(result.Response!);
+        Assert.Equal("acknowledged", doc.RootElement.GetProperty("status").GetString());
+        Assert.True(doc.RootElement.GetProperty("ack").GetProperty("joined").GetBoolean());
+        // The form's text "3" reached the server as the number 3.
+        Assert.Equal(JsonValueKind.Number, received!.Value.ValueKind);
+        Assert.Equal(3, received.Value.GetInt32());
     }
 
     [Fact]
-    public async Task InvokeAsync_NoServerResponse_FallsBackToEmittedStatus()
+    public async Task InvokeAsync_Without_Ack_Returns_Once_Emitted_And_Learns_The_Event()
     {
         var ct = TestContext.Current.CancellationToken;
         _server = MiniSocketIoServer.Start();
-        // Server is silent on this emit, so the plugin's 3s wait elapses
-        // and the result reports the fallback "emitted" envelope rather
-        // than a server response.
+        var emitted = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _server.OnClientEvent = (name, _) =>
+        {
+            emitted.TrySetResult(name);
+            return null;
+        };
 
         var protocol = new BowireSocketIoProtocol();
         var result = await protocol.InvokeAsync(
             _server.Url,
-            service: "Socket.IO", method: "socketio/emit",
-            jsonMessages: ["{\"event\":\"silent\",\"data\":\"x\"}"],
+            service: "Socket.IO", method: "emit",
+            jsonMessages: ["{\"event\":\"radio\",\"data\":{\"text\":\"hello\"}}"],
             showInternalServices: false, metadata: null, ct: ct);
 
         Assert.Equal("OK", result.Status);
-        Assert.NotNull(result.Response);
-        using var doc = JsonDocument.Parse(result.Response);
-        Assert.Equal("silent", doc.RootElement.GetProperty("event").GetString());
-        Assert.Equal("emitted", doc.RootElement.GetProperty("status").GetString());
+        using (var doc = JsonDocument.Parse(result.Response!))
+        {
+            Assert.Equal("radio", doc.RootElement.GetProperty("event").GetString());
+            Assert.Equal("emitted", doc.RootElement.GetProperty("status").GetString());
+        }
+        Assert.Equal("radio", await emitted.Task.WaitAsync(ct));
+
+        var svc = Assert.Single(await protocol.DiscoverAsync(_server.Url, showInternalServices: false, ct));
+        Assert.Contains(svc.Methods, m => m.Name == "emit:radio" && m.MethodType == "Unary");
     }
 
     [Fact]
@@ -127,7 +146,7 @@ public sealed class BowireSocketIoProtocolIntegrationTests : IAsyncDisposable
         var ct = TestContext.Current.CancellationToken;
         _server = MiniSocketIoServer.Start();
 
-        // Malformed JSON: ParseEmitPayload falls through to ("message", raw).
+        // Not JSON: sent as the text argument of the event "message".
         var protocol = new BowireSocketIoProtocol();
         var result = await protocol.InvokeAsync(
             _server.Url,
@@ -140,159 +159,111 @@ public sealed class BowireSocketIoProtocolIntegrationTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task InvokeStreamAsync_ListenForAllEvents_YieldsEverything()
+    public async Task Subscribe_ListenForAllEvents_YieldsEverything()
     {
         var ct = TestContext.Current.CancellationToken;
         _server = MiniSocketIoServer.Start();
-
         var protocol = new BowireSocketIoProtocol();
-        using var perTest = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        perTest.CancelAfter(TimeSpan.FromSeconds(20));
 
-        // Push two events after the consumer has had a moment to subscribe.
-        _ = Task.Run(async () =>
-        {
-            await Task.Delay(500, perTest.Token);
-            _server.QueueServerEvent("alpha", JsonDocument.Parse("\"one\"").RootElement);
-            _server.QueueServerEvent("beta", JsonDocument.Parse("\"two\"").RootElement);
-        }, perTest.Token);
+        // Once SubscribeAsync returns the client is connected and listening.
+        await using var subscription = await protocol.SubscribeAsync(
+            _server.Url, "Socket.IO", "listen", ["{}"], metadata: null, ct);
+        _server.QueueServerEvent("alpha", JsonDocument.Parse("\"one\"").RootElement);
+        _server.QueueServerEvent("beta", JsonDocument.Parse("\"two\"").RootElement);
 
-        var received = new List<string>();
-        await foreach (var msg in protocol.InvokeStreamAsync(
-                           _server.Url,
-                           service: "Socket.IO", method: "listen",
-                           jsonMessages: ["{}"],
-                           showInternalServices: false, metadata: null,
-                           ct: perTest.Token))
+        var names = new List<string?>();
+        await foreach (var msg in subscription.ReadFramesAsync(ct))
         {
-            received.Add(msg);
-            if (received.Count == 2)
-            {
-                await perTest.CancelAsync();
-                break;
-            }
+            using var d = JsonDocument.Parse(msg);
+            names.Add(d.RootElement.GetProperty("event").GetString());
+            if (names.Count == 2) break;
         }
 
-        Assert.Equal(2, received.Count);
-        var names = received.Select(m =>
-        {
-            using var d = JsonDocument.Parse(m);
-            return d.RootElement.GetProperty("event").GetString();
-        }).ToList();
-        Assert.Contains("alpha", names);
-        Assert.Contains("beta", names);
+        Assert.Equal(["alpha", "beta"], names);
     }
 
     [Fact]
-    public async Task InvokeStreamAsync_PerEventMethod_FiltersToSingleEventName()
+    public async Task Subscribe_PerEventMethod_FiltersToSingleEventName()
     {
         var ct = TestContext.Current.CancellationToken;
         _server = MiniSocketIoServer.Start();
-
         var protocol = new BowireSocketIoProtocol();
-        using var perTest = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        perTest.CancelAfter(TimeSpan.FromSeconds(20));
 
-        _ = Task.Run(async () =>
-        {
-            await Task.Delay(500, perTest.Token);
-            _server.QueueServerEvent("ping", JsonDocument.Parse("1").RootElement);
-            _server.QueueServerEvent("pong", JsonDocument.Parse("2").RootElement);
-            _server.QueueServerEvent("ping", JsonDocument.Parse("3").RootElement);
-        }, perTest.Token);
+        await using var subscription = await protocol.SubscribeAsync(
+            _server.Url, "Socket.IO", "ping", [], metadata: null, ct);
+        _server.QueueServerEvent("ping", JsonDocument.Parse("1").RootElement);
+        _server.QueueServerEvent("pong", JsonDocument.Parse("2").RootElement);
+        _server.QueueServerEvent("ping", JsonDocument.Parse("3").RootElement);
 
-        var pings = 0;
-        var sawNonPing = false;
-        await foreach (var msg in protocol.InvokeStreamAsync(
-                           _server.Url,
-                           service: "Socket.IO", method: "ping",
-                           jsonMessages: [],
-                           showInternalServices: false, metadata: null,
-                           ct: perTest.Token))
+        var data = new List<int>();
+        await foreach (var msg in subscription.ReadFramesAsync(ct))
         {
             using var doc = JsonDocument.Parse(msg);
-            var name = doc.RootElement.GetProperty("event").GetString();
-            if (name == "ping") pings++;
-            else sawNonPing = true;
-            if (pings == 2)
+            Assert.Equal("ping", doc.RootElement.GetProperty("event").GetString());
+            data.Add(doc.RootElement.GetProperty("data").GetInt32());
+            if (data.Count == 2) break;
+        }
+
+        Assert.Equal([1, 3], data);
+    }
+
+    [Fact]
+    public async Task Subscribe_EventFilterFromBody_OverridesGenericListen()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _server = MiniSocketIoServer.Start();
+        var protocol = new BowireSocketIoProtocol();
+
+        await using var subscription = await protocol.SubscribeAsync(
+            _server.Url, "Socket.IO", "listen", ["{\"event\":\"targeted\"}"], metadata: null, ct);
+        _server.QueueServerEvent("other", JsonDocument.Parse("\"skip\"").RootElement);
+        _server.QueueServerEvent("targeted", JsonDocument.Parse("\"keep\"").RootElement);
+
+        using var doc = JsonDocument.Parse(await FirstFrameAsync(subscription, ct));
+        Assert.Equal("targeted", doc.RootElement.GetProperty("event").GetString());
+    }
+
+    [Fact]
+    public async Task InvokeStreamAsync_Yields_The_Subscriptions_Frames_And_Ends_On_Cancel()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        _server = MiniSocketIoServer.Start();
+        var protocol = new BowireSocketIoProtocol();
+        using var perTest = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _server.QueueServerEvent("tick", JsonDocument.Parse("1").RootElement);
+
+        var count = 0;
+        try
+        {
+            await foreach (var _ in protocol.InvokeStreamAsync(
+                               _server.Url, service: "Socket.IO", method: "listen",
+                               jsonMessages: [], showInternalServices: false, metadata: null,
+                               ct: perTest.Token))
             {
+                count++;
                 await perTest.CancelAsync();
-                break;
             }
         }
-
-        Assert.Equal(2, pings);
-        Assert.False(sawNonPing, "Per-event method must filter out non-matching events.");
-    }
-
-    [Fact]
-    public async Task InvokeStreamAsync_EventFilterFromBody_OverridesGenericListen()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        _server = MiniSocketIoServer.Start();
-
-        var protocol = new BowireSocketIoProtocol();
-        using var perTest = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        perTest.CancelAfter(TimeSpan.FromSeconds(20));
-
-        _ = Task.Run(async () =>
+        catch (OperationCanceledException) when (perTest.IsCancellationRequested)
         {
-            await Task.Delay(500, perTest.Token);
-            _server.QueueServerEvent("other", JsonDocument.Parse("\"skip\"").RootElement);
-            _server.QueueServerEvent("targeted", JsonDocument.Parse("\"keep\"").RootElement);
-        }, perTest.Token);
-
-        string? receivedEvent = null;
-        await foreach (var msg in protocol.InvokeStreamAsync(
-                           _server.Url,
-                           service: "Socket.IO", method: "listen",
-                           jsonMessages: ["{\"event\":\"targeted\"}"],
-                           showInternalServices: false, metadata: null,
-                           ct: perTest.Token))
-        {
-            using var doc = JsonDocument.Parse(msg);
-            receivedEvent = doc.RootElement.GetProperty("event").GetString();
-            await perTest.CancelAsync();
-            break;
+            // The stream ends with the caller's cancellation.
         }
 
-        Assert.Equal("targeted", receivedEvent);
+        Assert.Equal(1, count);
     }
 
-    [Fact]
-    public async Task InvokeStreamAsync_CancellationToken_TerminatesStreamCleanly()
+    private static async Task<string> FirstFrameAsync(IBowireStreamSubscription subscription, CancellationToken ct)
     {
-        var ct = TestContext.Current.CancellationToken;
-        _server = MiniSocketIoServer.Start();
+        await foreach (var frame in subscription.ReadFramesAsync(ct)) return frame;
+        throw new InvalidOperationException("The subscription ended without a frame.");
+    }
 
-        var protocol = new BowireSocketIoProtocol();
-        using var perTest = CancellationTokenSource.CreateLinkedTokenSource(ct);
+    private sealed class SettingsProvider(Dictionary<string, string> values) : IServiceProvider, IBowirePluginSettings
+    {
+        public object? GetService(Type serviceType) => serviceType == typeof(IBowirePluginSettings) ? this : null;
 
-        var iterationTask = Task.Run(async () =>
-        {
-            var count = 0;
-            try
-            {
-                await foreach (var _ in protocol.InvokeStreamAsync(
-                                   _server.Url,
-                                   service: "Socket.IO", method: "listen",
-                                   jsonMessages: [],
-                                   showInternalServices: false, metadata: null,
-                                   ct: perTest.Token))
-                {
-                    count++;
-                }
-            }
-            catch (OperationCanceledException) { /* expected */ }
-            return count;
-        }, ct);
-
-        // Give the client a moment to connect + subscribe before pulling the
-        // plug, then assert the consumer task terminates without hanging.
-        await Task.Delay(750, ct);
-        await perTest.CancelAsync();
-        var iterated = await iterationTask.WaitAsync(TimeSpan.FromSeconds(10), ct);
-        Assert.Equal(0, iterated);
+        public string? GetValue(string pluginId, string key) =>
+            pluginId == "socketio" && values.TryGetValue(key, out var v) ? v : null;
     }
 
     // ---- Mini Socket.IO v4 polling-only server (HttpListener-backed) ----
@@ -316,7 +287,8 @@ public sealed class BowireSocketIoProtocolIntegrationTests : IAsyncDisposable
         private readonly ConcurrentDictionary<string, ClientSession> _sessions = new();
         private readonly ConcurrentQueue<string> _pendingBroadcasts = new();
         public string Url { get; }
-        public Action<string, JsonElement?>? OnClientEvent { get; set; }
+        /// <summary>Called per client event; a non-null result is sent back as the ack when one was asked for.</summary>
+        public Func<string, JsonElement?, JsonElement?>? OnClientEvent { get; set; }
 
         private MiniSocketIoServer(HttpListener listener, int port)
         {
@@ -517,7 +489,11 @@ public sealed class BowireSocketIoProtocolIntegrationTests : IAsyncDisposable
                 }
                 if (packet.StartsWith("42", StringComparison.Ordinal))
                 {
-                    var arrayJson = packet[2..];
+                    // 42<ack id>[...]: digits before the array ask for an ack.
+                    var open = packet.IndexOf('[', StringComparison.Ordinal);
+                    if (open < 0) continue;
+                    var ackId = packet[2..open];
+                    var arrayJson = packet[open..];
                     try
                     {
                         using var doc = JsonDocument.Parse(arrayJson);
@@ -526,7 +502,12 @@ public sealed class BowireSocketIoProtocolIntegrationTests : IAsyncDisposable
                         JsonElement? payload = doc.RootElement.GetArrayLength() > 1
                             ? doc.RootElement[1].Clone()
                             : null;
-                        OnClientEvent?.Invoke(name, payload);
+                        var ack = OnClientEvent?.Invoke(name, payload);
+                        if (ackId.Length > 0)
+                        {
+                            session.OutboundQueue.Enqueue("43" + ackId + JsonSerializer.Serialize(
+                                ack is null ? Array.Empty<object>() : new object[] { ack.Value }));
+                        }
                     }
                     catch (JsonException) { /* ignore malformed */ }
                 }

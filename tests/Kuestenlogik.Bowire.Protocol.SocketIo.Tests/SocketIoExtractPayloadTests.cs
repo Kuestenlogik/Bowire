@@ -114,88 +114,73 @@ public sealed class SocketIoExtractPayloadTests
         return (JsonElement?)method!.Invoke(null, [ctx]);
     }
 
-    // ---- ParseEmitPayload — InvokeAsync's payload decoder ----
+    // ---- SocketIoEmitRequest — InvokeAsync's payload decoder ----
+
+    private static string Arg(SocketIoEmitRequest r) => JsonSerializer.Serialize(Assert.Single(r.Arguments));
 
     [Fact]
-    public void ParseEmitPayload_Reads_Event_And_Data()
+    public void EmitRequest_Reads_Event_Data_And_Ack()
     {
-        var (ev, data) = InvokeParseEmit("{\"event\":\"ping\",\"data\":\"hello\"}");
+        var r = SocketIoEmitRequest.Parse("{\"event\":\"join-dock\",\"data\":3,\"ack\":true}", methodEvent: null);
 
-        Assert.Equal("ping", ev);
-        Assert.Equal("hello", data);
+        Assert.Equal("join-dock", r.Event);
+        Assert.Equal("3", Arg(r));
+        Assert.True(r.Ack);
     }
 
     [Fact]
-    public void ParseEmitPayload_Defaults_To_Message_When_Event_Missing()
+    public void EmitRequest_Defaults_To_Message_When_Event_Missing_Or_Not_A_String()
     {
-        var (ev, data) = InvokeParseEmit("{\"data\":\"hello\"}");
-
-        Assert.Equal("message", ev);
-        Assert.Equal("hello", data);
+        Assert.Equal("message", SocketIoEmitRequest.Parse("{\"data\":\"hello\"}", null).Event);
+        Assert.Equal("message", SocketIoEmitRequest.Parse("{\"event\":null,\"data\":\"x\"}", null).Event);
+        Assert.Equal("message", SocketIoEmitRequest.Parse("{\"event\":5,\"data\":\"x\"}", null).Event);
     }
 
     [Fact]
-    public void ParseEmitPayload_Falls_Back_To_Raw_When_Data_Missing()
+    public void EmitRequest_Per_Event_Method_Names_The_Event()
     {
-        var raw = "{\"event\":\"ping\"}";
-        var (ev, data) = InvokeParseEmit(raw);
+        var r = SocketIoEmitRequest.Parse("{\"event\":\"ignored\",\"data\":{\"a\":1}}", methodEvent: "radio");
 
-        Assert.Equal("ping", ev);
-        // No `data` field — the raw payload itself becomes the data.
-        Assert.Equal(raw, data);
+        Assert.Equal("radio", r.Event);
+        Assert.Equal("{\"a\":1}", Arg(r));
+        Assert.False(r.Ack);
+    }
+
+    [Theory]
+    [InlineData("\"3\"", "3")]                       // text that reads as JSON is sent as that value
+    [InlineData("\"{\\\"dock\\\":3}\"", "{\"dock\":3}")]
+    [InlineData("\"hello\"", "\"hello\"")]            // other text stays a string
+    [InlineData("{\"dock\":3}", "{\"dock\":3}")]      // a JSON value is sent as is
+    public void EmitRequest_Data_Is_Sent_As_The_Value_It_Reads_As(string data, string sent)
+    {
+        Assert.Equal(sent, Arg(SocketIoEmitRequest.Parse("{\"data\":" + data + "}", null)));
     }
 
     [Fact]
-    public void ParseEmitPayload_Handles_Object_Data_Property()
+    public void EmitRequest_Without_Data_Sends_No_Argument()
     {
-        var (ev, data) = InvokeParseEmit("{\"event\":\"ping\",\"data\":{\"a\":1}}");
-
-        Assert.Equal("ping", ev);
-        // ToString on a JsonElement object round-trips the JSON shape,
-        // which is what the plugin then forwards to the Socket.IO server.
-        Assert.Equal("{\"a\":1}", data);
-    }
-
-    [Fact]
-    public void ParseEmitPayload_Treats_Null_Event_As_Default()
-    {
-        var (ev, _) = InvokeParseEmit("{\"event\":null,\"data\":\"x\"}");
-
-        Assert.Equal("message", ev);
-    }
-
-    [Fact]
-    public void ParseEmitPayload_Falls_Back_On_Malformed_Json()
-    {
-        var (ev, data) = InvokeParseEmit("not-json");
-
-        Assert.Equal("message", ev);
-        Assert.Equal("not-json", data);
+        Assert.Empty(SocketIoEmitRequest.Parse("{\"event\":\"ping\"}", null).Arguments);
     }
 
     [Theory]
     [InlineData("[1,2]")]
     [InlineData("42")]
     [InlineData("\"text\"")]
-    public void ParseEmitPayload_Non_Object_Json_Is_Emitted_As_Data_Of_Default_Event(string raw)
+    public void EmitRequest_Non_Object_Json_Is_The_Argument_Of_The_Default_Event(string raw)
     {
-        // Valid JSON that is not an object has no `event` or `data` field —
-        // the documented fallback applies instead of an exception.
-        var (ev, data) = InvokeParseEmit(raw);
+        var r = SocketIoEmitRequest.Parse(raw, null);
 
-        Assert.Equal("message", ev);
-        Assert.Equal(raw, data);
+        Assert.Equal("message", r.Event);
+        Assert.Equal(raw, Arg(r));
     }
 
-    [Theory]
-    [InlineData("{\"event\":5,\"data\":\"x\"}")]
-    [InlineData("{\"event\":{\"name\":\"ping\"},\"data\":\"x\"}")]
-    public void ParseEmitPayload_Non_String_Event_Falls_Back_To_Default(string raw)
+    [Fact]
+    public void EmitRequest_Malformed_Json_Is_Sent_As_Text()
     {
-        var (ev, data) = InvokeParseEmit(raw);
+        var r = SocketIoEmitRequest.Parse("not-json", null);
 
-        Assert.Equal("message", ev);
-        Assert.Equal("x", data);
+        Assert.Equal("message", r.Event);
+        Assert.Equal("\"not-json\"", Arg(r));
     }
 
     // ---- ExtractEventFilter — InvokeStreamAsync's filter parser ----
@@ -248,19 +233,6 @@ public sealed class SocketIoExtractPayloadTests
         // The plugin swallows malformed JSON so a stray comma in the form
         // body never breaks the listener — it just means "no filter".
         Assert.Null(InvokeExtractFilter(["not-json,"]));
-    }
-
-    private static (string EventName, string EventData) InvokeParseEmit(string payload)
-    {
-        var method = typeof(BowireSocketIoProtocol).GetMethod(
-            "ParseEmitPayload",
-            BindingFlags.NonPublic | BindingFlags.Static);
-        Assert.NotNull(method);
-        var result = method!.Invoke(null, [payload])!;
-        // The helper returns a ValueTuple<string, string>. Reflection
-        // hands it back as a boxed object — destructure via ITuple.
-        var tuple = (System.Runtime.CompilerServices.ITuple)result;
-        return ((string)tuple[0]!, (string)tuple[1]!);
     }
 
     private static string? InvokeExtractFilter(List<string> jsonMessages)

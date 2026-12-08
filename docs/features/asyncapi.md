@@ -49,6 +49,7 @@ Every binding key below resolves to a resolver that maps the AsyncAPI channel an
 | `amqp` (0.9.1) | [`Kuestenlogik.Bowire.Protocol.Amqp`](https://github.com/Kuestenlogik/Bowire.Protocol.Amqp) | send | not yet | Exchange / routing key. |
 | `amqp1` (1.0) | [`Kuestenlogik.Bowire.Protocol.Amqp`](https://github.com/Kuestenlogik/Bowire.Protocol.Amqp) | send | not yet | Address. |
 | `ws` | [`Kuestenlogik.Bowire.Protocol.WebSocket`](../protocols/websocket.md) | open + send + close | not yet | Channel address as URL path. |
+| `socketio` / `socketio-secure` | [`Kuestenlogik.Bowire.Protocol.SocketIo`](../protocols/socketio.md) | emit, with the ack when `ack: true` | listen | Event name. The server's `pathname` is the namespace; the ids are Bowire's own. |
 | `http` | Built-in `HttpClient` (no extra wire needed) | request | not yet | URL path + verb. |
 | `sns` | degrades — no wire plugin yet | error result | error frame | Topic ARN. |
 | `sqs` | degrades — no wire plugin yet | error result | error frame | Queue URL. |

@@ -149,69 +149,104 @@ public sealed class BowireSocketIoProtocolTests
         Assert.Null(channel);
     }
 
-    // ---- Private static helpers ----
-    //
-    // Build* methods are private because they're trivial factories; they're
-    // only reached from a successful DiscoverAsync (which needs a live
-    // Engine.IO peer). Reaching for reflection here keeps coverage on the
-    // schema definitions without spinning up a Socket.IO server fixture.
+    // ---- SocketIoMethods: the service's methods ----
+
     [Fact]
-    public void BuildEmitInput_Has_Event_And_Data_Fields()
+    public void Methods_Without_Known_Events_Are_Emit_And_Listen()
     {
-        var msg = InvokeStaticHelper<BowireMessageInfo>("BuildEmitInput");
+        var methods = SocketIoMethods.Build([]);
 
-        Assert.Equal("SocketIoEmitRequest", msg.Name);
-        Assert.Equal("socketio.EmitRequest", msg.FullName);
-        Assert.Equal(2, msg.Fields.Count);
-
-        var ev = msg.Fields[0];
-        Assert.Equal("event", ev.Name);
-        Assert.True(ev.Required);
-        Assert.Equal("\"message\"", ev.Example);
-
-        var data = msg.Fields[1];
-        Assert.Equal("data", data.Name);
-        Assert.False(data.Required);
+        Assert.Equal(["emit", "listen"], methods.Select(m => m.Name));
+        var emit = methods[0];
+        Assert.Equal("Unary", emit.MethodType);
+        Assert.Equal(["event", "data", "ack"], emit.InputType.Fields.Select(f => f.Name));
+        Assert.True(emit.InputType.Fields[0].Required);
+        Assert.Equal("bool", emit.InputType.Fields[2].Type);
+        Assert.Equal(["event", "status", "ack"], emit.OutputType.Fields.Select(f => f.Name));
+        var listen = methods[1];
+        Assert.Equal("ServerStreaming", listen.MethodType);
+        Assert.Equal("event", Assert.Single(listen.InputType.Fields).Name);
+        Assert.Equal(["event", "data", "timestamp"], listen.OutputType.Fields.Select(f => f.Name));
     }
 
     [Fact]
-    public void BuildListenInput_Has_Single_Event_Field()
+    public void Methods_Per_Event_Follow_Its_Direction()
     {
-        var msg = InvokeStaticHelper<BowireMessageInfo>("BuildListenInput");
+        var methods = SocketIoMethods.Build(
+        [
+            ("radio", SocketIoDirection.Listen),
+            ("radio", SocketIoDirection.Emit),
+            ("join-dock", SocketIoDirection.Emit),
+            ("radio", SocketIoDirection.Listen),
+        ]);
 
-        Assert.Equal("SocketIoListenRequest", msg.Name);
-        Assert.Equal("socketio.ListenRequest", msg.FullName);
-        var field = Assert.Single(msg.Fields);
-        Assert.Equal("event", field.Name);
-        Assert.Equal("string", field.Type);
+        Assert.Equal(["emit", "listen", "emit:join-dock", "emit:radio", "radio"], methods.Select(m => m.Name));
+        var joinDock = methods[2];
+        Assert.Equal("socketio/join-dock/emit", joinDock.FullName);
+        Assert.Equal("Unary", joinDock.MethodType);
+        Assert.Equal(["data", "ack"], joinDock.InputType.Fields.Select(f => f.Name));
+        var radio = methods[4];
+        Assert.Equal("socketio/radio/listen", radio.FullName);
+        Assert.Equal("ServerStreaming", radio.MethodType);
+        Assert.Empty(radio.InputType.Fields);
+    }
+
+    [Theory]
+    [InlineData("emit:join-dock", "join-dock")]
+    [InlineData("socketio/join-dock/emit", "join-dock")]
+    [InlineData("emit", null)]
+    [InlineData("socketio/emit", null)]
+    [InlineData("emit:", null)]
+    [InlineData("radio", null)]
+    public void EmitEventOf_Reads_The_Event_Of_A_Per_Event_Method(string method, string? expected)
+    {
+        Assert.Equal(expected, SocketIoMethods.EmitEventOf(method));
     }
 
     [Fact]
-    public void BuildEmptyInput_Is_Empty_Message()
+    public void Configured_Events_Are_Read_From_Both_Settings()
     {
-        var msg = InvokeStaticHelper<BowireMessageInfo>("BuildEmptyInput");
+        var events = SocketIoConfiguredEvents.Read("join-dock, radio,\nradio", "port-call-changed\r\n, disconnect").ToList();
 
-        Assert.Equal("Empty", msg.Name);
-        Assert.Equal("socketio.Empty", msg.FullName);
-        Assert.Empty(msg.Fields);
+        Assert.Equal(
+            [("join-dock", SocketIoDirection.Emit), ("radio", SocketIoDirection.Emit), ("port-call-changed", SocketIoDirection.Listen)],
+            events);
+        Assert.Empty(SocketIoConfiguredEvents.Read(null, "  "));
     }
 
     [Fact]
-    public void BuildEmptyOutput_Has_Event_And_Status_Fields()
+    public void Catalog_Learns_Per_Url_And_Ignores_Reserved_Events()
     {
-        var msg = InvokeStaticHelper<BowireMessageInfo>("BuildEmptyOutput");
+        var catalog = new SocketIoEventCatalog();
+        catalog.Learn("http://localhost:3000/harbor/", "port-call-changed", SocketIoDirection.Listen);
+        catalog.Learn("http://localhost:3000/harbor", "port-call-changed", SocketIoDirection.Listen);
+        catalog.Learn("http://localhost:3000/harbor", "join-dock", SocketIoDirection.Emit);
+        catalog.Learn("http://localhost:3000/harbor", "disconnect", SocketIoDirection.Listen);
+        catalog.Learn("http://localhost:3000", "tick", SocketIoDirection.Listen);
 
-        Assert.Equal("SocketIoEmitResponse", msg.Name);
-        Assert.Equal(["event", "status"], msg.Fields.Select(f => f.Name).ToArray());
+        Assert.Equal(
+            [("join-dock", SocketIoDirection.Emit), ("port-call-changed", SocketIoDirection.Listen)],
+            catalog.Known("http://localhost:3000/harbor"));
+        Assert.Equal([("tick", SocketIoDirection.Listen)], catalog.Known("http://localhost:3000"));
+        Assert.Empty(catalog.Known("http://localhost:4000"));
     }
 
     [Fact]
-    public void BuildEventOutput_Carries_Event_Data_Timestamp()
+    public void ExtractAck_Unwraps_One_Argument_And_Keeps_More_As_An_Array()
     {
-        var msg = InvokeStaticHelper<BowireMessageInfo>("BuildEventOutput");
+        Assert.Null(BowireSocketIoProtocol.ExtractAck("[]"));
+        Assert.Equal("{\"ok\":true}", BowireSocketIoProtocol.ExtractAck("[{\"ok\":true}]")!.Value.GetRawText());
+        Assert.Equal("[1,\"two\"]", BowireSocketIoProtocol.ExtractAck("[1,\"two\"]")!.Value.GetRawText());
+        Assert.Null(BowireSocketIoProtocol.ExtractAck(null));
+    }
 
-        Assert.Equal("SocketIoEvent", msg.Name);
-        Assert.Equal(["event", "data", "timestamp"], msg.Fields.Select(f => f.Name).ToArray());
+    [Fact]
+    public void Settings_Declare_The_Two_Event_Lists()
+    {
+        var settings = new BowireSocketIoProtocol().Settings;
+
+        Assert.Equal(["emitEvents", "listenEvents"], settings.Select(s => s.Key));
+        Assert.All(settings, s => Assert.NotNull(s.LabelKey));
     }
 
     // ---- ResolveUrl: namespace metadata header ----
@@ -282,16 +317,5 @@ public sealed class BowireSocketIoProtocolTests
         var result = method!.Invoke(null, [serverUrl, metadata]);
         Assert.NotNull(result);
         return (string)result!;
-    }
-
-    private static T InvokeStaticHelper<T>(string methodName)
-    {
-        var method = typeof(BowireSocketIoProtocol).GetMethod(
-            methodName,
-            BindingFlags.NonPublic | BindingFlags.Static);
-        Assert.NotNull(method);
-        var result = method!.Invoke(null, null);
-        Assert.NotNull(result);
-        return (T)result!;
     }
 }

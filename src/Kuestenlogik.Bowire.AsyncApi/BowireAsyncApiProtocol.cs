@@ -210,6 +210,11 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
         _resolvers["mqtt5"] = new MqttBindingResolver(registry, bindingId: "mqtt5");
         _resolvers["kafka"] = new KafkaBindingResolver(registry);
         _resolvers["ws"] = new WebSocketBindingResolver(registry);
+        // #1148 - Socket.IO. AsyncAPI names no Socket.IO protocol, so the
+        // ids are Bowire's own: `socketio` over HTTP, `socketio-secure` over
+        // HTTPS, like `kafka-secure`. Each channel is one event.
+        _resolvers["socketio"] = new SocketIoBindingResolver(registry);
+        _resolvers["socketio-secure"] = new SocketIoBindingResolver(registry, bindingId: "socketio-secure");
         _resolvers["http"] = new HttpBindingResolver();
         // Phase C — AMQP. One plugin, two binding keys: `amqp` for the
         // 0.9.1 spec, `amqp1` for the 1.0 spec. The wire plugin's URL
@@ -693,7 +698,7 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
         {
             return (null, null, 
                 $"No AsyncAPI binding resolver registered for protocol '{server.Protocol}'. " +
-                "Shipped resolvers: MQTT (mqtt / mqtt5), Kafka, WebSocket (ws), HTTP, " +
+                "Shipped resolvers: MQTT (mqtt / mqtt5), Kafka, WebSocket (ws), Socket.IO (socketio / socketio-secure), HTTP, " +
                 "AMQP (amqp / amqp1), NATS, SNS, SQS. SNS / SQS resolvers degrade gracefully " +
                 "until their wire plugins ship (see ROADMAP: AsyncAPI as a discovery source).");
         }
