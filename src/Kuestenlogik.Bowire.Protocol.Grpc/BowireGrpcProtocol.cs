@@ -69,12 +69,16 @@ public sealed class BowireGrpcProtocol : IBowireProtocol, IBowireManualEntry, Ku
     // servers stay on the dedicated MtlsHandlerOwner path, untouched.
     private IConfiguration? _configuration;
 
+    /// <inheritdoc />
     public string Name => "gRPC";
+    /// <inheritdoc />
     public string Description => "Proto-based unary, server-stream, client-stream, and duplex calls over HTTP/2.";
 
     // #691 - the catalogue key beside the text; the text stays
     // as the fallback for a host whose catalogue lacks the entry.
+    /// <inheritdoc />
     public string DescriptionKey => "plugin.grpc.description";
+    /// <inheritdoc />
     public string Id => "grpc";
 
     /// <summary>
@@ -92,6 +96,7 @@ public sealed class BowireGrpcProtocol : IBowireProtocol, IBowireManualEntry, Ku
     /// </summary>
     public const string TransportMetadataKey = "X-Bowire-Grpc-Transport";
 
+    /// <inheritdoc />
     public void Initialize(IServiceProvider? serviceProvider)
     {
         _configuration = serviceProvider?.GetService<IConfiguration>();
@@ -116,8 +121,10 @@ public sealed class BowireGrpcProtocol : IBowireProtocol, IBowireManualEntry, Ku
 
     // Community single-path gRPC mark (vectorlogo.zone). Matches the
     // protocol card on the marketing site.
+    /// <inheritdoc />
     public string IconSvg => """<svg viewBox="0 0 64 64" fill="currentColor" width="16" height="16" aria-hidden="true"><path d="M27.125 36.16v12.46c0 2.593.44 4.847 1.323 6.762s2.044 3.506 3.485 4.773 3.06 2.225 4.853 2.873S40.39 64 42.212 64s3.632-.324 5.426-.972 3.412-1.606 4.853-2.873 2.603-2.858 3.485-4.773 1.323-4.17 1.323-6.762V27.86l-16.126-.025-.02 8.325H48.3v12.46c0 2.18-.603 3.786-1.8 4.818s-2.632 1.547-4.28 1.547-3.073-.516-4.28-1.547-1.8-2.637-1.8-4.818V15.38c0-2.18.603-3.786 1.8-4.818s2.632-1.547 4.28-1.547 3.073.516 4.28 1.547 1.8 2.638 1.8 4.818v3.182h9V15.38c0-2.534-.44-4.773-1.323-6.718s-2.044-3.55-3.485-4.818S49.432 1.62 47.64.97 44.035 0 42.212 0s-3.632.324-5.426.972-3.412 1.606-4.853 2.873-2.603 2.873-3.485 4.818-1.323 4.184-1.323 6.718v12.46h-9.207v-9.28h2.824l-7.02-9.92-7.02 9.92h2.92V32c0 2.298 1.857 4.16 4.15 4.16h13.355z" fill-rule="evenodd"/></svg>""";
 
+    /// <inheritdoc />
     public async Task<List<BowireServiceInfo>> DiscoverAsync(
         string serverUrl, bool showInternalServices, CancellationToken ct)
     {
@@ -195,6 +202,7 @@ public sealed class BowireGrpcProtocol : IBowireProtocol, IBowireManualEntry, Ku
         return await source.ListServicesAsync(ct);
     }
 
+    /// <inheritdoc />
     public async Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -214,6 +222,7 @@ public sealed class BowireGrpcProtocol : IBowireProtocol, IBowireManualEntry, Ku
         return await invoker.InvokeUnaryAsync(service, method, jsonMessages, sanitisedMetadata, ct);
     }
 
+    /// <inheritdoc />
     public async IAsyncEnumerable<string> InvokeStreamAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -263,6 +272,7 @@ public sealed class BowireGrpcProtocol : IBowireProtocol, IBowireManualEntry, Ku
             yield return frame;
     }
 
+    /// <inheritdoc />
     public async Task<IBowireChannel?> OpenChannelAsync(
         string serverUrl, string service, string method,
         bool showInternalServices, Dictionary<string, string>? metadata, CancellationToken ct)

@@ -49,19 +49,25 @@ public sealed class BowirePulsarProtocol : IBowireProtocol, IBowireManualEntry, 
 
     private HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
+    /// <inheritdoc />
     public string Name => "Pulsar";
+    /// <inheritdoc />
     public string Description => "Apache Pulsar publish + consume with multi-tenant topics + subscriptions.";
 
     // #691 - the catalogue key beside the text; the text stays
     // as the fallback for a host whose catalogue lacks the entry.
+    /// <inheritdoc />
     public string DescriptionKey => "plugin.pulsar.description";
+    /// <inheritdoc />
     public string Id => "pulsar";
 
     // Apache Pulsar logo — stylised lighthouse beam. Kept monochrome so
     // it picks up the theme's currentColor like the rest of the
     // messaging-family icons.
+    /// <inheritdoc />
     public string IconSvg => """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="M12 3v6"/><circle cx="12" cy="11" r="2.2"/><path d="M5 19l4-6"/><path d="M19 19l-4-6"/><path d="M3 21h18"/></svg>""";
 
+    /// <inheritdoc />
     public IReadOnlyList<BowirePluginSetting> Settings =>
     [
         new("namespaces", "Namespaces to scan",
@@ -87,6 +93,7 @@ public sealed class BowirePulsarProtocol : IBowireProtocol, IBowireManualEntry, 
     /// </summary>
     private IBowirePluginSettings? _settings;
 
+    /// <inheritdoc />
     public void Initialize(IServiceProvider? serviceProvider)
     {
         var config = serviceProvider?.GetService<IConfiguration>();
@@ -107,6 +114,7 @@ public sealed class BowirePulsarProtocol : IBowireProtocol, IBowireManualEntry, 
         _http.Dispose();
     }
 
+    /// <inheritdoc />
     public async Task<List<BowireServiceInfo>> DiscoverAsync(
         string serverUrl, bool showInternalServices, CancellationToken ct = default)
     {
@@ -118,6 +126,7 @@ public sealed class BowirePulsarProtocol : IBowireProtocol, IBowireManualEntry, 
             .ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
     public async Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -173,6 +182,7 @@ public sealed class BowirePulsarProtocol : IBowireProtocol, IBowireManualEntry, 
         }
     }
 
+    /// <inheritdoc />
     public async IAsyncEnumerable<string> InvokeStreamAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -227,6 +237,7 @@ public sealed class BowirePulsarProtocol : IBowireProtocol, IBowireManualEntry, 
         }
     }
 
+    /// <inheritdoc />
     public Task<IBowireChannel?> OpenChannelAsync(
         string serverUrl, string service, string method,
         bool showInternalServices, Dictionary<string, string>? metadata = null,

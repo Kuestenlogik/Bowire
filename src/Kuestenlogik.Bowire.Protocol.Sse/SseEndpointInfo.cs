@@ -20,6 +20,12 @@ public sealed class SseEndpointInfo
     /// <summary>Comma-separated list of expected event types (e.g., "price,volume").</summary>
     public string? EventTypes { get; }
 
+    /// <summary>Describes an SSE endpoint.</summary>
+    /// <param name="path">The endpoint's URL path, e.g. <c>/events/ticker</c>; must not be blank.</param>
+    /// <param name="name">The name shown for the endpoint; must not be blank.</param>
+    /// <param name="description">What the endpoint streams, or null.</param>
+    /// <param name="eventTypes">Comma-separated event types the endpoint sends, e.g. <c>price,volume</c>, or null.</param>
+    /// <exception cref="ArgumentException"><paramref name="path"/> or <paramref name="name"/> is null, empty or whitespace.</exception>
     public SseEndpointInfo(string path, string name, string? description = null, string? eventTypes = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

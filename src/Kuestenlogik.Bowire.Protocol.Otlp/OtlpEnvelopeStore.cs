@@ -34,6 +34,7 @@ public sealed class OtlpEnvelopeStore
     /// <summary>Maximum number of envelopes the ring retains.</summary>
     public int Capacity { get; }
 
+    /// <summary>Creates a store that retains the latest 1024 envelopes.</summary>
     public OtlpEnvelopeStore() : this(1024) { }
 
     private static readonly Lazy<OtlpEnvelopeStore> s_shared = new(() => new OtlpEnvelopeStore());
@@ -46,6 +47,12 @@ public sealed class OtlpEnvelopeStore
     public static OtlpEnvelopeStore For(IServiceProvider? services) =>
         services?.GetService(typeof(OtlpEnvelopeStore)) as OtlpEnvelopeStore ?? s_shared.Value;
 
+    /// <summary>
+    /// Creates a store that retains the latest <paramref name="capacity"/>
+    /// envelopes; publishing beyond that drops the oldest.
+    /// </summary>
+    /// <param name="capacity">Maximum number of envelopes kept; at least 1.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="capacity"/> is less than 1.</exception>
     public OtlpEnvelopeStore(int capacity)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 1);

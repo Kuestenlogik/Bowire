@@ -88,17 +88,23 @@ public sealed class BowireGraphQLProtocol : IBowireProtocol, IBowireManualEntry,
     // assembly-discovery wobble.
     internal static Func<BowireProtocolRegistry>? RegistryFactory { get; set; }
 
+    /// <inheritdoc />
     public string Name => "GraphQL";
+    /// <inheritdoc />
     public string Description => "Query / Mutation / Subscription over HTTP and WebSocket.";
 
     // #691 - the catalogue key beside the text; the text stays
     // as the fallback for a host whose catalogue lacks the entry.
+    /// <inheritdoc />
     public string DescriptionKey => "plugin.graphql.description";
+    /// <inheritdoc />
     public string Id => "graphql";
 
     // Official GraphQL logo (simpleicons) in brand pink.
+    /// <inheritdoc />
     public string IconSvg => """<svg viewBox="0 0 24 24" fill="#e535ab" width="16" height="16" aria-hidden="true"><path d="M12.002 0a2.138 2.138 0 1 0 0 4.277 2.138 2.138 0 1 0 0-4.277zm8.54 4.931a2.138 2.138 0 1 0 0 4.277 2.138 2.138 0 1 0 0-4.277zm0 9.862a2.138 2.138 0 1 0 0 4.277 2.138 2.138 0 1 0 0-4.277zm-8.54 4.931a2.138 2.138 0 1 0 0 4.276 2.138 2.138 0 1 0 0-4.276zm-8.542-4.93a2.138 2.138 0 1 0 0 4.276 2.138 2.138 0 1 0 0-4.277zm0-9.863a2.138 2.138 0 1 0 0 4.277 2.138 2.138 0 1 0 0-4.277zm8.542-3.378L2.953 6.777v10.448l9.049 5.224 9.047-5.224V6.777zm0 1.601 7.66 13.27H4.34zm-1.387.371L3.97 15.037V7.363zm2.774 0 6.646 3.838v7.674zM5.355 17.44h13.293l-6.646 3.836z"/></svg>""";
 
+    /// <inheritdoc />
     public void Initialize(IServiceProvider? serviceProvider)
     {
         var config = serviceProvider?.GetService<IConfiguration>();
@@ -118,6 +124,7 @@ public sealed class BowireGraphQLProtocol : IBowireProtocol, IBowireManualEntry,
         _sockets.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
+    /// <inheritdoc />
     public async Task<List<BowireServiceInfo>> DiscoverAsync(
         string serverUrl, bool showInternalServices, CancellationToken ct = default)
     {
@@ -157,6 +164,7 @@ public sealed class BowireGraphQLProtocol : IBowireProtocol, IBowireManualEntry,
         }
     }
 
+    /// <inheritdoc />
     public async Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -419,6 +427,7 @@ public sealed class BowireGraphQLProtocol : IBowireProtocol, IBowireManualEntry,
     private readonly ConcurrentDictionary<string, bool> _apqUnsupported =
         new(StringComparer.OrdinalIgnoreCase);
 
+    /// <inheritdoc />
     public async IAsyncEnumerable<string> InvokeStreamAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -507,6 +516,7 @@ public sealed class BowireGraphQLProtocol : IBowireProtocol, IBowireManualEntry,
         }
     }
 
+    /// <inheritdoc />
     public Task<IBowireChannel?> OpenChannelAsync(
         string serverUrl, string service, string method,
         bool showInternalServices, Dictionary<string, string>? metadata = null,

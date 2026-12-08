@@ -65,17 +65,23 @@ public sealed class BowireODataProtocol : IBowireProtocol, IBowireManualEntry, K
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, ODataOperations.Signature> _operations =
         new(StringComparer.Ordinal);
 
+    /// <inheritdoc />
     public string Name => "OData";
+    /// <inheritdoc />
     public string Description => "OData V4 entity-set queries, actions, and metadata-driven discovery.";
 
     // #691 - the catalogue key beside the text; the text stays
     // as the fallback for a host whose catalogue lacks the entry.
+    /// <inheritdoc />
     public string DescriptionKey => "plugin.odata.description";
+    /// <inheritdoc />
     public string Id => "odata";
 
     // OData has no official SVG; cylinder glyph ("queryable dataset") matches the site.
+    /// <inheritdoc />
     public string IconSvg => """<svg viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="1.5" width="16" height="16" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 5v6c0 1.66-4.03 3-9 3s-9-1.34-9-3V5"/><path d="M21 11v6c0 1.66-4.03 3-9 3s-9-1.34-9-3v-6"/></svg>""";
 
+    /// <inheritdoc />
     public void Initialize(IServiceProvider? serviceProvider)
     {
         var config = serviceProvider?.GetService<IConfiguration>();
@@ -91,6 +97,7 @@ public sealed class BowireODataProtocol : IBowireProtocol, IBowireManualEntry, K
         _http.Dispose();
     }
 
+    /// <inheritdoc />
     public async Task<List<BowireServiceInfo>> DiscoverAsync(
         string serverUrl, bool showInternalServices, CancellationToken ct = default)
     {
@@ -318,6 +325,7 @@ public sealed class BowireODataProtocol : IBowireProtocol, IBowireManualEntry, K
 
     private string? _uploadedKeysFor;
 
+    /// <inheritdoc />
     public async Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -472,6 +480,7 @@ public sealed class BowireODataProtocol : IBowireProtocol, IBowireManualEntry, K
             });
     }
 
+    /// <inheritdoc />
     public IAsyncEnumerable<string> InvokeStreamAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -479,6 +488,7 @@ public sealed class BowireODataProtocol : IBowireProtocol, IBowireManualEntry, K
         CancellationToken ct = default)
         => AsyncEnumerable.Empty<string>();
 
+    /// <inheritdoc />
     public Task<IBowireChannel?> OpenChannelAsync(
         string serverUrl, string service, string method,
         bool showInternalServices, Dictionary<string, string>? metadata = null,

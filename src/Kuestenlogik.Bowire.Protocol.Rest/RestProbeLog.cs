@@ -51,7 +51,14 @@ public static class RestProbeLog
 }
 
 /// <summary>Severity bucket for <see cref="RestProbeLogEntry"/>.</summary>
-public enum RestProbeLogLevel { Debug, Info }
+public enum RestProbeLogLevel
+{
+    /// <summary>A probe that found nothing: no OpenAPI document at an origin, a timeout or a failed request.</summary>
+    Debug,
+
+    /// <summary>A probe outcome worth showing the operator, such as the path that served the OpenAPI document.</summary>
+    Info,
+}
 
 /// <summary>One entry in the REST probe ring buffer.</summary>
 public sealed record RestProbeLogEntry(DateTimeOffset Timestamp, RestProbeLogLevel Level, string Message);

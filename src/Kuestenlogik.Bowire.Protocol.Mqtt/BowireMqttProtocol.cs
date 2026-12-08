@@ -43,17 +43,23 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
     /// <inheritdoc />
     public string? ProxyNoteKey => "plugin.mqtt.proxyNote";
 
+    /// <inheritdoc />
     public string Name => "MQTT";
+    /// <inheritdoc />
     public string Description => "Publish / subscribe over MQTT 3.1.1 + 5 brokers.";
 
     // #691 - the catalogue key beside the text; the text stays
     // as the fallback for a host whose catalogue lacks the entry.
+    /// <inheritdoc />
     public string DescriptionKey => "plugin.mqtt.description";
+    /// <inheritdoc />
     public string Id => "mqtt";
 
     // Official mqtt.org logo (simpleicons).
+    /// <inheritdoc />
     public string IconSvg => """<svg viewBox="0 0 24 24" fill="#660066" width="16" height="16" aria-hidden="true"><path d="M10.657 23.994h-9.45A1.212 1.212 0 0 1 0 22.788v-9.18h.071c5.784 0 10.504 4.65 10.586 10.386Zm7.606 0h-4.045C14.135 16.246 7.795 9.977 0 9.942V6.038h.071c9.983 0 18.121 8.044 18.192 17.956Zm4.53 0h-.97C21.754 12.071 11.995 2.407 0 2.372v-1.16C0 .55.544.006 1.207.006h7.64C15.733 2.49 21.257 7.789 24 14.508v8.291c0 .663-.544 1.195-1.207 1.195ZM16.713.006h6.092A1.19 1.19 0 0 1 24 1.2v5.914c-.91-1.242-2.046-2.65-3.158-3.762C19.588 2.11 18.122.987 16.714.005Z"/></svg>""";
 
+    /// <inheritdoc />
     public IReadOnlyList<BowirePluginSetting> Settings =>
     [
         new("autoInterpretJson", "Auto-interpret JSON",
@@ -78,6 +84,7 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
     /// </summary>
     private IBowirePluginSettings? _settings;
 
+    /// <inheritdoc />
     public void Initialize(IServiceProvider? serviceProvider)
         => _settings = serviceProvider?.GetService(typeof(IBowirePluginSettings)) as IBowirePluginSettings;
 
@@ -85,6 +92,7 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
     private TimeSpan ScanDuration()
         => _settings?.GetSeconds(Id, "scanDuration", TimeSpan.FromSeconds(3)) ?? TimeSpan.FromSeconds(3);
 
+    /// <inheritdoc />
     public async Task<List<BowireServiceInfo>> DiscoverAsync(
         string serverUrl, bool showInternalServices, CancellationToken ct = default)
     {
@@ -134,6 +142,7 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
         return method;
     }
 
+    /// <inheritdoc />
     public async Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -189,6 +198,7 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
         }
     }
 
+    /// <inheritdoc />
     public async IAsyncEnumerable<string> InvokeStreamAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -346,6 +356,7 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
         }
     }
 
+    /// <inheritdoc />
     public async Task<IBowireChannel?> OpenChannelAsync(
         string serverUrl, string service, string method,
         bool showInternalServices, Dictionary<string, string>? metadata = null,

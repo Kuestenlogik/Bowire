@@ -61,6 +61,13 @@ public sealed class MqttReactiveResponder : IDisposable
     private readonly ILogger _logger;
     private bool _disposed;
 
+    /// <summary>
+    /// Creates a responder for the reactive MQTT steps of <paramref name="recording"/>.
+    /// Nothing is hooked until <see cref="Start"/> is called.
+    /// </summary>
+    /// <param name="broker">The embedded broker whose publishes are intercepted and answered.</param>
+    /// <param name="recording">The recording; only its MQTT steps of method type <c>Duplex</c> or <c>ClientStreaming</c> are used.</param>
+    /// <param name="logger">Receives a line per response sent and a warning per response that could not be sent.</param>
     public MqttReactiveResponder(MqttServer broker, BowireRecording recording, ILogger logger)
     {
         _broker = broker;
@@ -75,6 +82,7 @@ public sealed class MqttReactiveResponder : IDisposable
         _broker.InterceptingPublishAsync += OnInterceptingPublishAsync;
     }
 
+    /// <inheritdoc />
     public void Dispose()
     {
         if (_disposed) return;

@@ -49,17 +49,23 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
     /// <inheritdoc />
     public string? ProxyNoteKey => "plugin.nats.proxyNote";
 
+    /// <inheritdoc />
     public string Name => "NATS";
+    /// <inheritdoc />
     public string Description => "NATS Core publish/subscribe + request/reply over the NATS protocol.";
 
     // #691 - the catalogue key beside the text; the text stays
     // as the fallback for a host whose catalogue lacks the entry.
+    /// <inheritdoc />
     public string DescriptionKey => "plugin.nats.description";
+    /// <inheritdoc />
     public string Id => "nats";
 
     // Official nats.io logo (rounded N glyph, brand colour).
+    /// <inheritdoc />
     public string IconSvg => """<svg viewBox="0 0 24 24" fill="#27AAE1" width="16" height="16" aria-hidden="true"><path d="M2.5 4.5h4.2l9.6 12V4.5h4.7v15h-4.2l-9.6-12v12H2.5z"/></svg>""";
 
+    /// <inheritdoc />
     public IReadOnlyList<BowirePluginSetting> Settings =>
     [
         new("autoInterpretJson", "Auto-interpret JSON",
@@ -84,6 +90,7 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
     /// </summary>
     private IBowirePluginSettings? _settings;
 
+    /// <inheritdoc />
     public void Initialize(IServiceProvider? serviceProvider)
         => _settings = serviceProvider?.GetService(typeof(IBowirePluginSettings)) as IBowirePluginSettings;
 
@@ -91,6 +98,7 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
     private TimeSpan ScanDuration()
         => _settings?.GetSeconds(Id, "scanDuration", TimeSpan.FromSeconds(3)) ?? TimeSpan.FromSeconds(3);
 
+    /// <inheritdoc />
     public async Task<List<BowireServiceInfo>> DiscoverAsync(
         string serverUrl, bool showInternalServices, CancellationToken ct = default)
     {
@@ -175,6 +183,7 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
     internal const string JetStreamServicePrefix = "JetStream:";
     internal const string ServicesServicePrefix = "Service:";
 
+    /// <inheritdoc />
     public async Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -273,6 +282,7 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
         }
     }
 
+    /// <inheritdoc />
     public async IAsyncEnumerable<string> InvokeStreamAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -315,6 +325,7 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
         }
     }
 
+    /// <inheritdoc />
     public Task<IBowireChannel?> OpenChannelAsync(
         string serverUrl, string service, string method,
         bool showInternalServices, Dictionary<string, string>? metadata = null,

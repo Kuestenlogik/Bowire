@@ -44,15 +44,20 @@ public sealed class BowireSseProtocol : IBowireProtocol, IBowireManualEntry, Kue
     // streams (every 5 s) keep the channel open indefinitely.
     private HttpClient _http = Kuestenlogik.Bowire.Net.BowireHttpClientFactory.Create(null, "sse", TimeSpan.FromHours(1));
 
+    /// <inheritdoc />
     public string Name => "SSE";
+    /// <inheritdoc />
     public string Description => "Server-Sent Events — subscribe to a one-way server-pushed event stream.";
 
     // #691 - the catalogue key beside the text; the text stays
     // as the fallback for a host whose catalogue lacks the entry.
+    /// <inheritdoc />
     public string DescriptionKey => "plugin.sse.description";
+    /// <inheritdoc />
     public string Id => "sse";
 
     // SSE has no official logo; one-way broadcast glyph matches the site card.
+    /// <inheritdoc />
     public string IconSvg => """<svg viewBox="0 0 24 24" fill="none" stroke="#fb923c" stroke-width="1.5" width="16" height="16" aria-hidden="true"><path d="M5 8h14l-4-4"/><path d="M5 12h10"/><path d="M5 16h6"/></svg>""";
 
     /// <summary>

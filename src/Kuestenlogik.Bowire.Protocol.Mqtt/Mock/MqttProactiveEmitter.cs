@@ -503,6 +503,7 @@ public sealed class MqttProactiveEmitter : IAsyncDisposable
 
     private int _disposeSignaled;
 
+    /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
         // Atomic guard: concurrent DisposeAsync calls must not both pass and

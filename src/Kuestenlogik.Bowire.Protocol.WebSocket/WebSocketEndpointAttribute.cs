@@ -21,12 +21,18 @@ namespace Kuestenlogik.Bowire.Protocol.WebSocket;
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class, AllowMultiple = false)]
 public sealed class WebSocketEndpointAttribute : Attribute
 {
+    /// <summary>Marks the endpoint, optionally with a name and description for the sidebar.</summary>
+    /// <param name="displayName">The name shown in the sidebar, or null to use the route's display name.</param>
+    /// <param name="description">What the endpoint does, or null for none.</param>
     public WebSocketEndpointAttribute(string? displayName = null, string? description = null)
     {
         DisplayName = displayName;
         Description = description;
     }
 
+    /// <summary>The name shown in the sidebar; null means the route's display name is used.</summary>
     public string? DisplayName { get; }
+
+    /// <summary>What the endpoint does, shown with it in the sidebar; null when not given.</summary>
     public string? Description { get; }
 }

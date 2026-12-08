@@ -28,6 +28,8 @@ namespace Kuestenlogik.Bowire.Protocol.WebSocket;
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class, AllowMultiple = false)]
 public sealed class WebSocketGroupAttribute : Attribute
 {
+    /// <summary>Puts the endpoint, or every endpoint the class declares, into the named group.</summary>
+    /// <param name="name">The service/group name shown in the sidebar.</param>
     public WebSocketGroupAttribute(string name)
     {
         Name = name;

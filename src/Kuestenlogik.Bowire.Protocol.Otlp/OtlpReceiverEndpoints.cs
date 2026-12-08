@@ -158,6 +158,12 @@ public static class OtlpReceiverEndpoints
 /// </summary>
 public static class OtlpServiceCollectionExtensions
 {
+    /// <summary>
+    /// Registers a singleton <see cref="OtlpEnvelopeStore"/> with the default
+    /// capacity, unless a store is already registered.
+    /// </summary>
+    /// <param name="services">The service collection to add to.</param>
+    /// <returns><paramref name="services"/>, for chaining.</returns>
     public static IServiceCollection AddBowireOtlpReceiver(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);

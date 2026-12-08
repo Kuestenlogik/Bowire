@@ -21,7 +21,13 @@ namespace Kuestenlogik.Bowire.Protocol.Grpc;
 /// </summary>
 public enum GrpcTransportMode
 {
+    /// <summary>Plain gRPC over HTTP/2 with gRPC framing; the default.</summary>
     Native = 0,
+
+    /// <summary>
+    /// gRPC-Web: the channel's handler is wrapped in <see cref="GrpcWebHandler"/>,
+    /// for services reachable only through a gRPC-Web proxy.
+    /// </summary>
     Web    = 1,
 
     /// <summary>

@@ -35,15 +35,20 @@ public sealed class BowireSignalRProtocol : IBowireProtocol, IBowireManualEntry,
     /// </summary>
     private IConfiguration? _configuration;
 
+    /// <inheritdoc />
     public string Name => "SignalR";
+    /// <inheritdoc />
     public string Description => "ASP.NET Core SignalR hubs over WebSocket / Server-Sent-Events / long-polling.";
 
     // #691 - the catalogue key beside the text; the text stays
     // as the fallback for a host whose catalogue lacks the entry.
+    /// <inheritdoc />
     public string DescriptionKey => "plugin.signalr.description";
+    /// <inheritdoc />
     public string Id => "signalr";
 
     // Azure SignalR Service — official Microsoft Azure Architecture Icons (2025-11 set).
+    /// <inheritdoc />
     public string IconSvg => """<svg viewBox="0 0 18 18" width="16" height="16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><radialGradient id="signalr-tab-grad" cx="9" cy="9" r="8.5" gradientUnits="userSpaceOnUse"><stop offset="0.18" stop-color="#5ea0ef"/><stop offset="1" stop-color="#0078d4"/></radialGradient><clipPath id="signalr-tab-clip"><path d="M14.21,15.72A8.5,8.5,0,0,1,3.79,2.28l.09-.06a8.5,8.5,0,0,1,10.33,13.5" fill="none"/></clipPath></defs><path d="M14.21,15.72A8.5,8.5,0,0,1,3.79,2.28l.09-.06a8.5,8.5,0,0,1,10.33,13.5" fill="url(#signalr-tab-grad)"/><g clip-path="url(#signalr-tab-clip)"><path d="M4.13,7.05a.28.28,0,0,0,.2.48h6.12A1.55,1.55,0,0,1,11.6,8a1.61,1.61,0,0,1,.43.92,1.43,1.43,0,0,1-.36,1.15,1.41,1.41,0,0,1-1.12.54H8.44a.08.08,0,0,0-.09.06L7.81,12c-.12.29-.25.59-.37.89a.08.08,0,0,0,0,.09L9,14.48l2.59,2.59.46.49,2.14-1.19L13.72,16l-1.43-1.44L10.74,13l-.07,0,0,0,.52-.07A3.84,3.84,0,0,0,14,10.65a3.85,3.85,0,0,0,0-3.08,3.93,3.93,0,0,0-.73-1.12,3.67,3.67,0,0,0-1.24-.89,4,4,0,0,0-1.66-.34h-3V4.05A.14.14,0,0,0,7.18,4Z" fill="#f2f2f2"/></g></svg>""";
 
     /// <summary>
@@ -63,6 +68,7 @@ public sealed class BowireSignalRProtocol : IBowireProtocol, IBowireManualEntry,
     /// </summary>
     internal const string AdHocServiceName = "SignalR Hub";
 
+    /// <inheritdoc />
     public Task<List<BowireServiceInfo>> DiscoverAsync(
         string serverUrl, bool showInternalServices, CancellationToken ct = default)
         => DiscoverAsync(serverUrl, showInternalServices, null, ct);
@@ -301,6 +307,7 @@ public sealed class BowireSignalRProtocol : IBowireProtocol, IBowireManualEntry,
     private static bool IsAdHocService(string service) =>
         string.Equals(service, AdHocServiceName, StringComparison.Ordinal);
 
+    /// <inheritdoc />
     public async Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -334,6 +341,7 @@ public sealed class BowireSignalRProtocol : IBowireProtocol, IBowireManualEntry,
                 targetMethod, jsonMessages, ct, ParameterNamesOf(serverUrl, service, targetMethod));
     }
 
+    /// <inheritdoc />
     public async IAsyncEnumerable<string> InvokeStreamAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -369,6 +377,7 @@ public sealed class BowireSignalRProtocol : IBowireProtocol, IBowireManualEntry,
             yield return response;
     }
 
+    /// <inheritdoc />
     public async Task<IBowireChannel?> OpenChannelAsync(
         string serverUrl, string service, string method,
         bool showInternalServices, Dictionary<string, string>? metadata, CancellationToken ct)

@@ -146,11 +146,14 @@ public sealed class BowireSoapProtocol : IBowireProtocol, IBowireManualEntry, Ku
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Task<IReadOnlyDictionary<string, SoapOperationAddress>>> _addresses =
         new(StringComparer.Ordinal);
 
+    /// <inheritdoc />
     public string Name => "SOAP";
+    /// <inheritdoc />
     public string Description => "Legacy SOAP services — WSDL discovery + envelope invoke.";
 
     // #691 - the catalogue key beside the text; the text stays
     // as the fallback for a host whose catalogue lacks the entry.
+    /// <inheritdoc />
     public string DescriptionKey => "plugin.soap.description";
 
     /// <summary>
@@ -158,8 +161,10 @@ public sealed class BowireSoapProtocol : IBowireProtocol, IBowireManualEntry, Ku
     /// none, which is every call before #640 and still the CLI's case.
     /// </summary>
     private IBowirePluginSettings? _settings;
+    /// <inheritdoc />
     public string Id => "soap";
 
+    /// <inheritdoc />
     public void Initialize(IServiceProvider? serviceProvider)
     {
         var config = serviceProvider?.GetService<IConfiguration>();
@@ -179,8 +184,10 @@ public sealed class BowireSoapProtocol : IBowireProtocol, IBowireManualEntry, Ku
     // Generic SOAP mark — envelope outline with the "SOAP" word inside,
     // no vendor branding. Kept monochrome so it picks up the sidebar's
     // currentColor.
+    /// <inheritdoc />
     public string IconSvg => """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="M3 6l9 5 9-5"/><rect x="3" y="6" width="18" height="13" rx="1"/><path d="M8 13h8"/><path d="M8 16h5"/></svg>""";
 
+    /// <inheritdoc />
     public IReadOnlyList<BowirePluginSetting> Settings =>
     [
         new("defaultSoapVersion", "Default SOAP version",
@@ -192,6 +199,7 @@ public sealed class BowireSoapProtocol : IBowireProtocol, IBowireManualEntry, Ku
         },
     ];
 
+    /// <inheritdoc />
     public async Task<List<BowireServiceInfo>> DiscoverAsync(
         string serverUrl, bool showInternalServices, CancellationToken ct = default)
     {
@@ -322,6 +330,7 @@ public sealed class BowireSoapProtocol : IBowireProtocol, IBowireManualEntry, Ku
         return new BowirePreparedRequest("POST", call.Endpoint.AbsoluteUri, headers, call.Envelope);
     }
 
+    /// <inheritdoc />
     public async Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -382,6 +391,7 @@ public sealed class BowireSoapProtocol : IBowireProtocol, IBowireManualEntry, Ku
         }
     }
 
+    /// <inheritdoc />
     public IAsyncEnumerable<string> InvokeStreamAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -392,6 +402,7 @@ public sealed class BowireSoapProtocol : IBowireProtocol, IBowireManualEntry, Ku
         return AsyncEnumerable.Empty<string>();
     }
 
+    /// <inheritdoc />
     public Task<IBowireChannel?> OpenChannelAsync(
         string serverUrl, string service, string method,
         bool showInternalServices, Dictionary<string, string>? metadata = null,

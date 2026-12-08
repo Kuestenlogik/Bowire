@@ -116,14 +116,19 @@ public sealed class BowireJsonRpcProtocol : IBowireProtocol, IBowireManualEntry,
     // HttpClient when Initialize is skipped (test paths).
     private HttpClient _http = Kuestenlogik.Bowire.Net.BowireHttpClientFactory.Create(null, "jsonrpc", TimeSpan.FromSeconds(30));
 
+    /// <inheritdoc />
     public string Name => "JSON-RPC";
+    /// <inheritdoc />
     public string Description => "JSON-RPC 2.0 over HTTP or WebSocket — named methods with positional or keyword arguments.";
 
     // #691 - the catalogue key beside the text; the text stays
     // as the fallback for a host whose catalogue lacks the entry.
+    /// <inheritdoc />
     public string DescriptionKey => "plugin.jsonrpc.description";
+    /// <inheritdoc />
     public string Id => "jsonrpc";
 
+    /// <inheritdoc />
     public void Initialize(IServiceProvider? serviceProvider)
     {
         var config = serviceProvider?.GetService<IConfiguration>();
@@ -142,8 +147,10 @@ public sealed class BowireJsonRpcProtocol : IBowireProtocol, IBowireManualEntry,
 
     // Generic JSON-RPC mark — three call-and-response arrows over a
     // square envelope; no vendor branding.
+    /// <inheritdoc />
     public string IconSvg => """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6"/><path d="M11 10l-2-2"/><path d="M11 10l-2 2"/><path d="M17 14h-6"/><path d="M13 14l2 2"/><path d="M13 14l2-2"/></svg>""";
 
+    /// <inheritdoc />
     public async Task<List<BowireServiceInfo>> DiscoverAsync(
         string serverUrl, bool showInternalServices, CancellationToken ct = default)
     {
@@ -191,6 +198,7 @@ public sealed class BowireJsonRpcProtocol : IBowireProtocol, IBowireManualEntry,
         ];
     }
 
+    /// <inheritdoc />
     public async Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -247,6 +255,7 @@ public sealed class BowireJsonRpcProtocol : IBowireProtocol, IBowireManualEntry,
         }
     }
 
+    /// <inheritdoc />
     public IAsyncEnumerable<string> InvokeStreamAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -260,6 +269,7 @@ public sealed class BowireJsonRpcProtocol : IBowireProtocol, IBowireManualEntry,
         return AsyncEnumerable.Empty<string>();
     }
 
+    /// <inheritdoc />
     public Task<IBowireChannel?> OpenChannelAsync(
         string serverUrl, string service, string method,
         bool showInternalServices, Dictionary<string, string>? metadata = null,

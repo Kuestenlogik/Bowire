@@ -72,12 +72,16 @@ public sealed class BowireRestProtocol
     // when the origin is unreachable.
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(3);
 
+    /// <inheritdoc />
     public string Name => "REST";
+    /// <inheritdoc />
     public string Description => "OpenAPI / Swagger — discover + invoke HTTP services described by an OpenAPI document.";
 
     // #691 - the catalogue key beside the text; the text stays
     // as the fallback for a host whose catalogue lacks the entry.
+    /// <inheritdoc />
     public string DescriptionKey => "plugin.rest.description";
+    /// <inheritdoc />
     public string Id => "rest";
 
     /// <summary>
@@ -87,8 +91,10 @@ public sealed class BowireRestProtocol
     /// </summary>
     public bool InvokeNeedsDiscovery => false;
 
+    /// <inheritdoc />
     public string IconSvg => """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M8 3H6a2 2 0 00-2 2v4c0 1.1-.9 2-2 2 1.1 0 2 .9 2 2v4a2 2 0 002 2h2"/><path d="M16 3h2a2 2 0 012 2v4c0 1.1.9 2 2 2-1.1 0-2 .9-2 2v4a2 2 0 01-2 2h-2"/></svg>""";
 
+    /// <inheritdoc />
     public void Initialize(IServiceProvider? serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -96,6 +102,7 @@ public sealed class BowireRestProtocol
         _http = BowireHttpClientFactory.Create(config, Id, TimeSpan.FromSeconds(30));
     }
 
+    /// <inheritdoc />
     public async Task<List<BowireServiceInfo>> DiscoverAsync(
         string serverUrl, bool showInternalServices, CancellationToken ct = default)
         => (await DiscoverWithDiagnosticsAsync(serverUrl, showInternalServices, ct)
@@ -617,6 +624,7 @@ public sealed class BowireRestProtocol
         return docUrl;
     }
 
+    /// <inheritdoc />
     public async Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -700,12 +708,14 @@ public sealed class BowireRestProtocol
             .ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
     public IAsyncEnumerable<string> InvokeStreamAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
         Dictionary<string, string>? metadata = null, CancellationToken ct = default)
         => AsyncEnumerable.Empty<string>();
 
+    /// <inheritdoc />
     public Task<IBowireChannel?> OpenChannelAsync(
         string serverUrl, string service, string method,
         bool showInternalServices, Dictionary<string, string>? metadata = null,

@@ -186,16 +186,36 @@ internal sealed class JsonRpcClient
 /// </summary>
 public sealed class JsonRpcException : Exception
 {
+    /// <summary>
+    /// The JSON-RPC error code: the server's <c>error.code</c>, or a synthetic
+    /// -32700 / -32603 when the reply itself was unusable. 0 when the exception
+    /// was built without a code.
+    /// </summary>
     public int Code { get; }
+
+    /// <summary>
+    /// A clone of the server's <c>error.data</c> member; null when the error
+    /// carried none or the exception was raised by the client itself.
+    /// </summary>
     public JsonElement? RpcData { get; }
 
+    /// <summary>Creates an exception with no message and code 0.</summary>
     public JsonRpcException() { }
 
+    /// <summary>Creates an exception with the given message and code 0.</summary>
+    /// <param name="message">The error message.</param>
     public JsonRpcException(string message) : base(message) { }
 
+    /// <summary>Creates an exception with the given message and cause, and code 0.</summary>
+    /// <param name="message">The error message.</param>
+    /// <param name="innerException">The exception that caused this one.</param>
     public JsonRpcException(string message, Exception innerException)
         : base(message, innerException) { }
 
+    /// <summary>Creates an exception for a JSON-RPC error.</summary>
+    /// <param name="code">The JSON-RPC error code; becomes <see cref="Code"/>.</param>
+    /// <param name="message">The error message, usually the server's <c>error.message</c>.</param>
+    /// <param name="data">The server's <c>error.data</c>, or null when there is none.</param>
     public JsonRpcException(int code, string message, JsonElement? data)
         : base(message)
     {

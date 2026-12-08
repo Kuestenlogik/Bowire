@@ -35,7 +35,12 @@ public sealed record OtlpEnvelope(
 /// </summary>
 public enum OtlpSignalKind
 {
+    /// <summary>Spans, received on <c>/v1/traces</c>.</summary>
     Traces,
+
+    /// <summary>Metric data points, received on <c>/v1/metrics</c>.</summary>
     Metrics,
+
+    /// <summary>Log records, received on <c>/v1/logs</c>.</summary>
     Logs,
 }

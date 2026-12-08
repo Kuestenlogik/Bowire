@@ -49,19 +49,25 @@ public sealed class BowireOtlpProtocol : IBowireProtocol, Kuestenlogik.Bowire.Ne
 
     private OtlpEnvelopeStore _store = OtlpEnvelopeStore.For(null);
 
+    /// <inheritdoc />
     public string Name => "OTLP";
+    /// <inheritdoc />
     public string Description => "OpenTelemetry Protocol passive listener — receive traces / metrics / logs from services under test.";
 
     // #691 - the catalogue key beside the text; the text stays
     // as the fallback for a host whose catalogue lacks the entry.
+    /// <inheritdoc />
     public string DescriptionKey => "plugin.otlp.description";
+    /// <inheritdoc />
     public string Id => "otlp";
 
     // Stylised "OTLP" mark — a hexagonal node + three radiating
     // arrows for the three signals (traces / metrics / logs).
     // Lucide-style stroke work matches the rest of the rail.
+    /// <inheritdoc />
     public string IconSvg => """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><polygon points="12 3 19 7.5 19 16.5 12 21 5 16.5 5 7.5 12 3"/><path d="M12 12V3"/><path d="M12 12l7 4.5"/><path d="M12 12l-7 4.5"/></svg>""";
 
+    /// <inheritdoc />
     public void Initialize(IServiceProvider? serviceProvider)
     {
         // Embedded hosts resolve the singleton store off their DI

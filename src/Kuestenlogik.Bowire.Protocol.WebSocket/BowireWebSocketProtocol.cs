@@ -44,17 +44,23 @@ public sealed class BowireWebSocketProtocol : IBowireProtocol, IBowireManualEntr
     private IConfiguration? _configuration;
     private IWebSocketEndpointRegistry? _registry;
 
+    /// <inheritdoc />
     public string Name => "WebSocket";
+    /// <inheritdoc />
     public string Description => "Raw WebSocket — bidirectional message stream with optional sub-protocol negotiation.";
 
     // #691 - the catalogue key beside the text; the text stays
     // as the fallback for a host whose catalogue lacks the entry.
+    /// <inheritdoc />
     public string DescriptionKey => "plugin.websocket.description";
+    /// <inheritdoc />
     public string Id => "websocket";
 
     // Community WebSocket logo (gilbarbara/logos set, also on Iconify).
+    /// <inheritdoc />
     public string IconSvg => """<svg viewBox="0 0 256 193" fill="currentColor" width="16" height="16" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="M192.440223 144.644612L224.220111 144.644612 224.220111 68.3393384 188.415329 32.5345562 165.943007 55.0068785 192.440223 81.5040943 192.440223 144.644612ZM224.303963 160.576482L178.017688 160.576482 113.451687 160.576482 86.954471 134.079266 98.1906322 122.843105 120.075991 144.728464 165.104487 144.728464 120.746806 100.286931 132.06682 88.9669178 176.4245 133.324599 176.4245 88.2961022 154.622994 66.4945955 165.775303 55.3422863 110.684573 0 56.3485097 0 0 0 31.6960367 31.6960367 31.6960367 31.7798886 31.8637406 31.7798886 97.4359646 31.7798886 120.662954 55.0068785 86.7029152 88.9669178 63.4759253 65.7399279 63.4759253 47.7117589 31.6960367 47.7117589 31.6960367 78.9046839 86.7029152 133.911562 64.3144448 156.300033 100.119227 192.104815 154.45529 192.104815 256 192.104815 224.303963 160.576482Z"/></svg>""";
 
+    /// <inheritdoc />
     public IReadOnlyList<BowirePluginSetting> Settings =>
     [
         new("autoInterpretJson", "Auto-interpret JSON",
@@ -73,6 +79,7 @@ public sealed class BowireWebSocketProtocol : IBowireProtocol, IBowireManualEntr
         }
     ];
 
+    /// <inheritdoc />
     public void Initialize(IServiceProvider? serviceProvider)
     {
         _serviceProvider = serviceProvider;
@@ -85,6 +92,7 @@ public sealed class BowireWebSocketProtocol : IBowireProtocol, IBowireManualEntr
         _registry = serviceProvider?.GetService<IWebSocketEndpointRegistry>();
     }
 
+    /// <inheritdoc />
     public Task<List<BowireServiceInfo>> DiscoverAsync(
         string serverUrl, bool showInternalServices, CancellationToken ct = default)
     {
@@ -107,6 +115,7 @@ public sealed class BowireWebSocketProtocol : IBowireProtocol, IBowireManualEntr
         return Task.FromResult(services);
     }
 
+    /// <inheritdoc />
     public Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -119,12 +128,14 @@ public sealed class BowireWebSocketProtocol : IBowireProtocol, IBowireManualEntr
             new Dictionary<string, string>()));
     }
 
+    /// <inheritdoc />
     public IAsyncEnumerable<string> InvokeStreamAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
         Dictionary<string, string>? metadata = null, CancellationToken ct = default)
         => AsyncEnumerable.Empty<string>();
 
+    /// <inheritdoc />
     public async Task<IBowireChannel?> OpenChannelAsync(
         string serverUrl, string service, string method,
         bool showInternalServices, Dictionary<string, string>? metadata = null,
