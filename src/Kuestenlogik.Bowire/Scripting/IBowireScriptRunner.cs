@@ -185,10 +185,22 @@ public sealed record BowireScriptLimits
 /// <summary>The request a script sees and, before it is sent, may change.</summary>
 public sealed class BowireScriptRequest
 {
+    /// <summary>The server URL the call goes to; the script sees it as <c>request.url</c>.</summary>
     public string Url { get; set; } = "";
+
+    /// <summary>The name of the method being invoked; the script sees it as <c>request.method</c>.</summary>
     public string Method { get; set; } = "";
+
+    /// <summary>
+    /// The request body as JSON text. A script that sets an object gets it
+    /// serialised back to JSON.
+    /// </summary>
     public string Body { get; set; } = "{}";
+
+    /// <summary>Request headers or metadata, name to value. A script's version replaces the whole set.</summary>
     public IDictionary<string, string> Headers { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>Query parameters, name to value. A script's version replaces the whole set.</summary>
     public IDictionary<string, string> Query { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>gRPC: the deadline a script set with <c>ctx.deadline.setSeconds</c>, or 0.</summary>
@@ -198,9 +210,16 @@ public sealed class BowireScriptRequest
 /// <summary>The response a post-response script reads.</summary>
 public sealed class BowireScriptResponse
 {
+    /// <summary>The response body as text, usually JSON; null when the call returned none.</summary>
     public string? Body { get; init; }
+
+    /// <summary>The status the plugin reported, such as <c>OK</c> or an HTTP or gRPC status name.</summary>
     public string? Status { get; init; }
+
+    /// <summary>How long the call took, in milliseconds.</summary>
     public long DurationMs { get; init; }
+
+    /// <summary>Response headers or metadata, name to value; empty when there were none.</summary>
     public IReadOnlyDictionary<string, string> Headers { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 }
 

@@ -44,6 +44,17 @@ public sealed class BowireProxyServer : IAsyncDisposable
     private CancellationTokenSource? _cts;
     private Task? _acceptLoop;
 
+    /// <summary>
+    /// Configure the proxy. Nothing listens until <see cref="StartAsync"/>.
+    /// </summary>
+    /// <param name="store">Receives every captured request/response pair.</param>
+    /// <param name="port">Loopback port to listen on, 0 for any free port.</param>
+    /// <param name="ca">
+    /// The CA that mints per-host leaf certificates. Null turns HTTPS
+    /// interception off; CONNECT tunnels are then not decrypted.
+    /// </param>
+    /// <param name="loggerFactory">Optional; logs under the <c>bowire.proxy</c> category.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="port"/> is outside 0–65535.</exception>
     public BowireProxyServer(CapturedFlowStore store, int port, BowireProxyCertificateAuthority? ca = null, ILoggerFactory? loggerFactory = null)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -60,6 +71,12 @@ public sealed class BowireProxyServer : IAsyncDisposable
     /// <summary>Whether HTTPS interception (CONNECT-MITM) is enabled. Driven by the CA being non-null.</summary>
     public bool HttpsInterceptionEnabled => _ca is not null;
 
+    /// <summary>
+    /// Bind the loopback listener, set <see cref="Port"/> and start accepting
+    /// connections in the background. Returns once the socket is bound.
+    /// </summary>
+    /// <param name="cancellationToken">Cancelling it stops the accept loop, like <see cref="StopAsync"/>.</param>
+    /// <returns>A completed task; the accept loop keeps running after it.</returns>
     public Task StartAsync(CancellationToken cancellationToken = default)
     {
         _listener = new TcpListener(IPAddress.Loopback, _requestedPort);
@@ -71,6 +88,11 @@ public sealed class BowireProxyServer : IAsyncDisposable
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Stop accepting connections and wait for the accept loop to end.
+    /// A no-op when the proxy was never started.
+    /// </summary>
+    /// <param name="cancellationToken">Stops the wait, not the shutdown.</param>
     public async Task StopAsync(CancellationToken cancellationToken = default)
     {
         if (_cts is null) return;
@@ -86,6 +108,7 @@ public sealed class BowireProxyServer : IAsyncDisposable
         }
     }
 
+    /// <summary>Stop the proxy and release the listener.</summary>
     public async ValueTask DisposeAsync()
     {
         await StopAsync(CancellationToken.None).ConfigureAwait(false);

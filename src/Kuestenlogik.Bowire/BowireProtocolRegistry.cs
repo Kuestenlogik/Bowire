@@ -64,6 +64,10 @@ public sealed class BowireProtocolRegistry
             ?? _protocols.OrderBy(p => p.Id, StringComparer.Ordinal).First();
     }
 
+    /// <summary>
+    /// Add a protocol to the registry. No duplicate check: registering a
+    /// second instance with the same id leaves both in the list.
+    /// </summary>
     public void Register(IBowireProtocol protocol) => _protocols.Add(protocol);
 
     /// <summary>
@@ -104,6 +108,10 @@ public sealed class BowireProtocolRegistry
         _protocols.Add(fresh);
     }
 
+    /// <summary>
+    /// The first registered protocol whose id equals <paramref name="id"/>
+    /// (ordinal, case-sensitive), or <c>null</c> when none matches.
+    /// </summary>
     public IBowireProtocol? GetById(string id) => _protocols.FirstOrDefault(p => p.Id == id);
 
     /// <summary>

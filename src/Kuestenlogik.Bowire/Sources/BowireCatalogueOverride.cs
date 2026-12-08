@@ -73,13 +73,32 @@ public sealed class BowireCatalogueOverride
 /// </summary>
 public sealed class BowireKubernetesCatalogueOverrideOptions
 {
+    /// <summary>
+    /// API-server URL, such as <c>https://kubernetes.default.svc</c>. Null or
+    /// empty keeps the provider's own lookup (in-cluster, then kubeconfig);
+    /// the same holds for every string option here.
+    /// </summary>
     [JsonPropertyName("apiServerUrl")] public string? ApiServerUrl { get; set; }
+
+    /// <summary>Bearer token for the API server. A secret: it is written to the override file as is.</summary>
     [JsonPropertyName("token")] public string? Token { get; set; }
+
+    /// <summary>Path to the kubeconfig file to read when no API-server URL resolves otherwise.</summary>
     [JsonPropertyName("kubeconfigPath")] public string? KubeconfigPath { get; set; }
+
+    /// <summary>Namespace whose services are listed.</summary>
     [JsonPropertyName("namespace")] public string? Namespace { get; set; }
+
+    /// <summary>Kubernetes label selector (<c>key=value,key2=value2</c>) that narrows the listed services.</summary>
     [JsonPropertyName("labelSelector")] public string? LabelSelector { get; set; }
+
+    /// <summary>URL scheme for the service URLs, <c>http</c> or <c>https</c>; the provider defaults to <c>http</c>.</summary>
     [JsonPropertyName("scheme")] public string? Scheme { get; set; }
+
+    /// <summary>PEM-encoded CA bundle used to verify the API server's TLS certificate.</summary>
     [JsonPropertyName("caCertificatePem")] public string? CaCertificatePem { get; set; }
+
+    /// <summary>Skip TLS verification of the API server. Only for local test clusters.</summary>
     [JsonPropertyName("skipTlsVerification")] public bool SkipTlsVerification { get; set; }
 }
 
@@ -88,8 +107,19 @@ public sealed class BowireKubernetesCatalogueOverrideOptions
 /// </summary>
 public sealed class BowireAgentCatalogueOverrideOptions
 {
+    /// <summary>
+    /// URL of the Bowire Agent hub whose catalogue is read. Null or empty
+    /// keeps the provider's default; the same holds for the other options.
+    /// </summary>
     [JsonPropertyName("hubUrl")] public string? HubUrl { get; set; }
+
+    /// <summary>The hub's token, sent as a bearer token. A secret: it is written to the override file as is.</summary>
     [JsonPropertyName("bootstrapToken")] public string? BootstrapToken { get; set; }
+
+    /// <summary>
+    /// A fixed catalogue JSON document to parse instead of calling the hub;
+    /// for checking the wire shape without a running hub.
+    /// </summary>
     [JsonPropertyName("stubResponse")] public string? StubResponse { get; set; }
 }
 

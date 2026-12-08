@@ -314,10 +314,25 @@ public enum BowireRecordingMode
 /// </summary>
 public sealed class BowireRecordingSessionState
 {
+    /// <summary>
+    /// Id the recording is saved under: a generated <c>rec_*</c> id, or the
+    /// existing recording's id when the session was started to replay it.
+    /// </summary>
     public required string RecordingId { get; init; }
+
+    /// <summary>Workspace the recording belongs to; empty for the unscoped workspace.</summary>
     public required string WorkspaceId { get; init; }
+
+    /// <summary>When the session was started (UTC).</summary>
     public required DateTimeOffset StartedAt { get; init; }
+
+    /// <summary>
+    /// What the session is doing. Changes only from capture or proxy to
+    /// <see cref="BowireRecordingMode.Replay"/>.
+    /// </summary>
     public BowireRecordingMode Mode { get; set; }
+
+    /// <summary>Display name; <c>"Untitled recording"</c> when none was given at start.</summary>
     public required string Name { get; init; }
 
     /// <summary>
@@ -362,6 +377,7 @@ public sealed class BowireRecordingSessionState
 /// </summary>
 public sealed record BowireRecordingSessionEvent
 {
+    /// <summary>Which transition this is; also the SSE <c>event:</c> name.</summary>
     public required BowireRecordingSessionEventKind Kind { get; init; }
 
     /// <summary>
@@ -384,15 +400,25 @@ public sealed record BowireRecordingSessionEvent
     /// </summary>
     public BowireRecording? Recording { get; init; }
 
+    /// <summary>A session was started.</summary>
+    /// <param name="session">Snapshot of the new session.</param>
     public static BowireRecordingSessionEvent Started(BowireRecordingSessionState session) =>
         new() { Kind = BowireRecordingSessionEventKind.Started, Session = session };
 
+    /// <summary>A step was added to the session's buffer.</summary>
+    /// <param name="session">Snapshot of the session, the new step included.</param>
+    /// <param name="index">Zero-based index of the new step; becomes <see cref="StepIndex"/>.</param>
     public static BowireRecordingSessionEvent StepAppended(BowireRecordingSessionState session, int index) =>
         new() { Kind = BowireRecordingSessionEventKind.StepAppended, Session = session, StepIndex = index };
 
+    /// <summary>The session switched to replay.</summary>
+    /// <param name="session">Snapshot of the session in its new mode.</param>
     public static BowireRecordingSessionEvent ModeSwitched(BowireRecordingSessionState session) =>
         new() { Kind = BowireRecordingSessionEventKind.ModeSwitched, Session = session };
 
+    /// <summary>The session was stopped.</summary>
+    /// <param name="session">Snapshot of the session as it was when it closed.</param>
+    /// <param name="recording">The recording it produced, as returned by the flush sink; becomes <see cref="Recording"/>.</param>
     public static BowireRecordingSessionEvent Stopped(BowireRecordingSessionState session, BowireRecording? recording) =>
         new() { Kind = BowireRecordingSessionEventKind.Stopped, Session = session, Recording = recording };
 }
@@ -400,8 +426,15 @@ public sealed record BowireRecordingSessionEvent
 /// <summary>SSE event-name discriminator.</summary>
 public enum BowireRecordingSessionEventKind
 {
+    /// <summary>A session was started.</summary>
     Started,
+
+    /// <summary>A step was captured; <see cref="BowireRecordingSessionEvent.StepIndex"/> is set.</summary>
     StepAppended,
+
+    /// <summary>The session switched to <see cref="BowireRecordingMode.Replay"/>.</summary>
     ModeSwitched,
+
+    /// <summary>The session was stopped; <see cref="BowireRecordingSessionEvent.Recording"/> is set.</summary>
     Stopped,
 }

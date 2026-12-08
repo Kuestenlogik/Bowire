@@ -105,9 +105,6 @@ public static class BowireResponseHeaders
     public static string NewNonce() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
 
     /// <summary>
-    /// Apply the headers that apply to everything — HTML and JSON alike.
-    /// </summary>
-    /// <summary>
     /// The policy for a response that is not a document: nothing may load,
     /// and nothing may frame it.
     /// </summary>
@@ -118,6 +115,12 @@ public static class BowireResponseHeaders
     /// </remarks>
     public const string ApiContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
 
+    /// <summary>
+    /// Apply the headers that apply to everything — HTML and JSON alike:
+    /// <c>nosniff</c>, same-origin framing and referrer, HSTS over TLS only,
+    /// and <see cref="ApiContentSecurityPolicy"/> unless a policy is already set.
+    /// </summary>
+    /// <param name="response">The response being written.</param>
     public static void ApplyBaseline(HttpResponse response)
     {
         ArgumentNullException.ThrowIfNull(response);

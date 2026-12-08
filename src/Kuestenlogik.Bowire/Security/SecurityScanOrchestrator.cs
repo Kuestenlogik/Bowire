@@ -72,6 +72,18 @@ public interface ISecurityScanSteps
 /// </summary>
 public static class SecurityScanOrchestrator
 {
+    /// <summary>
+    /// Run one scan: rank <paramref name="endpoints"/>, probe the riskiest
+    /// ones, triage every finding and, when enabled, write the report.
+    /// </summary>
+    /// <param name="endpoints">The endpoints in scope.</param>
+    /// <param name="options">Thresholds and caps for the run.</param>
+    /// <param name="steps">The implementations of the four stages.</param>
+    /// <param name="ct">Checked between endpoints and passed to every stage.</param>
+    /// <returns>
+    /// The ranking, the probed endpoints, the kept findings with the count of
+    /// suppressed ones, a trace of each stage, and the report when one was written.
+    /// </returns>
     public static async Task<OrchestratedScanResult> RunAsync(
         IReadOnlyList<OrchestratorEndpoint> endpoints,
         SecurityScanOrchestrationOptions options,

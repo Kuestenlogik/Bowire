@@ -122,6 +122,7 @@ public sealed class DefaultBowireUserStore : IBowireUserStore, IBowireStorageRoo
     /// </remarks>
     public string StorageRoot => _root;
 
+    /// <inheritdoc />
     public string GetUserPath(string filename)
     {
         ArgumentException.ThrowIfNullOrEmpty(filename);

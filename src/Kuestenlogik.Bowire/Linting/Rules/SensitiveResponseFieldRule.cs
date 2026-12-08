@@ -13,10 +13,13 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// </summary>
 public sealed class SensitiveResponseFieldRule : IBowireLintRule
 {
+    /// <inheritdoc />
     public string Id => "BWR-LINT-SENSITIVE-RESPONSE";
 
+    /// <inheritdoc />
     public string Title => "Response exposes a sensitive field";
 
+    /// <inheritdoc />
     public BowireLintSeverity Severity => BowireLintSeverity.High;
 
     // Compared against the field name with separators removed, so both
@@ -29,6 +32,7 @@ public sealed class SensitiveResponseFieldRule : IBowireLintRule
 
     private const int MaxDepth = 3;
 
+    /// <inheritdoc />
     public IEnumerable<BowireLintFinding> Inspect(BowireServiceInfo service)
     {
         foreach (var method in service.Methods ?? [])

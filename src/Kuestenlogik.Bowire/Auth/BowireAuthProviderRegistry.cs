@@ -153,6 +153,11 @@ public sealed class BowireAuthOptions
 /// </summary>
 public static class BowireAuthPolicies
 {
+    /// <summary>
+    /// Name of the policy every Bowire API endpoint requires. Without an auth
+    /// provider it lets every request through; an active provider replaces it
+    /// with the policy from <see cref="IBowireAuthProvider.BuildDefaultPolicy"/>.
+    /// </summary>
     public const string Default = "Bowire.Default";
 }
 

@@ -13,10 +13,13 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// </summary>
 public sealed class MissingPaginationRule : IBowireLintRule
 {
+    /// <inheritdoc />
     public string Id => "BWR-LINT-MISSING-PAGINATION";
 
+    /// <inheritdoc />
     public string Title => "List response without pagination";
 
+    /// <inheritdoc />
     public BowireLintSeverity Severity => BowireLintSeverity.Medium;
 
     // Names (separators removed) that signal a paging control on the request.
@@ -35,6 +38,7 @@ public sealed class MissingPaginationRule : IBowireLintRule
         "next", "continuationtoken",
     ];
 
+    /// <inheritdoc />
     public IEnumerable<BowireLintFinding> Inspect(BowireServiceInfo service)
     {
         foreach (var method in service.Methods ?? [])

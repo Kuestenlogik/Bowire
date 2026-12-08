@@ -15,10 +15,14 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// </summary>
 public sealed class MixedMethodNamingRule : IBowireLintRule
 {
+    /// <inheritdoc />
     public string Id => "BWR-LINT-MIXED-METHOD-NAMING";
+    /// <inheritdoc />
     public string Title => "Method names mix conventions";
+    /// <inheritdoc />
     public BowireLintSeverity Severity => BowireLintSeverity.Info;
 
+    /// <inheritdoc />
     public IEnumerable<BowireLintFinding> Inspect(BowireServiceInfo service)
     {
         var methods = service.Methods ?? [];

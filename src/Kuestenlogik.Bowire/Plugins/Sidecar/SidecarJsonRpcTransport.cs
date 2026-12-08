@@ -460,13 +460,32 @@ internal sealed class SidecarJsonRpcTransport : ISidecarTransport
 [Serializable]
 public sealed class SidecarJsonRpcException : Exception
 {
+    /// <summary>
+    /// The JSON-RPC error code from the sidecar's <c>error</c> object, such as
+    /// <c>-32601</c> for an unknown method. 0 when the exception was built
+    /// without one.
+    /// </summary>
     public int Code { get; }
+
+    /// <summary>The sidecar's <c>error</c> object (or unparsable body) as raw JSON text, or null.</summary>
     public string? RawError { get; }
 
+    /// <summary>Create the exception with a default message and no error code.</summary>
     public SidecarJsonRpcException() : base() { }
+
+    /// <summary>Create the exception with <paramref name="message"/> and no error code.</summary>
+    /// <param name="message">What went wrong.</param>
     public SidecarJsonRpcException(string message) : base(message) { }
+
+    /// <summary>Create the exception with <paramref name="message"/>, wrapping <paramref name="innerException"/>.</summary>
+    /// <param name="message">What went wrong.</param>
+    /// <param name="innerException">The failure that caused this one.</param>
     public SidecarJsonRpcException(string message, Exception innerException) : base(message, innerException) { }
 
+    /// <summary>Create the exception from a JSON-RPC error the sidecar returned.</summary>
+    /// <param name="code">The JSON-RPC error code.</param>
+    /// <param name="message">The error message.</param>
+    /// <param name="rawError">The error object as raw JSON text, kept for diagnostics.</param>
     public SidecarJsonRpcException(int code, string message, string? rawError) : base(message)
     {
         Code = code;

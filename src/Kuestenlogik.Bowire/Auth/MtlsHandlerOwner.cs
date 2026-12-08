@@ -54,6 +54,10 @@ public sealed class MtlsCertificatePair : IDisposable
         _caCert = null;
     }
 
+    /// <summary>
+    /// Dispose both certificates, unless <see cref="Release"/> has already
+    /// handed them to another owner. Safe to call more than once.
+    /// </summary>
     public void Dispose()
     {
         if (_disposed) return;
@@ -82,6 +86,12 @@ public sealed class MtlsCertificatePair : IDisposable
 /// </summary>
 public sealed class MtlsHandlerOwner : IDisposable
 {
+    /// <summary>
+    /// The handler with the client certificate and server validation in
+    /// place: an <see cref="HttpClientHandler"/> or a
+    /// <see cref="SocketsHttpHandler"/>, depending on the factory used.
+    /// Owned by this instance; do not dispose it separately.
+    /// </summary>
     public HttpMessageHandler Handler { get; }
     private readonly X509Certificate2 _clientCert;
     private readonly X509Certificate2? _caCert;
@@ -177,6 +187,10 @@ public sealed class MtlsHandlerOwner : IDisposable
         return owner;
     }
 
+    /// <summary>
+    /// Dispose the <see cref="Handler"/> and the certificates it uses.
+    /// Safe to call more than once.
+    /// </summary>
     public void Dispose()
     {
         if (_disposed) return;
@@ -196,8 +210,20 @@ public sealed class MtlsHandlerOwner : IDisposable
 /// </summary>
 public sealed class MtlsCertOwner : IDisposable
 {
+    /// <summary>The client certificate to present during the TLS handshake.</summary>
     public X509Certificate2 ClientCert { get; }
+
+    /// <summary>
+    /// The CA certificate the server is pinned to, or null when
+    /// <see cref="MtlsConfig.CaCertificatePem"/> was not supplied.
+    /// </summary>
     public X509Certificate2? CaCert { get; }
+
+    /// <summary>
+    /// The server-certificate validation callback built by
+    /// <see cref="MtlsConfig.BuildServerValidator"/>. Null when the system
+    /// trust store should validate the server as usual.
+    /// </summary>
     public Func<object?, X509Certificate2?, X509Chain?, SslPolicyErrors, bool>? Validator { get; }
     private bool _disposed;
 
@@ -231,6 +257,10 @@ public sealed class MtlsCertOwner : IDisposable
         return owner;
     }
 
+    /// <summary>
+    /// Dispose <see cref="ClientCert"/> and <see cref="CaCert"/>. Safe to
+    /// call more than once.
+    /// </summary>
     public void Dispose()
     {
         if (_disposed) return;

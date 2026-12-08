@@ -14,10 +14,13 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// </summary>
 public sealed class PiiResponseFieldRule : IBowireLintRule
 {
+    /// <inheritdoc />
     public string Id => "BWR-LINT-PII-RESPONSE";
 
+    /// <inheritdoc />
     public string Title => "Response exposes a PII field";
 
+    /// <inheritdoc />
     public BowireLintSeverity Severity => BowireLintSeverity.Medium;
 
     // Compared against the field name with separators removed, so both
@@ -30,6 +33,7 @@ public sealed class PiiResponseFieldRule : IBowireLintRule
 
     private const int MaxDepth = 3;
 
+    /// <inheritdoc />
     public IEnumerable<BowireLintFinding> Inspect(BowireServiceInfo service)
     {
         foreach (var method in service.Methods ?? [])

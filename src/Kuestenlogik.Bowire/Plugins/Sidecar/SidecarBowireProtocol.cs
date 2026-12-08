@@ -77,6 +77,13 @@ public sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSett
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
+    /// <summary>
+    /// Wrap a sidecar plugin. The process (or HTTP connection) is not started
+    /// here; that happens on first use.
+    /// </summary>
+    /// <param name="manifest">The plugin's parsed manifest: protocol identity and how to start it.</param>
+    /// <param name="pluginDir">The plugin's install directory, where a relative executable path is resolved.</param>
+    /// <param name="logger">Optional logger for handshake and settings diagnostics.</param>
     public SidecarBowireProtocol(SidecarPluginManifest manifest, string pluginDir, ILogger? logger = null)
     {
         _manifest = manifest ?? throw new ArgumentNullException(nameof(manifest));
@@ -84,8 +91,19 @@ public sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSett
         _logger = logger;
     }
 
+    /// <inheritdoc />
+    /// <remarks>From the sidecar's <c>initialize</c> reply once it has run, else from the manifest.</remarks>
     public string Name => _initResult?.Name ?? _manifest.Protocol.Name;
+
+    /// <inheritdoc />
+    /// <remarks>From the sidecar's <c>initialize</c> reply once it has run, else from the manifest.</remarks>
     public string Id => _initResult?.Id ?? _manifest.Protocol.Id;
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// From the <c>initialize</c> reply, then the manifest, then a generic
+    /// plug icon when neither supplies one.
+    /// </remarks>
     public string IconSvg => _initResult?.IconSvg
         ?? _manifest.Protocol.IconSvg
         // Generic plug-shape fallback — picked up by all sidecars
@@ -185,6 +203,7 @@ public sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSett
         return values;
     }
 
+    /// <inheritdoc />
     public void Initialize(IServiceProvider? serviceProvider)
     {
         // Lazy spawn still happens in EnsureStartedAsync. What we take
@@ -194,6 +213,7 @@ public sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSett
         _settingsValues = serviceProvider?.GetService(typeof(IBowirePluginSettings)) as IBowirePluginSettings;
     }
 
+    /// <inheritdoc />
     public async Task<List<BowireServiceInfo>> DiscoverAsync(
         string serverUrl, bool showInternalServices, CancellationToken ct = default)
     {
@@ -223,6 +243,7 @@ public sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSett
         }
     }
 
+    /// <inheritdoc />
     public async Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -282,6 +303,7 @@ public sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSett
         }
     }
 
+    /// <inheritdoc />
     public async IAsyncEnumerable<string> InvokeStreamAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -335,6 +357,7 @@ public sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSett
         }
     }
 
+    /// <inheritdoc />
     public async Task<IBowireChannel?> OpenChannelAsync(
         string serverUrl, string service, string method,
         bool showInternalServices, Dictionary<string, string>? metadata = null,

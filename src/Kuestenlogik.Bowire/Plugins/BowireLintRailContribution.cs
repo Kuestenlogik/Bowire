@@ -14,21 +14,28 @@ namespace Kuestenlogik.Bowire.Plugins;
 /// </summary>
 public sealed class BowireLintRailContribution : IBowireRailContribution
 {
+    /// <inheritdoc />
     public string Id => "lint";
 
+    /// <inheritdoc />
     public string DisplayName => "Lint";
 
     // Text lines with the wavy underline every IDE paints beneath a lint
     // finding — the one glyph developers already associate with a linter.
     // The magnifier-over-text it wore before read as 'search', and the
     // plain checkmark before that was shared with the Contracts rail.
+    /// <inheritdoc />
     public string IconKey => "squiggle";
 
+    /// <inheritdoc />
     public int SortIndex => 900;
 
+    /// <inheritdoc />
     public string Group => "quality";
 
+    /// <inheritdoc />
     public string SidebarKind => "none";
 
+    /// <inheritdoc />
     public string? MainPaneRendererKey => "lintMain";
 }

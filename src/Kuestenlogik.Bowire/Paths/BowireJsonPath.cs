@@ -12,12 +12,21 @@ namespace Kuestenlogik.Bowire.Paths;
 /// <summary>A path that does not parse, with the position of the first character that does not fit.</summary>
 public sealed class JsonPathException : Exception
 {
+    /// <summary>Create the exception with a default message; <see cref="Position"/> is 0.</summary>
     public JsonPathException() { }
 
+    /// <summary>Create the exception with <paramref name="message"/>; <see cref="Position"/> is 0.</summary>
+    /// <param name="message">What is wrong.</param>
     public JsonPathException(string message) : base(message) { }
 
+    /// <summary>Create the exception with <paramref name="message"/>, wrapping <paramref name="innerException"/>.</summary>
+    /// <param name="message">What is wrong.</param>
+    /// <param name="innerException">The failure that caused this one.</param>
     public JsonPathException(string message, Exception innerException) : base(message, innerException) { }
 
+    /// <summary>Create the exception for a parse failure at <paramref name="position"/>.</summary>
+    /// <param name="message">What is wrong.</param>
+    /// <param name="position">Zero-based index of the first character that does not fit.</param>
     public JsonPathException(string message, int position) : base(message) => Position = position;
 
     /// <summary>Zero-based position in the path.</summary>

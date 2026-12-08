@@ -547,7 +547,15 @@ public static class BowireHarConverter
 /// <summary>Thrown by <see cref="BowireHarConverter.Convert(string, string?, bool)"/> when the HAR document is malformed.</summary>
 public sealed class BowireHarImportException : Exception
 {
+    /// <summary>Create the exception with a default message.</summary>
     public BowireHarImportException() { }
+
+    /// <summary>Create the exception with <paramref name="message"/>.</summary>
+    /// <param name="message">What is wrong.</param>
     public BowireHarImportException(string message) : base(message) { }
+
+    /// <summary>Create the exception with <paramref name="message"/>, wrapping <paramref name="inner"/>.</summary>
+    /// <param name="message">What is wrong.</param>
+    /// <param name="inner">The failure that caused this one.</param>
     public BowireHarImportException(string message, Exception inner) : base(message, inner) { }
 }

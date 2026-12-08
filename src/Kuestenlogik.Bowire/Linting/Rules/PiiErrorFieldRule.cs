@@ -28,10 +28,14 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// </remarks>
 public sealed class PiiErrorFieldRule : IBowireLintRule
 {
+    /// <inheritdoc />
     public string Id => "BWR-LINT-PII-IN-ERROR";
+    /// <inheritdoc />
     public string Title => "Error response exposes a PII field";
+    /// <inheritdoc />
     public BowireLintSeverity Severity => BowireLintSeverity.Medium;
 
+    /// <inheritdoc />
     public IEnumerable<BowireLintFinding> Inspect(BowireServiceInfo service)
     {
         foreach (var method in service.Methods ?? [])

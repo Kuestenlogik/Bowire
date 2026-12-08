@@ -14,12 +14,16 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// </summary>
 public sealed partial class MissingVersioningRule : IBowireLintRule
 {
+    /// <inheritdoc />
     public string Id => "BWR-LINT-MISSING-VERSIONING";
 
+    /// <inheritdoc />
     public string Title => "Service exposes no API version";
 
+    /// <inheritdoc />
     public BowireLintSeverity Severity => BowireLintSeverity.Low;
 
+    /// <inheritdoc />
     public IEnumerable<BowireLintFinding> Inspect(BowireServiceInfo service)
     {
         if (!string.IsNullOrWhiteSpace(service.Version)) yield break;

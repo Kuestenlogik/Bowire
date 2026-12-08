@@ -19,12 +19,20 @@ public sealed class BowireModuleRegistry
     public IReadOnlyList<IBowireModuleContribution> Modules
         => [.. _byId.Values.OrderBy(m => m.Id, StringComparer.OrdinalIgnoreCase)];
 
+    /// <summary>
+    /// Add <paramref name="module"/> under its id (case-insensitive). A module
+    /// with the same id replaces the one registered before it.
+    /// </summary>
     public void Register(IBowireModuleContribution module)
     {
         ArgumentNullException.ThrowIfNull(module);
         _byId[module.Id] = module;
     }
 
+    /// <summary>
+    /// The module registered under <paramref name="id"/> (case-insensitive),
+    /// or <c>null</c> when none is.
+    /// </summary>
     public IBowireModuleContribution? GetById(string id)
         => _byId.TryGetValue(id, out var module) ? module : null;
 

@@ -15,10 +15,13 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// </summary>
 public sealed partial class StringTimestampFieldRule : IBowireLintRule
 {
+    /// <inheritdoc />
     public string Id => "BWR-LINT-STRING-TIMESTAMP";
 
+    /// <inheritdoc />
     public string Title => "Time field typed as string";
 
+    /// <inheritdoc />
     public BowireLintSeverity Severity => BowireLintSeverity.Low;
 
     // Explicit time signals compared against the name with separators removed.
@@ -31,6 +34,7 @@ public sealed partial class StringTimestampFieldRule : IBowireLintRule
 
     private const int MaxDepth = 3;
 
+    /// <inheritdoc />
     public IEnumerable<BowireLintFinding> Inspect(BowireServiceInfo service)
     {
         foreach (var method in service.Methods ?? [])

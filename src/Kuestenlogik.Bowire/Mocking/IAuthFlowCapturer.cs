@@ -12,8 +12,16 @@ namespace Kuestenlogik.Bowire.Mocking;
 /// </summary>
 public sealed class AuthFlowCaptureException : Exception
 {
+    /// <summary>Create the exception with <paramref name="message"/>.</summary>
+    /// <param name="message">What is wrong.</param>
     public AuthFlowCaptureException(string message) : base(message) { }
+
+    /// <summary>Create the exception with <paramref name="message"/>, wrapping <paramref name="inner"/>.</summary>
+    /// <param name="message">What is wrong.</param>
+    /// <param name="inner">The failure that caused this one.</param>
     public AuthFlowCaptureException(string message, Exception inner) : base(message, inner) { }
+
+    /// <summary>Create the exception with a default message.</summary>
     public AuthFlowCaptureException() { }
 }
 

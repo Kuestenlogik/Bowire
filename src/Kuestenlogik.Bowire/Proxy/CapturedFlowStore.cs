@@ -19,6 +19,8 @@ public sealed class CapturedFlowStore
     private readonly List<Channel<CapturedFlow>> _subscribers = new();
     private long _nextId;
 
+    /// <summary>Create an empty store.</summary>
+    /// <param name="capacity">How many flows to keep before the oldest is evicted; must be positive.</param>
     public CapturedFlowStore(int capacity = 1000)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(capacity);

@@ -15,6 +15,7 @@ namespace Kuestenlogik.Bowire.Mocking;
 /// </summary>
 public sealed class BowireRecordingStore
 {
+    /// <summary>The recordings in the file, in file order. Empty when the file holds none.</summary>
     [JsonPropertyName("recordings")]
     public IList<BowireRecording> Recordings { get; init; } = new List<BowireRecording>();
 }
@@ -25,15 +26,22 @@ public sealed class BowireRecordingStore
 /// </summary>
 public sealed class BowireRecording
 {
+    /// <summary>
+    /// Stable identifier of the recording; stores and the mock server key on
+    /// it. Empty only on a recording that was never saved.
+    /// </summary>
     [JsonPropertyName("id")]
     public string Id { get; set; } = "";
 
+    /// <summary>Display name shown in the recordings list.</summary>
     [JsonPropertyName("name")]
     public string Name { get; set; } = "";
 
+    /// <summary>Free-text description; empty when none was given.</summary>
     [JsonPropertyName("description")]
     public string Description { get; set; } = "";
 
+    /// <summary>When the recording started, in Unix milliseconds (UTC).</summary>
     [JsonPropertyName("createdAt")]
     public long CreatedAt { get; set; }
 
@@ -97,6 +105,7 @@ public sealed class BowireRecording
     [JsonPropertyName("correlation")]
     public BowireRecordingCorrelation? Correlation { get; set; }
 
+    /// <summary>The captured invocations in the order they happened; the mock server replays them from here.</summary>
     [JsonPropertyName("steps")]
     public IList<BowireRecordingStep> Steps { get; init; } = new List<BowireRecordingStep>();
 
@@ -257,9 +266,11 @@ public sealed record BowireRecordingCorrelation(
 /// </summary>
 public sealed class BowireRecordingStep
 {
+    /// <summary>Identifier of the step, unique within its recording.</summary>
     [JsonPropertyName("id")]
     public string Id { get; set; } = "";
 
+    /// <summary>When the invocation was made, in Unix milliseconds (UTC); 0 when unknown.</summary>
     [JsonPropertyName("capturedAt")]
     public long CapturedAt { get; set; }
 
@@ -279,6 +290,10 @@ public sealed class BowireRecordingStep
     [JsonPropertyName("methodType")]
     public string MethodType { get; set; } = "Unary";
 
+    /// <summary>
+    /// The server URL the invocation went to, without the method path.
+    /// Null when it was not captured.
+    /// </summary>
     [JsonPropertyName("serverUrl")]
     public string? ServerUrl { get; set; }
 
@@ -335,6 +350,7 @@ public sealed class BowireRecordingStep
     [JsonPropertyName("streamError")]
     public StreamError? StreamError { get; set; }
 
+    /// <summary>How long the invocation took, in milliseconds; 0 when unknown.</summary>
     [JsonPropertyName("durationMs")]
     public long DurationMs { get; set; }
 
@@ -695,12 +711,22 @@ public sealed record RecordedInterpretation(
 /// </summary>
 public sealed class BowireRecordingFrame
 {
+    /// <summary>Zero-based position of the frame within its stream.</summary>
     [JsonPropertyName("index")]
     public int Index { get; set; }
 
+    /// <summary>
+    /// Milliseconds since the stream started when the frame arrived. Replay
+    /// waits for this offset; null means no timing was captured and the frame
+    /// is sent without delay.
+    /// </summary>
     [JsonPropertyName("timestampMs")]
     public long? TimestampMs { get; set; }
 
+    /// <summary>
+    /// The frame's payload as decoded JSON (a <see cref="System.Text.Json.JsonElement"/>
+    /// after loading from disk). Null for a frame without a payload.
+    /// </summary>
     [JsonPropertyName("data")]
     public object? Data { get; set; }
 

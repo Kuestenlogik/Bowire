@@ -135,6 +135,10 @@ public sealed class BowireProxyCertificateAuthority : IDisposable
         }
     }
 
+    /// <summary>
+    /// Dispose every cached leaf certificate and the CA
+    /// <see cref="Certificate"/> itself. The files on disk stay.
+    /// </summary>
     public void Dispose()
     {
         foreach (var lazy in _leafCache.Values)

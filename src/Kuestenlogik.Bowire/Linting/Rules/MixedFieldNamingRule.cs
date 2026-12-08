@@ -18,12 +18,16 @@ namespace Kuestenlogik.Bowire.Linting.Rules;
 /// </remarks>
 public sealed class MixedFieldNamingRule : IBowireLintRule
 {
+    /// <inheritdoc />
     public string Id => "BWR-LINT-MIXED-FIELD-NAMING";
+    /// <inheritdoc />
     public string Title => "Field names mix conventions";
+    /// <inheritdoc />
     public BowireLintSeverity Severity => BowireLintSeverity.Info;
 
     private const int MaxDepth = 3;
 
+    /// <inheritdoc />
     public IEnumerable<BowireLintFinding> Inspect(BowireServiceInfo service)
     {
         // First occurrence of every name, with where it was seen, so a field

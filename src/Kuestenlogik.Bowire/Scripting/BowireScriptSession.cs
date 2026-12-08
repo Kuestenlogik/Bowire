@@ -118,6 +118,11 @@ public sealed class BowireScriptSession(BowireScriptLimits limits, IBowireScript
 
     // The shapes scripts.js knows; everything else gets the REST surface,
     // as detectScriptProtocolShape does in the browser.
+    /// <summary>
+    /// The script-context shape for a protocol id: <c>grpc</c>, <c>mqtt</c>,
+    /// <c>websocket</c>, or <c>rest</c> for anything else (null included).
+    /// Case-insensitive.
+    /// </summary>
     public static string ShapeOf(string? protocol) => (protocol ?? "").ToUpperInvariant() switch
     {
         "GRPC" or "GRPC-WEB" => "grpc",

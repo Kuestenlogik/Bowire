@@ -40,7 +40,10 @@ public static class BowireTelemetry
 
     // Renamed so the ActivitySource / Meter properties below can stay
     // short while the constant still tells callers where to look.
+    /// <summary>Name of Bowire's <see cref="ActivitySource"/>; pass it to <c>AddSource</c> to collect its traces.</summary>
     public const string ActivityName = SourceName;
+
+    /// <summary>Name of Bowire's <see cref="Meter"/>; pass it to <c>AddMeter</c> to collect its metrics.</summary>
     public const string MeterName = SourceName;
 
     private static readonly string Version = typeof(BowireTelemetry).Assembly

@@ -29,6 +29,10 @@ namespace Kuestenlogik.Bowire.Linting;
 /// </remarks>
 public static class BowireBreakingChanges
 {
+    /// <summary>
+    /// The rule id breaking-change findings carry, and the key under which
+    /// <c>.bowire/rules.json</c> switches the check off or re-grades it.
+    /// </summary>
     public const string RuleId = "BWR-LINT-BREAKING-CHANGE";
 
     /// <summary>The rule's identity for reports that list rules. It finds nothing on its own.</summary>

@@ -33,6 +33,10 @@ public sealed class PluginUpdateCheckHostedService : BackgroundService
     private readonly IOptions<BowirePluginUpdateCheckOptions> _options;
     private readonly ILogger<PluginUpdateCheckHostedService> _logger;
 
+    /// <summary>Create the background loop; nothing runs until the host starts it.</summary>
+    /// <param name="service">Performs one update check per run.</param>
+    /// <param name="options">Whether the check is enabled, its interval and prerelease handling.</param>
+    /// <param name="logger">Receives start, finish and failure messages.</param>
     public PluginUpdateCheckHostedService(
         PluginUpdateCheckService service,
         IOptions<BowirePluginUpdateCheckOptions> options,
@@ -43,6 +47,12 @@ public sealed class PluginUpdateCheckHostedService : BackgroundService
         _logger = logger;
     }
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// Returns at once when the check is disabled. Otherwise checks right away,
+    /// then every <see cref="BowirePluginUpdateCheckOptions.IntervalHours"/>
+    /// (at least one hour); a failed check is logged and the loop goes on.
+    /// </remarks>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var cfg = _options.Value;

@@ -7,7 +7,20 @@ using System.Text.Json;
 namespace Kuestenlogik.Bowire.Security;
 
 /// <summary>Severity of a <see cref="JwtFlag"/>.</summary>
-public enum JwtFlagLevel { Info, Low, Medium, High }
+public enum JwtFlagLevel
+{
+    /// <summary>Worth knowing; not a weakness.</summary>
+    Info,
+
+    /// <summary>A minor weakness or hygiene issue.</summary>
+    Low,
+
+    /// <summary>A weakness that should be fixed.</summary>
+    Medium,
+
+    /// <summary>A serious weakness, such as an unsigned or forgeable token.</summary>
+    High,
+}
 
 /// <summary>One deterministic observation about a JWT's security posture.</summary>
 /// <param name="Level">How much it matters.</param>

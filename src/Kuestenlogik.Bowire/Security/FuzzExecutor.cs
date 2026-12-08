@@ -349,12 +349,37 @@ public static class FuzzExecutor
 /// <summary>Input bundle for <see cref="FuzzExecutor.RunAsync"/>.</summary>
 public sealed class FuzzExecutorRequest
 {
+    /// <summary>Base URL of the server under test; <see cref="HttpPath"/> is appended to it.</summary>
     public string Target { get; init; } = "";
+
+    /// <summary>
+    /// HTTP method of every probe; <c>POST</c> when null. The body is sent
+    /// only with <c>POST</c>, <c>PUT</c>, <c>PATCH</c> and <c>DELETE</c>.
+    /// </summary>
     public string? HttpVerb { get; init; }
+
+    /// <summary>Path of the endpoint under test; <c>/</c> when null.</summary>
     public string? HttpPath { get; init; }
+
+    /// <summary>
+    /// The original JSON request body. Sent as is for the baseline, and with
+    /// <see cref="Field"/> replaced for each payload. Must not be empty.
+    /// </summary>
     public string Body { get; init; } = "";
+
+    /// <summary>Headers added to the baseline and every probe; null for none.</summary>
     public IDictionary<string, string>? Headers { get; init; }
+
+    /// <summary>
+    /// Dotted path of the body field to mutate, with or without a leading
+    /// <c>$.</c> (for example <c>$.user.name</c>). Object properties only.
+    /// </summary>
     public string Field { get; init; } = "";
+
+    /// <summary>
+    /// Built-in payload list to send: <c>sqli</c>, <c>xss</c>, <c>pathtrav</c>
+    /// or <c>cmdinj</c> (case-insensitive). Also picks the response heuristic.
+    /// </summary>
     public string Category { get; init; } = "";
 
     /// <summary>
@@ -368,7 +393,16 @@ public sealed class FuzzExecutorRequest
     /// </summary>
     public IReadOnlyList<string>? CustomPayloads { get; init; }
 
+    /// <summary>
+    /// Send string payloads even when the field holds a number or boolean,
+    /// instead of refusing the run.
+    /// </summary>
     public bool Force { get; init; }
+
+    /// <summary>
+    /// The client every request goes through. Required: <see cref="FuzzExecutor.RunAsync"/>
+    /// throws <see cref="ArgumentException"/> when it is null. Not disposed by the executor.
+    /// </summary>
     public HttpClient? Http { get; init; }
 }
 
@@ -376,15 +410,37 @@ public sealed class FuzzExecutorRequest
 public sealed record FuzzResultRow(string Payload, FuzzOutcome Outcome, string Detail, AttackProbeResponse? Response);
 
 /// <summary>Per-payload outcome bucket.</summary>
-public enum FuzzOutcome { Safe, Vulnerable, Error }
+public enum FuzzOutcome
+{
+    /// <summary>The probe got a response and no heuristic fired.</summary>
+    Safe,
+
+    /// <summary>A heuristic fired; the row's detail says which marker.</summary>
+    Vulnerable,
+
+    /// <summary>The probe could not be sent or got no response; the row's detail says why.</summary>
+    Error,
+}
 
 /// <summary>Aggregate result of one fuzz run.</summary>
 public sealed class FuzzRunResult
 {
+    /// <summary>One row per payload, in payload order. Empty when the run was refused.</summary>
     public IReadOnlyList<FuzzResultRow> Rows { get; init; } = Array.Empty<FuzzResultRow>();
+
+    /// <summary>HTTP status of the unmutated baseline request; null when the baseline failed.</summary>
     public int? BaselineStatus { get; init; }
+
+    /// <summary>Round-trip time of the baseline request in milliseconds; null when it failed.</summary>
     public int? BaselineLatencyMs { get; init; }
+
+    /// <summary>Length of the baseline response body in characters; null when it failed.</summary>
     public int? BaselineBodySize { get; init; }
+
+    /// <summary>
+    /// Why the run was refused before sending anything (unknown category,
+    /// body not JSON, field not found, value shape mismatch); null when it ran.
+    /// </summary>
     public string? ErrorMessage { get; init; }
 
     internal static FuzzRunResult Error(string error) => new() { ErrorMessage = error };
