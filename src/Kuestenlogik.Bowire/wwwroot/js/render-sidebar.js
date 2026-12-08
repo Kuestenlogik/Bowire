@@ -899,7 +899,7 @@
                 // Service name (secondary)
                 item.appendChild(el('span', {
                     className: 'bowire-fav-service-label',
-                    textContent: row.fav.service.split('.').pop()
+                    textContent: serviceDisplayName(row.fav.service)
                 }));
 
                 // Spacer pushes everything after this to the right
@@ -5235,7 +5235,7 @@
                 _panelEntry.services++;
 
                 const isExpanded = expandedServices.has(svc.name) || (query && filteredMethods.length > 0);
-                const shortName = svc.name.split('.').pop();
+                const shortName = serviceDisplayName(svc.name, svc.package);
 
                 // Stable id for morphdom keyed matching so the click
                 // handlers survive re-renders without re-binding.

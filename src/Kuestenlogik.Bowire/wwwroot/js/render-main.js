@@ -5391,16 +5391,8 @@
                 // (and at a much larger size), so duplicating it inside
                 // the breadcrumb just produced a `\u2026 \u203A listen   listen`
                 // visual stutter at narrow widths.
-                // Trim the namespace prefix only when it looks like a
-                // proto-style FQN (e.g. `weather.WeatherService` → `WeatherService`).
-                // Service names that *end* with a dotted token (e.g. `Socket.IO`,
-                // `Akka.Actor.Tap`) keep their full name — splitting them would
-                // produce nonsense like `Socket.IO` → `IO`.
-                var svcDisplayName = svc.name;
-                if (svcDisplayName.includes('.')) {
-                    var lastToken = svcDisplayName.split('.').pop();
-                    if (lastToken.length >= 4) svcDisplayName = lastToken;
-                }
+                // The package prefix goes, a name given as a whole stays (#1149).
+                var svcDisplayName = serviceDisplayName(svc.name, svc.package);
 
                 // When the service name matches the plugin's display name
                 // exactly (e.g. Socket.IO plugin exposes one service literally
@@ -7682,7 +7674,7 @@
                                 style: 'background: var(--bowire-badge-' + badgeType + ')',
                                 textContent: shortType(h.methodType || 'Unary')
                             }),
-                            el('span', { className: 'bowire-history-method', textContent: h.service?.split('.').pop() + '.' + methodName }),
+                            el('span', { className: 'bowire-history-method', textContent: serviceDisplayName(h.service) + '.' + methodName }),
                             el('span', { className: `bowire-history-status bowire-status-dot ${statusColor}` }),
                             el('span', { className: 'bowire-history-time', textContent: (h.durationMs || 0) + 'ms' }),
                             el('span', { className: 'bowire-history-ago', textContent: ago }),

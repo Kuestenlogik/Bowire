@@ -72,6 +72,19 @@
      * Returns "" when no URL is available — embedded mode falls through to
      * whatever the host resolved.
      */
+    // #1149 — a service's short name in lists and headers. A proto-style
+    // full name drops its package (`harbor.HarborService` → `HarborService`);
+    // a name a plugin gave as a whole (`Socket.IO`, `Akka.Actor.Tap`) stays
+    // as it is. With the package known only that prefix is dropped. Without
+    // it (a favourite or a history entry stores only the name) a last token
+    // shorter than four characters is taken for part of the name, not a type.
+    function serviceDisplayName(name, pkg) {
+        if (!name) return name || '';
+        if (pkg) return name.startsWith(pkg + '.') ? name.slice(pkg.length + 1) : name;
+        var last = name.slice(name.lastIndexOf('.') + 1);
+        return last.length >= 4 ? last : name;
+    }
+
     function serverUrlParam(prefix, url) {
         var u = url ?? getPrimaryServerUrl();
         if (!u) return '';
