@@ -27,6 +27,9 @@ public sealed class RecordingProbeExecutor : IProbeExecutor
     private readonly BowireProtocolRegistry _registry;
     private readonly bool _showInternalServices;
 
+    /// <summary>Creates an executor that dispatches through the plugins in <paramref name="registry"/>.</summary>
+    /// <param name="registry">The protocol plugins that carry the recorded steps.</param>
+    /// <param name="showInternalServices">Passed to each plugin call, so internal services (e.g. gRPC reflection) can be probed.</param>
     public RecordingProbeExecutor(BowireProtocolRegistry registry, bool showInternalServices = false)
     {
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));

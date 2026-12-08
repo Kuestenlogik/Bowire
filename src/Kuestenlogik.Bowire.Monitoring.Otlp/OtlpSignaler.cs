@@ -20,6 +20,11 @@ public sealed class OtlpSignaler : ISignaler, IDisposable
 {
     private readonly MeterProvider _meterProvider;
 
+    /// <summary>
+    /// Starts exporting the probe metrics to <paramref name="endpoint"/> at once;
+    /// the export runs until the signaler is disposed.
+    /// </summary>
+    /// <param name="endpoint">The OTLP collector endpoint.</param>
     public OtlpSignaler(Uri endpoint)
     {
         ArgumentNullException.ThrowIfNull(endpoint);

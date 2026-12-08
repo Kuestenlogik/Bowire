@@ -48,6 +48,10 @@ public sealed class MarkdownHelpProvider : IBowireHelpProvider
             .UseAdvancedExtensions()
             .Build();
 
+    /// <summary>
+    /// Reads every help topic embedded in this assembly and builds the search
+    /// index. Runs once; register the provider as a singleton.
+    /// </summary>
     public MarkdownHelpProvider() : this(typeof(MarkdownHelpProvider).Assembly) { }
 
     internal MarkdownHelpProvider(Assembly source)

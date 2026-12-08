@@ -15,6 +15,8 @@ public sealed class ConsoleSignaler : ISignaler
 {
     private readonly TextWriter _out;
 
+    /// <summary>Creates a signaler that writes to <paramref name="output"/>.</summary>
+    /// <param name="output">The writer the alert and recovery lines go to, e.g. standard error.</param>
     public ConsoleSignaler(TextWriter output)
         => _out = output ?? throw new ArgumentNullException(nameof(output));
 

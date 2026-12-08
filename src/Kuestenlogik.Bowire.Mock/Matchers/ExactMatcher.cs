@@ -56,6 +56,7 @@ public sealed class ExactMatcher : IMockMatcher
     // overflowing.
     private const long PriorityMultiplier = 1_000_000_000L;
 
+    /// <inheritdoc/>
     public bool TryMatch(MockRequest request, BowireRecording recording, out BowireRecordingStep matchedStep)
     {
         ArgumentNullException.ThrowIfNull(request);

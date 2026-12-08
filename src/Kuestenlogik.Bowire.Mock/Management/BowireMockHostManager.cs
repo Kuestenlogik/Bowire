@@ -468,6 +468,13 @@ public sealed class BowireMockHostManager : IAsyncDisposable
         try { File.Delete(tempPath); } catch { /* ignore */ }
     }
 
+    /// <summary>
+    /// Stops the mock with id <paramref name="mockId"/> and deletes its temp
+    /// recording file. Errors while stopping or deleting are ignored.
+    /// </summary>
+    /// <param name="mockId">The id the mock was started under.</param>
+    /// <param name="ct">Not observed; the stop always runs to the end.</param>
+    /// <returns><c>true</c> when a mock with that id was running; <c>false</c> otherwise.</returns>
     public async Task<bool> StopAsync(string mockId, CancellationToken ct)
     {
         if (!_entries.TryRemove(mockId, out var entry)) return false;
@@ -476,6 +483,7 @@ public sealed class BowireMockHostManager : IAsyncDisposable
         return true;
     }
 
+    /// <summary>Stops every running mock, as <see cref="StopAsync"/> does for one.</summary>
     public async ValueTask DisposeAsync()
     {
         foreach (var key in _entries.Keys.ToArray())

@@ -21,6 +21,13 @@ public sealed class ProbeRunner
     private readonly ILogger<ProbeRunner>? _log;
     private readonly Action<Probe, ProbeOutcome>? _onOutcome;
 
+    /// <summary>Creates a runner over the given executor, ledger and signalers.</summary>
+    /// <param name="executor">Runs the probe's recording against its target.</param>
+    /// <param name="ledger">Stores each outcome and supplies the previous one for transition detection.</param>
+    /// <param name="signalers">Every channel notified on a pass/fail transition; may be empty.</param>
+    /// <param name="timeProvider">The clock that stamps outcomes.</param>
+    /// <param name="logger">Receives signaler failures; null for none.</param>
+    /// <param name="onOutcome">Called after every run with the probe and its recorded outcome; null for none.</param>
     public ProbeRunner(
         IProbeExecutor executor,
         OutcomeLedger ledger,
@@ -122,7 +129,13 @@ public sealed class ProbeRunner
 /// </summary>
 public sealed class SignalerException : Exception
 {
+    /// <summary>Creates the exception with a message that says why the delivery failed.</summary>
+    /// <param name="message">The message shown to the user.</param>
     public SignalerException(string message) : base(message) { }
+    /// <summary>Creates the exception with a message that says why the delivery failed, wrapping the error that caused it.</summary>
+    /// <param name="message">The message shown to the user.</param>
+    /// <param name="innerException">The underlying error.</param>
     public SignalerException(string message, Exception innerException) : base(message, innerException) { }
+    /// <summary>Creates the exception with the default message.</summary>
     public SignalerException() { }
 }

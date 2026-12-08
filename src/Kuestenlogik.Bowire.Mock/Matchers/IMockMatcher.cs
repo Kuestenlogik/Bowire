@@ -30,11 +30,20 @@ public interface IMockMatcher
 /// </summary>
 public sealed class MockRequest
 {
+    /// <summary>The wire family: <c>grpc</c> for an <c>application/grpc</c> content type, else <c>rest</c>.</summary>
     public required string Protocol { get; init; }
+    /// <summary>The HTTP method as sent, e.g. <c>GET</c>.</summary>
     public required string HttpMethod { get; init; }
+    /// <summary>The request path without the query string, e.g. <c>/users/42</c>; <c>/</c> when empty.</summary>
     public required string Path { get; init; }
+    /// <summary>The raw query string with its leading <c>?</c>; null when the request has none.</summary>
     public string? Query { get; init; }
+    /// <summary>The request headers by name, case-insensitive; repeated headers are joined into one value.</summary>
     public Dictionary<string, string> Headers { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// The request body as text. Null when it was not read: gRPC requests, and
+    /// requests against a recording without body matchers or GraphQL steps.
+    /// </summary>
     public string? Body { get; init; }
 
     /// <summary>

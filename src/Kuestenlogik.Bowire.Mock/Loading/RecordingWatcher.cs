@@ -24,6 +24,13 @@ public sealed class RecordingWatcher : IDisposable
     private readonly TimeSpan _debounce;
     private CancellationTokenSource? _pending;
 
+    /// <summary>Starts watching <paramref name="path"/> right away.</summary>
+    /// <param name="path">The recording file; relative paths resolve against the current directory.</param>
+    /// <param name="select">The recording name or id to pick from a store with several recordings; null for the only one.</param>
+    /// <param name="onReload">Called on a thread-pool thread with each recording that parses after a change.</param>
+    /// <param name="logger">Receives reload and parse-failure messages; null for none.</param>
+    /// <param name="debounce">Quiet time after the last change before the reload; 200 ms when null.</param>
+    /// <exception cref="ArgumentException"><paramref name="path"/> has no directory part.</exception>
     public RecordingWatcher(
         string path,
         string? select,
@@ -96,6 +103,7 @@ public sealed class RecordingWatcher : IDisposable
         });
     }
 
+    /// <summary>Stops watching and cancels a reload that is still waiting out the debounce.</summary>
     public void Dispose()
     {
         _watcher.Changed -= OnChanged;

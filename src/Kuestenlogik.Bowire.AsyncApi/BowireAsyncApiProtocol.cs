@@ -171,11 +171,15 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
     private sealed record ResolverTable(
         BowireProtocolRegistry Registry, IReadOnlyDictionary<string, IAsyncApiBindingResolver> Resolvers);
 
+    /// <inheritdoc/>
     public string Name => "AsyncAPI";
+    /// <inheritdoc/>
     public string Description => "AsyncAPI-described event-driven APIs — channel discovery across pub/sub bindings.";
 
+    /// <inheritdoc/>
     public string Id => "asyncapi";
 
+    /// <inheritdoc/>
     public string IconSvg =>
         // Official AsyncAPI mark from the asyncapi/brand repo
         // (logos/asyncapi/mark/primary/SVG/asyncapi-logo-mark--primary.svg).
@@ -278,6 +282,7 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
         return resolvers;
     }
 
+    /// <inheritdoc/>
     public async Task<List<BowireServiceInfo>> DiscoverAsync(
         string serverUrl, bool showInternalServices, CancellationToken ct = default)
     {
@@ -714,6 +719,7 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
 
     private static string WrappedKey(string service, string method) => service + "\n" + method;
 
+    /// <inheritdoc/>
     public async Task<InvokeResult> InvokeAsync(
         string serverUrl, string service, string method,
         List<string> jsonMessages, bool showInternalServices,
@@ -955,6 +961,7 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
         }
     }
 
+    /// <inheritdoc/>
     public Task<IBowireChannel?> OpenChannelAsync(
         string serverUrl, string service, string method,
         bool showInternalServices, Dictionary<string, string>? metadata = null,

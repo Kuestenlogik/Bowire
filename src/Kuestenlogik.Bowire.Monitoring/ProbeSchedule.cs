@@ -208,6 +208,10 @@ public sealed partial class ProbeSchedule
 /// </summary>
 public sealed class ProbeWindow
 {
+    /// <summary>Creates a window from <paramref name="start"/> to <paramref name="end"/> on the given days.</summary>
+    /// <param name="start">The UTC time of day the window opens.</param>
+    /// <param name="end">The UTC time of day the window closes; before <paramref name="start"/> for a window across midnight.</param>
+    /// <param name="days">The weekdays on which the window opens.</param>
     public ProbeWindow(TimeOnly start, TimeOnly end, IReadOnlySet<DayOfWeek> days)
     {
         Start = start;
@@ -215,8 +219,11 @@ public sealed class ProbeWindow
         Days = days;
     }
 
+    /// <summary>The UTC time of day the window opens.</summary>
     public TimeOnly Start { get; }
+    /// <summary>The UTC time of day the window closes; earlier than <see cref="Start"/> when the window crosses midnight.</summary>
     public TimeOnly End { get; }
+    /// <summary>The weekdays on which the window opens; a window across midnight closes on the following day.</summary>
     public IReadOnlySet<DayOfWeek> Days { get; }
 
     /// <summary>True when <paramref name="instant"/> (in UTC) falls inside a window opened on an allowed day.</summary>

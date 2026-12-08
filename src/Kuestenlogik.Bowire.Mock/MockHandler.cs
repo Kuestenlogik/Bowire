@@ -75,6 +75,11 @@ public sealed class MockHandler
     private readonly string? _recordingPath;
     private string? _currentSelect;
 
+    /// <summary>Creates a handler that replays <paramref name="recording"/>.</summary>
+    /// <param name="recording">The recording to answer from; also the baseline a stub reset restores.</param>
+    /// <param name="options">Matching, pass-through, capture and fault settings, plus the mock configuration whose CRUD buckets start from its seed.</param>
+    /// <param name="logger">Receives match, miss and control messages.</param>
+    /// <param name="recordingPath">The file the recording came from, so the control endpoint can load another recording from it; null when the recording came from memory.</param>
     public MockHandler(BowireRecording recording, MockOptions options, ILogger logger, string? recordingPath = null)
     {
         _recording = recording;
@@ -354,6 +359,15 @@ public sealed class MockHandler
     private readonly Mcp.McpMockEndpoint _mcp = new();
     private const string FaultItemKey = "__bowireMockFault";
 
+    /// <summary>
+    /// Answers one request: the control endpoints under <c>/__bowire/mock</c>,
+    /// then CRUD routes, then the recorded step the matcher picks. On a miss the
+    /// request goes to <paramref name="next"/> (endpoint routing such as gRPC
+    /// reflection, or pass-through when enabled); otherwise the handler answers 404.
+    /// Each request is reported to the request observer once its response is written.
+    /// </summary>
+    /// <param name="ctx">The request to answer.</param>
+    /// <param name="next">The rest of the pipeline, called on a miss.</param>
     public async Task HandleAsync(HttpContext ctx, Func<Task> next)
     {
         // #57 request-log instrumentation. Hook OnCompleted at the top so

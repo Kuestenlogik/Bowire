@@ -33,6 +33,10 @@ public sealed class TimeProviderProbeScheduler : IProbeScheduler
     private readonly OutcomeLedger _ledger;
     private readonly TimeProvider _time;
 
+    /// <summary>Creates a scheduler that runs probes through <paramref name="runner"/>.</summary>
+    /// <param name="runner">Runs each probe once per due tick.</param>
+    /// <param name="ledger">Supplies each probe's last run, which anchors its next one.</param>
+    /// <param name="timeProvider">The clock that times the waits; a fake one drives the scheduler in tests.</param>
     public TimeProviderProbeScheduler(ProbeRunner runner, OutcomeLedger ledger, TimeProvider timeProvider)
     {
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));

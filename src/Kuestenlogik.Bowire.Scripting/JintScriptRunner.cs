@@ -44,6 +44,7 @@ public sealed class JintScriptRunner : IBowireScriptRunner
     // engine's jobs until then.
     private const string Bridge = "(function (inputJson) { window.__bowireScripts.runJsonInto(inputJson); })";
 
+    /// <inheritdoc/>
     public BowireScriptResult RunPreRequest(BowireScriptCall script) => Run(script, "pre", send: null, CancellationToken.None);
 
     /// <inheritdoc/>

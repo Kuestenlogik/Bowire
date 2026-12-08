@@ -36,7 +36,13 @@ public interface IProbeExecutor
 /// </summary>
 public sealed class ProbeExecutionException : Exception
 {
+    /// <summary>Creates the exception with a message that says why the probe run could not complete.</summary>
+    /// <param name="message">The message shown to the user.</param>
     public ProbeExecutionException(string message) : base(message) { }
+    /// <summary>Creates the exception with a message that says why the probe run could not complete, wrapping the error that caused it.</summary>
+    /// <param name="message">The message shown to the user.</param>
+    /// <param name="innerException">The underlying error.</param>
     public ProbeExecutionException(string message, Exception innerException) : base(message, innerException) { }
+    /// <summary>Creates the exception with the default message.</summary>
     public ProbeExecutionException() { }
 }

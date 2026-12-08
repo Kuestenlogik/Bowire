@@ -23,6 +23,10 @@ public sealed class PagerDutySignaler : ISignaler
     private readonly string _routingKey;
     private readonly Uri _endpoint;
 
+    /// <summary>Creates a signaler that sends incidents to the service of <paramref name="routingKey"/>.</summary>
+    /// <param name="routingKey">The integration key of the PagerDuty service; not blank.</param>
+    /// <param name="http">The client that sends the events; the caller owns it.</param>
+    /// <param name="endpoint">The Events API endpoint; <see cref="DefaultEndpoint"/> when null.</param>
     public PagerDutySignaler(string routingKey, HttpClient http, Uri? endpoint = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(routingKey);

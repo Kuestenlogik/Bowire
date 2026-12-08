@@ -145,7 +145,13 @@ public static class ProbeFile
 /// <summary>Thrown when a probe file can't be read or parsed.</summary>
 public sealed class ProbeFileException : Exception
 {
+    /// <summary>Creates the exception with a message that says which probe file failed and why.</summary>
+    /// <param name="message">The message shown to the user.</param>
     public ProbeFileException(string message) : base(message) { }
+    /// <summary>Creates the exception with a message that says which probe file failed and why, wrapping the error that caused it.</summary>
+    /// <param name="message">The message shown to the user.</param>
+    /// <param name="innerException">The underlying error.</param>
     public ProbeFileException(string message, Exception innerException) : base(message, innerException) { }
+    /// <summary>Creates the exception with the default message.</summary>
     public ProbeFileException() { }
 }

@@ -17,8 +17,15 @@ public sealed class BowireCliCommandRegistry
 {
     private readonly List<IBowireCliCommand> _commands = [];
 
+    /// <summary>The registered commands in registration order; one root subcommand each.</summary>
     public IReadOnlyList<IBowireCliCommand> Commands => _commands;
 
+    /// <summary>
+    /// Adds <paramref name="command"/> to <see cref="Commands"/>. Unlike
+    /// <see cref="Discover"/>, this neither checks the disabled ids nor rejects
+    /// a second command with the same id.
+    /// </summary>
+    /// <param name="command">The command to add.</param>
     public void Register(IBowireCliCommand command) => _commands.Add(command);
 
     /// <summary>

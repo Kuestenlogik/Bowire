@@ -29,7 +29,13 @@ public interface ISignalerFactory
 /// <summary>Thrown by an <see cref="ISignalerFactory"/> when the <c>--signal</c> argument is invalid.</summary>
 public sealed class SignalerConfigException : Exception
 {
+    /// <summary>Creates the exception with a message that says what is wrong with the argument.</summary>
+    /// <param name="message">The message shown to the user.</param>
     public SignalerConfigException(string message) : base(message) { }
+    /// <summary>Creates the exception with a message that says what is wrong with the argument, wrapping the error that caused it.</summary>
+    /// <param name="message">The message shown to the user.</param>
+    /// <param name="innerException">The underlying error.</param>
     public SignalerConfigException(string message, Exception innerException) : base(message, innerException) { }
+    /// <summary>Creates the exception with the default message.</summary>
     public SignalerConfigException() { }
 }

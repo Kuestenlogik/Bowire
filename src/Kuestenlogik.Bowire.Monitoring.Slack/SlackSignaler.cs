@@ -18,6 +18,9 @@ public sealed class SlackSignaler : ISignaler
     private readonly HttpClient _http;
     private readonly Uri _webhook;
 
+    /// <summary>Creates a signaler that posts to <paramref name="webhook"/>.</summary>
+    /// <param name="webhook">The Slack incoming-webhook URL.</param>
+    /// <param name="http">The client that sends the posts; the caller owns it.</param>
     public SlackSignaler(Uri webhook, HttpClient http)
     {
         _webhook = webhook ?? throw new ArgumentNullException(nameof(webhook));

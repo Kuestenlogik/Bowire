@@ -28,6 +28,16 @@ public static class MonitoringEndpoints
     /// <summary>Default (and maximum) rows the detail endpoint returns.</summary>
     internal const int MaxDetailRows = 500;
 
+    /// <summary>
+    /// Maps the read-only Monitoring endpoints under <paramref name="basePath"/>:
+    /// <c>GET api/monitoring/probes</c> lists every probe with its last outcome and
+    /// a sparkline tail; <c>GET api/monitoring/probes/{name}/outcomes?limit=N</c>
+    /// returns one probe's full rows, oldest first. The ledger comes from the
+    /// registered <see cref="OutcomeLedger"/>, else the default ledger root.
+    /// </summary>
+    /// <param name="endpoints">The route builder to map onto.</param>
+    /// <param name="basePath">The workbench's path prefix, e.g. <c>/bowire</c>; empty for the root.</param>
+    /// <returns><paramref name="endpoints"/>, for chaining.</returns>
     public static IEndpointRouteBuilder MapBowireMonitoringEndpoints(
         this IEndpointRouteBuilder endpoints, string basePath)
     {

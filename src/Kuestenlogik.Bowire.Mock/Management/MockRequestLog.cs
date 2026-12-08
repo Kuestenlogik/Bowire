@@ -35,6 +35,11 @@ public sealed record MockRequestEntry(
 /// </summary>
 public interface IMockRequestObserver
 {
+    /// <summary>
+    /// Receives one entry after the response to a request has been written.
+    /// May be called for several requests at once.
+    /// </summary>
+    /// <param name="entry">The request; <see cref="MockRequestEntry.Sequence"/> is 0 and left for the sink to set.</param>
     void OnRequest(MockRequestEntry entry);
 }
 
@@ -50,6 +55,9 @@ public sealed class MockRequestLog : IMockRequestObserver
     private readonly ConcurrentQueue<MockRequestEntry> _queue = new();
     private long _sequence;
 
+    /// <summary>Creates an empty log that keeps the newest <paramref name="capacity"/> entries.</summary>
+    /// <param name="capacity">The most entries kept; at least 1.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="capacity"/> is below 1.</exception>
     public MockRequestLog(int capacity = 1000)
     {
         if (capacity < 1)
@@ -57,10 +65,18 @@ public sealed class MockRequestLog : IMockRequestObserver
         _capacity = capacity;
     }
 
+    /// <summary>The most entries the log keeps before it drops the oldest.</summary>
     public int Capacity => _capacity;
 
+    /// <summary>Requests seen since the log was created, dropped entries included; also the sequence number of the newest entry.</summary>
     public long TotalRequests => Interlocked.Read(ref _sequence);
 
+    /// <summary>
+    /// Stamps <paramref name="entry"/> with the next sequence number, appends it,
+    /// drops the oldest entries beyond <see cref="Capacity"/> and counts the
+    /// request in the mock-request metric.
+    /// </summary>
+    /// <param name="entry">The request to log; its own sequence number is ignored.</param>
     public void OnRequest(MockRequestEntry entry)
     {
         // Stamp the sequence number here so the ring buffer's "newest"

@@ -139,6 +139,7 @@ public sealed class MockServer : IAsyncDisposable
     /// <summary>Block until the host shuts down (Ctrl+C, explicit stop).</summary>
     public Task WaitForShutdownAsync(CancellationToken ct) => _host.WaitForShutdownAsync(ct);
 
+    /// <summary>Stops the mock's host and releases its listeners and services.</summary>
     public ValueTask DisposeAsync()
     {
         if (_host is IAsyncDisposable async) return async.DisposeAsync();

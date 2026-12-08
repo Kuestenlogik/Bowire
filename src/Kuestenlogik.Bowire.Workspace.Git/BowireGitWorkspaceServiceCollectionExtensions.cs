@@ -85,6 +85,7 @@ public sealed class BowireGitWorkspaceExtension
     /// </summary>
     public string Description { get; }
 
+    /// <summary>Creates the extension with its fixed id, display name and description.</summary>
     public BowireGitWorkspaceExtension()
     {
         Id          = "Kuestenlogik.Bowire.Workspace.Git";

@@ -15,8 +15,10 @@ namespace Kuestenlogik.Bowire.Monitoring.Cli;
 /// </summary>
 public sealed class MonitorCliCommand : IBowireCliCommand
 {
+    /// <inheritdoc/>
     public string Id => "monitor";
 
+    /// <inheritdoc/>
     public Command Build()
     {
         var monitor = new Command("monitor",

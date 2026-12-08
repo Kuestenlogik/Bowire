@@ -10,10 +10,16 @@ namespace Kuestenlogik.Bowire.DataSets;
 /// <summary>A data file that does not parse; the message names the line or item.</summary>
 public sealed class DataSetFormatException : Exception
 {
+    /// <summary>Creates the exception with the default message.</summary>
     public DataSetFormatException() { }
 
+    /// <summary>Creates the exception with a message that says which line or item does not parse.</summary>
+    /// <param name="message">The message shown to the user.</param>
     public DataSetFormatException(string message) : base(message) { }
 
+    /// <summary>Creates the exception with a message that says which line or item does not parse, wrapping the error that caused it.</summary>
+    /// <param name="message">The message shown to the user.</param>
+    /// <param name="innerException">The underlying error.</param>
     public DataSetFormatException(string message, Exception innerException) : base(message, innerException) { }
 }
 
