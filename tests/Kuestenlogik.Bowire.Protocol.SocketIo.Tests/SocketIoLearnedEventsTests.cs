@@ -70,6 +70,22 @@ public sealed class SocketIoLearnedEventsTests
     }
 
     [Fact]
+    public void An_Event_Forgotten_By_Another_Process_Is_No_Longer_Listed_And_Is_Learned_Again()
+    {
+        var state = new MemoryState();
+        using var _ = BowirePluginSettingsScope.Enter("dev");
+        var workbench = new SocketIoEventCatalog { State = state };
+        workbench.Learn(Harbor, "tick", SocketIoDirection.Listen);
+
+        // #1154: `bowire forget` runs its own catalog over the same workspace file.
+        Assert.True(new SocketIoEventCatalog { State = state }.Forget(Harbor, "tick", SocketIoDirection.Listen));
+        Assert.Empty(workbench.Known(Harbor));
+
+        workbench.Learn(Harbor, "tick", SocketIoDirection.Listen);
+        Assert.Equal([("tick", SocketIoDirection.Listen)], new SocketIoEventCatalog { State = state }.Known(Harbor));
+    }
+
+    [Fact]
     public void Forget_Reaches_An_Event_Learned_Before_The_Restart()
     {
         var state = new MemoryState();

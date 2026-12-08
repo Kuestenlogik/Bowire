@@ -17,9 +17,10 @@ template for a filled-in body:
   <2-4 sentences>
 -->
 
-### Socket.IO events come from configuration, traffic and AsyncAPI (#1148, #1151)
+### Socket.IO events come from configuration, traffic and AsyncAPI (#1148, #1151, #1154)
 Socket.IO has no reflection, so the plugin no longer sniffs a connection for two seconds. Its events come from configuration, from an AsyncAPI document, and from traffic: a listen learns every event the server sends, an emit the event it sent.
-What is learned is kept with the workspace (`plugin-state.json`), listed again after a restart, and can be forgotten from the method's context menu, through `POST /api/v1/learned-methods:forget` or the `LearnedMethods` gRPC service.
+What is learned is kept with the workspace (`plugin-state.json`), listed again after a restart, and can be forgotten from the method's context menu, with `bowire forget`, the MCP tool `bowire.learned-methods.forget`, `POST /api/v1/learned-methods:forget` or the `LearnedMethods` gRPC service (#1154). A running workbench stops listing a method forgotten elsewhere at once.
+Under `bowire mcp serve` the plugins now get the host's services, as in the workbench, so they read their settings and workspace state there too.
 
 ### AsyncAPI payloads become forms (#1150, #1152)
 A message's payload schema becomes the form of the method that carries it: the input of a send, the output of a receive. References, `allOf`, enums, arrays and maps are followed; a schema that reaches itself is cut where it recurs. A payload that is not an object is entered as one value and sent bare.

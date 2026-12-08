@@ -35,6 +35,13 @@ internal enum SocketIoDirection
 /// a workspace (the CLI, an embedded host without workspaces) events are kept
 /// in memory only, as before.
 /// </para>
+/// <para>
+/// #1154: with a workspace the store is the list, and memory only spares the
+/// store a write for an event it already holds. Another process can forget an
+/// event (<c>bowire forget</c>, the MCP tool), and the workbench then stops
+/// listing it at once. Listing also takes memory back to the store, so an
+/// event forgotten elsewhere is learned again when it arrives again.
+/// </para>
 /// </remarks>
 internal sealed class SocketIoEventCatalog
 {
@@ -75,8 +82,15 @@ internal sealed class SocketIoEventCatalog
     public IReadOnlyList<(string Name, SocketIoDirection Direction)> Known(string url)
     {
         var known = new HashSet<(string Name, SocketIoDirection Direction)>();
-        if (_byScope.TryGetValue(ScopeKey(url), out var events)) known.UnionWith(events.Keys);
-        if (State is { } state && BowirePluginSettingsScope.Current is not null) known.UnionWith(Read(state, url));
+        if (State is { } state && BowirePluginSettingsScope.Current is not null)
+        {
+            known.UnionWith(Read(state, url));
+            _byScope[ScopeKey(url)] = new(known.Select(e => KeyValuePair.Create(e, (byte)0)));
+        }
+        else if (_byScope.TryGetValue(ScopeKey(url), out var events))
+        {
+            known.UnionWith(events.Keys);
+        }
         return known.OrderBy(e => e.Name, StringComparer.Ordinal).ThenBy(e => e.Direction).ToList();
     }
 

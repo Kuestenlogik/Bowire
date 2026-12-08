@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Kuestenlogik.Bowire;
+using Kuestenlogik.Bowire.Plugins;
 using Kuestenlogik.Bowire.Recording;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -70,11 +71,19 @@ public static class BowireMcpServiceCollectionExtensions
         // singleton so the assembly-scan cost is paid once at startup.
         // The factory takes ILoggerFactory so plugin-load failures land
         // in the host's normal logging pipeline.
+        // Each plugin is initialized with the host's services, as the
+        // workbench does with its own registry: a plugin then reads the
+        // workspace state it keeps (#1154: Socket.IO's learned events, which
+        // bowire.learned-methods.forget changes), its settings and the host's
+        // configuration here too.
+        services.TryAddSingleton<IBowirePluginState, BowirePluginStateStore>();
         services.AddSingleton(sp =>
         {
             var loggerFactory = sp.GetService<ILoggerFactory>();
             var logger = loggerFactory?.CreateLogger("Kuestenlogik.Bowire.Mcp");
-            return BowireProtocolRegistry.Discover(logger);
+            var registry = BowireProtocolRegistry.Discover(logger);
+            foreach (var protocol in registry.Protocols) protocol.Initialize(sp);
+            return registry;
         });
 
         // Mock handle registry — backs bowire.mock.start / .stop / .list.

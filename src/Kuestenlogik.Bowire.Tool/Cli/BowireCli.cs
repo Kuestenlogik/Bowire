@@ -292,6 +292,8 @@ internal static class BowireCli
         root.Add(BenchCommand.Build(cfg));
         root.Add(ReportCommand.Build());
         root.Add(AuthRecordingCommand.Build());
+        // #1154 - forget a method a plugin learned from traffic.
+        root.Add(ForgetCommand.Build());
         root.Add(MockDataCommand.Build(cfg));
         root.Add(ProjectCommand.Build());
         // #117 - `bowire docs translations` scaffolds and checks a UI locale.

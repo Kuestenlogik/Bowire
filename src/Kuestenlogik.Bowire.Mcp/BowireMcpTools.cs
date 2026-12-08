@@ -680,6 +680,49 @@ public sealed class BowireMcpTools
         return JsonSerializer.Serialize(new { removed, id }, JsonOpts);
     }
 
+    /// <summary>
+    /// The <c>bowire.learned-methods.forget</c> tool (#1154): forgets a method a
+    /// protocol plugin learned from traffic, over the same handler as the
+    /// LearnedMethods gRPC service, after confirmation.
+    /// </summary>
+    /// <returns>JSON: a pending plan on the first call, then the forgotten method; an error text naming what was refused.</returns>
+    [McpServerTool(Name = "bowire.learned-methods.forget")]
+    [Description("Forget a method a protocol plugin learned from traffic (a Socket.IO event a listen received or an emit sent), for a name the server no longer uses. bowire.discover marks such methods learned. Same checks and errors as POST /api/v1/learned-methods:forget and `bowire forget`. A listen or an emit that sees the name again learns it again. Two-step by default (confirm=true or confirmationToken).")]
+    public async Task<string> LearnedMethodsForget(
+        [Description("The plugin's protocol id, e.g. socketio.")] string protocol,
+        [Description("The server URL the method was learned on, as bowire.discover reported it.")] string serverUrl,
+        [Description("The method's service, as bowire.discover listed it.")] string service,
+        [Description("The method's name, as bowire.discover listed it.")] string method,
+        [Description("The workspace whose learned methods change (bowire://workspaces lists the ids).")] string workspaceId,
+        [Description("Optional: a git-backed workspace's checkout (an absolute path).")] string? storageRoot = null,
+        [Description("Skip the pending-confirmation step.")] bool confirm = false,
+        [Description("Confirmation token returned by a prior pending call.")] string? confirmationToken = null,
+        CancellationToken ct = default)
+    {
+        var plan = $"Forget the learned method {service}/{method} of {protocol} on {serverUrl} in workspace '{workspaceId}'.";
+        if (TryConfirmOrPark("bowire.learned-methods.forget", plan, confirm, confirmationToken, out var pending))
+            return pending!;
+
+        var request = new Kuestenlogik.Bowire.LearnedMethods.V1.ForgetLearnedMethodRequest
+        {
+            Protocol = protocol ?? "",
+            ServerUrl = serverUrl ?? "",
+            Service = service ?? "",
+            Method = method ?? "",
+            WorkspaceId = workspaceId ?? "",
+            StorageRoot = storageRoot ?? "",
+        };
+        try
+        {
+            await Kuestenlogik.Bowire.LearnedMethods.LearnedMethodsRpc.ForgetAsync(_registry.Protocols, request, _logger, ct).ConfigureAwait(false);
+        }
+        catch (Grpc.Core.RpcException ex)
+        {
+            return "bowire.learned-methods.forget: " + ex.Status.Detail;
+        }
+        return JsonSerializer.Serialize(new { forgotten = true, protocol, serverUrl, service, method, workspaceId }, JsonOpts);
+    }
+
     /// <summary>The <c>bowire.auth-recording.capture-flow</c> tool: runs an auth flow (outbound HTTP calls) and stores the token it yields as a named auth recording, after confirmation.</summary>
     /// <returns>JSON: a pending plan on the first call, the stored recording once confirmed, or an error when the host cannot run flows.</returns>
     [McpServerTool(Name = "bowire.auth-recording.capture-flow")]

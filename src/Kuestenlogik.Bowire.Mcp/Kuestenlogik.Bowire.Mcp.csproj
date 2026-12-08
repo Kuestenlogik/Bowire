@@ -41,6 +41,8 @@
     <ProjectReference Include="..\Kuestenlogik.Bowire.Contracts\Kuestenlogik.Bowire.Contracts.csproj" />
     <!-- #673 / #674 - bowire.import and bowire.export.http call the Interop rpc handler. -->
     <ProjectReference Include="..\Kuestenlogik.Bowire.Interop\Kuestenlogik.Bowire.Interop.csproj" />
+    <!-- #1154 - bowire.learned-methods.forget calls the LearnedMethods rpc handler. -->
+    <ProjectReference Include="..\Kuestenlogik.Bowire.LearnedMethods\Kuestenlogik.Bowire.LearnedMethods.csproj" />
     <PackageReference Include="ModelContextProtocol" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
     <!-- #802 - long Bowire tools (bowire.test.run) run as durable MCP tasks. -->
