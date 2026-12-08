@@ -136,7 +136,7 @@ jobs:
           test -f base-test.xml || { echo "::error::no baseline JUnit produced"; exit 1; }
 
       - name: Run the PR-report action
-        uses: Kuestenlogik/bowire-action@6093c80ccb44458322d9c77aec4156064832330f # v1.0.3
+        uses: Kuestenlogik/bowire-action@4a737644e348792d4e9d6b4ccc0f9261a545800a # v1.0.4
         with:
           target: http://127.0.0.1:6000
           protocol: rest
