@@ -3,9 +3,11 @@
 
 using System.Text.Json;
 using Kuestenlogik.Bowire.Net;
+using Kuestenlogik.Bowire.Semantics.Detectors;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Kuestenlogik.Bowire.Endpoints;
@@ -101,7 +103,7 @@ internal static class BowireChannelEndpoints
                             ["method"] = body.Method,
                         });
 
-                ChannelStore.Add(channel);
+                ChannelStore.Add(channel, body.Service, body.Method);
 
                 return Results.Json(new
                 {
@@ -243,8 +245,17 @@ internal static class BowireChannelEndpoints
                 // original cadence.
                 var streamStartMs = Environment.TickCount64;
                 var index = 0;
+
+                // #1127 — received frames go through the frame-semantics
+                // detectors like a server stream's, before the frame is sent,
+                // so the viewers it calls for are known when the workbench
+                // draws it. The prober keeps its own first-N limit.
+                var prober = ctx.RequestServices.GetService<IFrameProber>();
+                var route = ChannelStore.MethodOf(id);
+
                 await foreach (var response in channel.ReadResponsesAsync(ctx.RequestAborted))
                 {
+                    if (route is { } r) FrameProbingMiddleware.Observe(prober, r.Service, r.Method, response);
                     var eventData = JsonSerializer.Serialize(new
                     {
                         index,

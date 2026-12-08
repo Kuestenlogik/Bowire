@@ -503,14 +503,19 @@
                     addConsoleEntry({ type: 'stream', method: fullName, body: parsed.data || event.data });
                     S.receivedCount++;
                     markSubscriptionFrame(chanSvc, chanMethod);
-                    if (window.__bowireExtFramework) {
-                        window.__bowireExtFramework.dispatchStreamMessage(parsed);
-                    }
                     // Fast-path: append-only DOM update on the streaming output
                     // instead of a full app re-render per message. Falls back
                     // to render() for the first message (container not built
                     // yet) and on first messages after channel reconnects.
+                    //
+                    // #1127 — before the dispatch, as on a server stream
+                    // (api.js): the first frame's render is what mounts the
+                    // widget pane and its `bowire:stream-message` listener, so
+                    // a frame dispatched first would reach no viewer.
                     streamFrameArrived(S);
+                    if (window.__bowireExtFramework) {
+                        window.__bowireExtFramework.dispatchStreamMessage(parsed);
+                    }
                     // Flash received counter
                     // #696 — stays on a frame: restarts a CSS flash, forced reflow and all.
                     requestAnimationFrame(function () {

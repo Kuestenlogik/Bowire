@@ -19,7 +19,7 @@ public class ChannelStoreTests
         await using var channel = new FakeChannel(id);
         try
         {
-            ChannelStore.Add(channel);
+            ChannelStore.Add(channel, "Svc", "Method");
 
             var resolved = ChannelStore.Get(id);
 
@@ -44,7 +44,7 @@ public class ChannelStoreTests
     {
         var id = "test-remove-" + Guid.NewGuid().ToString("n");
         await using var channel = new FakeChannel(id);
-        ChannelStore.Add(channel);
+        ChannelStore.Add(channel, "Svc", "Method");
         Assert.NotNull(ChannelStore.Get(id));
 
         ChannelStore.Remove(id);
@@ -71,8 +71,8 @@ public class ChannelStoreTests
         await using var second = new FakeChannel(id);
         try
         {
-            ChannelStore.Add(first);
-            ChannelStore.Add(second);
+            ChannelStore.Add(first, "Svc", "Method");
+            ChannelStore.Add(second, "Svc", "Method");
 
             Assert.Same(second, ChannelStore.Get(id));
         }
