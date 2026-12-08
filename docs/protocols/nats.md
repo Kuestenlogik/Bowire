@@ -51,6 +51,15 @@ Three sources, each best-effort (a failure in one doesn't kill the others):
 
 Same JSON → UTF-8 → hex fallback chain Bowire uses for MQTT.
 
+## Trace context
+
+A publish, a request, a JetStream publish and a Services request carry the
+call's W3C trace context (`traceparent`, `tracestate`) as message headers. A
+received message's headers appear in its frame under `headers` (the last value
+of a repeated header). A `traceparent` among them also appears as the frame's
+top-level `traceparent`, which leads to the [trace](../features/tracing.md) it
+belongs to. A message without headers keeps the frame it always had.
+
 ## Settings
 
 - `autoInterpretJson` (bool, default `true`) — parse JSON payloads for structured display

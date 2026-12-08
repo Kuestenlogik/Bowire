@@ -195,10 +195,12 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
         //   nats/jetstream/<stream>/publish/<subject>  — JS-acked publish
         //   nats/services/<service>/<endpoint>         — $SRV.* req/reply
         var route = ParseRoute(method);
+        // #1125: the call's trace context travels as message headers.
+        var traceHeaders = NatsTraceHeaders.From(metadata);
         if (route.Family == NatsRouteFamily.JetStream)
-            return await InvokeJetStreamAsync(normalised, route, jsonMessages, ct).ConfigureAwait(false);
+            return await InvokeJetStreamAsync(normalised, route, jsonMessages, traceHeaders, ct).ConfigureAwait(false);
         if (route.Family == NatsRouteFamily.Services)
-            return await InvokeServiceAsync(normalised, route, jsonMessages, ct).ConfigureAwait(false);
+            return await InvokeServiceAsync(normalised, route, jsonMessages, traceHeaders, ct).ConfigureAwait(false);
 
         var (subject, op) = (route.Subject, route.Op);
 
@@ -219,7 +221,7 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
                     // the wait window so a missing responder doesn't
                     // hang the UI.
                     var reply = await conn.RequestAsync<byte[], byte[]>(
-                        subject, payloadBytes, cancellationToken: ct).ConfigureAwait(false);
+                        subject, payloadBytes, headers: traceHeaders, cancellationToken: ct).ConfigureAwait(false);
                     sw.Stop();
                     var replyBytes = reply.Data ?? [];
                     return new InvokeResult(
@@ -244,7 +246,7 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
                     {
                         replyTo = rt;
                     }
-                    await conn.PublishAsync<byte[]>(subject, payloadBytes, replyTo: replyTo, cancellationToken: ct)
+                    await conn.PublishAsync<byte[]>(subject, payloadBytes, headers: traceHeaders, replyTo: replyTo, cancellationToken: ct)
                         .ConfigureAwait(false);
                     sw.Stop();
                     return new InvokeResult(
@@ -307,13 +309,9 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
             .ConfigureAwait(false))
         {
             var bytes = msg.Data ?? [];
-            yield return JsonSerializer.Serialize(new
-            {
-                subject = msg.Subject,
-                payload = NatsPayloadHelper.PayloadToDisplayString(bytes),
-                reply_to = msg.ReplyTo,
-                bytes = bytes.Length,
-            });
+            // #1125: a message's headers, and its traceparent as the frame's.
+            yield return JsonSerializer.Serialize(NatsTraceHeaders.Frame(
+                msg.Subject, NatsPayloadHelper.PayloadToDisplayString(bytes), msg.ReplyTo, bytes.Length, msg.Headers));
         }
     }
 
@@ -413,7 +411,7 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
     // ----- JetStream invocation ----------------------------------------
 
     private static async Task<InvokeResult> InvokeJetStreamAsync(
-        string normalisedUrl, NatsRoute route, List<string> jsonMessages, CancellationToken ct)
+        string normalisedUrl, NatsRoute route, List<string> jsonMessages, NatsHeaders? traceHeaders, CancellationToken ct)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         await using var conn = new NatsConnection(NatsConnectionHelper.BuildOptions(normalisedUrl));
@@ -449,7 +447,7 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
                 case "publish":
                 {
                     var payloadBytes = Encoding.UTF8.GetBytes(jsonMessages.FirstOrDefault() ?? "{}");
-                    var ack = await js.PublishAsync(route.Subject, payloadBytes, cancellationToken: ct)
+                    var ack = await js.PublishAsync(route.Subject, payloadBytes, headers: traceHeaders, cancellationToken: ct)
                         .ConfigureAwait(false);
                     sw.Stop();
                     return new InvokeResult(
@@ -499,20 +497,22 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
         await foreach (var msg in consumer.ConsumeAsync<byte[]>(cancellationToken: ct).ConfigureAwait(false))
         {
             var bytes = msg.Data ?? [];
-            yield return JsonSerializer.Serialize(new
+            var frame = new Dictionary<string, object?>
             {
-                subject = msg.Subject,
-                payload = NatsPayloadHelper.PayloadToDisplayString(bytes),
-                seq = msg.Metadata?.Sequence.Stream ?? 0UL,
-                reply_to = msg.ReplyTo,
-            });
+                ["subject"] = msg.Subject,
+                ["payload"] = NatsPayloadHelper.PayloadToDisplayString(bytes),
+                ["seq"] = msg.Metadata?.Sequence.Stream ?? 0UL,
+                ["reply_to"] = msg.ReplyTo,
+            };
+            NatsTraceHeaders.AddTrace(frame, msg.Headers);
+            yield return JsonSerializer.Serialize(frame);
         }
     }
 
     // ----- Services invocation -----------------------------------------
 
     private static async Task<InvokeResult> InvokeServiceAsync(
-        string normalisedUrl, NatsRoute route, List<string> jsonMessages, CancellationToken ct)
+        string normalisedUrl, NatsRoute route, List<string> jsonMessages, NatsHeaders? traceHeaders, CancellationToken ct)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         // For Services endpoints we don't have the actual subject
@@ -530,7 +530,7 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
         {
             await conn.ConnectAsync().AsTask().WaitAsync(ct).ConfigureAwait(false);
             var reply = await conn.RequestAsync<byte[], byte[]>(
-                subject, payloadBytes, cancellationToken: ct).ConfigureAwait(false);
+                subject, payloadBytes, headers: traceHeaders, cancellationToken: ct).ConfigureAwait(false);
             sw.Stop();
             var replyBytes = reply.Data ?? [];
             return new InvokeResult(

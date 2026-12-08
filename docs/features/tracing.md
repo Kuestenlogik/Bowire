@@ -14,7 +14,8 @@ follows it ([#1052](https://github.com/Kuestenlogik/Bowire/issues/1052)).
 
 A call that brings no `traceparent` of its own gets one: a new trace id and
 span id, sampled (`00-<trace id>-<span id>-01`). It goes out as a header (HTTP,
-gRPC) or as whatever the protocol carries it in (an MQTT 5 user property). A
+gRPC) or as whatever the protocol carries it in (an MQTT 5 user property, a
+NATS header). A
 system that propagates the trace context hands it on to whatever the request
 causes. A `traceparent` you set yourself, in the Metadata tab or an
 environment, is kept as it is.
@@ -31,6 +32,7 @@ top-level `traceparent` field:
 |---|---|---|
 | HTTP, gRPC | `traceparent` header | the call's response metadata |
 | MQTT 5 | `traceparent` user property | `traceparent`, and every user property under `userProperties` |
+| NATS | `traceparent` header | `traceparent`, and every header under `headers` |
 
 A built-in detector tags a field named `traceparent` that holds a valid value
 with the frame semantic `trace.parent`. A trace context somewhere else in a
