@@ -94,7 +94,28 @@ internal sealed class MqttCleartextProbe : IOwaspProtocolProbe
         catch (Exception ex) when (ex is not OperationCanceledException) { /* best-effort close */ }
         finally { await channel.DisposeAsync().ConfigureAwait(false); }
 
-        return [Finding(
+        return [CleartextFinding(target, scheme)];
+    }
+
+    /// <summary>The finding for a plaintext CONNECT that completed: medium, or info on loopback (#1147).</summary>
+    internal ScanFinding CleartextFinding(string target, string scheme)
+    {
+        // #1147 — on loopback the credentials never cross a network: info,
+        // still saying what the same listener is worth when it is reached
+        // over one. The unspecified address is not loopback and stays medium.
+        if (LocalAddress.IsLoopback(target))
+        {
+            return Finding(
+                "BWR-OWASP-API8-MQTT-CLEARTEXT",
+                "MQTT credentials cross the link in the clear",
+                $"The broker was reached over `{scheme}://` on loopback, while --auth-header asserts that a credential is expected. "
+                + "This scan's CONNECT never left the machine, so the credentials were not exposed on a network, and TLS was not tested. "
+                + "Once the broker is reached over a network, the same plaintext listener is a medium finding: MQTT sends the username and password as plain fields inside the CONNECT packet.",
+                "Nothing to fix on loopback. Where the broker is reached over a network, address it over `mqtts://` (8883) and require TLS on that listener, then scan that endpoint.",
+                "info", null);
+        }
+
+        return Finding(
             "BWR-OWASP-API8-MQTT-CLEARTEXT",
             "MQTT credentials cross the link in the clear",
             $"The broker was reached over `{scheme}://`, which carries no transport encryption, while --auth-header asserts that a credential is expected. "
@@ -104,7 +125,7 @@ internal sealed class MqttCleartextProbe : IOwaspProtocolProbe
             + "Mosquitto: a `listener 8883` with `certfile` / `keyfile`, and no plaintext listener bound to a routable interface. "
             + "Where the broker sits behind a TLS-terminating proxy, keep the plaintext listener on loopback or a private segment so it cannot be addressed the way this scan addressed it. "
             + "Rotate any credential that has been used over the plaintext endpoint — it should be treated as disclosed.",
-            "medium", 5.9)];
+            "medium", 5.9);
     }
 
     private static string? SchemeOf(string target)
@@ -116,7 +137,7 @@ internal sealed class MqttCleartextProbe : IOwaspProtocolProbe
 
     // ---- finding factories ----
 
-    private ScanFinding Finding(string id, string name, string detail, string remediation, string severity, double cvss) => new()
+    private ScanFinding Finding(string id, string name, string detail, string remediation, string severity, double? cvss) => new()
     {
         // CWE-319: Cleartext Transmission of Sensitive Information.
         Template = SyntheticTemplate.Build(id, name, cwe: "CWE-319", owaspApi: Entry.Tag, severity, cvss, remediation),

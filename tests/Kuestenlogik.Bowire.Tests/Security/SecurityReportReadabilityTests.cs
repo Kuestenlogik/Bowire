@@ -102,7 +102,7 @@ public sealed class SecurityReportReadabilityTests : IDisposable
     {
         var md = SecurityReportBuilder.Build(DastSarif("Target serves plaintext http://", target), target: target).ToMarkdown();
 
-        Assert.Equal(local, SecurityReport.IsLocalUrl(target));
+        Assert.Equal(local, LocalAddress.IsOnThisMachine(target));
         Assert.Contains(local ? $"**Target**: `{target}`" : $"**Target**: <{target}>", md, StringComparison.Ordinal);
         Assert.Contains(local ? $"# Security scan report — `{target}`" : $"# Security scan report — {target}", md, StringComparison.Ordinal);
     }

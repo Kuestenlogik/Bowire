@@ -77,6 +77,8 @@ public sealed class MqttCleartextProbeIntegrationTests : IAsyncLifetime
         // CWE-319 rather than a broken-auth code: the credential is correct and
         // required, it is the transport that gives it away.
         Assert.Equal("CWE-319", f.Template.Recording.Vulnerability?.Cwe);
+        // The broker is on loopback, so the CONNECT never crossed a network (#1147).
+        Assert.Equal("info", f.Template.Recording.Vulnerability?.Severity);
     }
 
     [Fact]

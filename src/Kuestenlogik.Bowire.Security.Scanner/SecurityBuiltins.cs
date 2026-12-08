@@ -82,7 +82,7 @@ internal static class SecurityBuiltins
         Justification = "See CA5398 — the enumeration is the purpose.")]
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5397:Do not use deprecated SslProtocols values",
         Justification = "See CA5364.")]
-    private static async Task<IReadOnlyList<ScanFinding>> TlsVersionEnumerationAsync(string target, CancellationToken ct)
+    internal static async Task<IReadOnlyList<ScanFinding>> TlsVersionEnumerationAsync(string target, CancellationToken ct)
     {
         var findings = new List<ScanFinding>();
 
@@ -99,11 +99,21 @@ internal static class SecurityBuiltins
             // Plain HTTP — not a TLS-version question. Flag this as
             // its OWN finding (HTTP-in-2026 is a downgrade-attack
             // vector); skip the per-version probes.
+            //
+            // #1147 — on loopback the plaintext never crosses a network (a
+            // scan in CI runs against a host on the runner), so the finding
+            // is info: it still says that TLS went untested, and what the
+            // same plaintext is worth once the service is reached over a
+            // network. The unspecified address (0.0.0.0, ::) is not loopback
+            // and stays high.
+            var onLoopback = LocalAddress.IsLoopback(target);
             findings.Add(new ScanFinding
             {
-                Template = SyntheticTemplate.PlaintextHttp(),
+                Template = onLoopback ? SyntheticTemplate.PlaintextHttpOnLoopback() : SyntheticTemplate.PlaintextHttp(),
                 Status = ScanFindingStatus.Vulnerable,
-                Detail = "Target uses plaintext http:// — every request is interceptable on the network. Even read-only APIs leak the URL path + headers (auth tokens, session cookies) over the wire. Enforce https:// at the load balancer / ingress; HSTS preload submission is the long-term fix.",
+                Detail = onLoopback
+                    ? $"Target uses plaintext http:// on loopback ({uri.Host}) — this scan's traffic never left the machine, so nothing was exposed on a network, and TLS was not tested. Once the service is reached over a network, the same plaintext is a high finding (CWE-319): every request, its URL path and headers (auth tokens, session cookies) are interceptable. Scan the deployed https:// endpoint to test its TLS."
+                    : "Target uses plaintext http:// — every request is interceptable on the network. Even read-only APIs leak the URL path + headers (auth tokens, session cookies) over the wire. Enforce https:// at the load balancer / ingress; HSTS preload submission is the long-term fix.",
             });
             return findings;
         }
@@ -337,6 +347,20 @@ internal static class SyntheticTemplate
         severity: "high",
         cvss: 7.4,
         remediation: "Enforce https:// at the load balancer / ingress. Add HSTS (Strict-Transport-Security: max-age=31536000) once https:// is reliable. Submit to the HSTS-preload list for browser-side enforcement.");
+
+    /// <summary>
+    /// #1147 — the same rule for a target on loopback: info, because the
+    /// plaintext never crosses a network. The rule id stays the one of
+    /// <see cref="PlaintextHttp"/>, so a report groups both under one check.
+    /// </summary>
+    public static LoadedTemplate PlaintextHttpOnLoopback() => Build(
+        id: "BWR-BUILTIN-TLS-001",
+        name: "Target serves plaintext http://",
+        cwe: "CWE-319",
+        owaspApi: "API8-2023-SECMISCONF",
+        severity: "info",
+        cvss: null,
+        remediation: "Nothing to fix on loopback. Where the service is reached over a network, enforce https:// at the load balancer / ingress and add HSTS, then scan that endpoint to test its TLS.");
 
     public static LoadedTemplate TlsEnumeration() => Build(
         id: "BWR-BUILTIN-TLS-000",

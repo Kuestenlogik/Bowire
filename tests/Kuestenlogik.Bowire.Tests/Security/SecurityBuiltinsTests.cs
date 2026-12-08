@@ -43,6 +43,40 @@ public sealed class SecurityBuiltinsTests
         Assert.Contains(findings, f => f.Template.Recording.Vulnerability?.Cwe == "CWE-319");
         var plain = findings.Single(f => f.Template.Recording.Vulnerability?.Cwe == "CWE-319");
         Assert.Equal(ScanFindingStatus.Vulnerable, plain.Status);
+        // The upstream listens on loopback (#1147).
+        Assert.Equal("info", plain.Template.Recording.Vulnerability!.Severity);
+    }
+
+    // #1147 — plaintext on loopback never crosses a network: the finding stays,
+    // as info, and says that TLS went untested. The unspecified address and
+    // every other host keep high.
+    [Theory]
+    [InlineData("http://127.0.0.1:6000", "info")]
+    [InlineData("http://127.8.9.10:6000", "info")]
+    [InlineData("http://localhost:5000/api", "info")]
+    [InlineData("http://app.localhost:8080", "info")]
+    [InlineData("http://[::1]:5000", "info")]
+    [InlineData("http://0.0.0.0:8080", "high")]
+    [InlineData("http://[::]:8080", "high")]
+    [InlineData("http://10.0.0.5:4053", "high")]
+    [InlineData("http://api.example.com", "high")]
+    public async Task Plaintext_http_is_info_on_loopback_and_high_everywhere_else(string target, string severity)
+    {
+        var findings = await SecurityBuiltins.TlsVersionEnumerationAsync(target, TestContext.Current.CancellationToken);
+
+        var plain = Assert.Single(findings);
+        Assert.Equal("BWR-BUILTIN-TLS-001", plain.Template.Recording.Vulnerability!.Id);
+        Assert.Equal(severity, plain.Template.Recording.Vulnerability.Severity);
+        Assert.Equal(ScanFindingStatus.Vulnerable, plain.Status);
+        if (severity == "info")
+        {
+            Assert.Null(plain.Template.Recording.Vulnerability.Cvss);
+            Assert.Contains("TLS was not tested", plain.Detail, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Equal(7.4, plain.Template.Recording.Vulnerability.Cvss);
+        }
     }
 
     [Fact]
