@@ -41,6 +41,13 @@ namespace Kuestenlogik.Bowire.Interceptor;
 /// </remarks>
 public static class BowireToolsEndpoints
 {
+    /// <summary>
+    /// Maps the reverse-proxy admin endpoints under <c>{basePath}/api/tools/reverse-proxy</c>:
+    /// list the running proxies, start one and stop one.
+    /// </summary>
+    /// <param name="endpoints">The route builder to add the endpoints to.</param>
+    /// <param name="basePath">The workbench mount path the routes are prefixed with; empty for the root.</param>
+    /// <returns><paramref name="endpoints"/>, for chaining.</returns>
     public static IEndpointRouteBuilder MapBowireToolsEndpoints(
         this IEndpointRouteBuilder endpoints, string basePath)
     {

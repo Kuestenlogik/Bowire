@@ -37,6 +37,14 @@ public static class BowireInterceptorEndpoints
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
+    /// <summary>
+    /// Maps the captured-traffic and mock endpoints twice, under
+    /// <c>{basePath}/api/intercepted</c> and under <c>{basePath}/api/traffic</c>.
+    /// Both prefixes serve the same handlers.
+    /// </summary>
+    /// <param name="endpoints">The route builder to add the endpoints to.</param>
+    /// <param name="basePath">The workbench mount path the routes are prefixed with; empty for the root.</param>
+    /// <returns><paramref name="endpoints"/>, for chaining.</returns>
     public static IEndpointRouteBuilder MapBowireInterceptorEndpoints(
         this IEndpointRouteBuilder endpoints, string basePath)
     {

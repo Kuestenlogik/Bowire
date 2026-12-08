@@ -174,6 +174,18 @@ public static class NucleiTemplateConverter
         return clone;
     }
 
+    /// <summary>
+    /// Converts a template into one attack recording. The transport is the <c>http:</c> block when
+    /// present, else the first of <c>dns:</c>, <c>network:</c>, <c>ssl:</c> and <c>code:</c>; only the
+    /// first request of that block becomes the single probe step, and for HTTP only its first path.
+    /// The matchers become <see cref="BowireRecording.VulnerableWhen"/>, which is <c>null</c> when none translated.
+    /// </summary>
+    /// <param name="template">The parsed template.</param>
+    /// <param name="variableContext">
+    /// Target-bound values for <c>{{BaseURL}}</c>, <c>{{RandStr}}</c> and the other placeholders.
+    /// <c>null</c> leaves the placeholders unresolved, for binding later with <see cref="ResolveVariables"/>.
+    /// </param>
+    /// <returns>The recording, with <c>Attack</c> set and the template's metadata in <c>Vulnerability</c>.</returns>
     public static BowireRecording ToBowireRecording(
         NucleiTemplate template,
         NucleiVariableContext? variableContext = null)

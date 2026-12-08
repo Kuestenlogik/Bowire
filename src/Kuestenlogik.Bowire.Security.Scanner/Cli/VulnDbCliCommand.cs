@@ -16,8 +16,10 @@ namespace Kuestenlogik.Bowire.Security.Scanner.Cli;
 /// </summary>
 public sealed class VulnDbCliCommand : IBowireCliCommand
 {
+    /// <inheritdoc />
     public string Id => "vulndb";
 
+    /// <inheritdoc />
     public Command Build()
     {
         var vulndb = new Command("vulndb",

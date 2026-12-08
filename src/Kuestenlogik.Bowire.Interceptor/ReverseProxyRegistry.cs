@@ -150,6 +150,10 @@ public sealed class ReverseProxyRegistry : IAsyncDisposable
 /// </summary>
 public sealed class ReverseProxyRegistryEntry
 {
+    /// <summary>Records a started proxy host; <see cref="StartedAt"/> is set to the current UTC time.</summary>
+    /// <param name="port">The TCP port the proxy listens on.</param>
+    /// <param name="upstream">The URL every request is forwarded to.</param>
+    /// <param name="host">The running host instance.</param>
     public ReverseProxyRegistryEntry(
         int port,
         Uri upstream,

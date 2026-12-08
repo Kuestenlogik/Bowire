@@ -6,22 +6,9 @@ using Kuestenlogik.Bowire.Security;
 namespace Kuestenlogik.Bowire.Security.Templates.Nuclei;
 
 /// <summary>
-/// Translate a Nuclei <see cref="NucleiHttpRequest.Matchers"/> block into
-/// Bowire's <see cref="AttackPredicate"/> tree. Composes
-/// matcher-condition (and / or) and matcher-internal value-condition
-/// (and / or) onto the predicate's <see cref="AttackPredicate.AllOf"/> /
-/// <see cref="AttackPredicate.AnyOf"/> composites, and folds
-/// <c>negative: true</c> through <see cref="AttackPredicate.Not"/>.
-///
-/// Phase 2b scope: <c>status</c>, <c>word</c>, <c>regex</c> matcher
-/// types — covers most HTTP web-vulnerability templates in the
-/// projectdiscovery/nuclei-templates corpus. <c>part: body</c> and the
-/// implicit / <c>all</c> are supported; <c>part: header</c> and
-/// <c>part: response</c> route through a placeholder that emits
-/// <c>null</c> for the matcher (and is logged at the converter level
-/// as "skipped — header matching lands in Phase 2b+"). Unknown matcher
-/// types likewise emit <c>null</c> — the surrounding predicate-tree
-/// just drops the matcher rather than blocking the whole template.
+/// The response a matcher block is evaluated against. It decides which
+/// Nuclei <c>part:</c> values can be honoured, since Bowire matches over
+/// a single response body per probe.
 /// </summary>
 public enum NucleiMatcherSurface
 {
@@ -57,6 +44,24 @@ public enum NucleiMatcherSurface
     Code,
 }
 
+/// <summary>
+/// Translate a Nuclei <see cref="NucleiHttpRequest.Matchers"/> block into
+/// Bowire's <see cref="AttackPredicate"/> tree. Composes
+/// matcher-condition (and / or) and matcher-internal value-condition
+/// (and / or) onto the predicate's <see cref="AttackPredicate.AllOf"/> /
+/// <see cref="AttackPredicate.AnyOf"/> composites, and folds
+/// <c>negative: true</c> through <see cref="AttackPredicate.Not"/>.
+///
+/// Phase 2b scope: <c>status</c>, <c>word</c>, <c>regex</c> matcher
+/// types — covers most HTTP web-vulnerability templates in the
+/// projectdiscovery/nuclei-templates corpus. <c>part: body</c> and the
+/// implicit / <c>all</c> are supported; <c>part: header</c> and
+/// <c>part: response</c> route through a placeholder that emits
+/// <c>null</c> for the matcher (and is logged at the converter level
+/// as "skipped — header matching lands in Phase 2b+"). Unknown matcher
+/// types likewise emit <c>null</c> — the surrounding predicate-tree
+/// just drops the matcher rather than blocking the whole template.
+/// </summary>
 public static class NucleiMatcherTranslator
 {
     /// <summary>

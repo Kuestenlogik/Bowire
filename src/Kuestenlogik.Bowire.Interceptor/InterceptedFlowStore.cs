@@ -37,6 +37,9 @@ public sealed class InterceptedFlowStore
     private readonly List<Channel<InterceptedFlow>> _subscribers = new();
     private long _nextId;
 
+    /// <summary>Creates an empty store.</summary>
+    /// <param name="capacity">The most flows kept; once exceeded, the oldest flow is evicted. Must be greater than zero.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="capacity"/> is zero or negative.</exception>
     public InterceptedFlowStore(int capacity = 1000)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(capacity);

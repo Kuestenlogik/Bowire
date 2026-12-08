@@ -45,6 +45,15 @@ public static partial class SpiderCommand
     [GeneratedRegex("<loc>\\s*([^<\\s]+)\\s*</loc>", RegexOptions.IgnoreCase)]
     private static partial Regex SitemapLoc();
 
+    /// <summary>
+    /// Crawls the target, prints the discovered endpoint candidates and, when
+    /// <see cref="SpiderOptions.OutJson"/> is set, writes them to that file as JSON.
+    /// </summary>
+    /// <param name="options">The parsed command-line flags.</param>
+    /// <param name="ct">Cancels the crawl.</param>
+    /// <param name="output">Where the report is written; <see cref="Console.Out"/> when <c>null</c>.</param>
+    /// <param name="error">Where the usage line is written; <see cref="Console.Error"/> when <c>null</c>.</param>
+    /// <returns>The process exit code: <c>0</c> on success, <c>2</c> when <see cref="SpiderOptions.Url"/> is not an absolute URL.</returns>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5400:HttpClient may be created without enabling CheckCertificateRevocationList",
         Justification = "CheckCertificateRevocationList is set explicitly in the else branch when the operator hasn't opted into self-signed certs — same posture as ScanCommand.")]
     public static async Task<int> RunAsync(SpiderOptions options, CancellationToken ct, TextWriter? output = null, TextWriter? error = null)
@@ -357,12 +366,26 @@ public sealed record SpiderCandidate(string Method, string Url, string Source, i
 /// <summary>Options for <c>bowire scan spider</c>.</summary>
 public sealed class SpiderOptions
 {
+    /// <summary>Absolute base URL to crawl; robots.txt, the sitemap and the OpenAPI probes are resolved against its authority. Required.</summary>
     public string Url { get; init; } = "";
+    /// <summary>
+    /// Hostnames or <c>*.</c>-prefixed globs a candidate's host must match to be kept.
+    /// Empty = only the host of <see cref="Url"/>.
+    /// </summary>
     public IList<string> Scope { get; init; } = new List<string>();
+    /// <summary>Headers sent on every request, each as <c>Name: value</c>; entries without a colon are ignored.</summary>
     public IList<string> AuthHeaders { get; init; } = new List<string>();
+    /// <summary>HTTP client timeout in seconds. Default 30; zero or negative also means 30.</summary>
     public int TimeoutSeconds { get; init; } = 30;
+    /// <summary>
+    /// Skip probing and following paths that robots.txt disallows. Default <c>true</c>. The disallowed paths are still
+    /// listed as candidates, since they often point at interesting endpoints.
+    /// </summary>
     public bool RespectRobots { get; init; } = true;
+    /// <summary>Accept self-signed or otherwise untrusted TLS certificates on the target. Off by default.</summary>
     public bool AllowSelfSignedCerts { get; init; }
+    /// <summary>The most candidates collected; further discoveries are dropped. Default 500.</summary>
     public int MaxCandidates { get; init; } = 500;
+    /// <summary>File path the candidates are written to as JSON. Null = console report only.</summary>
     public string? OutJson { get; init; }
 }

@@ -43,8 +43,10 @@ public sealed class AuthFlowDefinition
 /// <summary>One request in an <see cref="AuthFlowDefinition"/>.</summary>
 public sealed class AuthStep
 {
+    /// <summary>HTTP method, case-insensitive. Default <c>POST</c>; blank also means <c>POST</c>.</summary>
     [JsonPropertyName("method")] public string Method { get; init; } = "POST";
 
+    /// <summary>Request URL (supports <c>{{var}}</c> / <c>{{env.NAME}}</c>). Required; a blank URL fails the flow.</summary>
     [JsonPropertyName("url")] public string Url { get; init; } = "";
 
     /// <summary>Request headers (values support <c>{{var}}</c> / <c>{{env.NAME}}</c>).</summary>

@@ -200,6 +200,7 @@ public sealed class BowireReverseProxyHost : IAsyncDisposable
         }
     }
 
+    /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
         if (_disposed) return;

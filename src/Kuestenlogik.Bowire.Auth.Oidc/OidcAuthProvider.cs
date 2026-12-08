@@ -53,7 +53,9 @@ namespace Kuestenlogik.Bowire.Auth.Oidc;
 /// </summary>
 public sealed class OidcAuthProvider : IBowireAuthProvider
 {
+    /// <inheritdoc />
     public string Id => "oidc";
+    /// <inheritdoc />
     public string Name => "OpenID Connect";
 
     /// <summary>
@@ -69,6 +71,7 @@ public sealed class OidcAuthProvider : IBowireAuthProvider
     /// </summary>
     private IReadOnlyDictionary<string, string>? _requiredClaims;
 
+    /// <inheritdoc />
     public void AddAuthentication(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -117,6 +120,7 @@ public sealed class OidcAuthProvider : IBowireAuthProvider
             o => o.SaveToken = true);
     }
 
+    /// <inheritdoc />
     public void BuildDefaultPolicy(AuthorizationPolicyBuilder policy)
     {
         ArgumentNullException.ThrowIfNull(policy);

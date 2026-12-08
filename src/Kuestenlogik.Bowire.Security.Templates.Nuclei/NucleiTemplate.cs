@@ -18,8 +18,11 @@ namespace Kuestenlogik.Bowire.Security.Templates.Nuclei;
 /// </summary>
 public sealed class NucleiTemplate
 {
+    /// <summary>The template's top-level <c>id</c>; empty when the YAML has none.</summary>
     public string Id { get; set; } = "";
+    /// <summary>The <c>info:</c> block; all fields empty when the template has none.</summary>
     public NucleiInfo Info { get; set; } = new();
+    /// <summary>The <c>http:</c> block, one entry per request. Empty for non-HTTP templates.</summary>
     public List<NucleiHttpRequest> Http { get; init; } = [];
 
     /// <summary>The <c>dns:</c> block — Phase 2g's first non-HTTP transport pass.
@@ -159,11 +162,20 @@ public sealed class NucleiDnsRequest
 /// severity, references, tags, the human-readable name + description.</summary>
 public sealed class NucleiInfo
 {
+    /// <summary>Human-readable template name; empty when absent.</summary>
     public string Name { get; set; } = "";
+    /// <summary>The <c>author</c> scalar as written, often a comma-separated list; empty when absent.</summary>
     public string Author { get; set; } = "";
+    /// <summary>
+    /// The <c>severity</c> scalar as written (<c>critical</c>, <c>high</c>, <c>medium</c>, <c>low</c>, <c>info</c>,
+    /// in any casing); empty when absent. The converter treats unknown values as <c>info</c>.
+    /// </summary>
     public string Severity { get; set; } = "";
+    /// <summary>Free-text description; empty when absent.</summary>
     public string Description { get; set; } = "";
+    /// <summary>Reference URLs; a single scalar becomes a one-entry list.</summary>
     public List<string> Reference { get; init; } = [];
+    /// <summary>Category tags; a scalar such as <c>cve,rce</c> is split on commas.</summary>
     public List<string> Tags { get; init; } = [];
 }
 

@@ -11,8 +11,14 @@ namespace Kuestenlogik.Bowire.Security.Scanner;
 /// <summary>Raised when an auth flow (#190) is misconfigured or fails to yield a token.</summary>
 public sealed class AuthFlowException : Exception
 {
+    /// <summary>Creates the exception with the given message.</summary>
+    /// <param name="message">What was misconfigured or which step failed.</param>
     public AuthFlowException(string message) : base(message) { }
+    /// <summary>Creates the exception with the given message and the failure that caused it.</summary>
+    /// <param name="message">What was misconfigured or which step failed.</param>
+    /// <param name="inner">The underlying failure, such as an HTTP or JSON error.</param>
     public AuthFlowException(string message, Exception inner) : base(message, inner) { }
+    /// <summary>Creates the exception with the default message.</summary>
     public AuthFlowException() { }
 }
 

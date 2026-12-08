@@ -15,6 +15,7 @@ namespace Kuestenlogik.Bowire.Security.Scanner;
 /// </summary>
 public sealed class ScannerProbeRunner : ISecurityScanProbeRunner
 {
+    /// <inheritdoc />
     public async Task<IReadOnlyList<OrchestratedFinding>> RunAsync(OrchestratorEndpoint endpoint, string target, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(endpoint);

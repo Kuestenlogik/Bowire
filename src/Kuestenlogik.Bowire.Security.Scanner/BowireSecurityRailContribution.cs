@@ -27,17 +27,25 @@ namespace Kuestenlogik.Bowire.Security.Scanner;
 /// </remarks>
 public sealed class BowireSecurityRailContribution : IBowireRailContribution
 {
+    /// <inheritdoc />
     public string Id => "security";
+    /// <inheritdoc />
     public string DisplayName => "Security";
+    /// <inheritdoc />
     public string IconKey => "shield";
+    /// <inheritdoc />
     public int SortIndex => 1100;
+    /// <inheritdoc />
     public string Group => "hardening";
+    /// <inheritdoc />
     public string SidebarKind => "security";
 
     // #306 / #314 — renderer-key seam: core resolves these from
     // window.__bowireRailRenderers (registered by the security.js
     // fragment this package now embeds) instead of hardcoded railMode /
     // switch arms.
+    /// <inheritdoc />
     public string? SidebarRendererKey => "securitySidebar";
+    /// <inheritdoc />
     public string? MainPaneRendererKey => "securityMain";
 }

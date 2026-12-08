@@ -35,6 +35,7 @@ public sealed class OwaspScanEndpoints : IBowireEndpointContribution
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
+    /// <inheritdoc />
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5400:HttpClient may be created without enabling CheckCertificateRevocationList",
         Justification = "CRL is set explicitly below based on the caller's allowSelfSignedCerts choice, mirroring the fuzz endpoint.")]
     public void MapEndpoints(IEndpointRouteBuilder endpoints, string basePath)

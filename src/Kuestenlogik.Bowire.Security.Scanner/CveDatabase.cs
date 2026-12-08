@@ -40,8 +40,11 @@ public sealed class CveDatabase
 {
     private readonly IReadOnlyList<CveEntry> _entries;
 
+    /// <summary>Wraps the given entries as they are; the list is not copied.</summary>
+    /// <param name="entries">The CVE records to match against.</param>
     public CveDatabase(IReadOnlyList<CveEntry> entries) => _entries = entries;
 
+    /// <summary>The number of CVE records in the database.</summary>
     public int Count => _entries.Count;
 
     private static readonly JsonSerializerOptions s_json = new()

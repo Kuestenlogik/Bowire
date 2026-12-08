@@ -159,22 +159,35 @@ public static class VulnDbCache
 /// <summary>The <c>templates-index.json</c> document shape (schema 1).</summary>
 public sealed record VulnDbIndex
 {
+    /// <summary>Index format version; <c>1</c> for the shape described here.</summary>
     [JsonPropertyName("schema")] public int Schema { get; init; }
+    /// <summary>When the index was generated, in Unix milliseconds; <c>0</c> when the generator pinned it for reproducible builds.</summary>
     [JsonPropertyName("generatedAt")] public long GeneratedAt { get; init; }
+    /// <summary>Number of templates the index lists.</summary>
     [JsonPropertyName("count")] public int Count { get; init; }
+    /// <summary>One summary row per template, sorted by protocol then id.</summary>
     [JsonPropertyName("templates")] public IReadOnlyList<VulnDbIndexEntry> Templates { get; init; } = [];
 }
 
 /// <summary>One row of the template index — the per-template summary metadata.</summary>
 public sealed record VulnDbIndexEntry
 {
+    /// <summary>The template's own <c>id</c>.</summary>
     [JsonPropertyName("id")] public string? Id { get; init; }
+    /// <summary>Template file path relative to the cache's <c>templates/</c> folder, with forward slashes.</summary>
     [JsonPropertyName("path")] public string? Path { get; init; }
+    /// <summary>The template's human-readable name; <c>null</c> when it declares none.</summary>
     [JsonPropertyName("name")] public string? Name { get; init; }
+    /// <summary>The protocol folder the template lives in (first segment of <see cref="Path"/>), e.g. <c>graphql</c>.</summary>
     [JsonPropertyName("protocol")] public string? Protocol { get; init; }
+    /// <summary>All protocols the template declares under <c>vulnerability.protocols</c>; empty when it declares none.</summary>
     [JsonPropertyName("protocols")] public IReadOnlyList<string> Protocols { get; init; } = [];
+    /// <summary>The declared severity (e.g. <c>medium</c>); <c>null</c> when absent.</summary>
     [JsonPropertyName("severity")] public string? Severity { get; init; }
+    /// <summary>The declared CVSS base score (0–10); <c>null</c> when absent.</summary>
     [JsonPropertyName("cvss")] public double? Cvss { get; init; }
+    /// <summary>The declared CWE id (e.g. <c>CWE-200</c>); <c>null</c> when absent.</summary>
     [JsonPropertyName("cwe")] public string? Cwe { get; init; }
+    /// <summary>The OWASP API Top 10 entry the template maps to (e.g. <c>API3-2023-BOPLA</c>); <c>null</c> when absent.</summary>
     [JsonPropertyName("owaspApi")] public string? OwaspApi { get; init; }
 }

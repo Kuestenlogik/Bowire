@@ -21,8 +21,11 @@ namespace Kuestenlogik.Bowire.Security.Scanner.Cli;
 /// </summary>
 public sealed class ScanCliCommand : IBowireCliCommand
 {
+    /// <inheritdoc />
     public string Id => "scan";
 
+    /// <inheritdoc />
+    /// <remarks>Uses the default Nuclei limits; see <see cref="Build(IConfiguration?)"/>.</remarks>
     public Command Build() => Build(configuration: null);
 
     /// <inheritdoc />

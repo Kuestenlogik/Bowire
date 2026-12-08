@@ -70,6 +70,7 @@ public sealed class DnsClientAnswerSource : IDnsAnswerSource
         _client = new LookupClient(options);
     }
 
+    /// <inheritdoc />
     public async Task<DnsProbeAnswer> QueryAsync(string name, string recordType, CancellationToken ct)
     {
         var type = DnsProbeExecutor.ParseRecordType(recordType);

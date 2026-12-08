@@ -390,7 +390,13 @@ public sealed class InteractshClient : IOastClient
 /// <summary>Raised when the interaction server rejects a register / poll.</summary>
 public sealed class OastException : Exception
 {
+    /// <summary>Creates the exception with the default message.</summary>
     public OastException() { }
+    /// <summary>Creates the exception with the given message.</summary>
+    /// <param name="message">What the interaction server refused.</param>
     public OastException(string message) : base(message) { }
+    /// <summary>Creates the exception with the given message and the failure that caused it.</summary>
+    /// <param name="message">What the interaction server refused.</param>
+    /// <param name="innerException">The underlying failure, such as an HTTP or decryption error.</param>
     public OastException(string message, Exception innerException) : base(message, innerException) { }
 }

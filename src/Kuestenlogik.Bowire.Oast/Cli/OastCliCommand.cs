@@ -14,8 +14,10 @@ namespace Kuestenlogik.Bowire.Oast.Cli;
 /// </summary>
 public sealed class OastCliCommand : IBowireCliCommand
 {
+    /// <inheritdoc />
     public string Id => "oast";
 
+    /// <inheritdoc />
     public Command Build()
     {
         var oast = new Command("oast",

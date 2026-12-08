@@ -1448,7 +1448,12 @@ internal sealed record LoadedTemplate(string Path, BowireRecording Recording, st
 /// <summary>Bag of <c>bowire scan</c> CLI options resolved from System.CommandLine.</summary>
 public sealed class ScanOptions
 {
+    /// <summary>Base URL of the target to scan (e.g. <c>https://api.example.com</c>); its scheme picks the protocol probes. Required.</summary>
     public string Target { get; init; } = "";
+    /// <summary>
+    /// Directory searched recursively for Bowire-format <c>*.json</c> vulnerability templates.
+    /// Null → no directory, unless the scan falls back to the local template cache (see <see cref="VulnDbCacheRoot"/>).
+    /// </summary>
     public string? Templates { get; init; }
 
     /// <summary>
@@ -1557,9 +1562,16 @@ public sealed class ScanOptions
     /// <summary>Operator-supplied expected-topic scope for the MQTT wildcard-subscribe active probe (#396).</summary>
     public IList<string> ActiveExpectedTopics { get; init; } = new List<string>();
 
+    /// <summary>Path to a single Bowire-format <c>*.json</c> template; combinable with <see cref="Templates"/>. Null = none.</summary>
     public string? Template { get; init; }
+    /// <summary>File path the findings are written to as a SARIF report. Null = no SARIF output.</summary>
     public string? OutSarif { get; init; }
+    /// <summary>
+    /// Lowest severity reported as a finding: <c>low</c>, <c>medium</c>, <c>high</c> or <c>critical</c>
+    /// (case-insensitive). Templates below it are reported as skipped. Null = any severity.
+    /// </summary>
     public string? MinSeverity { get; init; }
+    /// <summary>Per-probe timeout in seconds, also used as the HTTP client timeout. Default 30.</summary>
     public int TimeoutSeconds { get; init; } = 30;
 
     /// <summary>
@@ -1588,7 +1600,12 @@ public sealed class ScanOptions
     /// </summary>
     public IList<string> CodeTemplateInterpreters { get; init; } = new List<string>();
 
+    /// <summary>Accept self-signed or otherwise untrusted TLS certificates on the target. Off by default.</summary>
     public bool AllowSelfSignedCerts { get; init; }
+    /// <summary>
+    /// Run the built-in passive checks (TLS versions, version-disclosing headers, verbose errors, banner CVE lookup).
+    /// Default <c>true</c>; skipped for targets that are not http/https.
+    /// </summary>
     public bool RunBuiltins { get; init; } = true;
     /// <summary>
     /// Hostname-glob patterns the scanner is allowed to probe. Each

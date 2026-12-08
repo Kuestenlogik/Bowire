@@ -249,12 +249,27 @@ public sealed class NucleiVariableContext
         return value;
     }
 
+    /// <summary>Value of <c>{{BaseURL}}</c>: scheme, host, non-default port and base path, without a trailing slash (e.g. <c>https://api.example.com:8443/v2</c>).</summary>
     public string BaseUrl { get; }
+    /// <summary>Value of <c>{{Hostname}}</c>: the host plus <c>:port</c> when the port is not the scheme's default.</summary>
     public string Hostname { get; }
+    /// <summary>Value of <c>{{Host}}</c> and <c>{{FQDN}}</c>: the bare host name, without port.</summary>
     public string Host { get; }
+    /// <summary>Value of <c>{{Port}}</c>: the target's port as a decimal string, including a default port such as <c>443</c>.</summary>
     public string Port { get; }
+    /// <summary>Value of <c>{{Path}}</c>: the target URL's base path without a trailing slash; empty for the root.</summary>
     public string Path { get; }
 
+    /// <summary>
+    /// Creates a context from already-split target parts. Most callers use <see cref="FromTarget"/>,
+    /// which derives them from a URL.
+    /// </summary>
+    /// <param name="baseUrl">The <see cref="BaseUrl"/> value.</param>
+    /// <param name="hostname">The <see cref="Hostname"/> value.</param>
+    /// <param name="host">The <see cref="Host"/> value.</param>
+    /// <param name="port">The <see cref="Port"/> value.</param>
+    /// <param name="path">The <see cref="Path"/> value.</param>
+    /// <param name="random">Source for random placeholders such as <c>{{RandStr}}</c>; seed it for reproducible values.</param>
     public NucleiVariableContext(
         string baseUrl, string hostname, string host, string port, string path, Random random)
     {
