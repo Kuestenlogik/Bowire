@@ -155,6 +155,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [23](https://github.com/Kuestenlogik/Bowire.Templates/issues/23) | Templates | [Scaffolded plugins start without a known advisory: SignalR.Client and TestHost pins to 10.0.13](#issue-kuestenlogik-bowire-templates-23) | ✅ Done | `area:plugin-sdk` |
 | [25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) | Templates | [No suppression without a reason in the template package](#issue-kuestenlogik-bowire-templates-25) | ✅ Done |  |
 
+### Backlog (not yet scheduled)
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [1156](https://github.com/Kuestenlogik/Bowire/issues/1156) | Bowire | [NATS: a plain publish can be reported OK although the message never left the client](#issue-kuestenlogik-bowire-1156) | ⬜ Open |  |
+
 ## Details
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
@@ -540,6 +546,12 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 #### <a id="issue-kuestenlogik-bowire-templates-25"></a>✅ Done · [Kuestenlogik/Bowire.Templates#25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) No suppression without a reason in the template package
 
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
+
+### Backlog (not yet scheduled)
+
+#### <a id="issue-kuestenlogik-bowire-1156"></a>⬜ Open · [#1156](https://github.com/Kuestenlogik/Bowire/issues/1156) NATS: a plain publish can be reported OK although the message never left the client
+
+Found while gating #1154: `NatsTraceContextTests.A_Publish_Carries_The_Calls_Trace_Context` (added in #1125) hung for two hours waiting for the published message. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1156)
 
 ---
 
