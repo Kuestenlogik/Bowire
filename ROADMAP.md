@@ -155,12 +155,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [23](https://github.com/Kuestenlogik/Bowire.Templates/issues/23) | Templates | [Scaffolded plugins start without a known advisory: SignalR.Client and TestHost pins to 10.0.13](#issue-kuestenlogik-bowire-templates-23) | ✅ Done | `area:plugin-sdk` |
 | [25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) | Templates | [No suppression without a reason in the template package](#issue-kuestenlogik-bowire-templates-25) | ✅ Done |  |
 
-### Backlog (not yet scheduled)
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [1155](https://github.com/Kuestenlogik/Bowire/issues/1155) | Bowire | [Make the types that are public only by accident internal](#issue-kuestenlogik-bowire-1155) | ⬜ Backlog |  |
-
 ## Details
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
@@ -546,12 +540,6 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 #### <a id="issue-kuestenlogik-bowire-templates-25"></a>✅ Done · [Kuestenlogik/Bowire.Templates#25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) No suppression without a reason in the template package
 
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
-
-### Backlog (not yet scheduled)
-
-#### <a id="issue-kuestenlogik-bowire-1155"></a>⬜ Backlog · [#1155](https://github.com/Kuestenlogik/Bowire/issues/1155) Make the types that are public only by accident internal
-
-Found while documenting the public API (#782). These types are public, but only their own project, its tests or the host's discovery use them. Each one becomes `internal` (with `InternalsVisibleTo` for tests where needed), or stays public with a stated reason. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1155)
 
 ---
 
