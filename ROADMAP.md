@@ -158,6 +158,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [23](https://github.com/Kuestenlogik/Bowire.Templates/issues/23) | Templates | [Scaffolded plugins start without a known advisory: SignalR.Client and TestHost pins to 10.0.13](#issue-kuestenlogik-bowire-templates-23) | ✅ Done | `area:plugin-sdk` |
 | [25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) | Templates | [No suppression without a reason in the template package](#issue-kuestenlogik-bowire-templates-25) | ✅ Done |  |
 
+### Backlog (not yet scheduled)
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [1160](https://github.com/Kuestenlogik/Bowire/issues/1160) | Bowire | [NatsTraceContextTests: the JetStream test cannot connect to its nats-server under full-suite load](#issue-kuestenlogik-bowire-1160) | ⬜ Backlog |  |
+
 ## Details
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
@@ -555,6 +561,12 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 #### <a id="issue-kuestenlogik-bowire-templates-25"></a>✅ Done · [Kuestenlogik/Bowire.Templates#25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) No suppression without a reason in the template package
 
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
+
+### Backlog (not yet scheduled)
+
+#### <a id="issue-kuestenlogik-bowire-1160"></a>⬜ Backlog · [#1160](https://github.com/Kuestenlogik/Bowire/issues/1160) NatsTraceContextTests: the JetStream test cannot connect to its nats-server under full-suite load
+
+`NatsTraceContextTests.A_JetStream_Message_Names_Its_Trace_Context_In_Its_Frame` failed once in a full `dotnet test --solution Kuestenlogik.Bowire.slnx -c Release` run (2026-12-09, commit for #682, which does not touch NATS): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1160)
 
 ---
 
