@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**5/17 done** · 12 backlog
+**6/18 done** · 12 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -26,12 +26,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
 | [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ⬜ Backlog |  |
-| [1148](https://github.com/Kuestenlogik/Bowire/issues/1148) | Bowire | [Socket.IO: events from AsyncAPI, learned while listening and configured, instead of a 2-second sniff](#issue-kuestenlogik-bowire-1148) | ⬜ Backlog |  |
 | [1150](https://github.com/Kuestenlogik/Bowire/issues/1150) | Bowire | [AsyncAPI: message payload schemas become the form fields of send and receive operations](#issue-kuestenlogik-bowire-1150) | ⬜ Backlog |  |
+| [1151](https://github.com/Kuestenlogik/Bowire/issues/1151) | Bowire | [Socket.IO: learned events survive a restart](#issue-kuestenlogik-bowire-1151) | ⬜ Backlog |  |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ✅ Done |  |
 | [1127](https://github.com/Kuestenlogik/Bowire/issues/1127) | Bowire | [Frames of a duplex channel never reach the field detectors](#issue-kuestenlogik-bowire-1127) | ✅ Done |  |
 | [1131](https://github.com/Kuestenlogik/Bowire/issues/1131) | Bowire | [Reusing a tab for a method that streams in another tab closes that stream](#issue-kuestenlogik-bowire-1131) | ✅ Done |  |
 | [1147](https://github.com/Kuestenlogik/Bowire/issues/1147) | Bowire | [Plaintext http:// on a loopback target is reported as high](#issue-kuestenlogik-bowire-1147) | ✅ Done |  |
+| [1148](https://github.com/Kuestenlogik/Bowire/issues/1148) | Bowire | [Socket.IO: events from AsyncAPI, learned while listening and configured, instead of a 2-second sniff](#issue-kuestenlogik-bowire-1148) | ✅ Done |  |
 | [1149](https://github.com/Kuestenlogik/Bowire/issues/1149) | Bowire | [Explore sidebar shows the Socket.IO service as 'IO'](#issue-kuestenlogik-bowire-1149) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
@@ -205,13 +206,13 @@ Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
 
 Follow-up of #1052, which ships the trace convention (a top-level `traceparent` in a frame, the `trace.parent` kind), stamps every call Bowire makes, and reads it from MQTT v5 user properties. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1125)
 
-#### <a id="issue-kuestenlogik-bowire-1148"></a>⬜ Backlog · [#1148](https://github.com/Kuestenlogik/Bowire/issues/1148) Socket.IO: events from AsyncAPI, learned while listening and configured, instead of a 2-second sniff
-
-The Socket.IO plugin's discovery connects, listens for a fixed 2 s (`Task.Delay(2000)`), and turns every event it hears in that time into a `listen` method next to the generic `emit` and `listen`. That leaves the tree incomplete in three ways: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1148)
-
 #### <a id="issue-kuestenlogik-bowire-1150"></a>⬜ Backlog · [#1150](https://github.com/Kuestenlogik/Bowire/issues/1150) AsyncAPI: message payload schemas become the form fields of send and receive operations
 
 AsyncAPI methods carry no fields: `BuildV3Method` (and the v2 path) gives every operation an empty input and output type. A document with message payload schemas therefore shows no form in the workbench, for any binding (MQTT, Kafka, WebSocket, NATS, Socket.IO …). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1150)
+
+#### <a id="issue-kuestenlogik-bowire-1151"></a>⬜ Backlog · [#1151](https://github.com/Kuestenlogik/Bowire/issues/1151) Socket.IO: learned events survive a restart
+
+Since #1148, the Socket.IO plugin learns every event a listen receives or an emit sends, per URL, and lists it at the next discovery. The catalog lives in memory: when the host restarts, the learned events are gone until traffic shows them again. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1151)
 
 #### <a id="issue-kuestenlogik-bowire-1017"></a>✅ Done · [#1017](https://github.com/Kuestenlogik/Bowire/issues/1017) bowire discover refuses the grpcweb@ hint that list and the workbench accept
 
@@ -228,6 +229,10 @@ Found while browser-checking the Akka plugin's cluster topology (Kuestenlogik/Bo
 #### <a id="issue-kuestenlogik-bowire-1147"></a>✅ Done · [#1147](https://github.com/Kuestenlogik/Bowire/issues/1147) Plaintext http:// on a loopback target is reported as high
 
 `BWR-BUILTIN-TLS-001` (src/Kuestenlogik.Bowire.Security.Scanner/SecurityBuiltins.cs) reports "Target serves plaintext http://" as **high** (CVSS 7.4) for every http:// target, also one on loopback. In CI the scan runs against a host on the runner (e.g. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1147)
+
+#### <a id="issue-kuestenlogik-bowire-1148"></a>✅ Done · [#1148](https://github.com/Kuestenlogik/Bowire/issues/1148) Socket.IO: events from AsyncAPI, learned while listening and configured, instead of a 2-second sniff
+
+The Socket.IO plugin's discovery connects, listens for a fixed 2 s (`Task.Delay(2000)`), and turns every event it hears in that time into a `listen` method next to the generic `emit` and `listen`. That leaves the tree incomplete in three ways: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1148)
 
 #### <a id="issue-kuestenlogik-bowire-1149"></a>✅ Done · [#1149](https://github.com/Kuestenlogik/Bowire/issues/1149) Explore sidebar shows the Socket.IO service as 'IO'
 
