@@ -12,14 +12,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
 
-**12/24 done** · 12 backlog
+**13/24 done** · 11 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [639](https://github.com/Kuestenlogik/Bowire/issues/639) | Bowire | [SCIM: live Okta and Entra ID provisioning round-trips](#issue-kuestenlogik-bowire-639) | ⬜ Backlog | `area:workbench` |
 | [667](https://github.com/Kuestenlogik/Bowire/issues/667) | Bowire | [Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench](#issue-kuestenlogik-bowire-667) | ⬜ Backlog | `area:multi` |
 | [670](https://github.com/Kuestenlogik/Bowire/issues/670) | Bowire | [Get listed where developers and models actually look](#issue-kuestenlogik-bowire-670) | ⬜ Backlog | `area:site` |
-| [682](https://github.com/Kuestenlogik/Bowire/issues/682) | Bowire | [Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password](#issue-kuestenlogik-bowire-682) | ⬜ Backlog | `area:workbench` |
 | [1047](https://github.com/Kuestenlogik/Bowire/issues/1047) | Bowire | [Winget: notice when a submitted PR is refused by validation](#issue-kuestenlogik-bowire-1047) | ⬜ Backlog |  |
 | [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
@@ -28,6 +27,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1157](https://github.com/Kuestenlogik/Bowire/issues/1157) | Bowire | [Secret sources: AWS Secrets Manager (`{{awssm.…}}`)](#issue-kuestenlogik-bowire-1157) | ⬜ Backlog |  |
 | [1158](https://github.com/Kuestenlogik/Bowire/issues/1158) | Bowire | [Secret sources: Azure Key Vault (`{{akv.…}}`)](#issue-kuestenlogik-bowire-1158) | ⬜ Backlog |  |
 | [1159](https://github.com/Kuestenlogik/Bowire/issues/1159) | Bowire | [Secret sources: 1Password (`{{onepassword.…}}`)](#issue-kuestenlogik-bowire-1159) | ⬜ Backlog |  |
+| [682](https://github.com/Kuestenlogik/Bowire/issues/682) | Bowire | [Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password](#issue-kuestenlogik-bowire-682) | ✅ Done | `area:workbench` |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ✅ Done |  |
 | [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ✅ Done |  |
 | [1127](https://github.com/Kuestenlogik/Bowire/issues/1127) | Bowire | [Frames of a duplex channel never reach the field detectors](#issue-kuestenlogik-bowire-1127) | ✅ Done |  |
@@ -187,12 +187,6 @@ Mockoon has [playground.mockoon.com](https://mockoon.com/playground/) — a publ
 
 Six credible competitors turned up during the competitive survey **via openalternative.co**. Bowire was not there. That is the whole diagnosis: when a developer — or a language model — asks for "open source Postman alternative", the answer is assembled from these directories, not from bowire.io. [[more]](https://github.com/Kuestenlogik/Bowire/issues/670)
 
-#### <a id="issue-kuestenlogik-bowire-682"></a>⬜ Backlog · [#682](https://github.com/Kuestenlogik/Bowire/issues/682) Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password
-
-> `area:workbench`
-
-Bowire has the keyring — `{{keyring.*}}` resolves a secret from the machine's credential store, and `bowire test --keyring` reads them in CI. That solves the single-developer case well. [[more]](https://github.com/Kuestenlogik/Bowire/issues/682)
-
 #### <a id="issue-kuestenlogik-bowire-1047"></a>⬜ Backlog · [#1047](https://github.com/Kuestenlogik/Bowire/issues/1047) Winget: notice when a submitted PR is refused by validation
 
 The winget workflow ends when `wingetcreate submit` has opened the PR against microsoft/winget-pkgs, and reports green. Whether Microsoft's validation accepts that PR is never looked at. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1047)
@@ -226,6 +220,12 @@ Follow-up of #682, which ships the secret-source seam and HashiCorp Vault. [[mor
 #### <a id="issue-kuestenlogik-bowire-1159"></a>⬜ Backlog · [#1159](https://github.com/Kuestenlogik/Bowire/issues/1159) Secret sources: 1Password (`{{onepassword.…}}`)
 
 Follow-up of #682, which ships the secret-source seam and HashiCorp Vault. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1159)
+
+#### <a id="issue-kuestenlogik-bowire-682"></a>✅ Done · [#682](https://github.com/Kuestenlogik/Bowire/issues/682) Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password
+
+> `area:workbench`
+
+Bowire has the keyring — `{{keyring.*}}` resolves a secret from the machine's credential store, and `bowire test --keyring` reads them in CI. That solves the single-developer case well. [[more]](https://github.com/Kuestenlogik/Bowire/issues/682)
 
 #### <a id="issue-kuestenlogik-bowire-1017"></a>✅ Done · [#1017](https://github.com/Kuestenlogik/Bowire/issues/1017) bowire discover refuses the grpcweb@ hint that list and the workbench accept
 
