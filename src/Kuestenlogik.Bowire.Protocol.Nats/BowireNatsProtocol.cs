@@ -257,6 +257,12 @@ public sealed class BowireNatsProtocol : IBowireProtocol, IBowireManualEntry, Ku
                     }
                     await conn.PublishAsync<byte[]>(subject, payloadBytes, headers: traceHeaders, replyTo: replyTo, cancellationToken: ct)
                         .ConfigureAwait(false);
+                    // #1156 - PublishAsync only queues the message, and the
+                    // connection is disposed right after this call, which
+                    // can drop what is still buffered. The server answers a
+                    // PING only after the PUB before it, so the PONG says it
+                    // has the message: OK below then means sent.
+                    await conn.PingAsync(ct).ConfigureAwait(false);
                     sw.Stop();
                     return new InvokeResult(
                         JsonSerializer.Serialize(new

@@ -32,6 +32,9 @@ public sealed class NatsTraceContextTests : IClassFixture<NatsServerFixture>
 
     public NatsTraceContextTests(NatsServerFixture broker) => _broker = broker;
 
+    /// <summary>Upper bound for a message to reach the subscriber; it arrives in milliseconds.</summary>
+    private static readonly TimeSpan s_arrival = TimeSpan.FromSeconds(10);
+
     [Fact]
     public async Task A_Publish_Carries_The_Calls_Trace_Context()
     {
@@ -45,7 +48,8 @@ public sealed class NatsTraceContextTests : IClassFixture<NatsServerFixture>
             _broker.ServerUrl, "(root)", "nats/trace.publish/publish", ["""{"order":42}"""], false, s_metadata, ct);
         Assert.True(result.Status == "OK", result.Status);
 
-        var msg = await sub.Msgs.ReadAsync(ct);
+        // A message that never arrives fails the test instead of hanging the run (#1156).
+        var msg = await sub.Msgs.ReadAsync(ct).AsTask().WaitAsync(s_arrival, ct);
         Assert.NotNull(msg.Headers);
         Assert.Equal(TraceParent, msg.Headers["traceparent"].ToString());
         Assert.Equal("vendor=1", msg.Headers["tracestate"].ToString());
@@ -61,7 +65,7 @@ public sealed class NatsTraceContextTests : IClassFixture<NatsServerFixture>
         await replier.PingAsync(ct);
         var replied = Task.Run(async () =>
         {
-            var msg = await sub.Msgs.ReadAsync(ct);
+            var msg = await sub.Msgs.ReadAsync(ct).AsTask().WaitAsync(s_arrival, ct);
             var seen = msg.Headers?["traceparent"].ToString() ?? "none";
             await replier.PublishAsync(msg.ReplyTo!, Encoding.UTF8.GetBytes(JsonSerializer.Serialize(seen)), cancellationToken: ct);
         }, ct);
