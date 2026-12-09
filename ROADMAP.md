@@ -163,6 +163,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
+| [1164](https://github.com/Kuestenlogik/Bowire/issues/1164) | Bowire | [ScriptSendRequestTests: the pre-request script overruns its 5 s budget under full-suite load](#issue-kuestenlogik-bowire-1164) | ⬜ Backlog |  |
 
 ## Details
 
@@ -567,6 +568,10 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 #### <a id="issue-kuestenlogik-bowire-1162"></a>⬜ Backlog · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
+
+#### <a id="issue-kuestenlogik-bowire-1164"></a>⬜ Backlog · [#1164](https://github.com/Kuestenlogik/Bowire/issues/1164) ScriptSendRequestTests: the pre-request script overruns its 5 s budget under full-suite load
+
+`ScriptSendRequestTests.A_Pre_Request_Script_Logs_In_Through_A_Plugin_And_Uses_The_Token` failed once in a full `dotnet test --solution Kuestenlogik.Bowire.slnx -c Release` run from a clean clone (2026-12-09, at 3f3ec71b, a test-only change elsewhere): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1164)
 
 ---
 
