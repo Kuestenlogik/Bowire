@@ -197,6 +197,8 @@ internal static class BowireApiEndpoints
             // #311 - /api/help/* and /help/topic/{id} moved to
             // Kuestenlogik.Bowire.Help; they arrive through the seam below.
             .MapBowireCatalogueEndpoints(basePath);
+        // The WebSocket form of bowire.invoke.v1.Invoke/Channel.
+        Invocation.ChannelSocket.MapBowireChannelSocket(bowireGroup, options, basePath);
 
         // bowire.invoke.v1 with its transcoded routes under the base path. Its
         // services come from AddBowire; a host that maps Bowire without it gets

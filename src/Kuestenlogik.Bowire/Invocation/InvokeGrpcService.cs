@@ -95,13 +95,37 @@ internal sealed class InvokeGrpcService : Kuestenlogik.Bowire.Invoke.V1.Invoke.I
         }
     }
 
+    public override async Task Channel(
+        IAsyncStreamReader<ChannelClientMessage> requestStream, IServerStreamWriter<ChannelServerMessage> responseStream,
+        ServerCallContext context)
+    {
+        var http = context.GetHttpContext();
+        var options = Options(http);
+        try
+        {
+            await ChannelRpc.RunAsync(
+                requestStream.ReadAllAsync(context.CancellationToken),
+                message => responseStream.WriteAsync(message),
+                BowireInvocationPipeline.ForRequest(options, http),
+                BowireEndpointHelpers.ResolveServerUrl(options, http.Request),
+                context.CancellationToken).ConfigureAwait(false);
+        }
+        catch (BowireInvocationException ex)
+        {
+            throw InvokeStatus.ToRpcException(ex);
+        }
+    }
+
     // ---- mapping ----
+
+    private static BowireOptions Options(HttpContext http)
+        => http.RequestServices.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
 
     /// <summary>The pipeline for this call's HTTP request, and the call in the pipeline's terms.</summary>
     private static (BowireInvocationPipeline Pipeline, BowireInvocation Call) Prepare(InvokeRequest request, ServerCallContext context)
     {
         var http = context.GetHttpContext();
-        var options = http.RequestServices.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
+        var options = Options(http);
         var serverUrl = string.IsNullOrEmpty(request.ServerUrl)
             ? BowireEndpointHelpers.ResolveServerUrl(options, http.Request)
             : request.ServerUrl;

@@ -44,6 +44,13 @@ service Invoke {
       body: "*"
     };
   }
+
+  // A duplex channel: open first, then sends and an optional close, while the
+  // plugin's responses come back as frames until done. Transcoding cannot
+  // carry a bidi stream; its HTTP form is the WebSocket at {basePath}/api/v1/channel,
+  // one proto-JSON message per text frame, closed with 1000 on OK and with
+  // 4000 + the gRPC status code otherwise.
+  rpc Channel(stream ChannelClientMessage) returns (stream ChannelServerMessage);
 }
 
 message InvokeRequest {
@@ -129,4 +136,48 @@ message StreamError {
   string kind = 1;
   string message = 2;
   string code = 3;
+}
+
+message ChannelClientMessage {
+  oneof message {
+    // The call to open; the first message, sent exactly once.
+    ChannelOpen open = 1;
+    // One JSON message for the plugin channel.
+    string send = 2;
+    // Half-close: no more sends; responses keep coming until done.
+    bool close = 3;
+  }
+}
+
+message ChannelOpen {
+  InvokeRequest call = 1;
+  // The method's kind as discovery reported it (Duplex, ClientStreaming...).
+  string method_type = 2;
+}
+
+message ChannelServerMessage {
+  oneof message {
+    ChannelOpened opened = 1;
+    InvokeFrame frame = 2;
+    ChannelSent sent = 3;
+    // The plugin's response stream ended; the call completes OK after it.
+    ChannelDone done = 4;
+  }
+}
+
+message ChannelOpened {
+  bool client_streaming = 1;
+  bool server_streaming = 2;
+  // The negotiated sub-protocol, for protocols that negotiate one.
+  string sub_protocol = 3;
+}
+
+message ChannelSent {
+  // How many messages the channel has sent, this one included.
+  int32 sequence = 1;
+}
+
+message ChannelDone {
+  int32 sent_count = 1;
+  int64 duration_ms = 2;
 }

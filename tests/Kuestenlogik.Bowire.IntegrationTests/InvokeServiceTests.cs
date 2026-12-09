@@ -90,11 +90,13 @@ public sealed class InvokeServiceTests
         }
     }
 
-    internal static async Task<Host> StartAsync(IBowireProtocol protocol, Action<BowireOptions>? configure = null, bool gated = false)
+    internal static async Task<Host> StartAsync(IBowireProtocol protocol, Action<BowireOptions>? configure = null, bool gated = false, bool h2c = false)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
-        builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, 0));
+        // h2c: the native gRPC form over cleartext HTTP/2 (the HTTP/1.1 forms then do not answer).
+        builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, 0,
+            l => l.Protocols = h2c ? Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http2 : Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1AndHttp2));
         builder.Services.AddBowire();
         if (gated)
         {

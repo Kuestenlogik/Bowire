@@ -180,6 +180,10 @@ public static class BowireServiceCollectionExtensions
         services.AddGrpc().AddJsonTranscoding();
         services.AddGrpc().AddServiceOptions<Invocation.InvokeGrpcService>(
             o => o.Interceptors.Add<Invocation.BowireGrpcScopeInterceptor>());
+        // The channel's WebSocket form needs the WebSocket middleware; added
+        // once, at the front of the pipeline, whether or not the host has it.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<
+            Microsoft.AspNetCore.Hosting.IStartupFilter, Invocation.BowireWebSocketsStartupFilter>());
         // ErrorInfo in the type registry, so the transcoded error JSON carries
         // details[0].reason instead of an opaque Any.
         services.PostConfigure<Microsoft.AspNetCore.Grpc.JsonTranscoding.GrpcJsonTranscodingOptions>(o =>

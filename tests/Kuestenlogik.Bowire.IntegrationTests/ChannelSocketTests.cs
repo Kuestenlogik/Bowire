@@ -1,0 +1,270 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Net.WebSockets;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Channels;
+using Google.Protobuf;
+using Grpc.Core;
+using Grpc.Net.Client;
+using Kuestenlogik.Bowire.Invoke.V1;
+using Kuestenlogik.Bowire.Models;
+
+namespace Kuestenlogik.Bowire.IntegrationTests;
+
+/// <summary>
+/// The WebSocket form of <c>bowire.invoke.v1.Invoke/Channel</c> at
+/// <c>{basePath}/api/v1/channel</c>: one proto-JSON message per text frame,
+/// the open as the first message, and the outcome as the close code (1000 on
+/// OK, otherwise 4000 + the gRPC status code). Every host here is a plain
+/// <c>AddBowire</c> + <c>MapBowire</c> host that never calls
+/// <c>UseWebSockets</c> itself.
+/// </summary>
+public sealed class ChannelSocketTests
+{
+    /// <summary>
+    /// A duplex plugin whose channel echoes every message it is sent. Its
+    /// constructor takes an argument so plugin discovery, which scans loaded
+    /// assemblies for parameterless plugins, never picks it up in other hosts.
+    /// </summary>
+    private sealed class EchoPlugin(string id = "grpc") : IBowireProtocol
+    {
+        public string Id => id;
+        public string Name => "echo";
+        public string IconSvg => "<svg/>";
+        public EchoChannel? Last { get; private set; }
+
+        public Task<List<BowireServiceInfo>> DiscoverAsync(string serverUrl, bool showInternalServices, CancellationToken ct = default)
+            => Task.FromResult(new List<BowireServiceInfo>());
+
+        public Task<InvokeResult> InvokeAsync(string serverUrl, string service, string method, List<string> jsonMessages,
+            bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
+            => throw new NotSupportedException();
+
+        public IAsyncEnumerable<string> InvokeStreamAsync(string serverUrl, string service, string method,
+            List<string> jsonMessages, bool showInternalServices, Dictionary<string, string>? metadata = null,
+            CancellationToken ct = default)
+            => throw new NotSupportedException();
+
+        public Task<IBowireChannel?> OpenChannelAsync(string serverUrl, string service, string method,
+            bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
+        {
+            Last = new EchoChannel();
+            return Task.FromResult<IBowireChannel?>(Last);
+        }
+    }
+
+    private sealed class EchoChannel : IBowireChannel
+    {
+        private readonly Channel<string> _echo = Channel.CreateUnbounded<string>();
+        private int _sent;
+
+        public TaskCompletionSource Disposed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource FirstSend { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public string Id => "echo-1";
+        public bool IsClientStreaming => true;
+        public bool IsServerStreaming => true;
+        public int SentCount => _sent;
+        public bool IsClosed { get; private set; }
+        public long ElapsedMs => 1;
+
+        public Task<bool> SendAsync(string jsonMessage, CancellationToken ct = default)
+        {
+            Interlocked.Increment(ref _sent);
+            _echo.Writer.TryWrite(jsonMessage);
+            FirstSend.TrySetResult();
+            return Task.FromResult(true);
+        }
+
+        public Task CloseAsync(CancellationToken ct = default)
+        {
+            IsClosed = true;
+            _echo.Writer.TryComplete();
+            return Task.CompletedTask;
+        }
+
+        public async IAsyncEnumerable<string> ReadResponsesAsync([EnumeratorCancellation] CancellationToken ct = default)
+        {
+            await foreach (var message in _echo.Reader.ReadAllAsync(ct).ConfigureAwait(false))
+                yield return message;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Disposed.TrySetResult();
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private static async Task<ClientWebSocket> Connect(InvokeServiceTests.Host host)
+    {
+        var socket = new ClientWebSocket();
+        var uri = new UriBuilder(host.Http.BaseAddress!) { Scheme = "ws", Path = "/bowire/api/v1/channel" }.Uri;
+        await socket.ConnectAsync(uri, TestContext.Current.CancellationToken);
+        return socket;
+    }
+
+    private static Task Send(ClientWebSocket socket, string json)
+        => socket.SendAsync(Encoding.UTF8.GetBytes(json), WebSocketMessageType.Text, true, TestContext.Current.CancellationToken);
+
+    /// <summary>Every message the server sends until it closes, then the close status.</summary>
+    private static async Task<(List<JsonElement> Messages, int? Status)> ReadToClose(ClientWebSocket socket)
+    {
+        var messages = new List<JsonElement>();
+        var buffer = new byte[64 * 1024];
+        while (true)
+        {
+            using var text = new MemoryStream();
+            WebSocketReceiveResult result;
+            do
+            {
+                result = await socket.ReceiveAsync(buffer, TestContext.Current.CancellationToken);
+                await text.WriteAsync(buffer.AsMemory(0, result.Count), TestContext.Current.CancellationToken);
+            }
+            while (!result.EndOfMessage);
+            if (result.MessageType == WebSocketMessageType.Close)
+                return (messages, (int?)socket.CloseStatus);
+            messages.Add(JsonDocument.Parse(text.ToArray()).RootElement.Clone());
+        }
+    }
+
+    private const string Open = """{ "open": { "call": { "serverUrl": "http://allowed.example", "service": "echo.Echo", "method": "Chat" }, "methodType": "Duplex" } }""";
+
+    [Fact]
+    public async Task Channel_OpenSendClose_EchoesAndEndsWithDone()
+    {
+        await using var host = await InvokeServiceTests.StartAsync(new EchoPlugin());
+        using var socket = await Connect(host);
+
+        await Send(socket, Open);
+        await Send(socket, """{ "send": "{\"text\":\"hi\"}" }""");
+        await Send(socket, """{ "close": true }""");
+        var (messages, status) = await ReadToClose(socket);
+
+        Assert.Equal(1000, status);
+        Assert.Equal(4, messages.Count);
+        Assert.True(messages[0].GetProperty("opened").GetProperty("clientStreaming").GetBoolean());
+        // The sent ack and the echoed frame race each other; both arrive before done.
+        Assert.Contains(messages, m => m.TryGetProperty("sent", out var s) && s.GetProperty("sequence").GetInt32() == 1);
+        Assert.Contains(messages, m => m.TryGetProperty("frame", out var f) && f.GetProperty("data").GetString() == "{\"text\":\"hi\"}");
+        Assert.Equal(1, messages[3].GetProperty("done").GetProperty("sentCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Channel_FirstMessageNotOpen_ClosesWith4003()
+    {
+        await using var host = await InvokeServiceTests.StartAsync(new EchoPlugin());
+        using var socket = await Connect(host);
+
+        await Send(socket, """{ "send": "{}" }""");
+        var (messages, status) = await ReadToClose(socket);
+
+        Assert.Equal(4003, status); // InvalidArgument
+        var error = Assert.Single(messages);
+        Assert.Equal(3, error.GetProperty("code").GetInt32());
+        Assert.Equal("INVALID_INPUT", error.GetProperty("details")[0].GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task Channel_RefusedTarget_ClosesWith4007()
+    {
+        await using var host = await InvokeServiceTests.StartAsync(new EchoPlugin(), o => o.AllowedServerUrls.Add("http://allowed.example"));
+        using var socket = await Connect(host);
+
+        await Send(socket, Open.Replace("allowed.example", "blocked.example", StringComparison.Ordinal));
+        var (messages, status) = await ReadToClose(socket);
+
+        Assert.Equal(4007, status); // PermissionDenied
+        // The close reason is truncated; the full status is the last frame.
+        var error = Assert.Single(messages);
+        Assert.Equal("TARGET_NOT_ALLOWED", error.GetProperty("details")[0].GetProperty("reason").GetString());
+        Assert.Contains("--allowed-server-url", error.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.False(string.IsNullOrEmpty(socket.CloseStatusDescription));
+    }
+
+    [Fact]
+    public async Task Channel_ClientDisconnects_DisposesPluginChannel()
+    {
+        var plugin = new EchoPlugin();
+        await using var host = await InvokeServiceTests.StartAsync(plugin);
+        var socket = await Connect(host);
+
+        await Send(socket, Open);
+        // The channel is open and the first send reached the plugin before the tab goes away.
+        var buffer = new byte[4096];
+        var opened = await socket.ReceiveAsync(buffer, TestContext.Current.CancellationToken);
+        Assert.Contains("opened", Encoding.UTF8.GetString(buffer, 0, opened.Count), StringComparison.Ordinal);
+        await Send(socket, """{ "send": "{}" }""");
+        await plugin.Last!.FirstSend.Task.WaitAsync(TestContext.Current.CancellationToken);
+        socket.Abort();
+        socket.Dispose();
+
+        await plugin.Last.Disposed.Task.WaitAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task Channel_PlainHost_UpgradesWithoutItsOwnUseWebSockets()
+    {
+        await using var host = await InvokeServiceTests.StartAsync(new EchoPlugin());
+
+        using var socket = await Connect(host);
+
+        Assert.Equal(WebSocketState.Open, socket.State);
+    }
+
+    [Fact]
+    public async Task Channel_PlainHttpGet_IsRefusedWithoutUpgrade()
+    {
+        await using var host = await InvokeServiceTests.StartAsync(new EchoPlugin());
+
+        using var response = await host.Http.GetAsync(new Uri("/bowire/api/v1/channel", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    /// <summary>The base path in front of every gRPC path, as Bowire maps its services under it.</summary>
+    private sealed class BasePathHandler(string basePath) : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            request.RequestUri = new UriBuilder(request.RequestUri!) { Path = basePath + request.RequestUri!.AbsolutePath }.Uri;
+            return base.SendAsync(request, cancellationToken);
+        }
+    }
+
+    private static readonly Method<ChannelClientMessage, ChannelServerMessage> s_channel = new(
+        MethodType.DuplexStreaming, "bowire.invoke.v1.Invoke", "Channel",
+        Marshallers.Create(m => m.ToByteArray(), ChannelClientMessage.Parser.ParseFrom),
+        Marshallers.Create(m => m.ToByteArray(), ChannelServerMessage.Parser.ParseFrom));
+
+    [Fact]
+    public async Task Channel_OverNativeGrpc_EchoesAndEndsWithDone()
+    {
+        await using var host = await InvokeServiceTests.StartAsync(new EchoPlugin(), h2c: true);
+        using var grpc = GrpcChannel.ForAddress(host.Http.BaseAddress!, new GrpcChannelOptions { HttpHandler = new BasePathHandler("/bowire") { InnerHandler = new SocketsHttpHandler() } });
+        using var call = grpc.CreateCallInvoker().AsyncDuplexStreamingCall(s_channel, null, new CallOptions(cancellationToken: TestContext.Current.CancellationToken));
+
+        await call.RequestStream.WriteAsync(new ChannelClientMessage
+        {
+            Open = new ChannelOpen
+            {
+                Call = new InvokeRequest { ServerUrl = "http://allowed.example", Service = "echo.Echo", Method = "Chat" },
+                MethodType = "Duplex",
+            },
+        }, TestContext.Current.CancellationToken);
+        await call.RequestStream.WriteAsync(new ChannelClientMessage { Send = "{\"text\":\"hi\"}" }, TestContext.Current.CancellationToken);
+        await call.RequestStream.CompleteAsync().WaitAsync(TestContext.Current.CancellationToken); // the end of input closes the plugin side
+
+        var received = new List<ChannelServerMessage>();
+        await foreach (var message in call.ResponseStream.ReadAllAsync(TestContext.Current.CancellationToken))
+            received.Add(message);
+
+        Assert.Equal(StatusCode.OK, call.GetStatus().StatusCode);
+        Assert.Equal(ChannelServerMessage.MessageOneofCase.Opened, received[0].MessageCase);
+        Assert.Contains(received, m => m.MessageCase == ChannelServerMessage.MessageOneofCase.Sent && m.Sent.Sequence == 1);
+        Assert.Contains(received, m => m.MessageCase == ChannelServerMessage.MessageOneofCase.Frame && m.Frame.Data == "{\"text\":\"hi\"}");
+        Assert.Equal(1, received[^1].Done.SentCount);
+    }
+}

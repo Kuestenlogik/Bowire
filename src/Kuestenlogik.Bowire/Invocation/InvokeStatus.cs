@@ -31,8 +31,8 @@ internal static class InvokeStatus
         _ => (Code.Unavailable, "UPSTREAM_ERROR"),
     };
 
-    /// <summary>The status <paramref name="ex"/> stands for, as an exception the gRPC stack writes.</summary>
-    public static RpcException ToRpcException(BowireInvocationException ex)
+    /// <summary>The <c>google.rpc.Status</c> <paramref name="ex"/> stands for, with its ErrorInfo detail.</summary>
+    public static Google.Rpc.Status ToStatus(BowireInvocationException ex)
     {
         ArgumentNullException.ThrowIfNull(ex);
         var (code, reason) = For(ex.Failure);
@@ -43,6 +43,20 @@ internal static class InvokeStatus
             Code = (int)code,
             Message = ex.Message,
             Details = { Any.Pack(info) },
-        }.ToRpcException();
+        };
     }
+
+    /// <summary>The status <paramref name="ex"/> stands for, as an exception the gRPC stack writes.</summary>
+    public static RpcException ToRpcException(BowireInvocationException ex) => ToStatus(ex).ToRpcException();
+
+    /// <summary>
+    /// A status as proto JSON, the shape the transcoded streams write as their
+    /// error line: <c>{"code":7,"message":"…","details":[{"@type":"…ErrorInfo","reason":"…"}]}</c>.
+    /// </summary>
+    public static string ToJson(Google.Rpc.Status status)
+        => s_formatter.Format(status);
+
+    private static readonly Google.Protobuf.JsonFormatter s_formatter = new(
+        Google.Protobuf.JsonFormatter.Settings.Default.WithTypeRegistry(
+            Google.Protobuf.Reflection.TypeRegistry.FromMessages(ErrorInfo.Descriptor)));
 }

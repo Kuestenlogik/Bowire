@@ -22,7 +22,10 @@ namespace Kuestenlogik.Bowire.Tests.Grpc;
 public sealed class RpcHttpFormRuleTests
 {
     // "package.Service/Method" → why it has no transcoded HTTP form.
-    private static readonly Dictionary<string, string> s_exceptions = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, string> s_exceptions = new(StringComparer.Ordinal)
+    {
+        ["bowire.invoke.v1.Invoke/Channel"] = "WebSocket form at {basePath}/api/v1/channel (ChannelSocket)",
+    };
 
     public static IEnumerable<FileDescriptor> BowireProtoFiles()
     {
@@ -68,6 +71,12 @@ public sealed class RpcHttpFormRuleTests
         // At least the Interop and DataSets services; an empty scan must not pass.
         Assert.Contains(files, f => f.Package == "bowire.interop.v1");
         Assert.Contains(files, f => f.Package == "bowire.datasets.v1");
+        // Each stated exception names an rpc that exists, so a renamed rpc does not keep a stale pass.
+        foreach (var id in s_exceptions.Keys)
+        {
+            Assert.Contains(files.SelectMany(f => f.Services).SelectMany(s => s.Methods),
+                m => $"{m.Service.FullName}/{m.Name}" == id);
+        }
 
         var missing = new List<string>();
         foreach (var method in files.SelectMany(f => f.Services).SelectMany(s => s.Methods))
