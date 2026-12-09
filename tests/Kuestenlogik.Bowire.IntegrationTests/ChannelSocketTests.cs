@@ -11,6 +11,11 @@ using Grpc.Core;
 using Grpc.Net.Client;
 using Kuestenlogik.Bowire.Invoke.V1;
 using Kuestenlogik.Bowire.Models;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Kuestenlogik.Bowire.IntegrationTests;
 
@@ -251,6 +256,79 @@ public sealed class ChannelSocketTests
         using var socket = await Connect(host);
 
         Assert.Equal(WebSocketState.Open, socket.State);
+    }
+
+    // A browser sends an Origin with every WebSocket upgrade and, unlike a
+    // cross-origin POST, lets the page read what comes back. A page on
+    // another site must not get a channel through the operator's Bowire.
+    [Fact]
+    public async Task Channel_ForeignOrigin_IsRefusedBeforeAnythingIsDialled()
+    {
+        var plugin = new EchoPlugin();
+        await using var host = await InvokeServiceTests.StartAsync(plugin);
+        using var socket = new ClientWebSocket();
+        socket.Options.SetRequestHeader("Origin", "http://evil.example");
+        var uri = new UriBuilder(host.Http.BaseAddress!) { Scheme = "ws", Path = "/bowire/api/v1/channel" }.Uri;
+
+        var refused = await Assert.ThrowsAsync<WebSocketException>(() => socket.ConnectAsync(uri, TestContext.Current.CancellationToken));
+
+        Assert.Contains("403", refused.Message, StringComparison.Ordinal);
+        Assert.Null(plugin.Last);
+    }
+
+    [Fact]
+    public async Task Channel_SameOrigin_IsAccepted()
+    {
+        await using var host = await InvokeServiceTests.StartAsync(new EchoPlugin());
+        using var socket = new ClientWebSocket();
+        socket.Options.SetRequestHeader("Origin", host.Http.BaseAddress!.GetLeftPart(UriPartial.Authority));
+        var uri = new UriBuilder(host.Http.BaseAddress!) { Scheme = "ws", Path = "/bowire/api/v1/channel" }.Uri;
+
+        await socket.ConnectAsync(uri, TestContext.Current.CancellationToken);
+
+        Assert.Equal(WebSocketState.Open, socket.State);
+    }
+
+    [Fact]
+    public async Task Channel_AnOriginFromConfiguration_IsAccepted()
+    {
+        await using var host = await InvokeServiceTests.StartAsync(new EchoPlugin(), o => o.AllowedChannelOrigins.Add("https://app.example"));
+        using var socket = new ClientWebSocket();
+        socket.Options.SetRequestHeader("Origin", "https://app.example");
+        var uri = new UriBuilder(host.Http.BaseAddress!) { Scheme = "ws", Path = "/bowire/api/v1/channel" }.Uri;
+
+        await socket.ConnectAsync(uri, TestContext.Current.CancellationToken);
+
+        Assert.Equal(WebSocketState.Open, socket.State);
+    }
+
+    // Bowire's WebSocket middleware serves its own route only: a host that
+    // restricts origins on its own sockets keeps that restriction.
+    [Fact]
+    public async Task HostWebSockets_KeepTheHostsOwnOriginRestriction()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.ConfigureKestrel(o => o.Listen(System.Net.IPAddress.Loopback, 0));
+        builder.Services.AddBowire();
+        await using var app = builder.Build();
+        var options = new WebSocketOptions();
+        options.AllowedOrigins.Add("https://app.example");
+        app.UseWebSockets(options);
+        app.Map("/own-socket", async (HttpContext ctx) =>
+        {
+            using var own = await ctx.WebSockets.AcceptWebSocketAsync();
+            await own.CloseAsync(WebSocketCloseStatus.NormalClosure, "", ctx.RequestAborted);
+        });
+        app.MapBowire("/bowire");
+        await app.StartAsync(TestContext.Current.CancellationToken);
+
+        using var socket = new ClientWebSocket();
+        socket.Options.SetRequestHeader("Origin", "http://evil.example");
+        var uri = new UriBuilder(app.Urls.First()) { Scheme = "ws", Path = "/own-socket" }.Uri;
+
+        var refused = await Assert.ThrowsAsync<WebSocketException>(() => socket.ConnectAsync(uri, TestContext.Current.CancellationToken));
+        Assert.Contains("403", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]

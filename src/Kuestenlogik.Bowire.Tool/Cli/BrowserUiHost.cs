@@ -835,6 +835,8 @@ internal static class BrowserUiHost
             // non-empty, the switch that turns target enforcement on even
             // without a lock).
             foreach (var u in ui.AllowedServerUrls) options.AllowedServerUrls.Add(u);
+            // Origins besides the workbench's own that may open the channel socket.
+            foreach (var o in ui.AllowedChannelOrigins) options.AllowedChannelOrigins.Add(o);
             // Identity-provider URLs the auth helpers may call once targets
             // are restricted (token proxies, auth-flow capture).
             foreach (var u in ui.AllowedAuthUrls) options.AllowedAuthUrls.Add(u);

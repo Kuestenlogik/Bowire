@@ -167,6 +167,17 @@ public sealed class BowireOptions
     public List<string> AllowedServerUrls { get; } = [];
 
     /// <summary>
+    /// Origins besides Bowire's own from which a browser may open the call
+    /// channel's WebSocket (<c>{basePath}/api/v1/channel</c>), as
+    /// <c>scheme://host[:port]</c>. A browser lets a page read what comes back
+    /// on a WebSocket of another site, so an upgrade whose <c>Origin</c> is
+    /// neither the request's own nor listed here is refused with 403. A client
+    /// that sends no <c>Origin</c> (not a browser) is not affected. Bound from
+    /// <c>Bowire:AllowedChannelOrigins</c> by the CLI tool.
+    /// </summary>
+    public List<string> AllowedChannelOrigins { get; } = [];
+
+    /// <summary>
     /// Identity-provider URLs the auth helpers may call on the caller's
     /// behalf — the OAuth token proxies (<c>/api/auth/oauth-*</c>), the
     /// custom-token proxy (<c>/api/auth/custom-token</c>) and auth-flow

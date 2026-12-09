@@ -47,6 +47,17 @@ internal static class ChannelSocket
             return;
         }
 
+        // A browser lets a page read a WebSocket of another site, which it
+        // never does for a cross-origin POST: without this check any page the
+        // operator visits could open a channel through this Bowire.
+        if (!OriginAllowed(context.Request, options))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            await context.Response.WriteAsync("This origin may not open a Bowire channel. Allow it with Bowire:AllowedChannelOrigins.", context.RequestAborted)
+                .ConfigureAwait(false);
+            return;
+        }
+
         var pipeline = BowireInvocationPipeline.ForRequest(options, context);
         var defaultServerUrl = BowireEndpointHelpers.ResolveServerUrl(options, context.Request);
         var socket = await context.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
@@ -61,6 +72,35 @@ internal static class ChannelSocket
             run.Dispose();
             socket.Dispose();
         }
+    }
+
+    /// <summary>
+    /// No <c>Origin</c> (not a browser), the request's own origin, or one of
+    /// <see cref="BowireOptions.AllowedChannelOrigins"/>.
+    /// </summary>
+    internal static bool OriginAllowed(HttpRequest request, BowireOptions options)
+    {
+        var origin = request.Headers.Origin.ToString();
+        if (string.IsNullOrEmpty(origin)) return true;
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out var parsed)) return false;
+
+        var own = request.IsHttps ? "https" : "http";
+        if (string.Equals(parsed.Scheme, own, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(parsed.Authority, request.Host.Value, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        foreach (var allowed in options.AllowedChannelOrigins)
+        {
+            if (Uri.TryCreate(allowed, UriKind.Absolute, out var entry)
+                && string.Equals(entry.Scheme, parsed.Scheme, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(entry.Authority, parsed.Authority, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static async Task ServeAsync(

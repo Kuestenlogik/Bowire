@@ -109,6 +109,13 @@ internal sealed class BrowserUiOptions
     public List<string> AllowedServerUrls { get; set; } = [];
 
     /// <summary>
+    /// Origins besides the workbench's own that may open the call channel's
+    /// WebSocket. Bound from <c>Bowire:AllowedChannelOrigins</c>, forwarded
+    /// into <see cref="BowireOptions.AllowedChannelOrigins"/>.
+    /// </summary>
+    public List<string> AllowedChannelOrigins { get; set; } = [];
+
+    /// <summary>
     /// Identity-provider URLs the auth helpers may call. Bound from
     /// <c>Bowire:AllowedAuthUrls</c> and merged with any
     /// <c>--allowed-auth-url</c> flags, then forwarded into
