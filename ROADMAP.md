@@ -163,11 +163,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
-| [1167](https://github.com/Kuestenlogik/Bowire/issues/1167) | Bowire | [bowire.invoke.v1: calls through gRPC, REST transcoded, channels over WebSocket](#issue-kuestenlogik-bowire-1167) | ⬜ Backlog |  |
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
 | [1169](https://github.com/Kuestenlogik/Bowire/issues/1169) | Bowire | [bowire.invoke.v1: honour a call deadline](#issue-kuestenlogik-bowire-1169) | ⬜ Backlog |  |
 | [1170](https://github.com/Kuestenlogik/Bowire/issues/1170) | Bowire | [NatsServerFixture still misses nats-server's listening line under full-suite load](#issue-kuestenlogik-bowire-1170) | ⬜ Backlog |  |
 | [1171](https://github.com/Kuestenlogik/Bowire/issues/1171) | Bowire | [ScriptSendRequestTests.A_Script_Is_Charged_Only_For_Its_Own_Work fails under full-suite load](#issue-kuestenlogik-bowire-1171) | ⬜ Backlog |  |
+| [1172](https://github.com/Kuestenlogik/Bowire/issues/1172) | Bowire | [Query-auth keys can show up in error metadata and logs](#issue-kuestenlogik-bowire-1172) | ⬜ Backlog |  |
 
 ## Details
 
@@ -573,10 +573,6 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
 
-#### <a id="issue-kuestenlogik-bowire-1167"></a>⬜ Backlog · [#1167](https://github.com/Kuestenlogik/Bowire/issues/1167) bowire.invoke.v1: calls through gRPC, REST transcoded, channels over WebSocket
-
-Calls from the workbench, MCP and the CLI went through hand-written HTTP routes (`/api/invoke`, `/api/invoke/prepare`, `/api/invoke/stream` as SSE, `/api/channel/*`) with their own copies of the dispatch rules. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1167)
-
 #### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
 
 Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
@@ -592,6 +588,10 @@ Follow-up to #1165 (closed today with 22746c06, which reads the server's log on 
 #### <a id="issue-kuestenlogik-bowire-1171"></a>⬜ Backlog · [#1171](https://github.com/Kuestenlogik/Bowire/issues/1171) ScriptSendRequestTests.A_Script_Is_Charged_Only_For_Its_Own_Work fails under full-suite load
 
 Related to #1164. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1171)
+
+#### <a id="issue-kuestenlogik-bowire-1172"></a>⬜ Backlog · [#1172](https://github.com/Kuestenlogik/Bowire/issues/1172) Query-auth keys can show up in error metadata and logs
+
+Follow-up of #1167's review. A server URL carrying an API key as a query parameter (query auth) reaches `ErrorInfo.metadata.serverUrl` and log lines unredacted. This predates #1167 (the old problem documents did the same). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1172)
 
 ---
 
