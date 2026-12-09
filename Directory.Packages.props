@@ -126,6 +126,11 @@
          (Apache-2.0); HashiCorp's own .NET client stopped at 0.3.0 in 2023.
          Used only by Kuestenlogik.Bowire.Secrets.Vault, never by core. -->
     <PackageVersion Include="VaultSharp" Version="1.17.5.1" />
+    <!-- #1158 - Azure Key Vault secret source: the Key Vault secrets client
+         and DefaultAzureCredential. No open advisories (GitHub advisory
+         database, 2026-12-09); Azure.Identity's are all below 1.11.4. -->
+    <PackageVersion Include="Azure.Security.KeyVault.Secrets" Version="4.12.0" />
+    <PackageVersion Include="Azure.Identity" Version="1.21.0" />
     <!-- #1157 - the AWS SDK's Secrets Manager client (Apache-2.0), used only by
          Kuestenlogik.Bowire.Secrets.AwsSecretsManager, never by core.
          AWSSDK.Core is pinned past GHSA-9cvc-h2w8-phrp (< 4.0.3.3). -->

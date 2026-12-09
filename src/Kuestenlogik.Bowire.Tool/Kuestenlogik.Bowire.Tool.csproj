@@ -93,6 +93,8 @@
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.Secrets.Vault.Tests" />
     <!-- #1157: `bowire test` reading {{awssm.…}} from the moto server. -->
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.Secrets.AwsSecretsManager.Tests" />
+    <!-- #1158: `bowire test` reading {{akv.…}} from Lowkey Vault. -->
+    <InternalsVisibleTo Include="Kuestenlogik.Bowire.Secrets.AzureKeyVault.Tests" />
   </ItemGroup>
   <ItemGroup>
     <!-- #688: CLDR plural categories for the translations check of bowire docs. -->

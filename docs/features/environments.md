@@ -88,7 +88,7 @@ To emit a literal `{{name}}` without substitution, double the braces: `{{{{name}
 | `captured.` | `{{captured.token}}` | Values written by a pre/post script |
 | `ai.` | `{{ai.subject}}` | Session-cached AI-suggested values |
 | `keyring.` | `{{keyring.github.com/deploy-bot}}` | OS credential store — Windows Credential Manager / macOS Keychain / libsecret (see below) |
-| `vault.`, `awssm.`, … | `{{vault.secret/app#token}}` | A secret store — HashiCorp Vault, AWS Secrets Manager (`awssm.`) and, as their packages land, Azure Key Vault (`akv.`), 1Password (`onepassword.`) (see below) |
+| `vault.`, `awssm.`, … | `{{vault.secret/app#token}}` | A secret store — HashiCorp Vault, AWS Secrets Manager (`awssm.`), Azure Key Vault (`akv.`) and, as its package lands, 1Password (`onepassword.`) (see below) |
 
 ### OS keyring (`keyring.*`)
 
@@ -120,7 +120,7 @@ Each store is its own package, so a host that does not use it carries no client 
 |--------|-------|---------|-----------|
 | `vault.` | HashiCorp Vault | `Kuestenlogik.Bowire.Secrets.Vault` | `vault.<mount>/<path>#<field>` |
 | `awssm.` | AWS Secrets Manager | `Kuestenlogik.Bowire.Secrets.AwsSecretsManager` | `awssm.<secret-id>` or `awssm.<secret-id>#<field>` |
-| `akv.` | Azure Key Vault | `Kuestenlogik.Bowire.Secrets.AzureKeyVault` (planned, #1158) | `akv.my-vault/db-password` |
+| `akv.` | Azure Key Vault | `Kuestenlogik.Bowire.Secrets.AzureKeyVault` | `akv.<vault>/<name>` or `akv.<vault>/<name>/<version>` |
 | `onepassword.` | 1Password | `Kuestenlogik.Bowire.Secrets.OnePassword` (planned, #1159) | `onepassword.Staging/api/credential` |
 
 Install one into the standalone CLI with `bowire plugin install Kuestenlogik.Bowire.Secrets.Vault`; an embedding host adds a package reference. A reference whose package is missing is not sent: the workbench says which package to install, and `bowire test` stops with that message and exit code 2.
@@ -136,6 +136,14 @@ Install one into the standalone CLI with `bowire plugin install Kuestenlogik.Bow
 - credentials from the default chain: `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` (and `AWS_SESSION_TOKEN`), `AWS_PROFILE` and the shared files, SSO, web identity (e.g. GitHub Actions OIDC), or the container or instance role;
 - the region from `AWS_REGION` or the profile;
 - `AWS_ENDPOINT_URL` where an endpoint other than AWS's is wanted.
+
+**Azure Key Vault.** The reference is the vault, the secret's name and, optionally, a version: `{{akv.my-vault/db-password}}` reads the current version of `db-password` from `https://my-vault.vault.azure.net`, `{{akv.my-vault/db-password/<version>}}` the version named. A vault with a dot in it is a host, for the national clouds: `{{akv.my-vault.vault.azure.cn/db-password}}`. Bowire signs in with `DefaultAzureCredential`, as Azure's CLI and SDKs do, so CI needs no Bowire-specific credentials:
+
+- a service principal from `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET` (or a certificate);
+- workload identity (e.g. GitHub Actions OIDC with `azure/login`), or a managed identity on Azure;
+- or the developer's own sign-in: Visual Studio, `az login`, `Connect-AzAccount` or `azd auth login`.
+
+As Azure's SDK does by default, a token goes only to a server whose challenge names the vault's own domain.
 
 The read is **on demand and read-only**: only a reference a request contains is read, each one once per workbench session or test run, and nothing is ever written to the store. Read values are masked like `{{secret.*}}`: scrubbed to `***` at every export boundary (recordings, HAR/curl export, collection share), held back as references in code, CLI and `.http` exports, and masked in every `bowire test` report (console, JUnit, SARIF, HTML, annotations and the `bowire.test.run` MCP result). An explicit `--env vault.secret/app#token=…` wins over the store.
 
