@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Text.Json;
-using Kuestenlogik.Bowire.Net;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Semantics.Detectors;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -36,109 +36,31 @@ internal static class BowireChannelEndpoints
                     status: 400,
                     instance: "/api/channel/open");
 
-            var rawServerUrl = ctx.Request.Query["serverUrl"].FirstOrDefault()
+            var serverUrl = ctx.Request.Query["serverUrl"].FirstOrDefault()
                 ?? BowireEndpointHelpers.ResolveServerUrl(options, ctx.Request);
-            if (BowireTargetPolicy.For(options, ctx.Request).Refuse(ctx, rawServerUrl) is { } refused)
-                return refused;
-            var (urlHint, serverUrl) = BowireServerUrl.Parse(rawServerUrl);
-            if (urlHint is not null)
-            {
-                // Transport-variant hints (`grpcweb@`) resolve to plugin + metadata.
-                var (mappedId, transportMeta) = BowireUrlHints.Resolve(urlHint);
-                body = body with { Protocol = mappedId };
-                if (transportMeta is { } tm)
-                {
-                    var meta = body.Metadata is null
-                        ? new Dictionary<string, string>(StringComparer.Ordinal)
-                        : new Dictionary<string, string>(body.Metadata, StringComparer.Ordinal);
-                    meta[tm.Key] = tm.Value;
-                    body = body with { Metadata = meta };
-                }
-            }
-            (serverUrl, var channelMeta) = BowireEndpointHelpers.ApplyQueryAuthHints(serverUrl, body.Metadata);
-            body = body with { Metadata = channelMeta };
-
-            var registry = BowireEndpointHelpers.GetRegistry();
-            // #751 — the two readings, kept apart. A caller who NAMED a
-            // protocol gets that one or an error: substituting another
-            // transport for the one they asked for is how a gRPC call went
-            // out over MQTT and came back looking like an answer. A caller
-            // who named NOTHING gets gRPC where it is loaded (what this
-            // endpoint has always meant) and the registry's default
-            // otherwise — which is also what keeps a single-protocol
-            // embedded host answering.
-            var protocol = string.IsNullOrEmpty(body.Protocol)
-                ? (registry.GetById("grpc") ?? registry.DefaultProtocol())
-                : registry.GetById(body.Protocol);
-
-            if (protocol is null)
-                return BowireEndpointHelpers.Problem(
-                    type: "urn:bowire:invoke:no-plugin",
-                    title: "No protocol plugin available to open a channel",
-                    status: 502,
-                    detail: $"The requested protocol '{body.Protocol ?? "(default)"}' isn't loaded. "
-                        + BowireEndpointHelpers.LoadedProtocolsHint(registry),
-                    instance: "/api/channel/open",
-                    extensions: new Dictionary<string, object?> { ["protocol"] = body.Protocol });
-
             try
             {
-                // #664 — the name, or a fullName reduced to what this plugin reads.
-                var channelMethod = protocol.ResolveMethodName(body.Service, body.Method);
-                Net.BowireProxyNotice.Report(protocol, serverUrl, ctx);
-                var channel = await protocol.OpenChannelAsync(
-                    serverUrl, body.Service, channelMethod,
-                    options.ShowInternalServices, WithMethodType(body.Metadata, body.MethodType), ctx.RequestAborted);
-
-                if (channel is null)
-                    return BowireEndpointHelpers.Problem(
-                        type: "urn:bowire:channel:unsupported",
-                        title: $"Protocol '{protocol.Id}' doesn't support streaming channels",
-                        status: 400,
-                        detail: "The selected method maps to a unary call. Use /api/invoke instead, or pick a streaming method on a streaming-capable protocol (gRPC, SignalR, WebSocket, ...).",
-                        instance: "/api/channel/open",
-                        extensions: new Dictionary<string, object?> {
-                            ["protocol"] = protocol.Id,
-                            ["service"] = body.Service,
-                            ["method"] = body.Method,
-                        });
-
-                ChannelStore.Add(channel, body.Service, body.Method);
+                var opened = await BowireInvocationPipeline.ForRequest(options, ctx).OpenChannelAsync(
+                    new BowireInvocation(serverUrl, body.Protocol, body.Service, body.Method, [], body.Metadata)
+                    {
+                        MethodType = body.MethodType,
+                    },
+                    ctx.RequestAborted).ConfigureAwait(false);
+                var channel = opened.Channel;
+                ChannelStore.Add(channel, opened.Service, opened.Method);
 
                 return Results.Json(new
                 {
                     channelId = channel.Id,
                     clientStreaming = channel.IsClientStreaming,
                     serverStreaming = channel.IsServerStreaming,
-                    // Null for protocols that don't negotiate one —
-                    // lets the recorder capture the picked value on
-                    // WebSocket without polluting the other channels.
+                    // Null for protocols that don't negotiate one.
                     subProtocol = channel.NegotiatedSubProtocol
                 }, BowireEndpointHelpers.JsonOptions);
             }
-            // Plugin OpenChannelAsync calls into 3rd-party transports
-            // (gRPC, MQTT, SignalR, WebSocket, ...) — failure surface is
-            // unbounded. Report as 502 with exception type for client triage.
-#pragma warning disable CA1031 // Do not catch general exception types
-            catch (Exception ex)
-#pragma warning restore CA1031
+            catch (BowireInvocationException ex)
             {
-                BowireEndpointHelpers.GetLogger(ctx).LogWarning(ex,
-                    "Channel open failed for {Protocol} {Service}/{Method} at {ServerUrl}",
-                    protocol.Id, BowireEndpointHelpers.SafeLog(body.Service), BowireEndpointHelpers.SafeLog(body.Method), BowireEndpointHelpers.SafeLog(serverUrl));
-                return BowireEndpointHelpers.Problem(
-                    type: "urn:bowire:channel:open-failed",
-                    title: $"Couldn't open a channel to {body.Service}.{body.Method}",
-                    status: 502,
-                    detail: ex.Message + (ex.InnerException is { } inner ? "\n\nInner: " + inner.Message : string.Empty),
-                    instance: "/api/channel/open",
-                    extensions: new Dictionary<string, object?> {
-                        ["protocol"] = protocol.Id,
-                        ["service"] = body.Service,
-                        ["method"] = body.Method,
-                        ["serverUrl"] = serverUrl,
-                        ["exceptionType"] = ex.GetType().Name,
-                    });
+                return BowireInvokeEndpoints.ToProblem(ex, "/api/channel/open");
             }
         }).ExcludeFromDescription();
 
@@ -317,16 +239,6 @@ internal static class BowireChannelEndpoints
     /// <see cref="BowireMetadataKeys.MethodType"/> marker; the metadata
     /// unchanged when it names none.
     /// </summary>
-    internal static Dictionary<string, string>? WithMethodType(Dictionary<string, string>? metadata, string? methodType)
-    {
-        if (string.IsNullOrWhiteSpace(methodType)) return metadata;
-        var result = metadata is null
-            ? new Dictionary<string, string>(StringComparer.Ordinal)
-            : new Dictionary<string, string>(metadata, StringComparer.Ordinal);
-        result[BowireMetadataKeys.MethodType] = methodType;
-        return result;
-    }
-
     private sealed record ChannelSendRequest(
         string Message);
 }

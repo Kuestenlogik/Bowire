@@ -1,0 +1,451 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using Kuestenlogik.Bowire.Endpoints;
+using Kuestenlogik.Bowire.Mocking;
+using Kuestenlogik.Bowire.Net;
+using Kuestenlogik.Bowire.Semantics;
+using Kuestenlogik.Bowire.Semantics.Detectors;
+using Kuestenlogik.Bowire.Telemetry;
+using Kuestenlogik.Bowire.Tracing;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Kuestenlogik.Bowire.Invocation;
+
+/// <summary>
+/// The one path from a caller to a protocol plugin for a user-initiated call.
+/// The gRPC service <c>bowire.invoke.v1.Invoke</c> and its HTTP forms, MCP and
+/// the CLI all go through it, so a call gets the same target policy, URL
+/// handling, protocol pick, tracing, telemetry and errors whichever interface
+/// it arrives on.
+/// </summary>
+/// <remarks>
+/// The steps, in order: target policy; <c>hint@url</c>; query-string auth; the
+/// binary body (not for channels); the trace stamp (invoke and stream); the
+/// transcoded branch (invoke only); the protocol pick (#751); the method name
+/// (#664) and the proxy notice; dispatch, frame probing, interpretations and the
+/// trace log; telemetry.
+/// </remarks>
+public sealed partial class BowireInvocationPipeline
+{
+    private const string GrpcProtocolId = "grpc";
+
+    private readonly BowireProtocolRegistry _registry;
+    private readonly BowireOptions _options;
+    private readonly BowireTargetPolicy _policy;
+    private readonly IServiceProvider _services;
+    private readonly ILogger _logger;
+
+    /// <summary>Creates a pipeline over <paramref name="registry"/>.</summary>
+    /// <param name="registry">The loaded protocol plugins.</param>
+    /// <param name="options">The host's Bowire options.</param>
+    /// <param name="policy">The target policy for this caller (see <see cref="BowireTargetPolicy.For"/>).</param>
+    /// <param name="services">Where the trace log, frame prober, annotation store and logging come from.</param>
+    public BowireInvocationPipeline(
+        BowireProtocolRegistry registry, BowireOptions options, BowireTargetPolicy policy, IServiceProvider services)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(policy);
+        ArgumentNullException.ThrowIfNull(services);
+        _registry = registry;
+        _options = options;
+        _policy = policy;
+        _services = services;
+        _logger = services.GetService<ILoggerFactory>()?.CreateLogger("Kuestenlogik.Bowire") ?? NullLogger.Instance;
+    }
+
+    /// <summary>
+    /// The pipeline for one HTTP request: the global protocol registry, the
+    /// target policy with the embedded host's own origin, the request's services.
+    /// </summary>
+    internal static BowireInvocationPipeline ForRequest(BowireOptions options, HttpContext context)
+        => new(BowireEndpointHelpers.GetRegistry(), options,
+            BowireTargetPolicy.For(options, context.Request), context.RequestServices);
+
+    /// <summary>A unary (or client-streaming, single-shot) call.</summary>
+    public async Task<BowireInvocationResult> InvokeAsync(BowireInvocation call, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(call);
+        var target = Resolve(call, withBinaryBody: true);
+        var (metadata, traceParent) = BowireTraceRecorder.Stamp(_services, target.Metadata);
+        target = target with { Metadata = metadata };
+        var startedAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        if (call.TranscodedMethod is { } transcoded
+            && !string.IsNullOrEmpty(transcoded.HttpMethod) && !string.IsNullOrEmpty(transcoded.HttpPath))
+        {
+            return await InvokeTranscodedAsync(call, target, transcoded, traceParent, startedAtMs, ct).ConfigureAwait(false);
+        }
+
+        var protocol = PickProtocol(target.ProtocolId);
+        var method = protocol.ResolveMethodName(call.Service, call.Method);
+        BowireProxyNotice.Report(protocol, target.ServerUrl, _services);
+
+        using var activity = BowireTelemetry.ActivitySource.StartActivity("bowire.invoke", ActivityKind.Client);
+        activity?.SetTag("protocol", protocol.Id);
+        activity?.SetTag("service", call.Service);
+        activity?.SetTag("method", method);
+        var started = Stopwatch.GetTimestamp();
+        var outcome = "ok";
+        try
+        {
+            var result = await protocol.InvokeAsync(
+                target.ServerUrl, call.Service, method, Messages(call), _options.ShowInternalServices,
+                target.Metadata, ct).ConfigureAwait(false);
+
+            FrameProbingMiddleware.Observe(_services.GetService<IFrameProber>(), call.Service, method, result.Response);
+            var interpretations = Interpret(call.Service, method, result.Response);
+            var traceId = BowireTraceRecorder.Call(_services, traceParent, result.Metadata,
+                protocol.Id, call.Service, method, target.ServerUrl, startedAtMs, result.DurationMs,
+                result.Status, result.Response);
+            return new BowireInvocationResult(result, protocol.Id, traceId, interpretations, AnnotationKey.Wildcard);
+        }
+        // Plugin InvokeAsync: third-party transports, failure surface unbounded.
+#pragma warning disable CA1031 // Do not catch general exception types
+        catch (Exception ex) when (ex is not BowireInvocationException)
+#pragma warning restore CA1031
+        {
+            outcome = ex is OperationCanceledException ? "canceled" : "error";
+            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+            throw Upstream(ex, protocol.Id, call.Service, method, target.ServerUrl, "Invoke");
+        }
+        finally
+        {
+            Record(protocol.Id, call.Service, method, outcome, started);
+        }
+    }
+
+    /// <summary>The request the plugin would send, without sending it.</summary>
+    public async Task<BowirePreparedRequest> PrepareAsync(BowireInvocation call, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(call);
+        var target = Resolve(call, withBinaryBody: false);
+        if (string.IsNullOrEmpty(target.ProtocolId))
+            throw new BowireInvocationException(BowireInvocationFailure.InvalidInput,
+                "A prepared request needs the protocol to prepare it with.");
+
+        var protocol = PickProtocol(target.ProtocolId);
+        if (protocol is not IBowireRequestPreview preview)
+            throw new BowireInvocationException(BowireInvocationFailure.NoPreview,
+                $"The '{protocol.Id}' plugin builds no request for a snippet; the workbench builds those itself.",
+                Details(protocol.Id, call.Service, call.Method, target.ServerUrl));
+
+        var method = protocol.ResolveMethodName(call.Service, call.Method);
+        var prepared = await preview.PrepareRequestAsync(
+            target.ServerUrl, call.Service, method, Messages(call), target.Metadata, ct).ConfigureAwait(false);
+        return prepared ?? throw new BowireInvocationException(BowireInvocationFailure.NoPreview,
+            $"The '{protocol.Id}' plugin could not build the request for {call.Service}/{method} at {target.ServerUrl}.",
+            Details(protocol.Id, call.Service, method, target.ServerUrl));
+    }
+
+    /// <summary>
+    /// A server stream. <paramref name="onTraceId"/> is told the trace id once,
+    /// before the first frame. A plugin failure ends the enumeration with a
+    /// <see cref="BowireInvocationException"/> after the frames already yielded.
+    /// </summary>
+    public async IAsyncEnumerable<BowireInvocationFrame> StreamAsync(
+        BowireInvocation call, Action<string?>? onTraceId, [EnumeratorCancellation] CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(call);
+        var target = Resolve(call, withBinaryBody: true);
+        var protocol = PickProtocol(target.ProtocolId);
+        var method = protocol.ResolveMethodName(call.Service, call.Method);
+
+        var (metadata, traceParent) = BowireTraceRecorder.Stamp(_services, target.Metadata);
+        var streamTraceId = BowireTraceRecorder.Call(_services, traceParent, null,
+            protocol.Id, call.Service, method, target.ServerUrl, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            null, "Streaming", null);
+        onTraceId?.Invoke(streamTraceId);
+        BowireProxyNotice.Report(protocol, target.ServerUrl, _services);
+
+        var prober = _services.GetService<IFrameProber>();
+        var annotations = _services.GetService<IAnnotationStore>();
+        var streamStartMs = Environment.TickCount64;
+        var index = 0;
+        var started = Stopwatch.GetTimestamp();
+        var outcome = "ok";
+
+        var frames = protocol is IBowireStreamingWithWireBytes wire
+            ? wire.InvokeStreamWithFramesAsync(target.ServerUrl, call.Service, method, Messages(call),
+                _options.ShowInternalServices, metadata, ct)
+            : JsonOnly(protocol.InvokeStreamAsync(target.ServerUrl, call.Service, method, Messages(call),
+                _options.ShowInternalServices, metadata, ct));
+
+        var enumerator = frames.GetAsyncEnumerator(ct);
+        try
+        {
+            while (true)
+            {
+                StreamFrame frame;
+                try
+                {
+                    if (!await enumerator.MoveNextAsync().ConfigureAwait(false)) break;
+                    frame = enumerator.Current;
+                }
+                // Plugin streaming surface: third-party transports.
+#pragma warning disable CA1031 // Do not catch general exception types
+                catch (Exception ex)
+#pragma warning restore CA1031
+                {
+                    outcome = ex is OperationCanceledException ? "canceled" : "error";
+                    throw Upstream(ex, protocol.Id, call.Service, method, target.ServerUrl, "Streaming invoke");
+                }
+
+                FrameProbingMiddleware.Observe(prober, call.Service, method, frame.Json);
+                yield return new BowireInvocationFrame(
+                    index++,
+                    frame.Json,
+                    Environment.TickCount64 - streamStartMs,
+                    frame.Binary is null ? null : (ReadOnlyMemory<byte>?)frame.Binary,
+                    AnnotationKey.Wildcard,
+                    Interpret(call.Service, method, frame.Json),
+                    // #712 - a sibling of the data, never inside it.
+                    frame.Error ?? BowireStreamErrorEnvelope.TryRead(frame.Json),
+                    BowireTraceRecorder.Frame(_services, annotations, protocol.Id, call.Service, method,
+                        target.ServerUrl, frame.Json));
+            }
+        }
+        finally
+        {
+            await enumerator.DisposeAsync().ConfigureAwait(false);
+            Record(protocol.Id, call.Service, method, outcome, started);
+        }
+    }
+
+    /// <summary>A channel for a client-streaming or bidirectional method. The caller owns and disposes it.</summary>
+    public async Task<BowireOpenedChannel> OpenChannelAsync(BowireInvocation call, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(call);
+        if (string.IsNullOrEmpty(call.Service) || string.IsNullOrEmpty(call.Method))
+            throw new BowireInvocationException(BowireInvocationFailure.InvalidInput,
+                "A channel needs a service and a method.");
+
+        var target = Resolve(call, withBinaryBody: false);
+        var protocol = PickProtocol(target.ProtocolId);
+        var method = protocol.ResolveMethodName(call.Service, call.Method);
+        BowireProxyNotice.Report(protocol, target.ServerUrl, _services);
+
+        IBowireChannel? channel;
+        try
+        {
+            channel = await protocol.OpenChannelAsync(
+                target.ServerUrl, call.Service, method, _options.ShowInternalServices,
+                WithMethodType(target.Metadata, call.MethodType), ct).ConfigureAwait(false);
+        }
+        // Plugin OpenChannelAsync: third-party transports.
+#pragma warning disable CA1031 // Do not catch general exception types
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            throw Upstream(ex, protocol.Id, call.Service, method, target.ServerUrl, "Channel open");
+        }
+
+        return channel is null
+            ? throw new BowireInvocationException(BowireInvocationFailure.ChannelUnsupported,
+                $"Protocol '{protocol.Id}' doesn't open a channel for {call.Service}/{method}. Invoke it as a unary call, "
+                + "or pick a streaming method on a streaming-capable protocol.",
+                Details(protocol.Id, call.Service, method, target.ServerUrl))
+            : new BowireOpenedChannel(channel, protocol.Id, call.Service, method);
+    }
+
+    /// <summary>A frame a channel answered, probed and interpreted like a stream frame.</summary>
+    public BowireInvocationFrame ObserveChannelFrame(BowireOpenedChannel channel, int index, string data, long timestampMs)
+    {
+        ArgumentNullException.ThrowIfNull(channel);
+        FrameProbingMiddleware.Observe(_services.GetService<IFrameProber>(), channel.Service, channel.Method, data);
+        return new BowireInvocationFrame(index, data, timestampMs, null, AnnotationKey.Wildcard,
+            Interpret(channel.Service, channel.Method, data), BowireStreamErrorEnvelope.TryRead(data), null);
+    }
+
+    // ---- the steps ----
+
+    private sealed record Target(string ServerUrl, string? ProtocolId, Dictionary<string, string>? Metadata);
+
+    /// <summary>Target policy, <c>hint@url</c>, query-string auth and (when asked) the binary body.</summary>
+    private Target Resolve(BowireInvocation call, bool withBinaryBody)
+    {
+        if (string.IsNullOrEmpty(call.Service) || string.IsNullOrEmpty(call.Method))
+            throw new BowireInvocationException(BowireInvocationFailure.InvalidInput, "A call needs a service and a method.");
+
+        if (!_policy.Allows(call.ServerUrl))
+        {
+            LogRefused(_logger, BowireEndpointHelpers.SafeLog(call.ServerUrl));
+            var remedy = _policy.Remedy(call.ServerUrl);
+            throw new BowireInvocationException(BowireInvocationFailure.TargetNotAllowed,
+                "This Bowire host only dials the URLs it was configured with. Refused: "
+                + BowireEndpointHelpers.SafeLog(call.ServerUrl) + ". " + remedy,
+                new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["target"] = call.ServerUrl,
+                    ["allowWith"] = "AllowedServerUrls",
+                    ["remedy"] = remedy,
+                });
+        }
+
+        var metadata = call.Metadata is null
+            ? null
+            : new Dictionary<string, string>(call.Metadata, StringComparer.Ordinal);
+        var protocolId = call.Protocol;
+        var (hint, serverUrl) = BowireServerUrl.Parse(call.ServerUrl);
+        if (hint is not null)
+        {
+            var resolved = BowireUrlHints.Resolve(hint);
+            protocolId = resolved.PluginId;
+            metadata = resolved.WithTransport(metadata);
+        }
+
+        (serverUrl, metadata) = BowireEndpointHelpers.ApplyQueryAuthHints(serverUrl, metadata);
+
+        if (withBinaryBody && !call.BodyBinary.IsEmpty)
+        {
+            metadata ??= new Dictionary<string, string>(StringComparer.Ordinal);
+            metadata["X-Bowire-Body-Binary"] = Convert.ToBase64String(call.BodyBinary.Span);
+            metadata["X-Bowire-Body-Binary-Content-Type"] = call.BodyBinaryContentType ?? "application/octet-stream";
+            if (!string.IsNullOrEmpty(call.BodyBinaryName)) metadata["X-Bowire-Body-Binary-Name"] = call.BodyBinaryName;
+        }
+
+        return new Target(serverUrl, protocolId, metadata);
+    }
+
+    /// <summary>
+    /// #751 — a caller who named a protocol gets that one or an error; a caller
+    /// who named none gets gRPC where it is loaded, else the registry's default.
+    /// </summary>
+    private IBowireProtocol PickProtocol(string? protocolId)
+    {
+        var protocol = string.IsNullOrEmpty(protocolId)
+            ? _registry.GetById(GrpcProtocolId) ?? _registry.DefaultProtocol()
+            : _registry.GetById(protocolId);
+        if (protocol is not null) return protocol;
+
+        throw new BowireInvocationException(BowireInvocationFailure.NoPlugin,
+            $"The requested protocol '{(string.IsNullOrEmpty(protocolId) ? "(default)" : protocolId)}' isn't loaded. "
+            + BowireEndpointHelpers.LoadedProtocolsHint(_registry)
+            + " Install the matching plugin or pin a loaded one via the protocol@ URL hint.",
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["protocol"] = protocolId ?? "",
+                ["loadedProtocols"] = string.Join(",", _registry.Protocols.Select(p => p.Id)),
+            });
+    }
+
+    private async Task<BowireInvocationResult> InvokeTranscodedAsync(
+        BowireInvocation call, Target target, TranscodedMethodInfo transcoded, string? traceParent, long startedAtMs,
+        CancellationToken ct)
+    {
+        var invoker = _registry.FindHttpInvoker()
+            ?? throw new BowireInvocationException(BowireInvocationFailure.RestPluginRequired,
+                "Transcoded gRPC invocation goes through the REST plugin's IInlineHttpInvoker. Install "
+                + "Kuestenlogik.Bowire.Protocol.Rest (`bowire plugin install Kuestenlogik.Bowire.Protocol.Rest`) and re-discover.");
+        try
+        {
+            var result = await invoker.InvokeHttpAsync(
+                target.ServerUrl, transcoded.ToBowireMethodInfo(call.Service, call.Method),
+                Messages(call), target.Metadata, ct).ConfigureAwait(false);
+            var traceId = BowireTraceRecorder.Call(_services, traceParent, result.Metadata, "rest",
+                call.Service, call.Method, target.ServerUrl, startedAtMs, result.DurationMs, result.Status, result.Response);
+            return new BowireInvocationResult(result, "rest", traceId, null, AnnotationKey.Wildcard);
+        }
+        // REST plugin surface: HTTP transport, path and JSON failures.
+#pragma warning disable CA1031 // Do not catch general exception types
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            throw Upstream(ex, "rest", call.Service, call.Method, target.ServerUrl, "Transcoded HTTP invoke");
+        }
+    }
+
+    private BowireInvocationException Upstream(
+        Exception ex, string protocolId, string service, string method, string serverUrl, string what)
+    {
+        var canceled = ex is OperationCanceledException;
+        if (!canceled)
+        {
+            LogUpstreamFailure(_logger, ex, what, protocolId, BowireEndpointHelpers.SafeLog(service),
+                BowireEndpointHelpers.SafeLog(method), BowireEndpointHelpers.SafeLog(serverUrl));
+        }
+        var message = ex.Message + (ex.InnerException is { } inner ? "\n\nInner: " + inner.Message : string.Empty);
+        var details = Details(protocolId, service, method, serverUrl);
+        details["exceptionType"] = ex.GetType().Name;
+        return new BowireInvocationException(
+            canceled ? BowireInvocationFailure.Canceled : BowireInvocationFailure.UpstreamError,
+            canceled ? $"Call canceled: {service}.{method}" : message, details, ex);
+    }
+
+    private static Dictionary<string, string> Details(string protocolId, string service, string method, string serverUrl)
+        => new(StringComparer.Ordinal)
+        {
+            ["protocol"] = protocolId,
+            ["service"] = service,
+            ["method"] = method,
+            ["serverUrl"] = serverUrl,
+        };
+
+    private static List<string> Messages(BowireInvocation call)
+        => call.Messages.Count == 0 ? ["{}"] : [.. call.Messages];
+
+    private static Dictionary<string, string>? WithMethodType(Dictionary<string, string>? metadata, string? methodType)
+    {
+        if (string.IsNullOrWhiteSpace(methodType)) return metadata;
+        var result = metadata ?? new Dictionary<string, string>(StringComparer.Ordinal);
+        result[BowireMetadataKeys.MethodType] = methodType;
+        return result;
+    }
+
+    private static async IAsyncEnumerable<StreamFrame> JsonOnly(IAsyncEnumerable<string> frames)
+    {
+        await foreach (var json in frames.ConfigureAwait(false)) yield return new StreamFrame(json, null);
+    }
+
+    /// <summary>
+    /// The frame-semantics interpretations of a response or frame, or null when
+    /// there is no annotation store or the payload is not JSON — so an envelope
+    /// omits the field rather than carrying an empty list on every frame.
+    /// </summary>
+    private IReadOnlyList<RecordedInterpretation>? Interpret(string service, string method, string? json)
+    {
+        var store = _services.GetService<IAnnotationStore>();
+        if (store is null || string.IsNullOrEmpty(json)) return null;
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(json);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        using (doc)
+        {
+            return RecordingInterpretationBuilder.Build(store, service, method, AnnotationKey.Wildcard, doc.RootElement);
+        }
+    }
+
+    private static void Record(string protocolId, string service, string method, string outcome, long started)
+    {
+        var elapsedMs = (Stopwatch.GetTimestamp() - started) / (double)Stopwatch.Frequency * 1000.0;
+        var tags = new TagList
+        {
+            { "protocol", protocolId },
+            { "service", service },
+            { "method", method },
+            { "outcome", outcome },
+        };
+        BowireTelemetry.InvokeCount.Add(1, tags);
+        BowireTelemetry.InvokeDuration.Record(elapsedMs, tags);
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Refused target {Target}: not in the server's allowed targets")]
+    private static partial void LogRefused(ILogger logger, string target);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "{What} failed for {Protocol} {Service}/{Method} at {ServerUrl}")]
+    private static partial void LogUpstreamFailure(ILogger logger, Exception ex, string what, string protocol,
+        string service, string method, string serverUrl);
+}

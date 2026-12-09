@@ -41,11 +41,15 @@ public static partial class BowireProxyNotice
 
     /// <summary>Log <see cref="For"/> once per plugin and host.</summary>
     public static void Report(IBowireProtocol protocol, string? serverUrl, HttpContext? context)
+        => Report(protocol, serverUrl, context?.RequestServices);
+
+    /// <inheritdoc cref="Report(IBowireProtocol, string?, HttpContext?)"/>
+    public static void Report(IBowireProtocol protocol, string? serverUrl, IServiceProvider? services)
     {
         var notice = For(protocol, serverUrl);
         if (notice is null) return;
         if (!s_reported.TryAdd(protocol.Id + "|" + serverUrl, 0)) return;
-        var logger = context?.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Kuestenlogik.Bowire.Network");
+        var logger = services?.GetService<ILoggerFactory>()?.CreateLogger("Kuestenlogik.Bowire.Network");
         if (logger is not null) LogDirect(logger, notice);
     }
 

@@ -145,6 +145,9 @@ public sealed class SoapByHandInvokeTests : IDisposable
 
         using var otherRequest = new StringContent("""{ "protocol": "rest", "service": "S", "method": "M" }""", Encoding.UTF8, "application/json");
         using var refused = await client.PostAsync(new Uri("/api/invoke/prepare?serverUrl=" + Uri.EscapeDataString(endpoint), UriKind.Relative), otherRequest, ct);
-        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+        // The REST plugin is not loaded on this host: the pipeline names the
+        // missing plugin rather than calling it a plugin without a preview.
+        Assert.Equal(HttpStatusCode.BadGateway, refused.StatusCode);
+        Assert.Contains("urn:bowire:invoke:no-plugin", await refused.Content.ReadAsStringAsync(ct), StringComparison.Ordinal);
     }
 }
