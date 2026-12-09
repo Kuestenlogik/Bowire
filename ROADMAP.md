@@ -167,6 +167,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
 | [1169](https://github.com/Kuestenlogik/Bowire/issues/1169) | Bowire | [bowire.invoke.v1: honour a call deadline](#issue-kuestenlogik-bowire-1169) | ⬜ Backlog |  |
 | [1170](https://github.com/Kuestenlogik/Bowire/issues/1170) | Bowire | [NatsServerFixture still misses nats-server's listening line under full-suite load](#issue-kuestenlogik-bowire-1170) | ⬜ Backlog |  |
+| [1171](https://github.com/Kuestenlogik/Bowire/issues/1171) | Bowire | [ScriptSendRequestTests.A_Script_Is_Charged_Only_For_Its_Own_Work fails under full-suite load](#issue-kuestenlogik-bowire-1171) | ⬜ Backlog |  |
 
 ## Details
 
@@ -587,6 +588,10 @@ The gRPC request builder has a deadline input (`deadlineMs`). The old `/api/invo
 #### <a id="issue-kuestenlogik-bowire-1170"></a>⬜ Backlog · [#1170](https://github.com/Kuestenlogik/Bowire/issues/1170) NatsServerFixture still misses nats-server's listening line under full-suite load
 
 Follow-up to #1165 (closed today with 22746c06, which reads the server's log on threads of its own). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1170)
+
+#### <a id="issue-kuestenlogik-bowire-1171"></a>⬜ Backlog · [#1171](https://github.com/Kuestenlogik/Bowire/issues/1171) ScriptSendRequestTests.A_Script_Is_Charged_Only_For_Its_Own_Work fails under full-suite load
+
+Related to #1164. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1171)
 
 ---
 
