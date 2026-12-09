@@ -163,6 +163,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
+| [1163](https://github.com/Kuestenlogik/Bowire/issues/1163) | Bowire | [AwsSecretsManager tests: Testcontainers' Docker check times out under full-suite load](#issue-kuestenlogik-bowire-1163) | ⬜ Backlog |  |
 
 ## Details
 
@@ -567,6 +568,10 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 #### <a id="issue-kuestenlogik-bowire-1162"></a>⬜ Backlog · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
+
+#### <a id="issue-kuestenlogik-bowire-1163"></a>⬜ Backlog · [#1163](https://github.com/Kuestenlogik/Bowire/issues/1163) AwsSecretsManager tests: Testcontainers' Docker check times out under full-suite load
+
+In the full solution run from a clean clone (2026-12-09, at 999f5c56), all 20 tests in `Kuestenlogik.Bowire.Secrets.AwsSecretsManager.Tests` failed at 0 ms, because the assembly fixture `MotoFixture` threw in its constructor: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1163)
 
 ---
 
