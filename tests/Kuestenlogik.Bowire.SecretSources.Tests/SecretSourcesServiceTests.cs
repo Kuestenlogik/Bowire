@@ -65,7 +65,7 @@ public sealed class SecretSourcesServiceTests : IAsyncLifetime
         var sources = json.RootElement.GetProperty("sources").EnumerateArray()
             .ToDictionary(s => s.GetProperty("prefix").GetString()!, s => s);
 
-        Assert.Equal(["akv", "awssm", "harborsecret", "onepassword", "vault"], sources.Keys);
+        Assert.Equal(["akv", "awssm", "harborsecret", "vault"], sources.Keys);
         Assert.True(sources["harborsecret"].GetProperty("installed").GetBoolean());
         Assert.False(sources["vault"].GetProperty("installed").GetBoolean());
         Assert.Equal("Kuestenlogik.Bowire.Secrets.Vault", sources["vault"].GetProperty("package").GetString());
@@ -87,7 +87,7 @@ public sealed class SecretSourcesServiceTests : IAsyncLifetime
         }
         while (token.Length > 0);
 
-        Assert.Equal(["akv", "awssm", "harborsecret", "onepassword", "vault"], seen);
+        Assert.Equal(["akv", "awssm", "harborsecret", "vault"], seen);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class SecretSourcesServiceTests : IAsyncLifetime
         }
         while (request.PageToken.Length > 0);
 
-        Assert.Equal(["akv", "awssm", "onepassword", "vault"], seen);
+        Assert.Equal(["akv", "awssm", "vault"], seen);
     }
 
     [Theory]

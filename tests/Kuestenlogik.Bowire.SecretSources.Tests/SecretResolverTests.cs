@@ -11,9 +11,9 @@ public sealed class SecretResolverTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public void The_Catalogue_Knows_The_Four_Stores_And_Their_Packages()
+    public void The_Catalogue_Knows_The_Stores_And_Their_Packages()
     {
-        Assert.Equal(["vault", "awssm", "akv", "onepassword"], BowireSecretSourceCatalog.Known.Select(s => s.Prefix));
+        Assert.Equal(["vault", "awssm", "akv"], BowireSecretSourceCatalog.Known.Select(s => s.Prefix));
         Assert.Equal("Kuestenlogik.Bowire.Secrets.Vault", BowireSecretSourceCatalog.Find("vault")?.Package);
         Assert.Null(BowireSecretSourceCatalog.Find("keyring"));
     }

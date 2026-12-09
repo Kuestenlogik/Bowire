@@ -7846,7 +7846,7 @@
     var _secretSourceCache = {};       // 'vault.secret/app#token' → value
     var _secretSourceInflight = {};    // full reference → Promise (dedup)
     var _secretSourceReported = {};    // full reference → true once its error was shown
-    var _secretSourcePrefixes = [];    // e.g. ['akv', 'awssm', 'onepassword', 'vault']
+    var _secretSourcePrefixes = [];    // e.g. ['akv', 'awssm', 'vault']
     var _secretSourcePrefixesLoad = null;
 
     function _escapeSecretPrefix(p) { return String(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }

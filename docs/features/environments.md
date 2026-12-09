@@ -88,7 +88,7 @@ To emit a literal `{{name}}` without substitution, double the braces: `{{{{name}
 | `captured.` | `{{captured.token}}` | Values written by a pre/post script |
 | `ai.` | `{{ai.subject}}` | Session-cached AI-suggested values |
 | `keyring.` | `{{keyring.github.com/deploy-bot}}` | OS credential store — Windows Credential Manager / macOS Keychain / libsecret (see below) |
-| `vault.`, `awssm.`, … | `{{vault.secret/app#token}}` | A secret store — HashiCorp Vault, AWS Secrets Manager (`awssm.`), Azure Key Vault (`akv.`) and, as its package lands, 1Password (`onepassword.`) (see below) |
+| `vault.`, `awssm.`, … | `{{vault.secret/app#token}}` | A secret store — HashiCorp Vault, AWS Secrets Manager (`awssm.`) or Azure Key Vault (`akv.`) (see below) |
 
 ### OS keyring (`keyring.*`)
 
@@ -121,7 +121,6 @@ Each store is its own package, so a host that does not use it carries no client 
 | `vault.` | HashiCorp Vault | `Kuestenlogik.Bowire.Secrets.Vault` | `vault.<mount>/<path>#<field>` |
 | `awssm.` | AWS Secrets Manager | `Kuestenlogik.Bowire.Secrets.AwsSecretsManager` | `awssm.<secret-id>` or `awssm.<secret-id>#<field>` |
 | `akv.` | Azure Key Vault | `Kuestenlogik.Bowire.Secrets.AzureKeyVault` | `akv.<vault>/<name>` or `akv.<vault>/<name>/<version>` |
-| `onepassword.` | 1Password | `Kuestenlogik.Bowire.Secrets.OnePassword` (planned, #1159) | `onepassword.Staging/api/credential` |
 
 Install one into the standalone CLI with `bowire plugin install Kuestenlogik.Bowire.Secrets.Vault`; an embedding host adds a package reference. A reference whose package is missing is not sent: the workbench says which package to install, and `bowire test` stops with that message and exit code 2.
 

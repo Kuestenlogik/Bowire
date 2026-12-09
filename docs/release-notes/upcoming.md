@@ -33,7 +33,7 @@ Received messages show their headers or application properties in the frame, and
 `{{vault.secret/harbor/api#token}}` reads a field of a key/value secret from HashiCorp Vault when a request needs it, in the workbench and under `bowire test`. It authenticates as the Vault CLI does: `VAULT_ADDR` with `VAULT_TOKEN`, `~/.vault-token` or AppRole. The value is masked in every export, recording and test report.
 Each secret store is a package of its own (`bowire plugin install Kuestenlogik.Bowire.Secrets.Vault`), so core carries no store's client. A reference whose package is missing names the package instead of sending a placeholder.
 `{{awssm.prod/db#password}}` reads a secret, or a field of a JSON secret, from AWS Secrets Manager through the AWS default credential chain (`Kuestenlogik.Bowire.Secrets.AwsSecretsManager`, #1157).
-`{{akv.my-vault/db-password}}` reads a secret from Azure Key Vault, its current version or one named, signing in with `DefaultAzureCredential` (`Kuestenlogik.Bowire.Secrets.AzureKeyVault`, #1158). 1Password follows (#1159).
+`{{akv.my-vault/db-password}}` reads a secret from Azure Key Vault, its current version or one named, signing in with `DefaultAzureCredential` (`Kuestenlogik.Bowire.Secrets.AzureKeyVault`, #1158).
 The Compose request builder now also reads `{{keyring.…}}` references before it sends.
 
 ### The public API is documented (#782)
