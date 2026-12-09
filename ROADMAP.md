@@ -163,7 +163,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
-| [1165](https://github.com/Kuestenlogik/Bowire/issues/1165) | Bowire | [NatsServerFixture: the server starts, but its listening line is not read within 20 s under full-suite load](#issue-kuestenlogik-bowire-1165) | ⬜ Backlog |  |
+| [1166](https://github.com/Kuestenlogik/Bowire/issues/1166) | Bowire | [BrowserUiHostPortInUseTests: the "free" port is taken by a parallel test before the probe runs](#issue-kuestenlogik-bowire-1166) | ⬜ Backlog |  |
 
 ## Details
 
@@ -569,9 +569,9 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
 
-#### <a id="issue-kuestenlogik-bowire-1165"></a>⬜ Backlog · [#1165](https://github.com/Kuestenlogik/Bowire/issues/1165) NatsServerFixture: the server starts, but its listening line is not read within 20 s under full-suite load
+#### <a id="issue-kuestenlogik-bowire-1166"></a>⬜ Backlog · [#1166](https://github.com/Kuestenlogik/Bowire/issues/1166) BrowserUiHostPortInUseTests: the "free" port is taken by a parallel test before the probe runs
 
-In a full `dotnet test --solution Kuestenlogik.Bowire.slnx -c Release` run from a clean clone (2026-12-09, at a16f0a16, a catalogue-only change), both `NatsServerFixture` instances failed to start, and with them all 12 tests in `NatsRoundTripE2ETests` and `NatsTraceContextTests`: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1165)
+In a full `dotnet test --solution Kuestenlogik.Bowire.slnx -c Release` run from a clean clone (2026-12-09, at da4963cf), one test failed: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1166)
 
 ---
 
