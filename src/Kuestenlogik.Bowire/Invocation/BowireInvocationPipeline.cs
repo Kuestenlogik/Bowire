@@ -69,6 +69,17 @@ public sealed partial class BowireInvocationPipeline
         => new(BowireEndpointHelpers.GetRegistry(), options,
             BowireTargetPolicy.For(options, context.Request), context.RequestServices);
 
+    /// <summary>
+    /// The pipeline for a caller on the user's own machine with no HTTP request
+    /// behind it — the CLI, the MCP server, a script's <c>ctx.sendRequest</c>.
+    /// They carry no server target policy (the MCP server gates with its own
+    /// allowlist before it calls in).
+    /// </summary>
+    public static BowireInvocationPipeline ForLocal(BowireProtocolRegistry registry, IServiceProvider? services = null)
+        => new(registry, new BowireOptions(), BowireTargetPolicy.Unrestricted, services ?? s_noServices);
+
+    private static readonly IServiceProvider s_noServices = new ServiceCollection().BuildServiceProvider();
+
     /// <summary>A unary (or client-streaming, single-shot) call.</summary>
     public async Task<BowireInvocationResult> InvokeAsync(BowireInvocation call, CancellationToken ct)
     {

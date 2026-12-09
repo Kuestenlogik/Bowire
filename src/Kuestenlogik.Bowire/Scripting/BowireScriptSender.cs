@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Diagnostics;
+using Kuestenlogik.Bowire.Invocation;
 
 namespace Kuestenlogik.Bowire.Scripting;
 
@@ -27,8 +28,10 @@ public static class BowireScriptSender
             var started = Stopwatch.GetTimestamp();
             try
             {
-                var result = await plugin.InvokeAsync(request.ServerUrl, request.Service, request.Method,
-                    [request.Body], showInternalServices: false, metadata, ct).ConfigureAwait(false);
+                var outcome = await BowireInvocationPipeline.ForLocal(registry).InvokeAsync(
+                    new BowireInvocation(request.ServerUrl, plugin.Id, request.Service, request.Method, [request.Body], metadata),
+                    ct).ConfigureAwait(false);
+                var result = outcome.Result;
                 return new BowireScriptSendResponse
                 {
                     Status = result.Status,
@@ -37,9 +40,8 @@ public static class BowireScriptSender
                     DurationMs = result.DurationMs > 0 ? result.DurationMs : (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds,
                 };
             }
-            // A plugin is third-party code; whatever it throws is the request's
-            // failure for the script to see, except what no process survives.
-            catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException and not AccessViolationException)
+            // The pipeline wraps what the plugin throws; the script sees it as the request's failure.
+            catch (BowireInvocationException ex) when (ex.Failure != BowireInvocationFailure.Canceled)
             {
                 return new BowireScriptSendResponse { Error = ex.Message };
             }

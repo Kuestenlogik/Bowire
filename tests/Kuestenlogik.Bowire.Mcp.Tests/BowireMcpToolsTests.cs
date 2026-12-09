@@ -338,7 +338,7 @@ public class BowireMcpToolsTests : IAsyncDisposable
             protocol: "missing",
             ct: TestContext.Current.CancellationToken);
 
-        Assert.Equal("No protocol plugin matched.", result);
+        Assert.Contains("isn't loaded", result, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -399,7 +399,7 @@ public class BowireMcpToolsTests : IAsyncDisposable
             protocol: "missing",
             ct: TestContext.Current.CancellationToken);
 
-        Assert.Equal("No protocol plugin matched.", result);
+        Assert.Contains("isn't loaded", result, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -5,6 +5,7 @@ using System.Text.Json;
 using Kuestenlogik.Bowire;
 using Kuestenlogik.Bowire.App.Cli;
 using Kuestenlogik.Bowire.App.Configuration;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Protocol.Grpc;
 
@@ -592,19 +593,16 @@ internal static class CliHandler
         }
 
         if (cli.Stream)
-            return await StreamViaProtocolAsync(cli, io, protocol, serviceName, methodName, messages, metadata, ct);
+            return await StreamViaProtocolAsync(cli, io, registry, protocol, serviceName, methodName, messages, metadata, ct);
 
-        InvokeResult result;
-        try
+        var (invoked, invokeFailure) = await InvokeThroughPipelineAsync(
+            registry, protocol, cli.Url, serviceName, methodName, messages, metadata, ct).ConfigureAwait(false);
+        if (invoked is null)
         {
-            result = await protocol.InvokeAsync(cli.Url, serviceName, methodName, messages,
-                showInternalServices: false, metadata: metadata, ct: ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (PluginBoundary.NonFatal(ex))
-        {
-            WriteError(io, $"{protocol.Name} invocation failed: {ex.Message}");
+            WriteError(io, $"{protocol.Name} invocation failed: {invokeFailure!.Message}");
             return 1;
         }
+        var result = invoked;
 
         // Plugins report their native status label — an HTTP code name for
         // REST, a gRPC status name for gRPC. "OK" and any 2xx are success;
@@ -654,13 +652,34 @@ internal static class CliHandler
     }
 
     /// <summary>
+    /// The CLI's call of <paramref name="protocol"/>, through the invocation
+    /// pipeline: the same trace stamp, telemetry and errors as the workbench.
+    /// Either the result or the pipeline's failure.
+    /// </summary>
+    internal static async Task<(InvokeResult? Result, BowireInvocationException? Failure)> InvokeThroughPipelineAsync(
+        BowireProtocolRegistry registry, IBowireProtocol protocol, string url, string service, string method,
+        List<string> messages, Dictionary<string, string>? metadata, CancellationToken ct)
+    {
+        try
+        {
+            var outcome = await BowireInvocationPipeline.ForLocal(registry).InvokeAsync(
+                new BowireInvocation(url, protocol.Id, service, method, messages, metadata), ct).ConfigureAwait(false);
+            return (outcome.Result, null);
+        }
+        catch (BowireInvocationException ex)
+        {
+            return (null, ex);
+        }
+    }
+
+    /// <summary>
     /// <c>--stream</c>: one JSON document per frame until the server ends
     /// the stream or the operator interrupts. Split out of
     /// <see cref="InvokeViaRegistryAsync"/> so the <c>await foreach</c>
     /// and its two distinct failure modes stay readable.
     /// </summary>
     private static async Task<int> StreamViaProtocolAsync(
-        CliCommandOptions cli, CommandIo io, IBowireProtocol protocol,
+        CliCommandOptions cli, CommandIo io, BowireProtocolRegistry registry, IBowireProtocol protocol,
         string serviceName, string methodName,
         List<string> messages, Dictionary<string, string>? metadata,
         CancellationToken ct)
@@ -668,20 +687,21 @@ internal static class CliHandler
         var frames = 0;
         try
         {
-            await foreach (var frame in protocol.InvokeStreamAsync(cli.Url, serviceName, methodName,
-                messages, showInternalServices: false, metadata: metadata, ct: ct).ConfigureAwait(false))
+            await foreach (var frame in BowireInvocationPipeline.ForLocal(registry).StreamAsync(
+                new BowireInvocation(cli.Url, protocol.Id, serviceName, methodName, messages, metadata),
+                null, ct).ConfigureAwait(false))
             {
                 frames++;
-                WriteJsonResponse(io, frame, cli.Compact);
+                WriteJsonResponse(io, frame.Data, cli.Compact);
             }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (BowireInvocationException ex) when (ex.Failure == BowireInvocationFailure.Canceled && ct.IsCancellationRequested)
         {
             // Ctrl+C on a subscription is the normal way to stop, not an
             // error. Whatever arrived is already on stdout.
             return 0;
         }
-        catch (NotSupportedException)
+        catch (BowireInvocationException ex) when (ex.InnerException is NotSupportedException)
         {
             // A one-liner, not a stack trace: several plugins declare
             // InvokeStreamAsync only to throw, and "this protocol has no
@@ -690,7 +710,7 @@ internal static class CliHandler
             WriteError(io, "  Drop --stream to invoke it as a single request.");
             return 2;
         }
-        catch (Exception ex) when (PluginBoundary.NonFatal(ex))
+        catch (BowireInvocationException ex)
         {
             // The count is the diagnosis: "0 frames" is a connect/subscribe
             // failure, "n frames" is a stream that died mid-flight. Stated

@@ -6,6 +6,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Kuestenlogik.Bowire;
 using Kuestenlogik.Bowire.Contracts;
+using Kuestenlogik.Bowire.Endpoints;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Linting;
 using Kuestenlogik.Bowire.Reporting;
 using Kuestenlogik.Bowire.Mock;
@@ -336,7 +338,7 @@ public sealed class BowireMcpTools
         [Description("Server URL.")] string url,
         [Description("Service name.")] string service,
         [Description("Method name.")] string method,
-        [Description("Optional protocol id; defaults to the first registered plugin.")] string? protocol = null,
+        [Description("Optional protocol id; defaults to gRPC where loaded, otherwise the first registered plugin.")] string? protocol = null,
         [Description("JSON request body (default: \"{}\").")] string body = "{}",
         [Description("Optional headers / gRPC metadata as a flat string-to-string map.")] Dictionary<string, string>? metadata = null,
         [Description("Workspace id whose method scripts to run; omit to run none.")] string? workspaceId = null,
@@ -345,8 +347,9 @@ public sealed class BowireMcpTools
     {
         if (!IsUrlAllowed(url)) return AllowlistDeniedMessage(url);
 
-        var plugin = ResolveProtocol(protocol);
-        if (plugin is null) return "No protocol plugin matched.";
+        // #751 — the pipeline's pick: the named plugin, or gRPC where loaded.
+        var (plugin, refusal) = PickThroughPipeline(protocol);
+        if (plugin is null) return refusal!;
         // A transport variant (`grpcweb`) also switches the plugin's transport (#1017).
         if (!string.IsNullOrWhiteSpace(protocol))
             metadata = BowireUrlHints.Resolve(protocol.Trim()).WithTransport(metadata);
@@ -382,8 +385,16 @@ public sealed class BowireMcpTools
             metadata = request.Headers.Count == 0 ? null : new Dictionary<string, string>(request.Headers, StringComparer.Ordinal);
         }
 
-        var result = await plugin.InvokeAsync(
-            url, service, method, [body], false, metadata, ct).ConfigureAwait(false);
+        InvokeResult result;
+        try
+        {
+            result = (await BowireInvocationPipeline.ForLocal(_registry).InvokeAsync(
+                new BowireInvocation(url, plugin.Id, service, method, [body], metadata), ct).ConfigureAwait(false)).Result;
+        }
+        catch (BowireInvocationException ex) when (ex.Failure != BowireInvocationFailure.Canceled)
+        {
+            return JsonSerializer.Serialize(new { protocol = plugin.Id, service, method, error = ex.Message, reason = ex.Failure.ToString() }, JsonOpts);
+        }
 
         string? postFailure = null;
         if (session is not null && !string.IsNullOrWhiteSpace(post))
@@ -439,8 +450,8 @@ public sealed class BowireMcpTools
         // would lift the MaxSubscribeMs cap altogether.
         if (durationMs < 0) return "durationMs must not be negative.";
 
-        var plugin = ResolveProtocol(protocol);
-        if (plugin is null) return "No protocol plugin matched.";
+        var (plugin, refusal) = PickThroughPipeline(protocol);
+        if (plugin is null) return refusal!;
         // A transport variant (`grpcweb`) also switches the plugin's transport (#1017).
         if (!string.IsNullOrWhiteSpace(protocol))
             metadata = BowireUrlHints.Resolve(protocol.Trim()).WithTransport(metadata);
@@ -452,14 +463,15 @@ public sealed class BowireMcpTools
         cts.CancelAfter(window);
         try
         {
-            await foreach (var frame in plugin.InvokeStreamAsync(
-                url, service, method, [body], false, metadata, cts.Token).ConfigureAwait(false))
+            await foreach (var frame in BowireInvocationPipeline.ForLocal(_registry).StreamAsync(
+                new BowireInvocation(url, plugin.Id, service, method, [body], metadata), null, cts.Token).ConfigureAwait(false))
             {
-                frames.Add(frame);
+                frames.Add(frame.Data);
                 if (frames.Count >= _options.MaxSubscribeFrames) break;
             }
         }
         catch (OperationCanceledException) { /* sample window elapsed */ }
+        catch (BowireInvocationException ex) when (ex.Failure == BowireInvocationFailure.Canceled) { /* sample window elapsed */ }
 
         return JsonSerializer.Serialize(new
         {
@@ -1826,9 +1838,20 @@ public sealed class BowireMcpTools
     // protocol comes in the choice is ours alone. It used to be whichever
     // assembly loaded first, which made the same tool call reach a different
     // server on a different machine.
-    private IBowireProtocol? ResolveProtocol(string? protocolId)
+    /// <summary>
+    /// The plugin a tool call goes to, picked as the invocation pipeline picks
+    /// (#751): the named one (a transport variant such as <c>grpcweb</c> names
+    /// its plugin), or gRPC where loaded. Otherwise the pipeline's refusal text,
+    /// which lists the loaded plugins.
+    /// </summary>
+    private (IBowireProtocol? Plugin, string? Refusal) PickThroughPipeline(string? protocolId)
     {
-        if (!string.IsNullOrWhiteSpace(protocolId)) return _registry.GetById(BowireUrlHints.Resolve(protocolId.Trim()).PluginId);
-        return _registry.DefaultProtocol();
+        var id = string.IsNullOrWhiteSpace(protocolId) ? null : BowireUrlHints.Resolve(protocolId.Trim()).PluginId;
+        var plugin = id is null
+            ? _registry.GetById("grpc") ?? _registry.DefaultProtocol()
+            : _registry.GetById(id);
+        if (plugin is not null) return (plugin, null);
+        return (null, $"The requested protocol '{id ?? "(default)"}' isn't loaded. " + BowireEndpointHelpers.LoadedProtocolsHint(_registry));
     }
+
 }
