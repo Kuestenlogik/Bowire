@@ -75,7 +75,7 @@ public sealed class NatsServerFixture : IAsyncLifetime
         psi.ArgumentList.Add("-p"); psi.ArgumentList.Add("-1");
         psi.ArgumentList.Add("-sd"); psi.ArgumentList.Add(jsDir);
 
-        var port = await StartAndAwaitListeningAsync(psi, TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+        var port = await StartAndAwaitListeningAsync(psi, NatsTestConnection.DeadAfter).ConfigureAwait(false);
         ServerUrl = $"nats://127.0.0.1:{port}";
     }
 
@@ -279,7 +279,13 @@ public sealed class NatsServerFixture : IAsyncLifetime
         {
             string text;
             lock (log) text = log.ToString();
-            throw new TimeoutException($"nats-server did not report a listening port within {limit}. Log: {text}");
+            // #1160 — whether the server was starved or stuck: a starved one
+            // has had next to no CPU in all that time.
+            var state = process.HasExited
+                ? $"exited with {process.ExitCode}"
+                : $"still running, {process.TotalProcessorTime.TotalMilliseconds:F0} ms CPU so far";
+            throw new TimeoutException(
+                $"nats-server did not report a listening port within {limit} ({state}). Log: {text}");
         }
     }
 }

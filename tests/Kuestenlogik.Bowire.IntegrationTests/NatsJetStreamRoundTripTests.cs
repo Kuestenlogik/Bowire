@@ -3,6 +3,7 @@
 
 using System.Text;
 using System.Text.Json;
+using Kuestenlogik.Bowire.IntegrationTests.Nats;
 using Kuestenlogik.Bowire.Protocol.Nats;
 using NATS.Client.Core;
 using NATS.Client.JetStream;
@@ -204,7 +205,7 @@ public sealed class NatsJetStreamRoundTripTests : IAsyncLifetime
         // Stand a Services-API service up on the broker; the plugin's
         // NatsServicesDiscovery.ListAsync should walk $SRV.PING +
         // $SRV.INFO and pick it up under the "Service:<name>" prefix.
-        await using var svcConn = new NatsConnection(NatsOpts.Default with { Url = _serverUrl });
+        await using var svcConn = await NatsTestConnection.ConnectAsync(_serverUrl);
         await svcConn.ConnectAsync();
         var svcs = new NATS.Client.Services.NatsSvcContext(svcConn);
         await using var service = await svcs.AddServiceAsync(
@@ -234,7 +235,7 @@ public sealed class NatsJetStreamRoundTripTests : IAsyncLifetime
         // (NatsDiscovery.ScanSubjectsAsync) only sees subjects that
         // carry traffic during the scan window. Pump in two distinct
         // first-tokens so we can assert both buckets appear.
-        await using var publisher = new NatsConnection(NatsOpts.Default with { Url = _serverUrl });
+        await using var publisher = await NatsTestConnection.ConnectAsync(_serverUrl);
         await publisher.ConnectAsync();
 
         using var pubCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -275,7 +276,7 @@ public sealed class NatsJetStreamRoundTripTests : IAsyncLifetime
 
     private async Task CreateStreamAsync(string name, string[] subjectFilters, CancellationToken ct)
     {
-        await using var conn = new NatsConnection(NatsOpts.Default with { Url = _serverUrl });
+        await using var conn = await NatsTestConnection.ConnectAsync(_serverUrl);
         await conn.ConnectAsync();
         var js = conn.CreateJetStreamContext();
         await js.CreateStreamAsync(

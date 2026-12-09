@@ -61,7 +61,7 @@ public sealed class NatsRoundTripE2ETests : IClassFixture<NatsServerFixture>
         // connection on a short loop (each followed by PingAsync, a
         // server round-trip) is deterministic: as soon as the SUB is
         // live, the next publish lands and the stream completes.
-        await using var pub = new NatsConnection(new NatsOpts { Url = _broker.ServerUrl });
+        await using var pub = await NatsTestConnection.ConnectAsync(_broker.ServerUrl);
         await pub.ConnectAsync();
 
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
@@ -90,7 +90,7 @@ public sealed class NatsRoundTripE2ETests : IClassFixture<NatsServerFixture>
         // SDK; the plugin's RequestAsync should round-trip through
         // it. The replier completes on its own once the request
         // arrives, so no manual teardown needed beyond ct.
-        await using var repliers = new NatsConnection(NatsOpts.Default with { Url = _broker.ServerUrl });
+        await using var repliers = await NatsTestConnection.ConnectAsync(_broker.ServerUrl);
         await repliers.ConnectAsync();
 
         var replierTask = Task.Run(async () =>
@@ -141,7 +141,7 @@ public sealed class NatsRoundTripE2ETests : IClassFixture<NatsServerFixture>
         var ct = TestContext.Current.CancellationToken;
         var plugin = new BowireNatsProtocol();
 
-        await using var publisher = new NatsConnection(NatsOpts.Default with { Url = _broker.ServerUrl });
+        await using var publisher = await NatsTestConnection.ConnectAsync(_broker.ServerUrl);
         await publisher.ConnectAsync();
 
         using var pubCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -366,7 +366,7 @@ public sealed class NatsRoundTripE2ETests : IClassFixture<NatsServerFixture>
         // every prior publish reached the server) makes delivery
         // reliable. We're testing the plugin's *subscribe* side (the
         // queue_group hint), so publishing via the raw client is fine.
-        await using var pub = new NatsConnection(new NatsOpts { Url = _broker.ServerUrl });
+        await using var pub = await NatsTestConnection.ConnectAsync(_broker.ServerUrl);
         await pub.ConnectAsync();
 
         // Readiness — publish probes until *both* subscribers have seen
@@ -437,7 +437,7 @@ public sealed class NatsRoundTripE2ETests : IClassFixture<NatsServerFixture>
         // NatsServicesDiscovery.ListAsync round-trips $SRV.PING +
         // $SRV.INFO and should return one BowireServiceInfo per
         // advertised service plus one method per endpoint.
-        await using var svcConn = new NatsConnection(NatsOpts.Default with { Url = _broker.ServerUrl });
+        await using var svcConn = await NatsTestConnection.ConnectAsync(_broker.ServerUrl);
         await svcConn.ConnectAsync();
         var svcs = new NATS.Client.Services.NatsSvcContext(svcConn);
         await using var service = await svcs.AddServiceAsync(
@@ -475,7 +475,7 @@ public sealed class NatsRoundTripE2ETests : IClassFixture<NatsServerFixture>
 
     private async Task CreateStreamAsync(string name, string subjectFilter, CancellationToken ct)
     {
-        await using var conn = new NatsConnection(NatsOpts.Default with { Url = _broker.ServerUrl });
+        await using var conn = await NatsTestConnection.ConnectAsync(_broker.ServerUrl);
         await conn.ConnectAsync();
         var js = conn.CreateJetStreamContext();
         await js.CreateStreamAsync(

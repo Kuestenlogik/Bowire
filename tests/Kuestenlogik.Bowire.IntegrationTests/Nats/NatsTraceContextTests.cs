@@ -39,7 +39,7 @@ public sealed class NatsTraceContextTests : IClassFixture<NatsServerFixture>
     public async Task A_Publish_Carries_The_Calls_Trace_Context()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var listener = new NatsConnection(new NatsOpts { Url = _broker.ServerUrl });
+        await using var listener = await NatsTestConnection.ConnectAsync(_broker.ServerUrl);
         await using var sub = await listener.SubscribeCoreAsync<byte[]>("trace.publish", cancellationToken: ct);
         // The server has the subscription once it answers a ping after it.
         await listener.PingAsync(ct);
@@ -60,7 +60,7 @@ public sealed class NatsTraceContextTests : IClassFixture<NatsServerFixture>
     public async Task A_Request_Carries_The_Calls_Trace_Context()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var replier = new NatsConnection(new NatsOpts { Url = _broker.ServerUrl });
+        await using var replier = await NatsTestConnection.ConnectAsync(_broker.ServerUrl);
         await using var sub = await replier.SubscribeCoreAsync<byte[]>("trace.request", cancellationToken: ct);
         await replier.PingAsync(ct);
         var replied = Task.Run(async () =>
@@ -124,7 +124,7 @@ public sealed class NatsTraceContextTests : IClassFixture<NatsServerFixture>
 
     private async Task CreateStreamAsync(string name, string subject, CancellationToken ct)
     {
-        await using var conn = new NatsConnection(new NatsOpts { Url = _broker.ServerUrl });
+        await using var conn = await NatsTestConnection.ConnectAsync(_broker.ServerUrl);
         await conn.CreateJetStreamContext().CreateStreamAsync(new StreamConfig(name, [subject]), cancellationToken: ct);
     }
 }
