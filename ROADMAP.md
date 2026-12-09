@@ -163,6 +163,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
+| [1167](https://github.com/Kuestenlogik/Bowire/issues/1167) | Bowire | [bowire.invoke.v1: calls through gRPC, REST transcoded, channels over WebSocket](#issue-kuestenlogik-bowire-1167) | ⬜ Backlog |  |
 
 ## Details
 
@@ -567,6 +568,10 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 #### <a id="issue-kuestenlogik-bowire-1162"></a>⬜ Backlog · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
+
+#### <a id="issue-kuestenlogik-bowire-1167"></a>⬜ Backlog · [#1167](https://github.com/Kuestenlogik/Bowire/issues/1167) bowire.invoke.v1: calls through gRPC, REST transcoded, channels over WebSocket
+
+Calls from the workbench, MCP and the CLI went through hand-written HTTP routes (`/api/invoke`, `/api/invoke/prepare`, `/api/invoke/stream` as SSE, `/api/channel/*`) with their own copies of the dispatch rules. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1167)
 
 ---
 
