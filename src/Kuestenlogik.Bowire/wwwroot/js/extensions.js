@@ -495,6 +495,8 @@
     function bowireMakeFramesAsyncIterable() {
         var buffered = [];
         var resolveNext = null;
+        var rejectNext = null;
+        var failure = null;
         var closed = false;
 
         function push(frame) {
@@ -502,6 +504,7 @@
             if (resolveNext) {
                 var r = resolveNext;
                 resolveNext = null;
+                rejectNext = null;
                 r({ value: frame, done: false });
             } else {
                 buffered.push(frame);
@@ -518,20 +521,40 @@
             }
         }
 
+        // Ends the iteration with an error: the frames buffered before it
+        // still arrive, then next() rejects.
+        function fail(err) {
+            if (closed) return;
+            closed = true;
+            failure = err;
+            if (rejectNext) {
+                var r = rejectNext;
+                resolveNext = null;
+                rejectNext = null;
+                failure = null;
+                r(err);
+            }
+        }
+
         var iter = {
             next: function () {
                 if (buffered.length > 0) {
                     return Promise.resolve({ value: buffered.shift(), done: false });
                 }
+                if (failure) {
+                    var err = failure;
+                    failure = null;
+                    return Promise.reject(err);
+                }
                 if (closed) {
                     return Promise.resolve({ value: undefined, done: true });
                 }
-                return new Promise(function (resolve) { resolveNext = resolve; });
+                return new Promise(function (resolve, reject) { resolveNext = resolve; rejectNext = reject; });
             },
             return: function () { close(); return Promise.resolve({ value: undefined, done: true }); }
         };
         iter[Symbol.asyncIterator] = function () { return iter; };
-        return { iterator: iter, push: push, close: close };
+        return { iterator: iter, push: push, close: close, fail: fail };
     }
 
     /**
@@ -823,6 +846,31 @@
                         // additional auth wiring in v1.0 (the host
                         // already attaches cookies on same-origin).
                         return fetch(url, init);
+                    },
+                    // A call of the widget's plugin through bowire.invoke.v1,
+                    // in the active workspace: { protocol, service, method,
+                    // messages, metadata?, serverUrl? }. Resolves the
+                    // response ({ response, status, durationMs, … });
+                    // rejects with the call's error (message, code, reason).
+                    invoke: function (call) {
+                        return bowireInvoke(call);
+                    },
+                    // The frames of a server-streaming call as an async
+                    // iterable. It ends with the stream, throws the call's
+                    // error after the frames that came before it, and
+                    // leaving the loop stops the stream.
+                    invokeStream: function (call) {
+                        var pipe = bowireMakeFramesAsyncIterable();
+                        var handle = bowireStartStream(call, {
+                            onFrame: function (frame) { pipe.push(frame); },
+                            onEnd: function (err) { if (err) pipe.fail(err); else pipe.close(); },
+                        });
+                        pipe.iterator.return = function () {
+                            handle.close();
+                            pipe.close();
+                            return Promise.resolve({ value: undefined, done: true });
+                        };
+                        return pipe.iterator;
                     }
                 }
             },
