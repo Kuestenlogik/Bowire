@@ -21,4 +21,15 @@ public sealed class BowireHostRegistry
     public BowireProtocolRegistry? Registry => _registry;
 
     internal void Set(BowireProtocolRegistry registry) => _registry = registry;
+
+    private volatile BowireOptions? _options;
+
+    /// <summary>
+    /// The options this host's <c>MapBowire</c> was mapped with, or null before
+    /// it ran. Bowire's own gRPC services read them, since a service is built by
+    /// DI and not by the map call.
+    /// </summary>
+    internal BowireOptions? Options => _options;
+
+    internal void SetOptions(BowireOptions options) => _options = options;
 }

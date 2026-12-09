@@ -83,6 +83,7 @@ internal static class BowireApiEndpoints
         }
         BowireEndpointHelpers.SetRegistry(registry);
         endpoints.ServiceProvider.GetService<BowireHostRegistry>()?.Set(registry);
+        endpoints.ServiceProvider.GetService<BowireHostRegistry>()?.SetOptions(options);
 
         // #680 — the host configuration's Bowire:Network:* layer (appsettings,
         // BOWIRE_Bowire__Network__*, the CLI flags) for every outbound connection.
@@ -196,6 +197,19 @@ internal static class BowireApiEndpoints
             // #311 - /api/help/* and /help/topic/{id} moved to
             // Kuestenlogik.Bowire.Help; they arrive through the seam below.
             .MapBowireCatalogueEndpoints(basePath);
+
+        // bowire.invoke.v1 with its transcoded routes under the base path. Its
+        // services come from AddBowire; a host that maps Bowire without it gets
+        // the workbench without calls, and says so at startup.
+        if (endpoints.ServiceProvider.GetService<Grpc.AspNetCore.Server.IGrpcServiceActivator<Invocation.InvokeGrpcService>>() is not null)
+        {
+            (string.IsNullOrEmpty(basePath) ? bowireGroup : bowireGroup.MapGroup(basePath))
+                .MapGrpcService<Invocation.InvokeGrpcService>();
+        }
+        else
+        {
+            AuthGateLog.InvokeServiceMissing(startupLogger);
+        }
 
         // #128 - this Bowire as a hub (Bowire:Hub:Enabled) and/or as an
         // agent of one (Bowire:Agent:HubUrl). The hub's /hub/* surface sits
@@ -329,6 +343,12 @@ internal static class BowireApiEndpoints
 /// <summary>Source-generated logger for the auth-gate startup message.</summary>
 internal static partial class AuthGateLog
 {
+    [LoggerMessage(
+        EventId = 9101,
+        Level = LogLevel.Warning,
+        Message = "Bowire is mapped without AddBowire(): the invoke service (bowire.invoke.v1) is not registered, so the workbench cannot call anything. Call builder.Services.AddBowire() before Build().")]
+    internal static partial void InvokeServiceMissing(ILogger logger);
+
     [LoggerMessage(
         EventId = 100,
         Level = LogLevel.Information,

@@ -173,6 +173,17 @@ public static class BowireServiceCollectionExtensions
         // surface mounted on the host reads its own plugins and not those of
         // whichever host in the process mapped last.
         services.TryAddSingleton<BowireHostRegistry>();
+
+        // bowire.invoke.v1 — every invoke, stream and channel. Idempotent: a host
+        // that runs gRPC of its own keeps its options; transcoding adds the HTTP
+        // routes, and the scope interceptor runs for Bowire's service only.
+        services.AddGrpc().AddJsonTranscoding();
+        services.AddGrpc().AddServiceOptions<Invocation.InvokeGrpcService>(
+            o => o.Interceptors.Add<Invocation.BowireGrpcScopeInterceptor>());
+        // ErrorInfo in the type registry, so the transcoded error JSON carries
+        // details[0].reason instead of an opaque Any.
+        services.PostConfigure<Microsoft.AspNetCore.Grpc.JsonTranscoding.GrpcJsonTranscodingOptions>(o =>
+            o.TypeRegistry = Google.Protobuf.Reflection.TypeRegistry.FromMessages(Google.Rpc.ErrorInfo.Descriptor));
         services.TryAddSingleton<IBowirePluginSettings>(sp =>
             sp.GetRequiredService<BowirePluginSettingsStore>());
 

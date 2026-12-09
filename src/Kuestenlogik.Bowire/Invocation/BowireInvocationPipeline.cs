@@ -66,7 +66,7 @@ public sealed partial class BowireInvocationPipeline
     /// target policy with the embedded host's own origin, the request's services.
     /// </summary>
     internal static BowireInvocationPipeline ForRequest(BowireOptions options, HttpContext context)
-        => new(BowireEndpointHelpers.GetRegistry(), options,
+        => new(context.RequestServices.GetService<BowireHostRegistry>()?.Registry ?? BowireEndpointHelpers.GetRegistry(), options,
             BowireTargetPolicy.For(options, context.Request), context.RequestServices);
 
     /// <summary>

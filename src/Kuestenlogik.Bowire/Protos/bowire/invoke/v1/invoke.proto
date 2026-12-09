@@ -1,0 +1,132 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package bowire.invoke.v1;
+
+option csharp_namespace = "Kuestenlogik.Bowire.Invoke.V1";
+
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+
+// Every user-initiated call Bowire makes to a protocol plugin: a unary invoke,
+// a server stream, a prepared request for a code snippet. The workbench, MCP
+// and the CLI reach the plugins only through these rpcs (or, in process, the
+// pipeline behind them). Errors are gRPC statuses with a google.rpc.ErrorInfo
+// detail in the domain "bowire.dev"; its reason says what went wrong
+// (INVALID_INPUT, TARGET_NOT_ALLOWED, NO_PLUGIN, REST_PLUGIN_REQUIRED,
+// NO_PREVIEW, CHANNEL_UNSUPPORTED, UPSTREAM_ERROR, CANCELED).
+service Invoke {
+  // One call. A non-OK status from the upstream is not an rpc error: it comes
+  // back in InvokeResponse.status, and the rpc succeeds.
+  rpc Invoke(InvokeRequest) returns (InvokeResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/invoke"
+      body: "*"
+    };
+  }
+
+  // The request the plugin would send for the same call, without sending it.
+  rpc PrepareInvoke(InvokeRequest) returns (PreparedRequest) {
+    option (google.api.http) = {
+      post: "/api/v1/invoke:prepare"
+      body: "*"
+    };
+  }
+
+  // A server stream: the trace id once, then the frames as they arrive. Over
+  // HTTP the transcoding writes one JSON object per line; a failure after the
+  // first frame ends the body with the status object.
+  rpc InvokeStream(InvokeRequest) returns (stream InvokeStreamEvent) {
+    option (google.api.http) = {
+      post: "/api/v1/invoke:stream"
+      body: "*"
+    };
+  }
+}
+
+message InvokeRequest {
+  // The target, possibly with a 'hint@' prefix; empty means the host's own URL.
+  string server_url = 1;
+  // The plugin id; empty means gRPC where loaded, otherwise the default plugin.
+  string protocol = 2;
+  string service = 3;
+  string method = 4;
+  // One JSON document per request message; none means one empty object.
+  repeated string messages = 5;
+  map<string, string> metadata = 6;
+  // Set to call a transcoded gRPC method over HTTP through the REST plugin.
+  TranscodedMethod transcoded_method = 7;
+  // A binary request body, handed to the plugin as the X-Bowire-Body-Binary* metadata.
+  bytes body_binary = 8;
+  string body_binary_content_type = 9;
+  string body_binary_name = 10;
+}
+
+message TranscodedMethod {
+  string http_method = 1;
+  string http_path = 2;
+  repeated TranscodedField fields = 3;
+}
+
+message TranscodedField {
+  string name = 1;
+  string type = 2;
+  // Where the field goes in the HTTP request: path, query or body.
+  string source = 3;
+}
+
+message InvokeResponse {
+  string response = 1;
+  int64 duration_ms = 2;
+  // The upstream's own status label (an HTTP code name, a gRPC status name).
+  string status = 3;
+  map<string, string> metadata = 4;
+  string trace_id = 5;
+  // The response's wire bytes where they differ from its JSON (gRPC protobuf).
+  bytes response_binary = 6;
+  string discriminator = 7;
+  repeated Interpretation interpretations = 8;
+}
+
+// What frame semantics read in a response or frame (a coordinate, an image...).
+message Interpretation {
+  string kind = 1;
+  string path = 2;
+  google.protobuf.Value payload = 3;
+}
+
+message PreparedRequest {
+  string http_method = 1;
+  string url = 2;
+  map<string, string> headers = 3;
+  string body = 4;
+}
+
+message InvokeStreamEvent {
+  oneof event {
+    // The trace the stream went out under; the first event, sent once.
+    string trace_id = 1;
+    InvokeFrame frame = 2;
+  }
+}
+
+message InvokeFrame {
+  int32 index = 1;
+  string data = 2;
+  // Milliseconds since the stream started, on the server's clock.
+  int64 timestamp_ms = 3;
+  bytes response_binary = 4;
+  string discriminator = 5;
+  repeated Interpretation interpretations = 6;
+  // Set when the plugin reports the stream's end as an error in its last frame.
+  StreamError error = 7;
+  string trace_id = 8;
+}
+
+message StreamError {
+  string kind = 1;
+  string message = 2;
+  string code = 3;
+}

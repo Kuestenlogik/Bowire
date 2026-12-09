@@ -68,6 +68,21 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
+  <!-- Slice 0 of the onboardapi work: invoke, stream and channels are the gRPC
+       service bowire.invoke.v1, with JSON transcoding as their HTTP form. The
+       workbench cannot call anything without it, so it lives in core. -->
+  <PropertyGroup>
+    <IncludeGoogleApiCommonProtos>true</IncludeGoogleApiCommonProtos>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" />
+    <PackageReference Include="Google.Api.CommonProtos" />
+    <PackageReference Include="Grpc.StatusProto" />
+    <PackageReference Include="Microsoft.AspNetCore.Grpc.JsonTranscoding" />
+  </ItemGroup>
+  <ItemGroup>
+    <Protobuf Include="Protos/bowire/invoke/v1/invoke.proto" GrpcServices="Server" ProtoRoot="Protos" />
+  </ItemGroup>
   <!-- OpenTelemetry stack moved to Kuestenlogik.Bowire.Extension.Telemetry
        (#29 v2). Core keeps just the static ActivitySource + Meter
        (System.Diagnostics, BCL, zero deps); installs that want the
