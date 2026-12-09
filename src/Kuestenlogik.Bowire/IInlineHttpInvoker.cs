@@ -18,7 +18,7 @@ namespace Kuestenlogik.Bowire;
 /// set) can be invoked over HTTP without core taking on any HTTP-specific
 /// dependencies. If a Bowire build doesn't include the REST plugin,
 /// <see cref="BowireProtocolRegistry.FindHttpInvoker"/> returns null and the
-/// /api/invoke endpoint refuses HTTP transcoding requests with a clear error.
+/// invocation pipeline refuses HTTP transcoding requests with a clear error.
 /// </summary>
 public interface IInlineHttpInvoker
 {

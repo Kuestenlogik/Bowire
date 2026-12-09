@@ -8,7 +8,7 @@ namespace Kuestenlogik.Bowire;
 /// sends itself, from things only it knows (#1064): the SOAP plugin wraps the
 /// body in an envelope whose namespace and <c>SOAPAction</c> come from the
 /// WSDL. The workbench asks for the request without sending it
-/// (<c>POST /api/invoke/prepare</c>), so a code snippet sends what an invoke
+/// (the <c>PrepareInvoke</c> rpc of bowire.invoke.v1), so a code snippet sends what an invoke
 /// would send.
 /// </summary>
 public interface IBowireRequestPreview

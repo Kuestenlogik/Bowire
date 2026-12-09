@@ -64,30 +64,71 @@
         return isNaN(n) ? 0 : n;
     }
 
+    // proto JSON leaves out fields at their default; callers read them all.
     function _invokeNormalizeResponse(r) {
         r = r || {};
         r.durationMs = _invokeNumber(r.durationMs);
+        if (r.response == null) r.response = '';
+        if (r.status == null) r.status = '';
+        if (!r.metadata) r.metadata = {};
+        if (!r.traceId) r.traceId = null;
+        if (!r.responseBinary) r.responseBinary = null;
+        if (!Array.isArray(r.interpretations)) r.interpretations = [];
         return r;
     }
 
-    // proto JSON leaves out fields at their default (index 0, empty strings).
+    // A field at its default may be left out (index 0, empty strings).
     function _invokeNormalizeFrame(f) {
         f = f || {};
         f.index = _invokeNumber(f.index);
         f.timestampMs = _invokeNumber(f.timestampMs);
         if (f.data == null) f.data = '';
+        // An empty bytes field arrives as "": no wire bytes, as a recording keeps it.
+        if (!f.responseBinary) f.responseBinary = null;
         return f;
     }
 
-    function _invokeBody(call, opts) {
-        var body = Object.assign({}, call);
+    // The request as proto JSON: fields left null or undefined are left out
+    // (the field's default), so callers may pass `metadata: null`.
+    function _invokeRequest(call, opts) {
+        var body = {};
+        for (var k in call) {
+            if (Object.prototype.hasOwnProperty.call(call, k) && call[k] != null) body[k] = call[k];
+        }
         if (!body.serverUrl && opts && opts.serverUrl) body.serverUrl = opts.serverUrl;
-        return JSON.stringify(body);
+        return body;
+    }
+
+    function _invokeBody(call, opts) {
+        return JSON.stringify(_invokeRequest(call, opts));
+    }
+
+    /**
+     * A BowireCallError as the problem object the workbench's error card,
+     * console and popout render (normalizeProblem / richErrorDetail): the
+     * message as title, the HTTP status, and the reason, gRPC code and
+     * ErrorInfo metadata as extensions. A plain object, so it survives the
+     * popout's structured clone.
+     */
+    function bowireCallProblem(err) {
+        if (!(err instanceof BowireCallError)) return String((err && err.message) || err);
+        var problem = { title: err.message, status: err.httpStatus || null, reason: err.reason, code: err.code };
+        for (var k in err.details) {
+            if (Object.prototype.hasOwnProperty.call(err.details, k) && !(k in problem)) problem[k] = err.details[k];
+        }
+        return problem;
+    }
+
+    // The active workspace scopes every call (plugin settings, #640) unless
+    // the caller names a scope of its own.
+    function _invokeScope(opts) {
+        if (opts && typeof opts.workspaceQuery === 'string') return opts.workspaceQuery;
+        return typeof workspaceParam === 'function' ? workspaceParam(false) : '';
     }
 
     async function _invokePost(path, call, opts) {
         opts = opts || {};
-        var resp = await fetch(config.prefix + path + (opts.workspaceQuery || ''), {
+        var resp = await fetch(config.prefix + path + _invokeScope(opts), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: _invokeBody(call, opts),
@@ -101,6 +142,21 @@
     async function bowireInvoke(call, opts) {
         var resp = await _invokePost('/api/v1/invoke', call, opts);
         return _invokeNormalizeResponse(await resp.json());
+    }
+
+    /**
+     * {@link bowireInvoke} for callers that render a failure rather than
+     * catch it: resolves the InvokeResponse, or for a failed call the
+     * {@link bowireCallProblem} object (it has a `title`; a response has none).
+     * Anything but a BowireCallError still rejects.
+     */
+    async function bowireInvokeOrProblem(call, opts) {
+        try {
+            return await bowireInvoke(call, opts);
+        } catch (e) {
+            if (!(e instanceof BowireCallError)) throw e;
+            return bowireCallProblem(e);
+        }
     }
 
     /** PrepareInvoke: the request the plugin would send, without sending it. */
@@ -171,6 +227,38 @@
     }
 
     /**
+     * {@link bowireInvokeStream} with a handle, for the stream registries that
+     * stop a stream by calling close(): returns { close(), closed, finished }.
+     * handlers: onTraceId, onFrame, onEnd(BowireCallError | null). After
+     * close() nothing more is reported — the operator stopped it.
+     */
+    function bowireStartStream(call, handlers, opts) {
+        handlers = handlers || {};
+        var controller = new AbortController();
+        var handle = {
+            closed: false,
+            close: function () {
+                if (handle.closed) return;
+                handle.closed = true;
+                controller.abort();
+            },
+        };
+        handle.finished = bowireInvokeStream(call, Object.assign({}, opts || {}, {
+            signal: controller.signal,
+            onTraceId: function (id) { if (!handle.closed && handlers.onTraceId) handlers.onTraceId(id); },
+            onFrame: function (f) { if (!handle.closed && handlers.onFrame) handlers.onFrame(f); },
+        })).then(function () {
+            if (!handle.closed && handlers.onEnd) handlers.onEnd(null);
+        }, function (err) {
+            if (handle.closed || !handlers.onEnd) return;
+            handlers.onEnd(err instanceof BowireCallError
+                ? err
+                : new BowireCallError(_INVOKE_CODE_UNAVAILABLE, String((err && err.message) || err), null, {}, null));
+        }).then(function () { handle.closed = true; });
+        return handle;
+    }
+
+    /**
      * Channel over its WebSocket form. The open goes out as the first message
      * (never in the URL: metadata carries credentials). handlers: onOpened,
      * onFrame, onSent, onDone, onError(BowireCallError). Returns
@@ -181,8 +269,8 @@
         handlers = handlers || {};
         opts = opts || {};
         var scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
-        var socket = new WebSocket(scheme + location.host + config.prefix + '/api/v1/channel' + (opts.workspaceQuery || ''));
-        var queue = [{ open: { call: call, methodType: methodType || '' } }];
+        var socket = new WebSocket(scheme + location.host + config.prefix + '/api/v1/channel' + _invokeScope(opts));
+        var queue = [{ open: { call: _invokeRequest(call, opts), methodType: methodType || '' } }];
         var isOpen = false;
         var aborted = false;
         var status = null;

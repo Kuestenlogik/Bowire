@@ -44,7 +44,7 @@
 
     function popoutSnapshot(tab) {
         var s = tab.state || newTabState(tab.method);
-        var live = !!(s.sseSource || s.duplexConnected || s.duplexSseSource);
+        var live = !!(s.sseSource || s.duplexConnected || s.duplexChannel);
         return JSON.parse(JSON.stringify({
             id: tab.id,
             serviceKey: tab.serviceKey,
@@ -65,7 +65,7 @@
             },
             // What was running, so the receiving window can say what it did about it.
             running: s.sseSource ? 'stream'
-                : (s.duplexConnected || s.duplexSseSource) ? 'channel'
+                : (s.duplexConnected || s.duplexChannel) ? 'channel'
                 : s.isExecuting ? 'call' : null,
             live: live
         }));

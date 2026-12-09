@@ -37,6 +37,8 @@ public sealed class BowireTestFixture : IAsyncLifetime
         builder.Services.AddGrpc();
         builder.Services.AddGrpcReflection();
         builder.Services.AddSignalR();
+        // Calls go through bowire.invoke.v1, which AddBowire registers.
+        builder.Services.AddBowire();
 
         var app = builder.Build();
         app.UseStaticFiles();

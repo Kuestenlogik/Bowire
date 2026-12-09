@@ -5125,9 +5125,8 @@
             streamMessages: [],
             statusInfo: null,
             // channel (duplex / client streaming)
-            duplexChannelId: null,
             duplexConnected: false,
-            duplexSseSource: null,
+            duplexChannel: null,      // the open channel (bowireOpenChannel)
             sentCount: 0,
             receivedCount: 0,
             channelError: null,
@@ -5162,7 +5161,7 @@
     /// stream, a unary call still waiting.
     function tabHasLiveWork(tab) {
         var s = tab && tab.state;
-        return !!(s && (s.isExecuting || s.sseSource || s.duplexConnected || s.duplexSseSource));
+        return !!(s && (s.isExecuting || s.sseSource || s.duplexConnected || s.duplexChannel));
     }
     /// Close whatever a tab's state keeps open. The tab is the stream's
     /// home; when the tab goes, or is given to another method, there is
@@ -5171,14 +5170,7 @@
         var s = tab && tab.state;
         if (!s) return;
         if (s.sseSource) { try { s.sseSource.close(); } catch { /* ignore */ } s.sseSource = null; }
-        if (s.duplexSseSource) { try { s.duplexSseSource.close(); } catch { /* ignore */ } s.duplexSseSource = null; }
-        if (s.duplexChannelId) {
-            try {
-                fetch(config.prefix + '/api/channel/' + s.duplexChannelId + '/close', { method: 'POST' })
-                    .catch(function () { /* fire-and-forget */ });
-            } catch { /* ignore */ }
-            s.duplexChannelId = null;
-        }
+        if (s.duplexChannel) { try { s.duplexChannel.abort(); } catch { /* ignore */ } s.duplexChannel = null; }
         s.duplexConnected = false;
         s.isExecuting = false;
         // #1131 — the registry holds one entry per method. Another tab of
@@ -5324,8 +5316,8 @@
     }
 
     // ---- Channel State (Duplex / Client Streaming) ----
-    // Lives on the tab (newTabState): duplexChannelId, duplexConnected,
-    // duplexSseSource, sentCount, receivedCount, channelError,
+    // Lives on the tab (newTabState): duplexConnected, duplexChannel,
+    // sentCount, receivedCount, channelError,
     // sentMessages, channelStartMs. The subscription registry below is
     // the cross-tab index of what is open.
     function channelStoreKey(svcName, methodName) {
@@ -7522,7 +7514,7 @@
         var protocolId = selectedService.source || selectedProtocol || undefined;
         // Snapshot the invocation URL so each iteration routes to the right
         // host — honours the #253 per-method override, not just originUrl.
-        var serviceUrlParam = serverUrlParamForService(selectedService, false, selectedMethod);
+        var benchServerUrl = serverUrlForService(selectedService, selectedMethod);
 
         resetBenchmark({ n: n, concurrency: Math.max(1, Math.min(concurrency, 20)) });
         benchmark.running = true;
@@ -7551,14 +7543,14 @@
 
                 var t0 = performance.now();
                 try {
-                    var resp = await fetch(config.prefix + '/api/invoke' + serviceUrlParam, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ service: service, method: method, messages: messages, metadata: Object.keys(meta).length > 0 ? meta : null, protocol: protocolId })
-                    });
+                    var result = null;
+                    try {
+                        result = await bowireInvoke({ serverUrl: benchServerUrl, service: service, method: method, messages: messages, metadata: Object.keys(meta).length > 0 ? meta : null, protocol: protocolId });
+                    } catch (callError) {
+                        if (!(callError instanceof BowireCallError)) throw callError;
+                    }
                     var elapsed = performance.now() - t0;
-                    var result = await resp.json();
-                    if (result.title) {
+                    if (!result) {
                         benchmark.failure++;
                         benchmark.statusCounts['Error'] = (benchmark.statusCounts['Error'] || 0) + 1;
                     } else {

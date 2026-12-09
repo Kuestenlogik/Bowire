@@ -2,14 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Kuestenlogik.Bowire.Semantics;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kuestenlogik.Bowire.Tracing;
 
 /// <summary>
-/// #1052 — how the invoke endpoints take part in tracing: a call that brings
+/// #1052 — how the invocation pipeline takes part in tracing: a call that brings
 /// no trace context gets one (<c>Bowire:Traces:StampCalls</c>, on by
 /// default), so the request can be followed through the systems it reaches;
 /// and every call and every frame with a trace context lands in the
@@ -22,11 +21,6 @@ internal static class BowireTraceRecorder
     /// or a fresh one when stamping is on. The second value is the
     /// <c>traceparent</c> the call goes out with, if any.
     /// </summary>
-    public static (Dictionary<string, string>? Metadata, string? TraceParent) Stamp(
-        HttpContext ctx, Dictionary<string, string>? metadata)
-        => Stamp(ctx.RequestServices, metadata);
-
-    /// <inheritdoc cref="Stamp(HttpContext, Dictionary{string, string}?)"/>
     public static (Dictionary<string, string>? Metadata, string? TraceParent) Stamp(
         IServiceProvider services, Dictionary<string, string>? metadata)
     {
@@ -47,14 +41,6 @@ internal static class BowireTraceRecorder
     /// response names. Returns the trace id, or null when it has none.
     /// </summary>
     public static string? Call(
-        HttpContext ctx, string? traceParent, IEnumerable<KeyValuePair<string, string>>? responseMetadata,
-        string protocol, string service, string method, string? serverUrl,
-        long startedAtMs, long? durationMs, string? status, string? response)
-        => Call(ctx.RequestServices, traceParent, responseMetadata, protocol, service, method, serverUrl,
-            startedAtMs, durationMs, status, response);
-
-    /// <inheritdoc cref="Call(HttpContext, string?, IEnumerable{KeyValuePair{string, string}}?, string, string, string, string?, long, long?, string?, string?)"/>
-    public static string? Call(
         IServiceProvider services, string? traceParent, IEnumerable<KeyValuePair<string, string>>? responseMetadata,
         string protocol, string service, string method, string? serverUrl,
         long startedAtMs, long? durationMs, string? status, string? response)
@@ -74,12 +60,6 @@ internal static class BowireTraceRecorder
     /// <c>trace.parent</c> or the top-level <c>traceparent</c>. Returns its
     /// trace id, or null when the frame carries none.
     /// </summary>
-    public static string? Frame(
-        HttpContext ctx, IAnnotationStore? annotations, string protocol, string service, string method,
-        string? serverUrl, string? frameJson)
-        => Frame(ctx.RequestServices, annotations, protocol, service, method, serverUrl, frameJson);
-
-    /// <inheritdoc cref="Frame(HttpContext, IAnnotationStore?, string, string, string, string?, string?)"/>
     public static string? Frame(
         IServiceProvider services, IAnnotationStore? annotations, string protocol, string service, string method,
         string? serverUrl, string? frameJson)

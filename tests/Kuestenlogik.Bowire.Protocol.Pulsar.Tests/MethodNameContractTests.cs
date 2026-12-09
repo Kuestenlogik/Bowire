@@ -8,7 +8,7 @@ using Xunit;
 namespace Kuestenlogik.Bowire.Protocol.Pulsar.Tests;
 
 /// <summary>
-/// #664 — <c>/api/invoke</c> takes the method's discovery <c>name</c>;
+/// #664 — the invoke rpc takes the method's discovery <c>name</c>;
 /// the <c>fullName</c> is accepted too. Pulsar's invoke paths read a
 /// route, so both forms have to arrive as one.
 /// </summary>

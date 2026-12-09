@@ -1,4 +1,4 @@
-// #996 — the body the classic freeform form posts to /api/invoke.
+// #996 — the body the classic freeform form sends to the invoke rpc.
 //
 // Metadata used to go out for ad-hoc REST only, so a SOAP call entered
 // by hand lost the soap_action and target_namespace it is addressed by.

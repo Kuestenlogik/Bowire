@@ -911,7 +911,7 @@ public static class UnaryReplayer
 
         var frames = step.ReceivedMessages;
         // Honour the recorded sub-protocol (captured by
-        // WebSocketBowireChannel + the /api/channel/open endpoint).
+        // WebSocketBowireChannel + the Channel rpc's open).
         // When the incoming upgrade also lists it as a requested
         // sub-protocol the accept call echoes it back so the client's
         // ClientWebSocket.SubProtocol property matches; otherwise we

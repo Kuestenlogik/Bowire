@@ -414,29 +414,25 @@
             if (typeof applyAuth === 'function') meta = await applyAuth(meta);
             // #622 — a target may name its own server, so one run can
             // compare the same method on several backends.
-            var serviceUrlParam = _targetServerUrlParam(target, targetService, false);
+            var targetServerUrl = _targetServerUrl(target, targetService);
             var protocolId = target.protocol || targetService.source
                 || (typeof selectedProtocol !== 'undefined' ? selectedProtocol : undefined);
             // #620 — a server-streaming method is read to its end through
-            // /api/invoke/stream and also timed to its first chunk.
+            // the InvokeStream rpc and also timed to its first chunk.
             var targetMethod = (targetService.methods || []).find(function (m) { return m.name === target.method; });
             if (targetMethod && targetMethod.serverStreaming && !targetMethod.clientStreaming) {
-                return _invokeStreamingBenchmarkTarget(targetService, target, messages, meta, protocolId);
+                return _invokeStreamingBenchmarkTarget(targetServerUrl, target, messages, meta, protocolId);
             }
             var t0 = performance.now();
             try {
-                var resp = await fetch(config.prefix + '/api/invoke' + serviceUrlParam, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        service: target.service,
-                        method: target.method,
-                        messages: messages,
-                        metadata: Object.keys(meta).length > 0 ? meta : null,
-                        protocol: protocolId
-                    })
+                var result = await bowireInvokeOrProblem({
+                    serverUrl: targetServerUrl,
+                    service: target.service,
+                    method: target.method,
+                    messages: messages,
+                    metadata: Object.keys(meta).length > 0 ? meta : null,
+                    protocol: protocolId
                 });
-                var result = await resp.json();
                 var elapsed = performance.now() - t0;
                 if (result.title) {
                     return { pass: false, durationMs: elapsed, statusLabel: 'Error' };  // i18n-exempt: machine status label: the aggregation key for the run summary and written verbatim into the CSV, k6-summary and OTLP exports
@@ -537,59 +533,38 @@
         return { pass: false, durationMs: 0, statusLabel: 'UnknownType' };  // i18n-exempt: machine status label: the aggregation key for the run summary and written verbatim into the CSV, k6-summary and OTLP exports
     }
 
-    // #620 — one streamed call, read off the same SSE endpoint the
-    // workbench streams through: `data:` frames, then `event: done` or
-    // `event: error`. Returns the dispatch shape plus firstChunkMs, the
-    // time from sending to the first frame (null when none came). A frame
-    // carrying an `error` sibling (#712) fails the call as the stream's
-    // own error event does.
-    async function _invokeStreamingBenchmarkTarget(targetService, target, messages, meta, protocolId) {
-        var url = config.prefix + '/api/invoke/stream'
-            + '?service=' + encodeURIComponent(target.service)
-            + '&method=' + encodeURIComponent(target.method)
-            + '&messages=' + encodeURIComponent(JSON.stringify(messages))
-            + (protocolId ? '&protocol=' + encodeURIComponent(protocolId) : '')
-            + (Object.keys(meta).length > 0 ? '&metadata=' + encodeURIComponent(JSON.stringify(meta)) : '')
-            + _targetServerUrlParam(target, targetService, true);
+    // #620 — one streamed call, through the same InvokeStream rpc the
+    // workbench streams through. Returns the dispatch shape plus
+    // firstChunkMs, the time from sending to the first frame (null when
+    // none came). A frame carrying an `error` sibling (#712) fails the call
+    // as a failed stream does.
+    async function _invokeStreamingBenchmarkTarget(serverUrl, target, messages, meta, protocolId) {
         var t0 = performance.now();
         var firstChunkMs = null;
         var lastData = null;
         var failed = false;
-        var ended = false;
         try {
-            var resp = await fetch(url, { headers: { 'Accept': 'text/event-stream' } });
-            if (!resp.ok || !resp.body) {
-                return { pass: false, durationMs: performance.now() - t0, statusLabel: String(resp.status), firstChunkMs: null };
-            }
-            var reader = resp.body.getReader();
-            var decoder = new TextDecoder();
-            var buffer = '';
-            while (!ended) {
-                var chunk = await reader.read();
-                if (chunk.done) break;
-                buffer += decoder.decode(chunk.value, { stream: true });
-                var cut;
-                while (!ended && (cut = buffer.indexOf('\n\n')) >= 0) {
-                    var frame = buffer.slice(0, cut);
-                    buffer = buffer.slice(cut + 2);
-                    var eventName = 'message';
-                    var data = '';
-                    frame.split('\n').forEach(function (line) {
-                        if (line.indexOf('event:') === 0) eventName = line.slice(6).trim();
-                        else if (line.indexOf('data:') === 0) data += line.slice(5).trim();
-                    });
-                    if (eventName === 'done') { ended = true; break; }
-                    if (eventName === 'error') { failed = true; ended = true; break; }
+            await bowireInvokeStream({
+                serverUrl: serverUrl,
+                service: target.service,
+                method: target.method,
+                messages: messages,
+                metadata: Object.keys(meta).length > 0 ? meta : null,
+                protocol: protocolId
+            }, {
+                onFrame: function (frame) {
                     if (firstChunkMs === null) firstChunkMs = performance.now() - t0;
-                    lastData = data;
-                    try {
-                        var parsed = JSON.parse(data);
-                        if (parsed && parsed.error && parsed.error.message) failed = true;
-                    } catch { /* a frame that is not JSON is still a chunk */ }
+                    // #621 — a stream reports its totals with its last chunk.
+                    lastData = frame.data;
+                    if (frame.error && frame.error.message) failed = true;
                 }
+            });
+        } catch (e) {
+            if (e instanceof BowireCallError) {
+                // A call refused before any frame keeps its HTTP status as the label.
+                var label = firstChunkMs === null && e.httpStatus ? String(e.httpStatus) : 'Error';  // i18n-exempt: machine status label: the aggregation key for the run summary and written verbatim into the CSV, k6-summary and OTLP exports
+                return { pass: false, durationMs: performance.now() - t0, statusLabel: label, firstChunkMs: firstChunkMs };
             }
-            if (ended) { try { await reader.cancel(); } catch { /* already closed */ } }
-        } catch {
             return { pass: false, durationMs: performance.now() - t0, statusLabel: 'NetworkError', firstChunkMs: null };  // i18n-exempt: machine status label: the aggregation key for the run summary and written verbatim into the CSV, k6-summary and OTLP exports
         }
         return {
@@ -598,23 +573,9 @@
             statusLabel: failed ? 'Error' : 'OK',  // i18n-exempt: status label, aggregated into statusCounts and written to the CSV, k6-summary and OTLP exports
             firstChunkMs: firstChunkMs,
             streamed: true,
-            // #621 — a stream reports its totals with its last chunk.
-            response: _streamChunkResponse(lastData),
+            response: lastData,
             headers: null
         };
-    }
-
-    // #621 — the SSE frame carries the chunk as { data, ... }; the metric
-    // reads the chunk itself.
-    function _streamChunkResponse(frame) {
-        if (frame === null || frame === undefined) return null;
-        try {
-            var parsed = JSON.parse(frame);
-            if (parsed && typeof parsed === 'object' && 'data' in parsed) {
-                return typeof parsed.data === 'string' ? parsed.data : JSON.stringify(parsed.data);
-            }
-        } catch { /* not JSON: hand it on as it came */ }
-        return frame;
     }
 
     // ---- #621 response metrics ----
@@ -1487,9 +1448,9 @@
 
     // #622 — the serverUrl query parameter for a target: its own server
     // where it names one, else the server its service was discovered on.
-    function _targetServerUrlParam(target, targetService, prefix) {
-        if (target && target.serverUrl) return serverUrlParam(prefix, target.serverUrl);
-        return serverUrlParamForService(targetService, prefix);
+    function _targetServerUrl(target, targetService) {
+        if (target && target.serverUrl) return serverUrlValue(target.serverUrl);
+        return serverUrlForService(targetService);
     }
 
     // #623 — a run bucketed over its wall clock, by when each call
@@ -3254,8 +3215,18 @@
         return out;
     }
 
+    // The body a load tool posts to the invoke rpc (POST /api/v1/invoke):
+    // proto JSON, which takes no null, so a field without a value is left out.
+    function _envelopeInvokeBody(target, body, metadata) {
+        var out = { service: target.service || '', method: target.method || '' };
+        if (target.protocol) out.protocol = target.protocol;
+        out.messages = [body];
+        if (metadata && Object.keys(metadata).length > 0) out.metadata = metadata;
+        return out;
+    }
+
     function _envelopeMethodTargetToArtilleryStep(target) {
-        // Bowire's /api/invoke endpoint takes the protocol + service +
+        // Bowire's invoke rpc (POST /api/v1/invoke) takes the protocol + service +
         // method in the body — emit a Postman/Artillery-style POST
         // pointing at it so an actual Artillery run hits the local
         // workbench, not the upstream service directly. This keeps
@@ -3265,14 +3236,10 @@
         // side.
         return {
             post: {
-                url: '/api/invoke',
-                json: {
-                    service: target.service,
-                    method: target.method,
-                    protocol: target.protocol,
-                    messages: [_bowireVarsToHandlebars(target.body || '{}')],
-                    metadata: _convertMetadataVars(target.metadata, _bowireVarsToHandlebars) || null
-                }
+                url: '/api/v1/invoke',
+                json: _envelopeInvokeBody(target,
+                    _bowireVarsToHandlebars(target.body || '{}'),
+                    _convertMetadataVars(target.metadata, _bowireVarsToHandlebars))
             }
         };
     }
@@ -3381,9 +3348,9 @@
             if (!verb) return null;
             var stepCfg = step[verb];
             // Try to recover a method-shape from the URL — if it's
-            // an /api/invoke call (our own export), parse the JSON
+            // an invoke rpc call (our own export), parse the JSON
             // body for service+method.
-            if (stepCfg.url === '/api/invoke' && stepCfg.json) {
+            if (stepCfg.url === '/api/v1/invoke' && stepCfg.json) {
                 return {
                     type: 'method',
                     service: stepCfg.json.service || '',
@@ -3447,14 +3414,9 @@
             if (target.type === 'method') {
                 targetCalls.push(
                     "    http.post(\n" +
-                    "        baseUrl + '/api/invoke',\n" +
-                    "        JSON.stringify({\n" +
-                    "            service: '" + (target.service || '') + "',\n" +
-                    "            method: '" + (target.method || '') + "',\n" +
-                    "            protocol: " + (target.protocol ? "'" + target.protocol + "'" : 'null') + ",\n" +
-                    "            messages: [" + JSON.stringify(target.body || '{}') + "],\n" +
-                    "            metadata: " + JSON.stringify(target.metadata || null) + "\n" +
-                    "        }),\n" +
+                    "        baseUrl + '/api/v1/invoke',\n" +
+                    "        JSON.stringify(" + JSON.stringify(_envelopeInvokeBody(target, target.body || '{}', target.metadata), null, 4)
+                        .replace(/\n/g, '\n        ') + "),\n" +
                     "        { headers: { 'Content-Type': 'application/json' } }\n" +
                     "    );"
                 );
@@ -3463,13 +3425,7 @@
                 if (poolItems.length === 0) return;
                 var poolVar = '__bowirePool' + (randomPoolIdx++);
                 var poolPayloads = poolItems.map(function (sub) {
-                    return {
-                        service: sub.service || '',
-                        method: sub.method || '',
-                        protocol: sub.protocol || null,
-                        messages: [sub.body || '{}'],
-                        metadata: sub.metadata || null
-                    };
+                    return _envelopeInvokeBody(sub, sub.body || '{}', sub.metadata);
                 });
                 randomPoolDecls.push(
                     // No-op .replace stripped — '.replace(/\\n/g, "\\n")'
@@ -3491,7 +3447,7 @@
                     "        }\n" +
                     "        for (let i = 0; i < pick; i++) {\n" +
                     "            http.post(\n" +
-                    "                baseUrl + '/api/invoke',\n" +
+                    "                baseUrl + '/api/v1/invoke',\n" +
                     "                JSON.stringify(pool[i]),\n" +
                     "                { headers: { 'Content-Type': 'application/json' } }\n" +
                     "            );\n" +

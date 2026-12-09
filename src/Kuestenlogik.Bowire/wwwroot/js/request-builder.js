@@ -112,7 +112,7 @@
 
     // ---- #291 — Long-lived connection state (MQTT / WebSocket / SSE) ----
     //
-    // Streaming protocols don't fit the request/response /api/invoke
+    // Streaming protocols don't fit the request/response invoke rpc
     // shape used by REST/gRPC/MCP/GraphQL — they hold a connection
     // open and the response pane shows an incoming-frame log. This
     // module-scope blob carries the live socket / EventSource handle
@@ -2347,7 +2347,7 @@
 
     // ---- Execute (Phase A wire-up) ----
     //
-    // Reuses the same /api/invoke POST as freeform execute, with three
+    // Reuses the same invoke rpc as freeform execute, with three
     // adaptations:
     //   1. The URL field carries the FULL request URL — merge in the
     //      Parameter rows as query string, then submit as serverUrl.
@@ -2457,7 +2457,7 @@
                 bodyStr = formParts.join('&');
                 if (!headers['Content-Type']) headers['Content-Type'] = 'application/x-www-form-urlencoded';
             } else if (fr._requestBuilder.bodyMode === 'binary') {
-                // Binary upload not yet wired to /api/invoke; surface
+                // Binary upload not yet wired to the invoke rpc; surface
                 // a hint so the operator knows the path needs work.
                 if (typeof toast === 'function') {
                     toast(t('rb.binaryNotWired'), 'info');
@@ -2532,18 +2532,18 @@
         var historyStartMs = performance.now();
 
         try {
-            var url = config.prefix + '/api/invoke?serverUrl=' + encodeURIComponent(urlWithParams);
             var invokeBody = {
+                serverUrl: urlWithParams,
                 service: '',
                 method: verb,
                 messages: [verbHasBody ? bodyStr : '{}'],
                 metadata: Object.keys(headers).length > 0 ? headers : null,
                 protocol: 'rest'
             };
-            // #290 — Binary upload via /api/invoke. We carry the bytes
-            // base64-in-JSON rather than introducing a multipart endpoint
-            // (decision documented at the top of executeHoppRequest +
-            // mirrored on the server side BowireInvokeEndpoints.InvokeRequest).
+            // #290 — Binary upload through the invoke rpc. We carry the bytes
+            // base64-in-JSON (InvokeRequest.body_binary) rather than
+            // introducing a multipart endpoint (decision documented at the
+            // top of executeHoppRequest).
             // Trade-off: ~33% wire overhead vs. multipart, but no new
             // endpoint, no Content-Type-sniffing branch in the existing
             // POST handler, and the existing JSON body inspection in the
@@ -2574,14 +2574,9 @@
                     return;
                 }
             }
-            var resp = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(invokeBody)
-            });
-            var result = await resp.json();
-            historyOutcome.durationMs = result && result.duration_ms != null
-                ? result.duration_ms
+            var result = await bowireInvokeOrProblem(invokeBody);
+            historyOutcome.durationMs = result && result.durationMs != null
+                ? result.durationMs
                 : Math.round(performance.now() - historyStartMs);
             if (result.title) {
                 S.responseError = result;
@@ -2621,7 +2616,7 @@
                         response: {
                             status: result.status,
                             body: result.response,
-                            durationMs: result.duration_ms || 0
+                            durationMs: result.durationMs || 0
                         },
                         env: preCtx.env,
                         vars: preCtx.vars,
@@ -2698,7 +2693,7 @@
     // probe; the operator can tune via the Benchmarks rail's detail
     // pane after the run lands), drop into the Benchmarks rail so the
     // existing detail pane + result histogram render the result, then
-    // kick off runBenchmarkSpec. Reuses the same /api/invoke wire path
+    // kick off runBenchmarkSpec. Reuses the same invoke rpc wire path
     // executeHoppRequest does — same auth, same params merging, same
     // metadata shape — so the benchmark's numbers actually reflect
     // what a one-shot Execute would produce.
@@ -2781,7 +2776,7 @@
         // Method-style target carrying the resolved URL + verb + headers
         // + body. service='' tells the protocol plugin "freeform URL,
         // no schema lookup needed" — same shape as executeHoppRequest
-        // sends to /api/invoke.
+        // sends to the invoke rpc.
         var target = {
             type: 'method',
             service: '',
@@ -2844,7 +2839,7 @@
     }
 
     // #290 — Base64 encode a binary buffer for transport via the
-    // /api/invoke JSON envelope. Streaming/large-payload uploads
+    // invoke rpc JSON envelope. Streaming/large-payload uploads
     // should go through a dedicated multipart endpoint instead; the
     // base64 path is appropriate for typical Request-builder uploads
     // (a config file, an image, a serialized proto message).
@@ -2906,7 +2901,7 @@
     // directly — REST keeps writing to the request-level slots
     // (.params, .headers, .body, .bodyMode) rather than to the
     // per-protocol scratch bag, because those slots feed the existing
-    // /api/invoke wire path and the benchmark snapshot.
+    // the invoke rpc wire path and the benchmark snapshot.
     registerRequestBuilderLayout({
         id: 'rest',
         label: 'REST',
@@ -2992,7 +2987,7 @@
     //
     // Bar shape: [MCP ▾] [Tool / Resource / Prompt ▾] [URL] [Execute].
     // The MCP protocol plugin server-side is keyed on `protocol: 'mcp'`
-    // through /api/invoke; this layout wraps the request shape into the
+    // through the invoke rpc; this layout wraps the request shape into the
     // typed envelope the plugin expects.
     registerRequestBuilderLayout({
         id: 'mcp',

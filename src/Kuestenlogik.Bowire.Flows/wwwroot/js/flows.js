@@ -820,52 +820,48 @@
         });
 
         function invokeStep(messages, metadata) {
-        var url = config.prefix + '/api/invoke'
-            + (node.serverUrl ? '?serverUrl=' + encodeURIComponent(node.serverUrl) : '');
-        return fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                service: node.service,
-                method: node.method,
-                messages: messages,
-                metadata: metadata,
-                protocol: node.protocol || null
-            })
-        }).then(function (resp) {
-            return resp.json().then(function (json) {
-                var baseStatus = json.status || (resp.ok ? 'OK' : 'Error');  // i18n-exempt: the protocol status the server reported, shown beside its own code
-                var baseOk = resp.ok && !json.title;
-                var errorTitle = json.title || null;
-                // v2.2 — response headers come back on json.metadata (server-
-                // side IBowireProtocol convention). Surface them on the
-                // envelope so kind=header expectations can resolve.
-                var headerMap = (json.metadata && typeof json.metadata === 'object') ? json.metadata : {};
-                var envelope = {
-                    status: baseStatus,
-                    durationMs: json.duration_ms || 0,
-                    error: errorTitle,
-                    response: tryParseAsJson(json.response),
-                    headers: headerMap,
-                };
-                if (node.postScript && String(node.postScript).trim()) {
-                    if (typeof runSandboxedPostScript !== 'function') {
-                        return stepScriptFailure('post', t('flows.scriptsUnavailable'), json.duration_ms, json.response);
-                    }
-                    return runSandboxedPostScript({
-                        source: node.postScript, protocolShape: shape, service: node.service, method: node.method,
-                        request: { body: messages[0], headers: metadata || {}, query: {} },
-                        response: { body: envelope.response, status: baseStatus, durationMs: json.duration_ms || 0, headers: headerMap },
-                        env: stepScriptEnv(), onEnvSet: onEnvSet, captured: flowCapturedBag,
-                        requestVars: requestVars, collectionVars: flowCollectionVars
-                    }).then(function (post) {
-                        persistFlows();
-                        if (!post.ok) return stepScriptFailure('post', post.error, json.duration_ms, json.response);
-                        return finishStep(json, envelope, baseOk, baseStatus, errorTitle, messages);
-                    });
+        // One call through the invoke rpc; a failed call answers its
+        // problem object ({ title, status, reason, ... }) instead.
+        return bowireInvokeOrProblem({
+            serverUrl: node.serverUrl || '',
+            service: node.service,
+            method: node.method,
+            messages: messages,
+            metadata: metadata,
+            protocol: node.protocol || null
+        }).then(function (json) {
+            var ok = !json.title;
+            var baseStatus = json.status || (ok ? 'OK' : 'Error');  // i18n-exempt: the protocol status the server reported, shown beside its own code
+            var baseOk = ok;
+            var errorTitle = json.title || null;
+            // v2.2 — response headers come back on json.metadata (server-
+            // side IBowireProtocol convention). Surface them on the
+            // envelope so kind=header expectations can resolve.
+            var headerMap = (json.metadata && typeof json.metadata === 'object') ? json.metadata : {};
+            var envelope = {
+                status: baseStatus,
+                durationMs: json.durationMs || 0,
+                error: errorTitle,
+                response: tryParseAsJson(json.response),
+                headers: headerMap,
+            };
+            if (node.postScript && String(node.postScript).trim()) {
+                if (typeof runSandboxedPostScript !== 'function') {
+                    return stepScriptFailure('post', t('flows.scriptsUnavailable'), json.durationMs, json.response);
                 }
-                return finishStep(json, envelope, baseOk, baseStatus, errorTitle, messages);
-            });
+                return runSandboxedPostScript({
+                    source: node.postScript, protocolShape: shape, service: node.service, method: node.method,
+                    request: { body: messages[0], headers: metadata || {}, query: {} },
+                    response: { body: envelope.response, status: baseStatus, durationMs: json.durationMs || 0, headers: headerMap },
+                    env: stepScriptEnv(), onEnvSet: onEnvSet, captured: flowCapturedBag,
+                    requestVars: requestVars, collectionVars: flowCollectionVars
+                }).then(function (post) {
+                    persistFlows();
+                    if (!post.ok) return stepScriptFailure('post', post.error, json.durationMs, json.response);
+                    return finishStep(json, envelope, baseOk, baseStatus, errorTitle, messages);
+                });
+            }
+            return finishStep(json, envelope, baseOk, baseStatus, errorTitle, messages);
         });
         }
 
@@ -883,7 +879,7 @@
                         return {
                             pass: baseOk && ok,
                             status: baseStatus + ' \u00B7 ' + rows.filter(function (a) { return a.pass; }).length + '/' + rows.length + ' assertions',
-                            durationMs: json.duration_ms || 0,
+                            durationMs: json.durationMs || 0,
                             response: json.response,
                             error: errorTitle,
                             assertions: rows,
@@ -896,7 +892,7 @@
                     status: assertionResults.length === 0
                         ? baseStatus
                         : baseStatus + ' · ' + assertionResults.filter(function (a) { return a.pass; }).length + '/' + assertionResults.length + ' assertions',
-                    durationMs: json.duration_ms || 0,
+                    durationMs: json.durationMs || 0,
                     response: json.response,
                     error: errorTitle,
                     assertions: assertionResults,

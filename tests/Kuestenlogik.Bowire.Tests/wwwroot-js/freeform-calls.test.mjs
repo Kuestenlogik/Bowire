@@ -1,10 +1,10 @@
 // #995 — streaming and channel calls of the classic freeform form.
 //
 // The form offered a method type for every protocol but always called
-// /api/invoke, so a server-streaming or duplex call typed in by hand ran as
-// unary. These pin the call mode per method type, the URLs and bodies the
-// form sends, and the lifecycle of a stream and a channel against fake
-// EventSource and fetch.
+// unary invoke, so a server-streaming or duplex call typed in by hand ran
+// as unary. These pin the call mode per method type, the calls the form
+// makes, and the lifecycle of a stream (InvokeStream over fetch) and a
+// channel (the Channel rpc's WebSocket form) against fakes.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,8 +16,9 @@ const appended = `
     function render() { _renders++; }
     var _toasts = [];
     function toast(msg, kind) { _toasts.push([msg, kind]); }
-    var EventSource = opts.EventSource;
     var fetch = opts.fetch;
+    var WebSocket = opts.WebSocket;
+    var location = { protocol: 'http:', host: 'localhost:5180' };
     function el(tag, props) {
         var node = { tag: tag, props: props || {}, children: [] };
         node.appendChild = function (c) { node.children.push(c); };
@@ -27,8 +28,7 @@ const appended = `
     return {
         freeformCall: freeformCall,
         freeformCallMode: freeformCallMode,
-        buildFreeformStreamUrl: buildFreeformStreamUrl,
-        buildFreeformChannelOpenBody: buildFreeformChannelOpenBody,
+        buildFreeformCall: buildFreeformCall,
         startFreeformStream: startFreeformStream,
         openFreeformChannel: openFreeformChannel,
         sendFreeformChannel: sendFreeformChannel,
@@ -43,34 +43,67 @@ const loadFragment = compileFragment(
     '../../../src/Kuestenlogik.Bowire/wwwroot/js/freeform-calls.js', ['opts'], appended);
 const load = (opts) => loadFragment({ opts });
 
-/** A fake EventSource that records what it was opened on and lets the test push events. */
-function fakeEventSources() {
-    const opened = [];
-    class FakeEventSource {
-        constructor(url) {
-            this.url = url;
-            this.closed = false;
-            this.listeners = {};
-            opened.push(this);
-        }
-        addEventListener(type, fn) { this.listeners[type] = fn; }
-        close() { this.closed = true; }
-        frame(obj) { this.onmessage({ data: JSON.stringify(obj) }); }
-        done() { this.listeners.done({ data: '{}' }); }
+/**
+ * A fetch whose stream body the test feeds line by line; `end()` closes it.
+ * Records every call.
+ */
+function fakeStreamFetch() {
+    const calls = [];
+    const encoder = new TextEncoder();
+    const pending = [];
+    let waiting = null;
+    let aborted = false;
+    function deliver(item) {
+        if (waiting) { const w = waiting; waiting = null; w(item); } else pending.push(item);
     }
-    return { FakeEventSource, opened };
+    const fn = async (url, init) => {
+        calls.push({ url, body: JSON.parse(init.body) });
+        if (init.signal) init.signal.addEventListener('abort', () => { aborted = true; deliver({ abort: true }); });
+        return {
+            ok: true,
+            status: 200,
+            body: {
+                getReader() {
+                    return {
+                        async read() {
+                            const item = pending.length ? pending.shift() : await new Promise((r) => { waiting = r; });
+                            if (item.abort) { const e = new Error('aborted'); e.name = 'AbortError'; throw e; }
+                            if (item.done) return { done: true, value: undefined };
+                            return { done: false, value: encoder.encode(item.text) };
+                        },
+                        releaseLock() {},
+                    };
+                },
+            },
+        };
+    };
+    return {
+        fn,
+        calls,
+        line: (obj) => deliver({ text: JSON.stringify(obj) + '\n' }),
+        end: () => deliver({ done: true }),
+        get aborted() { return aborted; },
+    };
 }
 
-/** A fake fetch that answers by URL and records every call. */
-function fakeFetch(answers) {
-    const calls = [];
-    const fn = async (url, init) => {
-        calls.push({ url, init });
-        const key = Object.keys(answers).find((k) => url.includes(k));
-        const answer = key ? answers[key] : { ok: true, body: {} };
-        return { ok: answer.ok !== false, status: answer.status || 200, json: async () => answer.body };
-    };
-    return { fn, calls };
+/** Let the stream's read loop take what was delivered. */
+const settle = () => new Promise((r) => setImmediate(r));
+
+function fakeSocketClass() {
+    const sockets = [];
+    class FakeWebSocket {
+        constructor(url) {
+            this.url = url;
+            this.sent = [];
+            sockets.push(this);
+        }
+        send(text) { this.sent.push(JSON.parse(text)); }
+        close(code) { this.closedWith = code; }
+        serverOpen() { this.onopen && this.onopen({}); }
+        serverSend(obj) { this.onmessage && this.onmessage({ data: JSON.stringify(obj) }); }
+        serverClose(code, reason) { this.onclose && this.onclose({ code, reason: reason || '' }); }
+    }
+    return { FakeWebSocket, sockets };
 }
 
 const nats = {
@@ -87,62 +120,69 @@ test('method types map to unary, stream and channel calls', () => {
     assert.equal(m.freeformCallMode(undefined), 'unary');
 });
 
-test('the stream URL carries service, method, body, protocol, metadata and server', () => {
-    const m = load({});
-    const url = new URL(m.buildFreeformStreamUrl('/bowire', nats), 'http://localhost');
-    assert.equal(url.pathname, '/bowire/api/invoke/stream');
-    assert.equal(url.searchParams.get('method'), 'orders.created');
-    assert.equal(url.searchParams.get('protocol'), 'nats');
-    assert.equal(url.searchParams.get('serverUrl'), 'nats://localhost:4222');
-    assert.deepEqual(JSON.parse(url.searchParams.get('messages')), ['{}']);
-    assert.deepEqual(JSON.parse(url.searchParams.get('metadata')), { queue_group: 'workers' });
+test('the stream call carries service, method, body, protocol, metadata and server', async () => {
+    const f = fakeStreamFetch();
+    const m = load({ fetch: f.fn });
+    m.startFreeformStream(nats);
+    await settle();
+
+    assert.equal(f.calls[0].url, '/bowire/api/v1/invoke:stream');
+    assert.deepEqual(f.calls[0].body, {
+        serverUrl: 'nats://localhost:4222', protocol: 'nats', service: '', method: 'orders.created',
+        messages: ['{}'], metadata: { queue_group: 'workers' },
+    });
+    m.stopFreeformCall();
 });
 
-test('no metadata means no metadata parameter', () => {
+test('no metadata means no metadata field', () => {
     const m = load({});
-    const url = new URL(m.buildFreeformStreamUrl('/bowire', { ...nats, metadata: {} }), 'http://localhost');
-    assert.equal(url.searchParams.has('metadata'), false);
+    assert.equal(m.buildFreeformCall({ ...nats, metadata: {} }, true).metadata, undefined);
 });
 
-test('a stream collects its frames and ends on done', () => {
-    const { FakeEventSource, opened } = fakeEventSources();
-    const m = load({ EventSource: FakeEventSource });
+test('a stream collects its frames and ends with the stream', async () => {
+    const f = fakeStreamFetch();
+    const m = load({ fetch: f.fn });
 
     m.startFreeformStream(nats);
     assert.equal(m.freeformCall.mode, 'stream');
     assert.equal(m.freeformCallActive(), true);
     assert.equal(m.freeformExecuteLabel(nats), 'Stop');
 
-    opened[0].frame({ index: 0, data: { id: 1 } });
-    opened[0].frame({ index: 1, data: { id: 2 } });
-    opened[0].done();
+    f.line({ traceId: 't1' });
+    f.line({ frame: { index: 0, data: '{"id":1}' } });
+    f.line({ frame: { index: 1, data: '{"id":2}' } });
+    f.end();
+    await m.freeformCall.source.finished;
 
-    assert.deepEqual(m.freeformCall.frames.map((f) => f.data), [{ id: 1 }, { id: 2 }]);
+    assert.deepEqual(m.freeformCall.frames.map((x) => x.data), ['{"id":1}', '{"id":2}']);
     assert.equal(m.freeformCall.state, 'done');
-    assert.equal(opened[0].closed, true);
     assert.equal(m.freeformExecuteLabel(nats), 'Execute');
 });
 
-test('a stream that reports an error ends as an error, with the message', () => {
-    const { FakeEventSource, opened } = fakeEventSources();
-    const m = load({ EventSource: FakeEventSource });
+test('a stream that fails ends as an error, with the message', async () => {
+    const f = fakeStreamFetch();
+    const m = load({ fetch: f.fn });
 
     m.startFreeformStream(nats);
-    opened[0].onerror({ data: JSON.stringify({ error: 'no route to broker' }) });
+    const handle = m.freeformCall.source;
+    f.line({ code: 14, message: 'no route to broker', details: [] });
+    f.end();
+    await handle.finished;
 
     assert.equal(m.freeformCall.state, 'error');
     assert.equal(m.freeformCall.error, 'no route to broker');
-    assert.equal(opened[0].closed, true);
 });
 
-test('stopping a stream closes it', () => {
-    const { FakeEventSource, opened } = fakeEventSources();
-    const m = load({ EventSource: FakeEventSource });
+test('stopping a stream aborts it', async () => {
+    const f = fakeStreamFetch();
+    const m = load({ fetch: f.fn });
 
     m.startFreeformStream(nats);
+    await settle();
     m.stopFreeformCall();
+    await settle();
 
-    assert.equal(opened[0].closed, true);
+    assert.equal(f.aborted, true);
     assert.equal(m.freeformCallActive(), false);
 });
 
@@ -151,47 +191,49 @@ const signalr = {
     serverUrl: 'http://localhost:5000', body: '"hi"', metadata: { Authorization: 'Bearer x' },
 };
 
-test('a channel opens with service, method, protocol and metadata, then sends and closes', async () => {
-    const { FakeEventSource, opened } = fakeEventSources();
-    const { fn, calls } = fakeFetch({ '/api/channel/open': { body: { channelId: 'c1' } } });
-    const m = load({ EventSource: FakeEventSource, fetch: fn });
+test('a channel opens with service, method, protocol and metadata, then sends and closes', () => {
+    const { FakeWebSocket, sockets } = fakeSocketClass();
+    const m = load({ WebSocket: FakeWebSocket });
 
     assert.equal(m.freeformExecuteLabel(signalr), 'Connect');
-    await m.openFreeformChannel(signalr);
+    m.openFreeformChannel(signalr);
+    const ws = sockets[0];
+    assert.equal(ws.url, 'ws://localhost:5180/bowire/api/v1/channel');
 
-    assert.equal(calls[0].url, '/bowire/api/channel/open?serverUrl=' + encodeURIComponent('http://localhost:5000'));
-    assert.deepEqual(JSON.parse(calls[0].init.body), {
-        service: '/chathub', method: 'Echo', protocol: 'signalr', metadata: { Authorization: 'Bearer x' }, methodType: 'Duplex',
+    ws.serverOpen();
+    assert.deepEqual(ws.sent[0], {
+        open: {
+            call: { serverUrl: 'http://localhost:5000', protocol: 'signalr', service: '/chathub', method: 'Echo', messages: [], metadata: { Authorization: 'Bearer x' } },
+            methodType: 'Duplex',
+        },
     });
-    assert.equal(opened[0].url, '/bowire/api/channel/c1/responses');
+    ws.serverSend({ opened: { clientStreaming: true, serverStreaming: true } });
     assert.equal(m.freeformCall.state, 'open');
     assert.equal(m.freeformExecuteLabel(signalr), 'Send');
 
-    await m.sendFreeformChannel('"hi"');
-    assert.equal(calls[1].url, '/bowire/api/channel/c1/send');
-    assert.deepEqual(JSON.parse(calls[1].init.body), { message: '"hi"' });
+    m.sendFreeformChannel('"hi"');
+    assert.deepEqual(ws.sent[1], { send: '"hi"' });
 
-    opened[0].frame({ index: 0, data: 'hi' });
-    assert.deepEqual(m.freeformCall.frames.map((f) => [f.dir, f.data]), [['send', '"hi"'], ['recv', 'hi']]);
+    ws.serverSend({ frame: { index: 0, data: '"hi"' } });
+    assert.deepEqual(m.freeformCall.frames.map((x) => [x.dir, x.data]), [['send', '"hi"'], ['recv', '"hi"']]);
 
     m.stopFreeformCall();
-    assert.equal(opened[0].closed, true);
-    assert.equal(calls[2].url, '/bowire/api/channel/c1/close');
+    assert.equal(ws.closedWith, 1000);
     assert.equal(m.freeformCall.state, 'done');
 });
 
-test('a channel the plugin refuses ends as an error and says why', async () => {
-    const { FakeEventSource, opened } = fakeEventSources();
-    const { fn } = fakeFetch({
-        '/api/channel/open': { ok: false, status: 400, body: { title: 'Channel not supported', detail: 'nats opens no channel' } },
-    });
-    const m = load({ EventSource: FakeEventSource, fetch: fn });
+test('a channel the plugin refuses ends as an error and says why', () => {
+    const { FakeWebSocket, sockets } = fakeSocketClass();
+    const m = load({ WebSocket: FakeWebSocket });
 
-    await m.openFreeformChannel(signalr);
+    m.openFreeformChannel(signalr);
+    const ws = sockets[0];
+    ws.serverOpen();
+    ws.serverSend({ code: 12, message: 'nats opens no channel', details: [{ reason: 'CHANNEL_UNSUPPORTED' }] });
+    ws.serverClose(4012, 'nats opens no channel');
 
     assert.equal(m.freeformCall.state, 'error');
     assert.equal(m.freeformCall.error, 'nats opens no channel');
-    assert.equal(opened.length, 0);
     assert.equal(m.toasts().length, 1);
 });
 
@@ -200,15 +242,17 @@ test('REST keeps the unary label whatever method type is set', () => {
     assert.equal(m.freeformExecuteLabel({ protocol: 'rest', methodType: 'Duplex' }), 'Execute');
 });
 
-test('the frame list shows the state, the error and every frame', () => {
-    const { FakeEventSource, opened } = fakeEventSources();
-    const m = load({ EventSource: FakeEventSource });
+test('the frame list shows the state, the error and every frame', async () => {
+    const f = fakeStreamFetch();
+    const m = load({ fetch: f.fn });
     m.startFreeformStream(nats);
-    opened[0].frame({ index: 0, data: { id: 1 } });
+    f.line({ frame: { index: 0, data: '{"id":1}' } });
+    await settle();
 
     const pane = m.renderFreeformFrames();
 
     assert.equal(pane.children[0].props.textContent, 'Receiving');
     assert.equal(pane.children.length, 2);
     assert.equal(pane.children[1].props.className, 'bowire-freeform-frame is-recv');
+    m.stopFreeformCall();
 });

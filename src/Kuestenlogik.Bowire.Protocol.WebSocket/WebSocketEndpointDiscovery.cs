@@ -104,7 +104,7 @@ internal static class WebSocketEndpointDiscovery
             var output = new BowireMessageInfo("WebSocketFrame", "WebSocketFrame", []);
 
             // Name = URL path — stable, unique identifier routed through
-            // /api/channel/open and captured into recordings. Summary holds
+            // the Channel rpc's open and captured into recordings. Summary holds
             // the human-readable label from [WebSocketEndpoint("Chat")] so
             // the sidebar can show a friendly name without losing the path.
             // Earlier revisions swapped these two and the ResolvePathFor()

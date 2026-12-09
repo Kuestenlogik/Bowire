@@ -126,7 +126,7 @@
     }
 
     /**
-     * Compose-builder requests carry no RPC identity — /api/invoke is
+     * Compose-builder requests carry no RPC identity — the invoke rpc is
      * called with service:'' and method:'<HTTP verb>'. Assertions and
      * mock steps still need a stable (service, method) key, so fall
      * back to the request URL's host+path. When the operator bound the

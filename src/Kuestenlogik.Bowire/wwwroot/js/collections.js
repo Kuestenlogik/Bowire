@@ -457,7 +457,7 @@
     // the substituted body". This is the same wire shape the
     // collection runner's runCollectionItem emits — the executor host
     // just hits the URL directly instead of routing through its own
-    // /api/invoke (which would need the recording's protocol plugin to
+    // invoke rpc (which would need the recording's protocol plugin to
     // be installed on every executor).
     function _buildParallelTargets(kind, source) {
         var out = [];
@@ -1440,7 +1440,7 @@
             method: item.method,
             messages: substituted,
             metadata: meta,
-            protocol: item.protocol || null
+            protocol: item.protocol || undefined
         };
 
         // #253 — substitute {{vars}} in the resolved URL, matching the live
@@ -1505,61 +1505,59 @@
             sentUrl = _withQuery(scriptRequest.url, scriptRequest.query);
         }
 
-        var url = config.prefix + '/api/invoke'
-            + (sentUrl ? '?serverUrl=' + encodeURIComponent(sentUrl) : '');
-
-        return fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-        }).then(function (resp) {
-            return resp.json().then(function (json) {
-                // #943 — /api/invoke answers a failed call (discovery,
-                // connection, plugin error) with HTTP 200, status "Error"
-                // and the reason in metadata.error; that is a failure too.
-                var invokeError = (json.metadata && json.metadata.error) || null;
-                var ok = resp.ok && !json.title && json.status !== 'Error' && !invokeError;  // i18n-exempt: the status value /api/invoke reports, not prose
-                var result = {
-                    pass: ok,
-                    status: json.status || (ok ? 'OK' : 'Error'),  // i18n-exempt: status label, carried on the console entry and the run summary
-                    durationMs: json.duration_ms || 0,
-                    response: json.response,
-                    error: json.title || invokeError || null
-                };
-                // #1060 — the post-response script reads what came back;
-                // its failure fails the item, as a failed assertion would.
-                if (ok && postSource) {
-                    var parsed = json.response;
-                    try { parsed = JSON.parse(json.response); } catch (_) { /* not JSON: the script gets the text */ }
-                    return runSandboxedPostScript({
-                        source: postSource,
-                        protocolShape: shape,
-                        service: item.service,
-                        method: item.method,
-                        request: scriptRequest,
-                        response: {
-                            body: parsed,
-                            status: json.status || null,
-                            durationMs: json.duration_ms || 0,
-                            headers: json.metadata || {}
-                        },
-                        env: (typeof getMergedVars === 'function') ? getMergedVars() : {},
-                        captured: capturedBag,
-                        requestVars: requestVars,
-                        collectionVars: collectionVars,
-                        onEnvSet: writeScriptEnvVar
-                    }).then(function (post) {
-                        if (!post.ok) {
-                            result.pass = false;
-                            result.error = t('execute.script.postError', { reason: post.error });
-                        }
-                        if (typeof persistCollections === 'function') persistCollections();
-                        return result;
-                    });
-                }
-                if (hasScript && typeof persistCollections === 'function') persistCollections();
-                return result;
-            });
+        body.serverUrl = sentUrl || '';
+        return bowireInvoke(body).then(function (json) {
+            return { json: json, failure: null };
+        }, function (err) {
+            if (!(err instanceof BowireCallError)) throw err;
+            return { json: { status: 'Error', durationMs: 0, response: null, metadata: {} }, failure: err.message };  // i18n-exempt: status label, carried on the run summary
+        }).then(function (outcome) {
+            var json = outcome.json;
+            // #943 — the invoke rpc answers a failed call (discovery,
+            // connection, plugin error) with status "Error" and the
+            // reason in metadata.error; that is a failure too.
+            var invokeError = (json.metadata && json.metadata.error) || null;
+            var ok = !outcome.failure && json.status !== 'Error' && !invokeError;  // i18n-exempt: the status value the invoke rpc reports, not prose
+            var result = {
+                pass: ok,
+                status: json.status || (ok ? 'OK' : 'Error'),  // i18n-exempt: status label, carried on the console entry and the run summary
+                durationMs: json.durationMs || 0,
+                response: json.response,
+                error: outcome.failure || invokeError || null
+            };
+            // #1060 — the post-response script reads what came back;
+            // its failure fails the item, as a failed assertion would.
+            if (ok && postSource) {
+                var parsed = json.response;
+                try { parsed = JSON.parse(json.response); } catch (_) { /* not JSON: the script gets the text */ }
+                return runSandboxedPostScript({
+                    source: postSource,
+                    protocolShape: shape,
+                    service: item.service,
+                    method: item.method,
+                    request: scriptRequest,
+                    response: {
+                        body: parsed,
+                        status: json.status || null,
+                        durationMs: json.durationMs || 0,
+                        headers: json.metadata || {}
+                    },
+                    env: (typeof getMergedVars === 'function') ? getMergedVars() : {},
+                    captured: capturedBag,
+                    requestVars: requestVars,
+                    collectionVars: collectionVars,
+                    onEnvSet: writeScriptEnvVar
+                }).then(function (post) {
+                    if (!post.ok) {
+                        result.pass = false;
+                        result.error = t('execute.script.postError', { reason: post.error });
+                    }
+                    if (typeof persistCollections === 'function') persistCollections();
+                    return result;
+                });
+            }
+            if (hasScript && typeof persistCollections === 'function') persistCollections();
+            return result;
         });
         });
     }

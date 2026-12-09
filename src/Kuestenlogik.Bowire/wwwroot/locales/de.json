@@ -858,7 +858,7 @@
   "rb.response.raw": "Roh",
   "rb.response.tests": "Testergebnisse",
 
-  // /api/invoke, ctx.assert.*, Authorization und Ctrl+Enter bleiben - Route,
+  // Invoke, ctx.assert.*, Authorization und Ctrl+Enter bleiben - Route,
   // Programmierschnittstelle, Kopfzeile und Tastenkuerzel.
   "rb.meta.search": "Suchen (Strg/Cmd+F)",
   "rb.meta.wrap": "Lange Zeilen umbrechen",
@@ -910,7 +910,7 @@
   "rb.discover.kickoffFailed": "Die Discovery ließ sich nicht starten: {reason}",
   "rb.discover.running": "{url} wird erkundet…",
   "rb.needsUrl": "Geben Sie eine URL an",
-  "rb.binaryNotWired": "Binäre Uploads aus dem Request-Builder sind noch nicht an /api/invoke angebunden — das kommt in einem nächsten Schritt",
+  "rb.binaryNotWired": "Binäre Uploads aus dem Request-Builder sind noch nicht an den Invoke-Aufruf angebunden — das kommt in einem nächsten Schritt",
   "rb.preScriptFailed": "Das Pre-Skript ist fehlgeschlagen: {reason}",
   "rb.postScriptFailed": "Das Post-Skript ist fehlgeschlagen: {reason}",
   "rb.binaryReadFailed": "Die Binärdatei ließ sich nicht lesen: {reason}",
@@ -4147,7 +4147,6 @@
   // gesagt hat.
   "console.noBodyToExpand": "Kein Body zum Aufklappen",
   "console.status.channelOpenFailed": "Kanal nicht geöffnet",
-  "console.status.sendFailed": "Senden fehlgeschlagen",
   "console.status.benchmarkComplete": "Benchmark abgeschlossen",
   "console.status.recordingStarted": "Aufzeichnung gestartet",
   "console.status.recordingResumed": "Aufzeichnung fortgesetzt",
@@ -4165,7 +4164,6 @@
   "console.body.requestFailed": "Anfrage fehlgeschlagen",
   "console.body.streamError": "Fehler im Stream",
   "console.body.channelOpened": "Kanal geöffnet",
-  "console.body.channelStreamError": "Fehler im Kanal-Stream",
   "console.body.mqttSubscribing": "# wird auf {url} abonniert (bis zu 3 s) …",
   "console.body.channelFrames": "({sent} gesendet, {received} empfangen)",
   "console.body.benchmarkStarting.one": "{count} Aufruf startet (Parallelität {concurrency})",
@@ -4246,6 +4244,7 @@
   "mcpApp.trafficEmpty": "Noch nichts gesendet.",
   "mcpApp.toApp": "Host → App",
   "mcpApp.toHost": "App → Host",
+  "mcpApp.noResponse": "Der MCP-Server hat keine Antwort geschickt.",
   "mcpApp.failed": "Die App konnte nicht angezeigt werden: {reason}",
   "mcpApp.noHtml": "{uri} enthält kein HTML zum Anzeigen",
   "mcpApp.status.starting": "Startet…",

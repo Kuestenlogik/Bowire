@@ -776,23 +776,22 @@
 
         var runStatus = null;
         try {
-            var url = config.prefix + '/api/invoke'
-                + (fr.serverUrl ? '?serverUrl=' + encodeURIComponent(fr.serverUrl) : '');
             // Metadata reaches every protocol's invoke (#996) — see
             // buildFreeformInvokeBody in freeform-invoke.js.
-            var resp = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(buildFreeformInvokeBody(fr, bodyToSend, verbHasBody))
-            });
-            var result = await resp.json();
-            if (result.title) {
-                S.responseError = result;
-                runStatus = { status: 'Error', durationMs: result.duration_ms || 0 };  // i18n-exempt: status label, carried on the console entry and the run summary
-                addConsoleEntry({ type: 'error', method: fullName, status: 'Error', body: richErrorDetail(result, t('console.body.requestFailed')) });  // i18n-exempt: status token, and what the row's colour is decided on
-            } else {
+            var invokeCall = buildFreeformInvokeBody(fr, bodyToSend, verbHasBody);
+            invokeCall.serverUrl = fr.serverUrl || '';
+            var result = null;
+            try {
+                result = await bowireInvoke(invokeCall);
+            } catch (callError) {
+                if (!(callError instanceof BowireCallError)) throw callError;
+                S.responseError = bowireCallProblem(callError);
+                runStatus = { status: 'Error', durationMs: 0 };  // i18n-exempt: status label, carried on the console entry and the run summary
+                addConsoleEntry({ type: 'error', method: fullName, status: 'Error', body: richErrorDetail(S.responseError, t('console.body.requestFailed')) });  // i18n-exempt: status token, and what the row's colour is decided on
+            }
+            if (result) {
                 S.responseData = result.response;
-                runStatus = { status: result.status, durationMs: result.duration_ms || 0 };
+                runStatus = { status: result.status, durationMs: result.durationMs || 0 };
                 if (result.response) captureResponse(result.response);
                 addConsoleEntry({ type: 'response', method: fullName, status: result.status, body: result.response });
 
@@ -810,7 +809,7 @@
                 // in api.js. Silent no-op when no recording is active.
                 captureFreeformRecordingStep(fr, {
                     response: result.response,
-                    responseBinary: result.response_binary || null,
+                    responseBinary: result.responseBinary || null,
                     status: runStatus.status,
                     durationMs: runStatus.durationMs
                 });
@@ -6237,8 +6236,9 @@
                 } catch { /* hint engine may throw on partial state — fail silent */ }
             }
 
-            // Copy invoke URL — useful in embedded mode where there's no
-            // visible URL bar. Builds a curl-friendly URL from the method.
+            // Copy invoke call — useful in embedded mode where there's no
+            // visible URL bar: a curl command for this method through
+            // bowire.invoke.v1 (POST {prefix}/api/v1/invoke).
             header.appendChild(el('button', {
                 id: pid('bowire-header-copy-url-btn'),
                 className: 'bowire-header-copy-url',
@@ -6246,11 +6246,14 @@
                 'aria-label': t('main.copyInvokeUrl'),
                 innerHTML: svgIcon('copy'),
                 onClick: function () {
-                    var base = (svc && svc.originUrl)
-                        || window.location.origin;
-                    var invokeUrl = base + '/' + config.prefix + '/api/invoke'
-                        + '?service=' + encodeURIComponent(svc ? svc.name : '')
-                        + '&method=' + encodeURIComponent(method.name);
+                    var invokeBody = JSON.stringify({
+                        serverUrl: svc ? serverUrlForService(svc, method) : '',
+                        service: svc ? svc.name : '',
+                        method: method.name,
+                        messages: ['{}']
+                    });
+                    var invokeUrl = 'curl -X POST ' + window.location.origin + config.prefix + '/api/v1/invoke'
+                        + " -H 'Content-Type: application/json' -d '" + invokeBody.replace(/'/g, "'\\''") + "'";  // i18n-exempt: a shell command, not prose
                     navigator.clipboard.writeText(invokeUrl).then(function () {
                         toast(t('main.copiedInvokeUrl'), 'success');
                     });

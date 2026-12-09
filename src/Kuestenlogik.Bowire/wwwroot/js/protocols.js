@@ -425,138 +425,112 @@
             ? invocationUrlFor(selectedService, selectedMethod)
             : (selectedService && selectedService.originUrl)) || (serverUrls[0] || null);
 
-        try {
-            // The workspace rides along like on invoke: its network settings
-            // (proxy, CA bundle - #680) apply to the connection being opened.
-            var _chUrl = serverUrlParamForService(selectedService, false, selectedMethod);
-            var resp = await fetch(config.prefix + '/api/channel/open' + _chUrl + workspaceParam(_chUrl.length > 0), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    service: selectedService.name,
-                    method: selectedMethod.name,
-                    protocol: (selectedService && selectedService.source) || selectedProtocol || undefined,
-                    metadata: hasMetadata ? channelMetadata : undefined,
-                    // #1002 - the plugin cannot always look the method up.
-                    methodType: chanMethodType || undefined
-                })
-            });
-
-            var fullName = selectedService.name + '/' + selectedMethod.name;
-
-            var result = await resp.json();
-            if (result.title) {
-                var msg = problemTitle(result);
-                S.channelError = msg;
-                addConsoleEntry({ type: 'error', method: fullName, statusKey: 'console.status.channelOpenFailed', body: msg });
-                toast(t('channel.openFailed', { reason: msg }), 'error');
-                render();
-                return;
-            }
-
-            S.duplexChannelId = result.channelId;
-            S.duplexConnected = true;
-            // Preserve the negotiated sub-protocol (WebSocket only; the
-            // other channel protocols return null) under a reserved
-            // metadata key. The mock's WebSocket replayer reads this
-            // back so its AcceptWebSocketAsync(subProtocol) call mirrors
-            // the original handshake — clients that pin a sub-protocol
-            // connect successfully.
-            if (result.subProtocol) {
-                channelMetadata = Object.assign({}, channelMetadata, { _subprotocol: result.subProtocol });
-            }
-            markJobActive(chanSvc, chanMethod);
-            S.sentCount = 0;
-            S.receivedCount = 0;
-            S.streamMessages = [];
-            S.sentMessages = [];
-            S.channelStartMs = (typeof performance !== 'undefined' && performance.now)
-                ? performance.now() : Date.now();
-            S.statusInfo = { status: 'Connected', durationMs: 0 };  // i18n-exempt: status label, carried on the console entry and the run summary
-            addConsoleEntry({ type: 'channel', method: fullName, status: 'Connected', bodyKey: 'console.body.channelOpened' });  // i18n-exempt: status token, and what the row's colour is decided on
-
-            // Start SSE listener for responses
-            var sseUrl = config.prefix + '/api/channel/' + S.duplexChannelId + '/responses';
-            // A local for the handlers: S.duplexSseSource may be another
-            // source, or null, by the time they run.
-            var es = new EventSource(sseUrl);
-            S.duplexSseSource = es;
-            // Mirror into the cross-method subscription registry so the
-            // statusbar pill counts duplex / client-streaming channels
-            // alongside server-streaming SSE subscriptions.
-            registerSubscription(chanSvc, chanMethod,
-                selectedMethod.methodType === 'Duplex' ? 'duplex' : 'client',
-                es);
-
-            es.onmessage = function (event) {
-                try {
-                    var parsed = JSON.parse(event.data);
-                    // Phase 3.1 — mint the same `${service}/${method}#${index}`
-                    // frame id the unary streaming path produces so a
-                    // duplex channel's frames can be selected and the
-                    // map widget reacts identically.
-                    var frameIndex = (typeof parsed.index === 'number') ? parsed.index : S.streamMessages.length;
-                    if (parsed.id === undefined) {
-                        parsed.id = (selectedService ? selectedService.name : 'duplex')
-                            + '/' + (selectedMethod ? selectedMethod.name : 'channel')
-                            + '#' + frameIndex;
-                    }
-                    S.streamMessages.push(parsed);
-                    if (parsed && parsed.data !== undefined) captureResponse(parsed.data);
-                    addConsoleEntry({ type: 'stream', method: fullName, body: parsed.data || event.data });
-                    S.receivedCount++;
-                    markSubscriptionFrame(chanSvc, chanMethod);
-                    // Fast-path: append-only DOM update on the streaming output
-                    // instead of a full app re-render per message. Falls back
-                    // to render() for the first message (container not built
-                    // yet) and on first messages after channel reconnects.
-                    //
-                    // #1127 — before the dispatch, as on a server stream
-                    // (api.js): the first frame's render is what mounts the
-                    // widget pane and its `bowire:stream-message` listener, so
-                    // a frame dispatched first would reach no viewer.
-                    streamFrameArrived(S);
-                    if (window.__bowireExtFramework) {
-                        window.__bowireExtFramework.dispatchStreamMessage(parsed);
-                    }
-                    // Flash received counter
-                    // #696 — stays on a frame: restarts a CSS flash, forced reflow and all.
-                    requestAnimationFrame(function () {
-                        var el = document.querySelector('.bowire-counter-received');
-                        if (el) {
-                            el.classList.remove('bowire-counter-flash');
-                            void el.offsetWidth; // force reflow
-                            el.classList.add('bowire-counter-flash');
-                        }
-                    });
-                } catch (e) {
-                    var fbIdx = S.streamMessages.length;
-                    S.streamMessages.push({
-                        index: fbIdx,
-                        id: (selectedService ? selectedService.name : 'duplex')
-                            + '/' + (selectedMethod ? selectedMethod.name : 'channel')
-                            + '#' + fbIdx,
-                        data: event.data
-                    });
-                    S.receivedCount++;
-                    streamFrameArrived(S);
+        var fullName = selectedService.name + '/' + selectedMethod.name;
+        // A local for the handlers: S.duplexChannel may be another channel,
+        // or null, by the time they run.
+        var channel = null;
+        function current() { return S.duplexChannel === channel; }
+        // The workspace rides along like on invoke: its network settings
+        // (proxy, CA bundle - #680) apply to the connection being opened.
+        // #1002 - the method type goes along: the plugin cannot always look
+        // the method up.
+        channel = bowireOpenChannel({
+            serverUrl: serverUrlForService(selectedService, selectedMethod),
+            protocol: (selectedService && selectedService.source) || selectedProtocol || undefined,
+            service: selectedService.name,
+            method: selectedMethod.name,
+            messages: [],
+            metadata: hasMetadata ? channelMetadata : undefined
+        }, chanMethodType || '', {
+            onOpened: function (opened) {
+                if (!current()) return;
+                S.duplexConnected = true;
+                // Preserve the negotiated sub-protocol (WebSocket only; the
+                // other channel protocols return null) under a reserved
+                // metadata key. The mock's WebSocket replayer reads this
+                // back so its AcceptWebSocketAsync(subProtocol) call mirrors
+                // the original handshake — clients that pin a sub-protocol
+                // connect successfully.
+                if (opened.subProtocol) {
+                    channelMetadata = Object.assign({}, channelMetadata, { _subprotocol: opened.subProtocol });
                 }
-            };
+                markJobActive(chanSvc, chanMethod);
+                S.sentCount = 0;
+                S.receivedCount = 0;
+                S.streamMessages = [];
+                S.sentMessages = [];
+                S.channelStartMs = (typeof performance !== 'undefined' && performance.now)
+                    ? performance.now() : Date.now();
+                S.statusInfo = { status: 'Connected', durationMs: 0 };  // i18n-exempt: status label, carried on the console entry and the run summary
+                addConsoleEntry({ type: 'channel', method: fullName, status: 'Connected', bodyKey: 'console.body.channelOpened' });  // i18n-exempt: status token, and what the row's colour is decided on
 
-            es.addEventListener('done', function (event) {
-                var doneData = {};
-                try { doneData = JSON.parse(event.data); } catch (e) {}
+                // Mirror into the cross-method subscription registry so the
+                // statusbar pill counts duplex / client-streaming channels
+                // alongside server-streaming subscriptions.
+                registerSubscription(chanSvc, chanMethod,
+                    selectedMethod.methodType === 'Duplex' ? 'duplex' : 'client',
+                    { close: function () { channel.abort(); } });
+                render();
+                toast(t('channel.opened'), 'success');
+            },
+            onFrame: function (parsed) {
+                if (!current()) return;
+                // Phase 3.1 — mint the same `${service}/${method}#${index}`
+                // frame id the unary streaming path produces so a
+                // duplex channel's frames can be selected and the
+                // map widget reacts identically.
+                var frameIndex = (typeof parsed.index === 'number') ? parsed.index : S.streamMessages.length;
+                if (parsed.id === undefined) {
+                    parsed.id = (selectedService ? selectedService.name : 'duplex')
+                        + '/' + (selectedMethod ? selectedMethod.name : 'channel')
+                        + '#' + frameIndex;
+                }
+                S.streamMessages.push(parsed);
+                if (parsed && parsed.data !== undefined) captureResponse(parsed.data);
+                addConsoleEntry({ type: 'stream', method: fullName, body: parsed.data });
+                S.receivedCount++;
+                markSubscriptionFrame(chanSvc, chanMethod);
+                // Fast-path: append-only DOM update on the streaming output
+                // instead of a full app re-render per message. Falls back
+                // to render() for the first message (container not built
+                // yet) and on first messages after channel reconnects.
+                //
+                // #1127 — before the dispatch, as on a server stream
+                // (api.js): the first frame's render is what mounts the
+                // widget pane and its `bowire:stream-message` listener, so
+                // a frame dispatched first would reach no viewer.
+                streamFrameArrived(S);
+                if (window.__bowireExtFramework) {
+                    window.__bowireExtFramework.dispatchStreamMessage(parsed);
+                }
+                // Flash received counter
+                // #696 — stays on a frame: restarts a CSS flash, forced reflow and all.
+                requestAnimationFrame(function () {
+                    var el = document.querySelector('.bowire-counter-received');
+                    if (el) {
+                        el.classList.remove('bowire-counter-flash');
+                        void el.offsetWidth; // force reflow
+                        el.classList.add('bowire-counter-flash');
+                    }
+                });
+            },
+            onSent: function (sent) {
+                if (!current()) return;
+                S.sentCount = sent.sequence;
+                render();
+            },
+            onDone: function (done) {
+                if (!current()) return;
                 S.statusInfo = {
                     status: 'Completed',  // i18n-exempt: status label, carried on the console entry and the run summary
-                    durationMs: doneData.durationMs || 0
+                    durationMs: done.durationMs || 0
                 };
                 S.duplexConnected = false;
-                es.close();
-                if (S.duplexSseSource === es) S.duplexSseSource = null;
+                if (S.duplexChannel === channel) S.duplexChannel = null;
                 unregisterSubscription(chanSvc, chanMethod);
                 addConsoleEntry({
                     type: 'channel', method: fullName, status: 'Completed',  // i18n-exempt: status token, and what the row's colour is decided on
-                    durationMs: doneData.durationMs || 0,
+                    durationMs: done.durationMs || 0,
                     bodyKey: 'console.body.channelFrames',
                     bodyParams: { sent: S.sentCount, received: S.receivedCount }
                 });
@@ -568,7 +542,7 @@
                     body: '(channel: ' + S.sentCount + ' sent, ' + S.receivedCount + ' received)',  // i18n-exempt: stands in for a request body in stored data — history, .bww export, HAR, mock replay
                     messages: [],
                     status: 'OK',
-                    durationMs: doneData.durationMs || 0
+                    durationMs: done.durationMs || 0
                 });
 
                 // Recorder hook — channel runs are flagged with their actual
@@ -587,7 +561,7 @@
                     messages: [],
                     metadata: (channelMetadata && Object.keys(channelMetadata).length > 0) ? channelMetadata : null,
                     status: 'OK',
-                    durationMs: doneData.durationMs || 0,
+                    durationMs: done.durationMs || 0,
                     response: null,
                     sentMessages: S.sentMessages.slice(),
                     receivedMessages: S.streamMessages.slice(),
@@ -601,36 +575,34 @@
                 });
 
                 render();
-            });
-
-            es.addEventListener('error', function () {
-                if (es.readyState === EventSource.CLOSED) return;
-                S.channelError = 'Channel stream error.';
+            },
+            onError: function (callError) {
+                if (!current()) return;
+                var msg = callError.message || t('rb.response.failed');
+                S.channelError = msg;
+                S.duplexChannel = null;
+                if (!S.duplexConnected) {
+                    // The channel never opened: the plugin or the target refused it.
+                    addConsoleEntry({ type: 'error', method: fullName, statusKey: 'console.status.channelOpenFailed', body: msg });
+                    toast(t('channel.openFailed', { reason: msg }), 'error');
+                    render();
+                    return;
+                }
                 S.statusInfo = { status: 'Error', durationMs: 0 };  // i18n-exempt: status label, carried on the console entry and the run summary
                 S.duplexConnected = false;
-                markSubscriptionError(chanSvc, chanMethod, t('console.body.channelStreamError'));
-                if (S.duplexSseSource === es) {
-                    es.close();
-                    S.duplexSseSource = null;
-                }
+                markSubscriptionError(chanSvc, chanMethod, msg);
                 unregisterSubscription(chanSvc, chanMethod);
-                addConsoleEntry({ type: 'error', method: fullName, status: 'Error', bodyKey: 'console.body.channelStreamError' });  // i18n-exempt: status token, and what the row's colour is decided on
+                addConsoleEntry({ type: 'error', method: fullName, status: 'Error', body: msg });  // i18n-exempt: status token, and what the row's colour is decided on
                 render();
-            });
-
-            render();
-            toast(t('channel.opened'), 'success');
-        } catch (e) {
-            S.channelError = e.message;
-            addConsoleEntry({ type: 'error', method: (selectedService.name + '/' + selectedMethod.name), statusKey: 'console.status.channelOpenFailed', body: e.message });
-            toast(t('channel.openFailed', { reason: e.message }), 'error');
-            render();
-        }
+            }
+        });
+        S.duplexChannel = channel;
+        render();
     }
 
     async function channelSend() {
         var S = activeState();
-        if (!S.duplexConnected || !S.duplexChannelId) return;
+        if (!S.duplexConnected || !S.duplexChannel) return;
 
         // Get the current message from the editor or form
         var message;
@@ -704,74 +676,45 @@ toast(t(n === 1 ? 'rb.validationErrorsOne' : 'rb.validationErrorsMany',
             ? performance.now() : Date.now();
         var offsetMs = Math.round(now - S.channelStartMs);
 
-        try {
-            var resp = await fetch(config.prefix + '/api/channel/' + S.duplexChannelId + '/send', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: message })
-            });
-
-            var result = await resp.json();
-            if (result.title) {
-                var msg = problemTitle(result);
-                addConsoleEntry({ type: 'error', method: sendFullName, statusKey: 'console.status.sendFailed', body: msg });
-                toast(t('channel.sendFailed', { reason: msg }), 'error');
-                return;
-            }
-
-            S.sentCount = result.sequence;
-            S.sentMessages.push({ index: S.sentCount - 1, timestampMs: offsetMs, body: message });
-            if (selectedService && selectedMethod) {
-                markSubscriptionFrame(selectedService.name, selectedMethod.name, 'sent');
-            }
-            render();
-
-            // Flash sent counter
-            // #696 — stays on a frame: restarts a CSS flash, forced reflow and all.
-            requestAnimationFrame(function () {
-                var el = document.querySelector('.bowire-counter-sent');
-                if (el) {
-                    el.classList.remove('bowire-counter-flash');
-                    void el.offsetWidth;
-                    el.classList.add('bowire-counter-flash');
-                }
-            });
-        } catch (e) {
-            toast(t('channel.sendFailed', { reason: e.message }), 'error');
+        // The channel acknowledges every send (onSent above counts them);
+        // a send it cannot deliver ends the channel with the reason.
+        S.duplexChannel.send(message);
+        S.sentMessages.push({ index: S.sentMessages.length, timestampMs: offsetMs, body: message });
+        if (selectedService && selectedMethod) {
+            markSubscriptionFrame(selectedService.name, selectedMethod.name, 'sent');
         }
+        render();
+
+        // Flash sent counter
+        // #696 — stays on a frame: restarts a CSS flash, forced reflow and all.
+        requestAnimationFrame(function () {
+            var el = document.querySelector('.bowire-counter-sent');
+            if (el) {
+                el.classList.remove('bowire-counter-flash');
+                void el.offsetWidth;
+                el.classList.add('bowire-counter-flash');
+            }
+        });
     }
 
     async function channelClose() {
         var S = activeState();
-        if (!S.duplexChannelId) return;
-
-        try {
-            await fetch(config.prefix + '/api/channel/' + S.duplexChannelId + '/close', {
-                method: 'POST'
-            });
-        } catch (e) {
-            // Ignore close errors
-        }
-
-        // The SSE 'done' event will handle the rest
+        if (!S.duplexChannel) return;
+        // Ends the sending side; the channel's done reports the rest.
+        S.duplexChannel.close();
     }
 
     function channelDisconnect() {
         var S = activeState();
-        if (S.duplexSseSource) {
-            S.duplexSseSource.close();
-            S.duplexSseSource = null;
-        }
-        if (S.duplexChannelId) {
-            // Fire-and-forget close
-            fetch(config.prefix + '/api/channel/' + S.duplexChannelId + '/close', { method: 'POST' }).catch(function () {});
+        if (S.duplexChannel) {
+            S.duplexChannel.abort();
+            S.duplexChannel = null;
         }
         S.duplexConnected = false;
         if (selectedService && selectedMethod) {
             markJobDone(selectedService.name, selectedMethod.name);
             unregisterSubscription(selectedService.name, selectedMethod.name);
         }
-        S.duplexChannelId = null;
         if (!S.statusInfo || S.statusInfo.status === 'Connected') {
             S.statusInfo = { status: 'Disconnected', durationMs: 0 };  // i18n-exempt: status label, carried on the console entry and the run summary
         }

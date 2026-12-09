@@ -152,6 +152,31 @@ public sealed class ChannelSocketTests
         Assert.Equal(1, messages[3].GetProperty("done").GetProperty("sentCount").GetInt32());
     }
 
+    // #1127 — a frame received on a channel reaches the detectors like a
+    // server stream's, under the service and method the channel was opened
+    // for, so the viewer it calls for (here the topology) is known.
+    [Fact]
+    public async Task Channel_ReceivedFrame_IsProbedUnderTheMethodTheChannelWasOpenedFor()
+    {
+        await using var host = await InvokeServiceTests.StartAsync(new EchoPlugin());
+        var effective = new Uri("/bowire/api/semantics/effective?service=WebSocket&method=%2Fws%2Fjson", UriKind.Relative);
+        using (var before = await host.Http.GetAsync(effective, TestContext.Current.CancellationToken))
+            Assert.DoesNotContain("topology", await before.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+
+        using var socket = await Connect(host);
+        await Send(socket, """{ "open": { "call": { "serverUrl": "http://allowed.example", "service": "WebSocket", "method": "/ws/json" }, "methodType": "Duplex" } }""");
+        await Send(socket, """{ "send": "{\"topology\":{\"nodes\":[{\"id\":\"a\"}]}}" }""");
+        await Send(socket, """{ "close": true }""");
+        // Reading the channel to its close is the handshake that the frame
+        // went through the pipeline.
+        var (_, status) = await ReadToClose(socket);
+        Assert.Equal(1000, status);
+
+        using var after = await host.Http.GetAsync(effective, TestContext.Current.CancellationToken);
+        after.EnsureSuccessStatusCode();
+        Assert.Contains("topology", await after.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Channel_FirstMessageNotOpen_ClosesWith4003()
     {
@@ -164,6 +189,20 @@ public sealed class ChannelSocketTests
         Assert.Equal(4003, status); // InvalidArgument
         var error = Assert.Single(messages);
         Assert.Equal(3, error.GetProperty("code").GetInt32());
+        Assert.Equal("INVALID_INPUT", error.GetProperty("details")[0].GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task Channel_OpenWithoutAMethod_ClosesWith4003()
+    {
+        await using var host = await InvokeServiceTests.StartAsync(new EchoPlugin());
+        using var socket = await Connect(host);
+
+        await Send(socket, """{ "open": { "call": { "serverUrl": "http://allowed.example", "service": "echo.Echo" }, "methodType": "Duplex" } }""");
+        var (messages, status) = await ReadToClose(socket);
+
+        Assert.Equal(4003, status);
+        var error = Assert.Single(messages);
         Assert.Equal("INVALID_INPUT", error.GetProperty("details")[0].GetProperty("reason").GetString());
     }
 

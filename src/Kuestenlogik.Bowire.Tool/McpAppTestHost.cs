@@ -13,7 +13,7 @@ namespace Kuestenlogik.Bowire.App;
 
 /// <summary>
 /// #1071 — runs MCP Apps for <c>bowire test</c>: a loopback host serves the
-/// harness page and <c>/api/invoke</c> over the run's plugins, and a Chromium
+/// harness page and bowire.invoke.v1 over the run's plugins, and a Chromium
 /// opens the harness for each app, headless by default or as a visible window.
 /// Started on the first app step of a run, stopped with it.
 /// </summary>
@@ -49,9 +49,13 @@ internal sealed class McpAppTestHost : IAsyncDisposable
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, 0));
         builder.Services.AddRouting();
+        // The app's tools/call and resources/read go through bowire.invoke.v1,
+        // as in the workbench.
+        builder.Services.AddBowireInvokeRpc();
         var app = builder.Build();
+        app.Services.GetRequiredService<BowireHostRegistry>().Set(registry);
         app.UseRouting();
-        app.MapBowireInvokeEndpoints(new BowireOptions(), basePath: string.Empty);
+        app.MapGrpcService<Kuestenlogik.Bowire.Invocation.InvokeGrpcService>();
         app.MapBowireMcpAppEndpoints(string.Empty);
         app.MapBowireMcpAppHarnessEndpoints(string.Empty);
         await app.StartAsync(ct).ConfigureAwait(false);

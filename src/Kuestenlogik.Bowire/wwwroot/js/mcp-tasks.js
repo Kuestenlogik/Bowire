@@ -71,21 +71,13 @@
     /// Headless, like the compare runner: it touches no request state.
     async function mcpTaskCall(serverUrl, methodName, body) {
         try {
-            var resp = await fetch(config.prefix + '/api/invoke' + serverUrlParamForService({ originUrl: serverUrl }, false), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    service: 'Tasks',
-                    method: methodName,
-                    messages: [JSON.stringify(body)],
-                    metadata: null,
-                    protocol: 'mcp'
-                })
+            var r = await bowireInvoke({
+                serverUrl: serverUrlForService({ originUrl: serverUrl }),
+                service: 'Tasks',
+                method: methodName,
+                messages: [JSON.stringify(body)],
+                protocol: 'mcp'
             });
-            var r = await resp.json();
-            if (!resp.ok || (r && r.title)) {
-                return { ok: false, error: (r && (r.detail || r.title)) || ('HTTP ' + resp.status) };
-            }
             var payload = r ? r.response : null;
             if (typeof payload === 'string') {
                 try { payload = JSON.parse(payload); } catch { /* keep the text */ }

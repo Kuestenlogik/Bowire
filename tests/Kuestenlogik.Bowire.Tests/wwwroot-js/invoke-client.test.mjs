@@ -16,6 +16,9 @@ const _load = compileFragment(
         bowireInvokeStream: bowireInvokeStream,
         bowirePrepareInvoke: bowirePrepareInvoke,
         bowireOpenChannel: bowireOpenChannel,
+        bowireStartStream: bowireStartStream,
+        bowireCallProblem: bowireCallProblem,
+        bowireInvokeOrProblem: bowireInvokeOrProblem,
         BowireCallError: BowireCallError
     };
 `);
@@ -111,6 +114,24 @@ test('invoke maps a non-JSON failure to BowireCallError', async () => {
     });
 });
 
+test('invokeOrProblem resolves a failed call as a problem object', async () => {
+    const api = load(() => response(403, JSON.stringify({ code: 7, message: 'Refused', details: [{ reason: 'TARGET_NOT_ALLOWED' }] })));
+
+    const result = await api.bowireInvokeOrProblem(call);
+
+    assert.equal(result.title, 'Refused');
+    assert.equal(result.reason, 'TARGET_NOT_ALLOWED');
+    assert.equal(result.status, 403);
+});
+
+test('invoke leaves null fields out of the request', async () => {
+    const api = load(() => response(200, '{}'));
+
+    await api.bowireInvoke({ service: 'S', method: 'M', metadata: null, protocol: undefined });
+
+    assert.deepEqual(JSON.parse(api.calls[0].init.body), { service: 'S', method: 'M' });
+});
+
 test('prepare posts to invoke:prepare', async () => {
     const api = load(() => response(200, JSON.stringify({ httpMethod: 'POST', url: 'http://svc/Do', headers: { a: 'b' }, body: '<x/>' })));
 
@@ -138,6 +159,19 @@ test('stream delivers traceId then frames across chunk boundaries', async () => 
         ['frame', 1, '{"n":1}', 12],
     ]);
     assert.equal(api.calls[0].url, '/bowire/api/v1/invoke:stream');
+});
+
+test('a frame without wire bytes carries responseBinary null, as a recording keeps it', async () => {
+    // The transcoder writes an empty bytes field as ""; the recorder keeps
+    // a frame's wire bytes only where there are some.
+    const lines = JSON.stringify({ frame: { index: 0, data: '{}', responseBinary: '' } }) + '\n'
+        + JSON.stringify({ frame: { index: 1, data: '{}', responseBinary: 'AQID' } }) + '\n';
+    const api = load(() => response(200, lines));
+    const seen = [];
+
+    await api.bowireInvokeStream(call, { onFrame: (f) => seen.push(f.responseBinary) });
+
+    assert.deepEqual(seen, [null, 'AQID']);
 });
 
 test('stream rejects on trailing error line', async () => {
@@ -169,6 +203,53 @@ test('stream rejects with BowireCallError when the rpc fails before the first fr
     const api = load(() => response(403, JSON.stringify({ code: 7, message: 'Refused', details: [{ reason: 'TARGET_NOT_ALLOWED' }] })));
 
     await assert.rejects(api.bowireInvokeStream(call, {}), (err) => err.reason === 'TARGET_NOT_ALLOWED' && err.httpStatus === 403);
+});
+
+test('startStream reports frames and a clean end through handlers', async () => {
+    const api = load(() => response(200, ['{"traceId":"t1"}\n{"frame":{"data":"a"}}\n']));
+    const seen = [];
+
+    const handle = api.bowireStartStream(call, {
+        onTraceId: (id) => seen.push(['trace', id]),
+        onFrame: (f) => seen.push(['frame', f.data]),
+        onEnd: (err) => seen.push(['end', err]),
+    });
+    await handle.finished;
+
+    assert.deepEqual(seen, [['trace', 't1'], ['frame', 'a'], ['end', null]]);
+});
+
+test('startStream reports a failure to onEnd', async () => {
+    const api = load(() => response(200, ['{"code":14,"message":"boom"}\n']));
+    let ended;
+
+    await api.bowireStartStream(call, { onEnd: (err) => { ended = err; } }).finished;
+
+    assert.ok(ended instanceof api.BowireCallError);
+    assert.equal(ended.code, 14);
+});
+
+test('startStream close aborts the request and reports nothing more', async () => {
+    let signal;
+    const api = load((url, init) => { signal = init.signal; return new Promise(() => {}); });
+    const seen = [];
+
+    const handle = api.bowireStartStream(call, { onEnd: (err) => seen.push(err) });
+    handle.close();
+    await Promise.resolve();
+
+    assert.equal(signal.aborted, true);
+    assert.equal(handle.closed, true);
+    assert.deepEqual(seen, []);
+});
+
+test('callProblem turns a BowireCallError into a renderable problem object', () => {
+    const api = load(() => { throw new Error('no fetch'); });
+
+    const problem = api.bowireCallProblem(new api.BowireCallError(7, 'Refused', 'TARGET_NOT_ALLOWED', { target: 'http://x' }, 403));
+
+    assert.deepEqual(problem, { title: 'Refused', status: 403, reason: 'TARGET_NOT_ALLOWED', code: 7, target: 'http://x' });
+    assert.equal(api.bowireCallProblem(new Error('plain')), 'plain');
 });
 
 /** A WebSocket fake: records what is sent, lets the test play the server. */

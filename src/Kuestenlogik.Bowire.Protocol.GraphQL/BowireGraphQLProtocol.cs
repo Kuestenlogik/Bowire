@@ -63,7 +63,7 @@ public sealed class BowireGraphQLProtocol : IBowireProtocol, IBowireManualEntry,
     /// </summary>
     /// <remarks>
     /// <para>
-    /// /api/invoke carries a service and a method name, not the discovered
+    /// The invoke rpc carries a service and a method name, not the discovered
     /// <see cref="BowireMethodInfo"/>. Without this the plugin had to
     /// re-derive a stub from the request body, and a stub has no output
     /// type — which is why every generated operation selected nothing but
@@ -904,7 +904,7 @@ public sealed class BowireGraphQLProtocol : IBowireProtocol, IBowireManualEntry,
         }
 
         // No schema for this endpoint — it refuses introspection, or is not
-        // reachable, or is not GraphQL at all. /api/invoke does not pass the
+        // reachable, or is not GraphQL at all. The invoke rpc does not pass the
         // method object back either, so re-derive what can be derived from
         // the body. The operation stays valid; its selection set falls back
         // to __typename because a stub has no output type to walk.
@@ -980,7 +980,7 @@ public sealed class BowireGraphQLProtocol : IBowireProtocol, IBowireManualEntry,
     }
 
     /// <summary>
-    /// When invocation comes through <c>/api/invoke</c> we no longer have the
+    /// When invocation comes through the invoke rpc we no longer have the
     /// strongly-typed argument list from discovery. Synthesize one from the
     /// runtime variables payload so the query builder can name them and emit
     /// a parameter list. Loses GraphQL-typing precision (everything becomes

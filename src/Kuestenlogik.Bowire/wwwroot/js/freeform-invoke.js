@@ -1,9 +1,9 @@
-    // ---- Freeform request: the /api/invoke body ----
+    // ---- Freeform request: the invoke call ----
     // The classic freeform form (render-main.js) builds its call here, so
     // what reaches the plugin is decided in one small, testable place.
 
     /**
-     * The JSON body the freeform form posts to /api/invoke.
+     * The bowire.invoke.v1 call the freeform form makes (without its serverUrl).
      *
      * Metadata goes to every protocol, not only ad-hoc REST (#996): a
      * plugin that takes its addressing from metadata — SOAP's soap_action

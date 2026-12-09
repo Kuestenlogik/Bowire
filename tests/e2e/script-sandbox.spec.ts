@@ -57,7 +57,7 @@ test('a collection run executes its items\' scripts under the page\'s policy', a
 
     const invokes: string[] = [];
     page.on('request', (req) => {
-        if (req.url().includes('/api/invoke')) invokes.push(decodeURIComponent(req.url()) + ' ' + (req.postData() || ''));
+        if (new URL(req.url()).pathname.endsWith('/api/v1/invoke')) invokes.push(decodeURIComponent(req.url()) + ' ' + (req.postData() || ''));
     });
 
     await openRail(page, 'workspaces');
@@ -80,7 +80,7 @@ test('a collection run executes its items\' scripts under the page\'s policy', a
 });
 
 // #1111 — a script awaits a request of its own: it goes out through
-// /api/invoke like any other call of the workbench, the script continues with
+// the invoke rpc like any other call of the workbench, the script continues with
 // its answer, the request scope reaches the post-response script, and the
 // collection scope is stored with the collection.
 test('a script awaits ctx.sendRequest, and its scopes carry and are stored', async ({ page, baseURL }) => {
@@ -119,7 +119,7 @@ test('a script awaits ctx.sendRequest, and its scopes carry and are stored', asy
 
     const invokes: string[] = [];
     page.on('request', (req) => {
-        if (new URL(req.url()).pathname.endsWith('/api/invoke')) invokes.push(decodeURIComponent(req.url()) + ' ' + (req.postData() || ''));
+        if (new URL(req.url()).pathname.endsWith('/api/v1/invoke')) invokes.push(decodeURIComponent(req.url()) + ' ' + (req.postData() || ''));
     });
 
     await openRail(page, 'workspaces');
@@ -176,7 +176,7 @@ test('a flow step\'s script awaits ctx.sendRequest, and the flow keeps its scope
 
     const invokes: string[] = [];
     page.on('request', (req) => {
-        if (new URL(req.url()).pathname.endsWith('/api/invoke')) invokes.push(decodeURIComponent(req.url()) + ' ' + (req.postData() || ''));
+        if (new URL(req.url()).pathname.endsWith('/api/v1/invoke')) invokes.push(decodeURIComponent(req.url()) + ' ' + (req.postData() || ''));
     });
 
     await openRail(page, 'flows');

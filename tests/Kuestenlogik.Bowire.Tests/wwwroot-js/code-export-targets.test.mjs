@@ -93,7 +93,7 @@ const SCENARIOS = [
         methodFullName: 'socketio/chat/listen', bodyJsonRaw: '{}', metadataRaw: {}, serverStreaming: true } },
     { name: 'pulsar-produce', raw: { source: 'pulsar', serverUrl: 'pulsar://localhost:6650', service: 'orders', method: 'produce',
         methodFullName: 'pulsar/topic/persistent://public/default/orders/produce', bodyJsonRaw: '{"payload":"hello"}', metadataRaw: {} } },
-    // #1064 — SOAP sends the request its plugin prepared (/api/invoke/prepare):
+    // #1064 — SOAP sends the request its plugin prepared (the PrepareInvoke rpc):
     // the envelope, the content type of the SOAP version, SOAPAction in 1.1.
     { name: 'soap-11', raw: { source: 'soap', serverUrl: 'http://soap.example.com/calc.asmx?wsdl', service: 'Calculator', method: 'Add',
         bodyJsonRaw: '{"a":2,"b":3}', metadataRaw: { Authorization: 'Bearer {{secret.token}}', soap_version: '1.1' },

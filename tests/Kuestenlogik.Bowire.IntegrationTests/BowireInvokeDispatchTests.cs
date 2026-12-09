@@ -5,7 +5,8 @@ using System.Net;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
-using Kuestenlogik.Bowire.Endpoints;
+using System.Text.Json.Nodes;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Models;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -17,7 +18,8 @@ using Microsoft.Extensions.Hosting;
 namespace Kuestenlogik.Bowire.IntegrationTests;
 
 /// <summary>
-/// <c>POST /api/invoke</c> — everything that happens to a request between the
+/// <c>POST /api/v1/invoke</c> (the transcoded Invoke rpc) and its stream —
+/// everything that happens to a request between the
 /// workbench and the protocol plugin.
 /// </summary>
 /// <remarks>
@@ -31,15 +33,10 @@ namespace Kuestenlogik.Bowire.IntegrationTests;
 /// </para>
 /// <para>
 /// So the assertions are on what the plugin was handed, captured by a stub
-/// protocol registered in place of the real registry. That registry is a
-/// process-wide static, which is why this suite runs in the serialised
-/// <c>BowireProtocolRegistry</c> collection — a suite in another collection
-/// installing its own registry mid-test would silently dispatch these calls
-/// to a different plugin.
+/// protocol registered as the host's own registry.
 /// </para>
 /// </remarks>
-[Collection("BowireProtocolRegistry")]
-public sealed class BowireInvokeDispatchTests : IDisposable
+public sealed class BowireInvokeDispatchTests
 {
     private readonly RecordingProtocol _plugin = new();
 
@@ -47,8 +44,6 @@ public sealed class BowireInvokeDispatchTests : IDisposable
     // _plugin anyway, because "the named protocol, else any" swapped one for
     // the other. With that gone they need the plugin they actually name.
     private readonly RecordingProtocol _grpc = new("grpc");
-
-    public void Dispose() => BowireEndpointHelpers.ResetRegistry();
 
     /// <summary>A protocol plugin that answers OK and remembers the call.</summary>
     private sealed class RecordingProtocol(string id = "stub") : IBowireProtocol
@@ -114,7 +109,6 @@ public sealed class BowireInvokeDispatchTests : IDisposable
         var registry = new BowireProtocolRegistry();
         if (withPlugin) registry.Register(_plugin);
         if (withGrpc) registry.Register(_grpc);
-        BowireEndpointHelpers.SetRegistry(registry);
 
         var host = new HostBuilder()
             .ConfigureWebHost(web =>
@@ -122,11 +116,13 @@ public sealed class BowireInvokeDispatchTests : IDisposable
                 web.UseTestServer()
                    .Configure(app =>
                    {
+                       var own = app.ApplicationServices.GetRequiredService<BowireHostRegistry>();
+                       own.Set(registry);
+                       own.SetOptions(new BowireOptions());
                        app.UseRouting();
-                       app.UseEndpoints(e =>
-                           e.MapBowireInvokeEndpoints(new BowireOptions(), basePath: string.Empty));
+                       app.UseEndpoints(e => e.MapGrpcService<InvokeGrpcService>());
                    })
-                   .ConfigureServices(s => s.AddRouting());
+                   .ConfigureServices(s => s.AddRouting().AddBowireInvokeRpc());
             })
             .Build();
         await host.StartAsync(TestContext.Current.CancellationToken);
@@ -136,12 +132,16 @@ public sealed class BowireInvokeDispatchTests : IDisposable
     private static async Task<(HttpStatusCode Status, JsonElement Body)> Invoke(
         IHost host, string json, string? serverUrlQuery = null)
     {
-        var path = serverUrlQuery is null
-            ? "/api/invoke"
-            : $"/api/invoke?serverUrl={Uri.EscapeDataString(serverUrlQuery)}";
+        // The server URL travels in the body; a body that is no JSON object
+        // goes out as it is.
+        if (serverUrlQuery is not null && JsonNode.Parse(json) is JsonObject call)
+        {
+            call["serverUrl"] = serverUrlQuery;
+            json = call.ToJsonString();
+        }
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
         using var resp = await host.GetTestClient().PostAsync(
-            new Uri(path, UriKind.Relative), content, TestContext.Current.CancellationToken);
+            new Uri("/api/v1/invoke", UriKind.Relative), content, TestContext.Current.CancellationToken);
         using var doc = JsonDocument.Parse(
             await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         return (resp.StatusCode, doc.RootElement.Clone());
@@ -191,7 +191,7 @@ public sealed class BowireInvokeDispatchTests : IDisposable
         using var host = await BuildHost();
         _plugin.Frames.Add("""{"n":1}""");
 
-        await Stream(host, "service=S&method=S%2FM&serverUrl=https%3A%2F%2Fapi.example.com");
+        await Stream(host, Call(method: "S/M"));
 
         Assert.Equal("M", _plugin.Method);
     }
@@ -206,7 +206,7 @@ public sealed class BowireInvokeDispatchTests : IDisposable
         var (_, body) = await Invoke(host, Minimal, "https://api.example.com");
 
         Assert.True(body.TryGetProperty("response", out _));
-        Assert.True(body.TryGetProperty("duration_ms", out _));
+        Assert.True(body.TryGetProperty("durationMs", out _));
         Assert.True(body.TryGetProperty("status", out _));
         Assert.True(body.TryGetProperty("metadata", out _));
     }
@@ -222,6 +222,34 @@ public sealed class BowireInvokeDispatchTests : IDisposable
             """{"protocol":"stub","service":"S","method":"M"}""", "https://api.example.com");
 
         Assert.Equal(["{}"], _plugin.Messages);
+    }
+
+    [Fact]
+    public async Task A_Call_That_Names_No_Service_Still_Reaches_The_Plugin()
+    {
+        // A REST request with an inline URL names only its HTTP method; the
+        // URL is the whole address. Collections, flows and ctx.sendRequest
+        // send it so.
+        using var host = await BuildHost();
+
+        var (status, body) = await Invoke(host,
+            """{"protocol":"stub","service":"","method":"GET","messages":[""]}""", "https://api.example.com/v1/orders");
+
+        Assert.True(status == HttpStatusCode.OK, body.ToString());
+        Assert.Equal("", _plugin.Service);
+        Assert.Equal("GET", _plugin.Method);
+    }
+
+    [Fact]
+    public async Task A_Stream_That_Names_No_Service_Still_Reaches_The_Plugin()
+    {
+        using var host = await BuildHost();
+        _plugin.Frames.Add("""{"n":1}""");
+
+        var (status, _) = await Stream(host, Call(service: ""));
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("M", _plugin.Method);
     }
 
     // ---- the hint@url form ----
@@ -336,14 +364,16 @@ public sealed class BowireInvokeDispatchTests : IDisposable
     // ---- refusals ----
 
     [Fact]
-    public async Task A_Body_That_Is_Not_Json_Is_A_400_Naming_The_Parse_Error()
+    public async Task A_Body_That_Is_Not_Json_Is_A_400()
     {
         using var host = await BuildHost();
 
-        var (status, body) = await Invoke(host, "{ not json", "https://api.example.com");
+        using var content = new StringContent("{ not json", Encoding.UTF8, "application/json");
+        using var resp = await host.GetTestClient().PostAsync(
+            new Uri("/api/v1/invoke", UriKind.Relative), content, TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.BadRequest, status);
-        Assert.Equal("urn:bowire:invalid-input", body.GetProperty("type").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        Assert.Null(_plugin.Service);
     }
 
     [Fact]
@@ -353,24 +383,26 @@ public sealed class BowireInvokeDispatchTests : IDisposable
         // driving it by hand.
         using var host = await BuildHost();
 
-        var (status, body) = await Invoke(host, "null", "https://api.example.com");
+        var (status, body) = await Invoke(host, "{}", "https://api.example.com");
 
         Assert.Equal(HttpStatusCode.BadRequest, status);
-        Assert.Contains("protocol", body.GetProperty("detail").GetString()!, StringComparison.Ordinal);
+        Assert.Equal("INVALID_INPUT", Reason(body));
+        Assert.Contains("a method", body.GetProperty("message").GetString()!, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task With_No_Plugin_Loaded_At_All_The_Refusal_Says_What_To_Install()
     {
-        // A fresh install with no protocol packages. 502 rather than 404: the
-        // request was fine, Bowire just has nothing to dispatch it with.
+        // A fresh install with no protocol packages. FAILED_PRECONDITION
+        // rather than NOT_FOUND: the request was fine, Bowire just has
+        // nothing to dispatch it with.
         using var host = await BuildHost(withPlugin: false);
 
         var (status, body) = await Invoke(host, Minimal, "https://api.example.com");
 
-        Assert.Equal(HttpStatusCode.BadGateway, status);
-        Assert.Equal("urn:bowire:invoke:no-plugin", body.GetProperty("type").GetString());
-        Assert.Contains("Install", body.GetProperty("detail").GetString()!, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal("NO_PLUGIN", Reason(body));
+        Assert.Contains("Install", body.GetProperty("message").GetString()!, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -388,10 +420,10 @@ public sealed class BowireInvokeDispatchTests : IDisposable
             """{"protocol":"grpc","service":"S","method":"M","messages":["{}"]}""",
             "https://api.example.com");
 
-        Assert.Equal(HttpStatusCode.BadGateway, status);
-        Assert.Equal("urn:bowire:invoke:no-plugin", body.GetProperty("type").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal("NO_PLUGIN", Reason(body));
         // And it names what IS there, because that is the whole remedy.
-        Assert.Contains("stub", body.GetProperty("detail").GetString()!, StringComparison.Ordinal);
+        Assert.Contains("stub", body.GetProperty("message").GetString()!, StringComparison.Ordinal);
         // The plugin was not called. This is the half that matters: a refusal
         // that still dispatched would pass every assertion above.
         Assert.Null(_plugin.Service);
@@ -427,8 +459,9 @@ public sealed class BowireInvokeDispatchTests : IDisposable
         var (status, problem) = await Invoke(host, body, "https://api.example.com");
 
         Assert.Equal(HttpStatusCode.NotImplemented, status);
+        Assert.Equal("REST_PLUGIN_REQUIRED", Reason(problem));
         Assert.Contains("Kuestenlogik.Bowire.Protocol.Rest",
-            problem.GetProperty("detail").GetString()!, StringComparison.Ordinal);
+            problem.GetProperty("message").GetString()!, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -442,68 +475,91 @@ public sealed class BowireInvokeDispatchTests : IDisposable
 
         var (status, body) = await Invoke(host, Minimal, "https://api.example.com");
 
-        Assert.Equal(HttpStatusCode.BadGateway, status);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
+        Assert.Equal("UPSTREAM_ERROR", Reason(body));
         Assert.Contains("upstream said no",
-            body.GetProperty("detail").GetString()!, StringComparison.Ordinal);
-        Assert.Equal("InvalidOperationException", body.GetProperty("exceptionType").GetString());
+            body.GetProperty("message").GetString()!, StringComparison.Ordinal);
+        Assert.Equal("InvalidOperationException",
+            body.GetProperty("details")[0].GetProperty("metadata").GetProperty("exceptionType").GetString());
     }
 
-    // ---- the SSE stream ----
+    // ---- the stream ----
     //
     // Everything the unary path does to a request happens here too — the
-    // hint@url split, the query-auth move, the plugin pick — but re-derived
-    // from query parameters instead of a JSON body. Two implementations of
-    // one rule is exactly where they drift apart.
+    // hint@url split, the query-auth move, the plugin pick — through the
+    // same pipeline. The tests hold that it stays the same rule.
 
-    private static async Task<string> Stream(IHost host, string query)
+    private static string Call(
+        string service = "S", string method = "M", string serverUrl = "https://api.example.com",
+        Dictionary<string, string>? metadata = null)
     {
-        using var resp = await host.GetTestClient().GetAsync(
-            new Uri($"/api/invoke/stream?{query}", UriKind.Relative),
-            TestContext.Current.CancellationToken);
-        return await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var call = new JsonObject { ["serverUrl"] = serverUrl, ["service"] = service, ["method"] = method };
+        if (metadata is not null)
+        {
+            var map = new JsonObject();
+            foreach (var (k, v) in metadata) map[k] = v;
+            call["metadata"] = map;
+        }
+        return call.ToJsonString();
     }
+
+    /// <summary>The stream's status and its JSON lines (trace id, frames, a closing status).</summary>
+    private static async Task<(HttpStatusCode Status, List<JsonElement> Lines)> Stream(IHost host, string call)
+    {
+        using var content = new StringContent(call, Encoding.UTF8, "application/json");
+        using var resp = await host.GetTestClient().PostAsync(
+            new Uri("/api/v1/invoke:stream", UriKind.Relative), content, TestContext.Current.CancellationToken);
+        var raw = await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var lines = raw.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(l => { using var d = JsonDocument.Parse(l); return d.RootElement.Clone(); })
+            .ToList();
+        return (resp.StatusCode, lines);
+    }
+
+    private static List<JsonElement> Frames(List<JsonElement> lines)
+        => lines.Where(l => l.TryGetProperty("frame", out _)).Select(l => l.GetProperty("frame")).ToList();
+
+    private static string? Reason(JsonElement status)
+        => status.GetProperty("details")[0].GetProperty("reason").GetString();
 
     [Fact]
     public async Task A_Stream_Without_A_Service_Or_Method_Is_A_400()
     {
         using var host = await BuildHost();
 
-        using var resp = await host.GetTestClient().GetAsync(
-            new Uri("/api/invoke/stream?serverUrl=https%3A%2F%2Fapi.example.com", UriKind.Relative),
-            TestContext.Current.CancellationToken);
+        var (status, lines) = await Stream(host, """{"serverUrl":"https://api.example.com"}""");
 
-        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal("INVALID_INPUT", Reason(lines[^1]));
     }
 
     [Fact]
-    public async Task Every_Frame_Arrives_As_Its_Own_Sse_Event_In_Order()
+    public async Task Every_Frame_Arrives_As_Its_Own_Line_In_Order()
     {
         using var host = await BuildHost();
         _plugin.Frames.AddRange(["""{"n":1}""", """{"n":2}""", """{"n":3}"""]);
 
-        var body = await Stream(host, "service=S&method=M&serverUrl=https%3A%2F%2Fapi.example.com");
+        var (_, lines) = await Stream(host, Call());
 
-        var frames = body.Split("data: ", StringSplitOptions.RemoveEmptyEntries)
-            .Where(f => f.StartsWith('{'))
-            .ToList();
-        // Three frames, plus the payloads of the trace event before them
-        // (#1052) and the done event after them.
-        Assert.Equal(5, frames.Count);
-        Assert.Contains("\"index\":0", body, StringComparison.Ordinal);
-        Assert.Contains("\"index\":2", body, StringComparison.Ordinal);
+        var frames = Frames(lines);
+        Assert.Equal(["""{"n":1}""", """{"n":2}""", """{"n":3}"""], frames.Select(f => f.GetProperty("data").GetString()));
+        // The trace id goes first (#1052).
+        Assert.True(lines[0].TryGetProperty("traceId", out _));
+        Assert.Equal(2, frames[2].GetProperty("index").GetInt32());
     }
 
     [Fact]
-    public async Task The_Stream_Ends_With_A_Done_Event()
+    public async Task The_Stream_Ends_Without_A_Status_When_It_Completed()
     {
-        // The workbench closes the EventSource on it; without it the pane
-        // sits there looking like the stream is still open.
+        // The workbench tells a finished stream from a broken one by the
+        // missing status line.
         using var host = await BuildHost();
         _plugin.Frames.Add("""{"n":1}""");
 
-        var body = await Stream(host, "service=S&method=M&serverUrl=https%3A%2F%2Fapi.example.com");
+        var (status, lines) = await Stream(host, Call());
 
-        Assert.Contains("event: done", body, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.DoesNotContain(lines, l => l.TryGetProperty("code", out _));
     }
 
     [Fact]
@@ -515,18 +571,17 @@ public sealed class BowireInvokeDispatchTests : IDisposable
         using var host = await BuildHost();
         _plugin.Frames.Add("""{"n":1}""");
 
-        var body = await Stream(host, "service=S&method=M&serverUrl=https%3A%2F%2Fapi.example.com");
+        var (_, lines) = await Stream(host, Call());
 
-        Assert.Contains("timestampMs", body, StringComparison.Ordinal);
+        Assert.True(Assert.Single(Frames(lines)).TryGetProperty("timestampMs", out _));
     }
 
     [Fact]
     public async Task A_Streaming_Hint_Is_Stripped_And_Its_Transport_Bit_Kept()
     {
-        // The same rule as the unary path, re-derived from the query string.
         using var host = await BuildHost(withGrpc: true);
 
-        await Stream(host, "service=S&method=M&serverUrl=grpcweb%40https%3A%2F%2Fapi.example.com");
+        await Stream(host, Call(serverUrl: "grpcweb@https://api.example.com"));
 
         Assert.Equal("https://api.example.com", _grpc.ServerUrl);
         Assert.NotNull(_grpc.Metadata);
@@ -537,58 +592,34 @@ public sealed class BowireInvokeDispatchTests : IDisposable
     public async Task A_Query_Auth_Entry_Moves_Onto_The_Url_Here_Too()
     {
         using var host = await BuildHost();
-        var metadata = Uri.EscapeDataString("""{"__bowireQuery__api_key":"s3cret","X-Real":"kept"}""");
 
-        await Stream(host, $"service=S&method=M&metadata={metadata}&serverUrl=https%3A%2F%2Fapi.example.com");
+        await Stream(host, Call(metadata: new() { ["__bowireQuery__api_key"] = "s3cret", ["X-Real"] = "kept" }));
 
         Assert.Contains("api_key=s3cret", _plugin.ServerUrl!, StringComparison.Ordinal);
         Assert.DoesNotContain(_plugin.Metadata!, kv => kv.Key.StartsWith("__bowireQuery__", StringComparison.Ordinal));
     }
 
     [Fact]
-    public async Task Messages_That_Will_Not_Parse_Fall_Back_To_An_Empty_Object()
+    public async Task With_No_Plugin_The_Stream_Is_Refused_Before_It_Starts()
     {
-        // A truncated query parameter must not take the stream down; the call
-        // still goes out with the same default the unary path uses.
-        using var host = await BuildHost();
-
-        await Stream(host, "service=S&method=M&messages=%7Bnot-json&serverUrl=https%3A%2F%2Fapi.example.com");
-
-        Assert.Equal(["{}"], _plugin.Messages);
-    }
-
-    [Fact]
-    public async Task Metadata_That_Will_Not_Parse_Is_Dropped_Rather_Than_Fatal()
-    {
-        using var host = await BuildHost();
-
-        await Stream(host, "service=S&method=M&metadata=%7Bnot-json&serverUrl=https%3A%2F%2Fapi.example.com");
-
-        Assert.Equal("S", _plugin.Service);
-    }
-
-    [Fact]
-    public async Task With_No_Plugin_The_Stream_Says_So_As_An_Error_Event()
-    {
-        // An SSE response is already committed by then, so the refusal has to
-        // travel as a frame rather than as a status code.
         using var host = await BuildHost(withPlugin: false);
 
-        var body = await Stream(host, "service=S&method=M&serverUrl=https%3A%2F%2Fapi.example.com");
+        var (status, lines) = await Stream(host, Call());
 
-        Assert.Contains("event: error", body, StringComparison.Ordinal);
-        Assert.Contains("No protocol plugin", body, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal("NO_PLUGIN", Reason(lines[^1]));
+        Assert.Contains("No protocol plugin", lines[^1].GetProperty("message").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task A_Plugin_That_Throws_Mid_Stream_Reports_It_As_An_Error_Event()
+    public async Task A_Plugin_That_Throws_Reports_It_With_Its_Message()
     {
         using var host = await BuildHost();
         _plugin.Throws = new InvalidOperationException("upstream closed");
 
-        var body = await Stream(host, "service=S&method=M&serverUrl=https%3A%2F%2Fapi.example.com");
+        var (_, lines) = await Stream(host, Call());
 
-        Assert.Contains("event: error", body, StringComparison.Ordinal);
-        Assert.Contains("upstream closed", body, StringComparison.Ordinal);
+        Assert.Equal("UPSTREAM_ERROR", Reason(lines[^1]));
+        Assert.Contains("upstream closed", lines[^1].GetProperty("message").GetString(), StringComparison.Ordinal);
     }
 }

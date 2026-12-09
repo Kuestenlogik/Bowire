@@ -839,7 +839,7 @@
         var fullName = service + '/' + method;
         // v2.2 T3 — wall-clock start so recordMethodRun gets the same
         // durationMs the response strip displays even if the server
-        // doesn't echo duration_ms (network-error path).
+        // doesn't echo durationMs (network-error path).
         var _invokeStartMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
         addConsoleEntry({ type: 'request', method: fullName, body: messages[0] || '{}' });
 
@@ -865,27 +865,26 @@
             }
 
             // Route to the URL the service was discovered from (multi-URL safety)
-            const _urlParam = serverUrlParamForService(selectedService, false, selectedMethod);
-            const resp = await fetch(`${config.prefix}/api/invoke${_urlParam}${workspaceParam(_urlParam.length > 0)}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    service, method, messages,
-                    metadata: metadata || null,
+            var result = null;
+            try {
+                result = await bowireInvoke({
+                    serverUrl: serverUrlForService(selectedService, selectedMethod),
+                    service: service, method: method, messages: messages,
+                    metadata: metadata || undefined,
                     protocol: (selectedService && selectedService.source) || selectedProtocol || undefined,
                     transcodedMethod: transcodedMethod
-                })
-            });
-
-            const result = await resp.json();
-            if (result.title) {
-                S.responseError = result;
+                });
+            } catch (callError) {
+                if (!(callError instanceof BowireCallError)) throw callError;
+                S.responseError = bowireCallProblem(callError);
+            }
+            if (!result) {
                 S.statusInfo = { status: 'Error', durationMs: 0, responseSize: 0 };  // i18n-exempt: status label, carried on the console entry and the run summary
-                addConsoleEntry({ type: 'error', method: fullName, status: 'Error', body: richErrorDetail(result, t('console.body.requestFailed')) });  // i18n-exempt: status token, and what the row's colour is decided on
+                addConsoleEntry({ type: 'error', method: fullName, status: 'Error', body: richErrorDetail(S.responseError, t('console.body.requestFailed')) });  // i18n-exempt: status token, and what the row's colour is decided on
             } else {
                 S.responseData = result.response;
                 captureResponse(result.response); // for ${response.X} chaining
-                captureResponseForDiff(service, method, result.response, result.status, result.duration_ms);
+                captureResponseForDiff(service, method, result.response, result.status, result.durationMs);
 
                 // Dispatch the unary response as a single synthetic frame
                 // to the extension framework so any registered widget
@@ -914,10 +913,10 @@
                 S.streamTraceId = null;
                 S.statusInfo = {
                     status: result.status,
-                    durationMs: result.duration_ms,
+                    durationMs: result.durationMs,
                     metadata: result.metadata,
                     // #1052 - the trace the call went out in.
-                    traceId: result.trace_id || null,
+                    traceId: result.traceId || null,
                     requestSize: reqSize,
                     responseSize: result.response ? new Blob([result.response]).size : 0
                 };
@@ -925,7 +924,7 @@
                     type: 'response',
                     method: fullName,
                     status: result.status,
-                    durationMs: result.duration_ms,
+                    durationMs: result.durationMs,
                     body: result.response
                 });
 
@@ -939,7 +938,7 @@
                 // response.durationMs without re-deriving them.
                 runPostResponseScript(service, method, lastResponseJson, {
                     status: result.status,
-                    durationMs: result.duration_ms,
+                    durationMs: result.durationMs,
                     headers: result.metadata || {}
                 });
             }
@@ -977,7 +976,7 @@
                 // Protocols with a binary wire form distinct from their JSON
                 // response body (gRPC today) populate this base64 field so
                 // the Phase-1b mock server can re-emit the wire bytes 1:1.
-                responseBinary: (result && typeof result === 'object' && result.response_binary) || null,
+                responseBinary: (result && result.responseBinary) || null,
                 // gRPC schema (FileDescriptorSet) captured at discovery time.
                 // Attached to every step from this service so the Phase-1c
                 // mock server can expose gRPC Server Reflection.
@@ -1158,17 +1157,17 @@
         render();
 
         const startTime = performance.now();
-        const messagesJson = JSON.stringify(messages);
         // Pick the protocol the same way the unary path does: the service's
-        // own origin first, then the global filter, else skip the param and
+        // own origin first, then the global filter, else leave it out and
         // let the backend's default plugin handle it. Without this, streams
         // against a SignalR Hub were routed to the gRPC plugin and failed.
         var protocolForStream = (selectedService && selectedService.source) || selectedProtocol;
-        var protocolParam = protocolForStream ? `&protocol=${encodeURIComponent(protocolForStream)}` : '';
-        var metadataParam = metadata && Object.keys(metadata).length > 0
-            ? `&metadata=${encodeURIComponent(JSON.stringify(metadata))}`
-            : '';
-        const url = `${config.prefix}/api/invoke/stream?service=${encodeURIComponent(service)}&method=${encodeURIComponent(method)}&messages=${encodeURIComponent(messagesJson)}${protocolParam}${metadataParam}${serverUrlParamForService(selectedService, true, selectedMethod)}${workspaceParam(true)}`;
+        var streamCall = {
+            serverUrl: serverUrlForService(selectedService, selectedMethod),
+            protocol: protocolForStream || undefined,
+            service: service, method: method, messages: messages,
+            metadata: metadata && Object.keys(metadata).length > 0 ? metadata : undefined
+        };
 
         var fullName = service + '/' + method;
         addConsoleEntry({ type: 'request', method: fullName, status: 'Streaming', body: messages[0] || '{}' });  // i18n-exempt: status token, and what the row's colour is decided on
@@ -1182,100 +1181,68 @@
         // showed up as a message and was logged as "Completed".
         var streamError = null;
 
-        var es = new EventSource(url);
-        S.sseSource = es;
         // #1052 - the trace the stream's request went out in; the server
-        // names it in a `trace` event before the first frame.
+        // names it before the first frame.
         S.streamTraceId = null;
-        es.addEventListener('trace', function (event) {
-            try { S.streamTraceId = JSON.parse(event.data).traceId || null; } catch { S.streamTraceId = null; }
-        });
-        // Track the SSE subscription so the statusbar pill + per-pane
-        // state badge can answer "is this method still live?" without
-        // poking at the legacy globals. The registry replaces nothing —
-        // it's a parallel view that survives tab switching, which the
-        // global `sseSource` does not (every tab share the same slot).
-        registerSubscription(service, method, 'server', es);
-
-        es.onmessage = function (event) {
+        function onStreamFrame(parsed) {
             // Record wall-clock arrival so recordings persist the real
             // client-side cadence of the stream — needed for Phase-2 mock
-            // replay timing. Server-side offset lives inside `parsed` as
-            // `timestampMs` (see BowireInvokeEndpoints.cs).
+            // replay timing. Server-side offset lives inside the frame as
+            // `timestampMs` (bowire.invoke.v1.InvokeFrame).
             var receivedAt = Date.now();
-            try {
-                const parsed = JSON.parse(event.data);
-                parsed._clientReceivedAtMs = receivedAt;
-                // #712 - a sibling of `data`, so recognising it costs no
-                // guessing about payload shapes. The frame is still
-                // dispatched: what a failing stream managed to say before
-                // it stopped is usually the interesting part.
-                if (parsed && parsed.error && parsed.error.message) streamError = parsed.error;
-                // Phase 3.1 — mint a stable per-frame id used by the
-                // Streaming-Frames selection sync. The server already
-                // ships a monotonic `index`; we wrap it in
-                // `${service}/${method}#${index}` so collisions across
-                // method tabs in the same session are impossible. The
-                // `id` is dispatched alongside the frame in the
-                // `bowire:stream-message` event so widgets can correlate
-                // selection-snapshot ids with frame events without
-                // having to reach into method-state.
-                var frameIndex = (typeof parsed.index === 'number') ? parsed.index : S.streamMessages.length;
-                if (parsed.id === undefined) parsed.id = service + '/' + method + '#' + frameIndex;
-                S.streamMessages.push(parsed);
-                markSubscriptionFrame(service, method);
-                // #801 - keep the list of MCP tasks still running in step,
-                // so a reload can offer to follow one again.
-                if (typeof mcpTaskObserveStream === 'function') mcpTaskObserveStream(_streamService, method, S.streamMessages);
-                // Chaining: capture the inner data payload (last message wins)
-                if (parsed && parsed.data !== undefined) captureResponse(parsed.data);
-                addConsoleEntry({ type: 'stream', method: fullName, body: parsed.data || event.data });
-                // Fast-path: surgically append a single list item to the
-                // streaming output instead of nuking the whole app DOM. The
-                // first message of a stream still falls through to render()
-                // because the container doesn't exist yet.
-                //
-                // ORDER MATTERS: the render/append step has to run BEFORE
-                // we dispatch the frame to the extension framework. The
-                // first frame of any stream is where the workbench mounts
-                // the widget pane (renderStreamingPaneWithWidgets →
-                // mountWidgetsForMethod → bowireMakeViewerCtx), which is
-                // also where the `bowire:stream-message` listener gets
-                // attached to document. Dispatching FIRST (the old order)
-                // meant the event fired into an empty room — the widget's
-                // frames-pipe was buffered, but the document-level
-                // listener that feeds the pipe wasn't installed yet, so
-                // the frame went nowhere. Map pins stayed off-screen until
-                // a SECOND frame arrived, which the streaming-only
-                // TacticalAPI sample never produced.
-                streamFrameArrived(S);
-                // Frame-semantics extension framework — forward the
-                // parsed frame to any viewer mounted against the active
-                // method's annotations (Phase 3). Safe to call now that
-                // the widget-mount listener is installed (either freshly
-                // by the render() above or already from a previous frame).
-                if (window.__bowireExtFramework) {
-                    window.__bowireExtFramework.dispatchStreamMessage(parsed);
-                }
-            } catch {
-                var fbIdx = S.streamMessages.length;
-                const fallback = {
-                    index: fbIdx,
-                    id: service + '/' + method + '#' + fbIdx,
-                    data: event.data,
-                    _clientReceivedAtMs: receivedAt
-                };
-                S.streamMessages.push(fallback);
-                markSubscriptionFrame(service, method);
-                addConsoleEntry({ type: 'stream', method: fullName, body: event.data });
-                // Same render-before-dispatch ordering as the JSON path
-                // above — see the long comment there.
-                streamFrameArrived(S);
-                if (window.__bowireExtFramework) {
-                    window.__bowireExtFramework.dispatchStreamMessage(fallback);
-                }
+            parsed._clientReceivedAtMs = receivedAt;
+            // #712 - a sibling of `data`, so recognising it costs no
+            // guessing about payload shapes. The frame is still
+            // dispatched: what a failing stream managed to say before
+            // it stopped is usually the interesting part.
+            if (parsed && parsed.error && parsed.error.message) streamError = parsed.error;
+            // Phase 3.1 — mint a stable per-frame id used by the
+            // Streaming-Frames selection sync. The server already
+            // ships a monotonic `index`; we wrap it in
+            // `${service}/${method}#${index}` so collisions across
+            // method tabs in the same session are impossible. The
+            // `id` is dispatched alongside the frame in the
+            // `bowire:stream-message` event so widgets can correlate
+            // selection-snapshot ids with frame events without
+            // having to reach into method-state.
+            var frameIndex = (typeof parsed.index === 'number') ? parsed.index : S.streamMessages.length;
+            if (parsed.id === undefined) parsed.id = service + '/' + method + '#' + frameIndex;
+            S.streamMessages.push(parsed);
+            markSubscriptionFrame(service, method);
+            // #801 - keep the list of MCP tasks still running in step,
+            // so a reload can offer to follow one again.
+            if (typeof mcpTaskObserveStream === 'function') mcpTaskObserveStream(_streamService, method, S.streamMessages);
+            // Chaining: capture the inner data payload (last message wins)
+            if (parsed && parsed.data !== undefined) captureResponse(parsed.data);
+            addConsoleEntry({ type: 'stream', method: fullName, body: parsed.data });
+            // Fast-path: surgically append a single list item to the
+            // streaming output instead of nuking the whole app DOM. The
+            // first message of a stream still falls through to render()
+            // because the container doesn't exist yet.
+            //
+            // ORDER MATTERS: the render/append step has to run BEFORE
+            // we dispatch the frame to the extension framework. The
+            // first frame of any stream is where the workbench mounts
+            // the widget pane (renderStreamingPaneWithWidgets →
+            // mountWidgetsForMethod → bowireMakeViewerCtx), which is
+            // also where the `bowire:stream-message` listener gets
+            // attached to document. Dispatching FIRST (the old order)
+            // meant the event fired into an empty room — the widget's
+            // frames-pipe was buffered, but the document-level
+            // listener that feeds the pipe wasn't installed yet, so
+            // the frame went nowhere. Map pins stayed off-screen until
+            // a SECOND frame arrived, which the streaming-only
+            // TacticalAPI sample never produced.
+            streamFrameArrived(S);
+            // Frame-semantics extension framework — forward the
+            // parsed frame to any viewer mounted against the active
+            // method's annotations (Phase 3). Safe to call now that
+            // the widget-mount listener is installed (either freshly
+            // by the render() above or already from a previous frame).
+            if (window.__bowireExtFramework) {
+                window.__bowireExtFramework.dispatchStreamMessage(parsed);
             }
-        };
+        }
 
         // The frames received so far, captured into the running recording.
         // On 'done', and (#1051) when the operator stops a stream that never
@@ -1347,7 +1314,7 @@
                 S.streamMessages.filter(function (m) { return !(m && m.error && m.error.message); }));
         };
 
-        es.addEventListener('done', function () {
+        function onStreamDone() {
             const elapsed = Math.round(performance.now() - startTime);
             // #712 - the kind is for reading, never for control flow: any
             // error at all means failed, including a kind this build has
@@ -1362,8 +1329,7 @@
                 : { status: 'OK', durationMs: elapsed };
             S.isExecuting = false;
             markJobDone(service, method);
-            es.close();
-            if (S.sseSource === es) S.sseSource = null;
+            if (S.sseSource === stream) S.sseSource = null;
             unregisterSubscription(service, method);
 
             // v2.2 T3 — server-streaming run completed cleanly.
@@ -1413,19 +1379,17 @@
             captureStream(statusText, streamError || null, elapsed, dataFrames);
 
             render();
-        });
+        }
 
-        es.addEventListener('error', function (e) {
-            if (es.readyState === EventSource.CLOSED) return;
+        function onStreamFailed(callError) {
             const elapsed = Math.round(performance.now() - startTime);
-            S.responseError = 'Stream error occurred.';
+            S.responseError = bowireCallProblem(callError);
             S.statusInfo = { status: 'Error', durationMs: elapsed };  // i18n-exempt: status label, carried on the console entry and the run summary
             S.captureOnStop = null;
             S.isExecuting = false;
             markJobDone(service, method);
             markSubscriptionError(service, method, t('main.streamErrorShort'));
-            es.close();
-            if (S.sseSource === es) S.sseSource = null;
+            if (S.sseSource === stream) S.sseSource = null;
             unregisterSubscription(service, method);
             // v2.2 T3 — stream errored out. Bucket as 'error' (server
             // never sent its 'done' event).
@@ -1436,9 +1400,28 @@
                     outcome: 'error', errorMessage: t('main.streamErrorShort')
                 });
             }
-            addConsoleEntry({ type: 'error', method: fullName, status: 'Error', bodyKey: 'console.body.streamError', durationMs: elapsed });  // i18n-exempt: status token, and what the row's colour is decided on
+            addConsoleEntry({ type: 'error', method: fullName, status: 'Error', body: richErrorDetail(S.responseError, t('console.body.streamError')), durationMs: elapsed });  // i18n-exempt: status token, and what the row's colour is decided on
             render();
+        }
+
+        // Held in a local as well: the handlers belong to THIS stream, and
+        // S.sseSource may already be another one, or null, by the time they
+        // run. Its close() stops the stream (the Stop button, tab close).
+        var stream = bowireStartStream(streamCall, {
+            onTraceId: function (id) { S.streamTraceId = id || null; },
+            onFrame: onStreamFrame,
+            onEnd: function (callError) {
+                if (callError) onStreamFailed(callError);
+                else onStreamDone();
+            }
         });
+        S.sseSource = stream;
+        // Track the subscription so the statusbar pill + per-pane state
+        // badge can answer "is this method still live?" without poking at
+        // the legacy globals. The registry replaces nothing — it's a
+        // parallel view that survives tab switching, which the global
+        // `sseSource` does not (every tab share the same slot).
+        registerSubscription(service, method, 'server', stream);
     }
 
     function stopStreaming() {
@@ -1490,7 +1473,7 @@
             captureStoppedStream(S);
             if (S.sseSource) { try { S.sseSource.close(); } catch { /* ignore */ } S.sseSource = null; }
             if (entry.kind === 'duplex' || entry.kind === 'client') {
-                if (S.duplexSseSource) { try { S.duplexSseSource.close(); } catch { /* ignore */ } S.duplexSseSource = null; }
+                if (S.duplexChannel) { try { S.duplexChannel.abort(); } catch { /* ignore */ } S.duplexChannel = null; }
                 S.duplexConnected = false;
             }
             S.isExecuting = false;

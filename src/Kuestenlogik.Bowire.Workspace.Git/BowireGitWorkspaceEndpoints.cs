@@ -99,8 +99,7 @@ public static class BowireGitWorkspaceEndpoints
 
             // Flush headers immediately so the browser's EventSource
             // transitions from CONNECTING to OPEN before the first
-            // event lands — matches the SSE pattern in
-            // BowireChannelEndpoints.
+            // event lands.
             await ctx.Response.Body.FlushAsync(ctx.RequestAborted);
 
             try

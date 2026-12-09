@@ -144,7 +144,7 @@
             bodyJsonRaw: bodyJson,
             metadataRaw: metaRaw,
             // selectedService.source IS the IBowireProtocol.Id — api.js
-            // sends it verbatim as /api/invoke's `protocol` field.
+            // sends it verbatim as the invoke call's `protocol` field.
             source: selectedService.source || 'rest',
             serverStreaming: !!selectedMethod.serverStreaming,
             clientStreaming: !!selectedMethod.clientStreaming,
@@ -166,7 +166,7 @@
 
     // #1064 — a SOAP request is built by its plugin: the envelope's namespace
     // and SOAPAction come from the WSDL. The plugin prepares it without
-    // sending it (POST /api/invoke/prepare); the answer is kept per request,
+    // sending it (bowire.invoke.v1 PrepareInvoke); the answer is kept per request,
     // and the pane renders again when it arrives. Null until then.
     var _preparedRequests = {};
     function preparedRequestFor(ctx) {
@@ -174,13 +174,8 @@
         var entry = _preparedRequests[key];
         if (entry) return entry.request;
         _preparedRequests[key] = { request: null };
-        var qs = ctx.serverUrlResolved ? '?serverUrl=' + encodeURIComponent(ctx.serverUrlResolved) : '';
-        fetch(config.prefix + '/api/invoke/prepare' + qs, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ protocol: ctx.source, service: ctx.service, method: ctx.method,
-                messages: [ctx.bodyJson], metadata: ctx.metadata })
-        }).then(function (r) { return r.ok ? r.json() : null; })
+        bowirePrepareInvoke({ serverUrl: ctx.serverUrlResolved || '', protocol: ctx.source, service: ctx.service,
+            method: ctx.method, messages: [ctx.bodyJson], metadata: ctx.metadata })
             .catch(function () { return null; })
             .then(function (prepared) {
                 _preparedRequests[key] = { request: prepared || { failed: true } };

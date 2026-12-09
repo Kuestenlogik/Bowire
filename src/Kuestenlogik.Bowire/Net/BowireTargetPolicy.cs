@@ -13,7 +13,7 @@ namespace Kuestenlogik.Bowire.Net;
 /// <remarks>
 /// <para>
 /// Every endpoint that opens a connection to a caller-named URL —
-/// <c>/api/invoke</c>, <c>/api/invoke/stream</c>, <c>/api/channel/open</c>,
+/// the bowire.invoke.v1 calls (invoke, stream, channel),
 /// <c>/api/services</c>, <c>/api/security/fuzz</c> and the
 /// <c>/api/parallel/*</c> runs, <c>/api/network/test</c> — asks this policy
 /// before it dials; the auth helpers (token proxies, flow capture) ask

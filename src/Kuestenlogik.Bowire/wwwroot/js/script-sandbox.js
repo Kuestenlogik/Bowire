@@ -104,35 +104,25 @@
         };
     }
 
-    // #1111 — ctx.sendRequest from the workbench: through /api/invoke, the
+    // #1111 — ctx.sendRequest from the workbench: through the invoke rpc, the
     // path every call of the workbench takes (target policy, recording,
     // redaction), answering what scripts.js turns into the response object.
     function _scriptSendRequest(spec) {
-        var url = config.prefix + '/api/invoke'
-            + (spec.serverUrl ? '?serverUrl=' + encodeURIComponent(spec.serverUrl) : '');
-        return fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                protocol: spec.protocol || 'rest',
-                service: spec.service || '',
-                method: spec.method || 'GET',
-                messages: [spec.body || ''],
-                metadata: spec.headers || {}
-            })
-        }).then(function (resp) {
-            return resp.json().catch(function () { return {}; }).then(function (json) {
-                if (!resp.ok && json.title) {
-                    return { error: json.detail || json.title };
-                }
-                var body = json.response;
-                return {
-                    status: json.status,
-                    body: typeof body === 'string' ? body : (body == null ? '' : JSON.stringify(body)),
-                    headers: json.metadata || {},
-                    durationMs: json.duration_ms || 0
-                };
-            });
+        return bowireInvoke({
+            serverUrl: spec.serverUrl || '',
+            protocol: spec.protocol || 'rest',
+            service: spec.service || '',
+            method: spec.method || 'GET',
+            messages: [spec.body || ''],
+            metadata: spec.headers || {}
+        }).then(function (json) {
+            var body = json.response;
+            return {
+                status: json.status,
+                body: typeof body === 'string' ? body : (body == null ? '' : JSON.stringify(body)),
+                headers: json.metadata || {},
+                durationMs: json.durationMs || 0
+            };
         }, function (err) {
             return { error: (err && err.message) || String(err) };
         });

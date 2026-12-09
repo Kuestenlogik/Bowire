@@ -70,6 +70,8 @@ const _postlude = `
             exportRunAsCsv: exportRunAsCsv,
             exportRunAsK6Summary: exportRunAsK6Summary,
             exportRunAsOtlpJson: exportRunAsOtlpJson,
+            exportEnvelopeAsArtillery: exportEnvelopeAsArtillery,
+            exportEnvelopeAsK6: exportEnvelopeAsK6,
             _otlpBucketCounts: _otlpBucketCounts,
             _otlpHistogramBuckets: _otlpHistogramBuckets,
             _otlpHistogramPoint: _otlpHistogramPoint,
@@ -526,4 +528,23 @@ test('exportRunAsOtlpJson: emits resourceMetrics + scopeMetrics + three metrics'
     const histo = scope.metrics.find(m => m.histogram);
     assert.ok(histo);
     assert.ok(histo.histogram.dataPoints.length >= 2); // per-target + envelope rollup
+});
+
+// ---- load-tool exports: the invoke rpc's JSON form ----
+
+const _bareTarget = { type: 'method', service: 'pkg.Svc', method: 'Get', body: '{"id":1}' };
+const _envelope = (targets) => ({ name: 'env', phases: [{ vus: 1, totalIterations: 1 }], targets });
+
+test('exportEnvelopeAsArtillery: posts the invoke rpc, without null fields proto JSON refuses', () => {
+    const sb = loadBenchmarks();
+    const step = sb.exportEnvelopeAsArtillery(_envelope([_bareTarget])).scenarios[0].flow[0].post;
+    assert.equal(step.url, '/api/v1/invoke');
+    assert.deepEqual(step.json, { service: 'pkg.Svc', method: 'Get', messages: ['{"id":1}'] });
+});
+
+test('exportEnvelopeAsK6: posts the invoke rpc, without null fields proto JSON refuses', () => {
+    const sb = loadBenchmarks();
+    const script = sb.exportEnvelopeAsK6(_envelope([_bareTarget, { type: 'random', count: 1, pool: [_bareTarget] }]));
+    assert.match(script, /baseUrl \+ '\/api\/v1\/invoke'/);
+    assert.doesNotMatch(script, /(protocol|metadata)"?: null/);
 });

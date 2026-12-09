@@ -117,7 +117,7 @@ public sealed class BowireProtocolRegistry
     /// <summary>
     /// Returns the first registered protocol that also implements
     /// <see cref="IInlineHttpInvoker"/>, or null when no such plugin is loaded.
-    /// Used by the /api/invoke endpoint's transcoded HTTP path so it can
+    /// Used by the invocation pipeline's transcoded HTTP path so it can
     /// dispatch over HTTP without core having any HTTP-invocation code or
     /// dependencies of its own — the REST plugin owns it.
     /// </summary>

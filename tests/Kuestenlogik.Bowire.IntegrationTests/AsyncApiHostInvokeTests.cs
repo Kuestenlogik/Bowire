@@ -95,6 +95,7 @@ public sealed class AsyncApiHostInvokeTests : IDisposable
 
             var request = JsonSerializer.Serialize(new
             {
+                serverUrl = docPath,
                 protocol = "asyncapi",
                 service = "docks",
                 method = "joinDock",
@@ -102,7 +103,7 @@ public sealed class AsyncApiHostInvokeTests : IDisposable
             });
             using var content = new StringContent(request, Encoding.UTF8, "application/json");
             using var response = await client.PostAsync(
-                new Uri("/bowire/api/invoke?serverUrl=" + Uri.EscapeDataString(docPath), UriKind.Relative), content, ct);
+                new Uri("/bowire/api/v1/invoke", UriKind.Relative), content, ct);
             var body = await response.Content.ReadAsStringAsync(ct);
 
             Assert.True(response.IsSuccessStatusCode, body);

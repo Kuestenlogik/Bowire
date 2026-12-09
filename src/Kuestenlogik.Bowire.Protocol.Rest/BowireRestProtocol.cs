@@ -733,8 +733,8 @@ public sealed class BowireRestProtocol
     }
 
     /// <summary>
-    /// <see cref="IInlineHttpInvoker"/> implementation. Lets the BowireApi
-    /// /api/invoke endpoint dispatch a generic <see cref="BowireMethodInfo"/>
+    /// <see cref="IInlineHttpInvoker"/> implementation. Lets the
+    /// invocation pipeline dispatch a generic <see cref="BowireMethodInfo"/>
     /// over HTTP — used by the gRPC plugin's transcoded methods so the same
     /// call can be tested via gRPC OR via HTTP. The method info is supplied
     /// inline by the JS layer; no cache lookup happens.

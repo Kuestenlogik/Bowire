@@ -154,6 +154,32 @@ public sealed class InvokeServiceTests
     }
 
     [Fact]
+    public async Task PostInvoke_MalformedJson_Returns400()
+    {
+        await using var host = await StartAsync(new Fake());
+
+        using var response = await host.Post("/api/v1/invoke", "{ not json");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task PostInvoke_TranscodedWithoutRestPlugin_Returns501_RestPluginRequired()
+    {
+        // The fake is no IInlineHttpInvoker, so nothing can make the HTTP call.
+        await using var host = await StartAsync(new Fake());
+
+        using var response = await host.Post("/api/v1/invoke", """
+            { "serverUrl": "http://allowed.example", "protocol": "grpc", "service": "S", "method": "M",
+              "transcodedMethod": { "httpMethod": "GET", "httpPath": "/x" } }
+            """);
+
+        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+        var body = await Json(response);
+        Assert.Equal("REST_PLUGIN_REQUIRED", body.GetProperty("details")[0].GetProperty("reason").GetString());
+    }
+
+    [Fact]
     public async Task PostInvoke_RefusedTarget_Returns403_TargetNotAllowed()
     {
         await using var host = await StartAsync(new Fake(), o => o.AllowedServerUrls.Add("http://allowed.example"));

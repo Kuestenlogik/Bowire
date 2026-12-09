@@ -7,9 +7,9 @@ namespace Kuestenlogik.Bowire.Semantics.Detectors;
 
 /// <summary>
 /// Small helper that wraps "decode this frame's JSON + hand it to
-/// the prober" for the SSE stream endpoint
-/// (<c>BowireInvokeEndpoints.MapBowireInvokeEndpoints</c>). Keeps the
-/// endpoint file unchanged in shape — one helper call per frame —
+/// the prober" for the invocation pipeline's streams and channels
+/// (<c>BowireInvocationPipeline</c>). Keeps the pipeline unchanged in
+/// shape — one helper call per frame —
 /// and isolates the parsing failure-modes so a malformed frame
 /// can't take the stream down.
 /// </summary>

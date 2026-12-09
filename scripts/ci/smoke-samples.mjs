@@ -142,15 +142,21 @@ async function getJson(url, ms = INVOKE_TIMEOUT_MS) {
   }
 }
 
+// The call as bowire.invoke.v1 takes it: no null fields (proto JSON refuses them).
+function callBody(service, method, serverUrl) {
+  const call = { service, method, messages: ['{}'] };
+  if (serverUrl) call.serverUrl = serverUrl;
+  return call;
+}
+
 async function invokeUnary(baseUrl, service, method, serverUrl) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), INVOKE_TIMEOUT_MS);
-  const qs = serverUrl ? `?serverUrl=${encodeURIComponent(serverUrl)}` : '';
   try {
-    const res = await fetch(`${baseUrl}/bowire/api/invoke${qs}`, {
+    const res = await fetch(`${baseUrl}/bowire/api/v1/invoke`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ service, method, messages: ['{}'] }),
+      body: JSON.stringify(callBody(service, method, serverUrl)),
       signal: ctrl.signal,
     });
     const text = await res.text();
@@ -165,13 +171,15 @@ async function invokeUnary(baseUrl, service, method, serverUrl) {
 // Streaming methods only get a "does it open" probe: we subscribe, wait
 // a moment, and abort. A hang or an immediate error is the signal.
 async function probeStream(baseUrl, service, method, serverUrl) {
-  const params = { service, method, messages: JSON.stringify(['{}']) };
-  if (serverUrl) params.serverUrl = serverUrl;
-  const qs = new URLSearchParams(params);
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), STREAM_PROBE_MS);
   try {
-    const res = await fetch(`${baseUrl}/bowire/api/invoke/stream?${qs}`, { signal: ctrl.signal });
+    const res = await fetch(`${baseUrl}/bowire/api/v1/invoke:stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(callBody(service, method, serverUrl)),
+      signal: ctrl.signal,
+    });
     return { httpStatus: res.status };
   } catch (err) {
     // Abort is the expected end of a healthy stream probe.

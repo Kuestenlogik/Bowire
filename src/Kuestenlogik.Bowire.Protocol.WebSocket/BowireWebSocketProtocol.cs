@@ -107,7 +107,7 @@ public sealed class BowireWebSocketProtocol : IBowireProtocol, IBowireManualEntr
             services.Add(BuildAdHocService(serverUrl));
         }
 
-        // Tag every method with the origin URL so /api/channel/open can route
+        // Tag every method with the origin URL so the Channel rpc's open can route
         // back to the right server in multi-URL setups.
         foreach (var svc in services)
             svc.OriginUrl ??= serverUrl;

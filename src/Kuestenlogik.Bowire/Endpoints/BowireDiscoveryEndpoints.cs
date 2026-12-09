@@ -290,7 +290,7 @@ internal static class BowireDiscoveryEndpoints
     /// <remarks>
     /// <para>
     /// Discovery and invoke were answering different questions about the same
-    /// server: <c>/api/invoke</c> honours a supplied descriptor set (#653), so
+    /// server: the invoke rpc honours a supplied descriptor set (#653), so
     /// a caller could invoke a method on a reflection-less server but could
     /// not get it listed. This closes that, which is what makes the same
     /// capability reachable from all three surfaces rather than two.

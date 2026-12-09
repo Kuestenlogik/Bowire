@@ -142,11 +142,11 @@ test.describe('A descriptor set in the drop zone', () => {
         expect(listed).toContainEqual({ name: GREETER, source: 'grpc', uploaded: true, methods: 5 });
 
         const reply = await page.evaluate(async ({ url, service, ws }) => {
-            const res = await fetch(`/api/invoke?serverUrl=${encodeURIComponent(url)}${ws}`, {
+            const res = await fetch(`/api/v1/invoke${ws.replace(/^&/, '?')}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    protocol: 'grpc', service, method: 'SayHello',
+                    serverUrl: url, protocol: 'grpc', service, method: 'SayHello',
                     messages: [JSON.stringify({ name: 'no reflection' })],
                 }),
             });

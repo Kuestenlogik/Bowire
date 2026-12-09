@@ -103,12 +103,21 @@
     }
 
     function serverUrlParam(prefix, url) {
-        var u = url ?? getPrimaryServerUrl();
-        if (!u) return '';
-        // Substitute {{var}} placeholders so users can use {{baseUrl}} in the URL field
-        var resolved = substituteVars(u);
+        var resolved = serverUrlValue(url);
+        if (!resolved) return '';
         var sep = prefix ? '&' : '?';
         return sep + 'serverUrl=' + encodeURIComponent(resolved);
+    }
+
+    /**
+     * The server URL a call goes to — `url`, or the primary server URL — with
+     * {{var}} placeholders substituted, so users can use {{baseUrl}} in the URL
+     * field. Empty when there is none; bowire.invoke.v1 then calls the host
+     * itself.
+     */
+    function serverUrlValue(url) {
+        var u = url ?? getPrimaryServerUrl();
+        return u ? substituteVars(u) : '';
     }
 
     /**
@@ -336,13 +345,17 @@
      * discovery-URL behaviour.
      */
     function serverUrlParamForService(service, prefix, method) {
-        var url;
-        if (method && typeof resolveInvocationUrl === 'function') {
-            url = resolveInvocationUrl(service, method);
-        } else {
-            url = service && service.originUrl;
-        }
-        return serverUrlParam(prefix, url);
+        return serverUrlParam(prefix, _serviceUrl(service, method));
+    }
+
+    /** {@link serverUrlParamForService} as the bare URL, for a bowire.invoke.v1 call's serverUrl. */
+    function serverUrlForService(service, method) {
+        return serverUrlValue(_serviceUrl(service, method));
+    }
+
+    function _serviceUrl(service, method) {
+        if (method && typeof resolveInvocationUrl === 'function') return resolveInvocationUrl(service, method);
+        return service && service.originUrl;
     }
 
     function grpcStatusClass(status) {
@@ -2194,7 +2207,7 @@
      *   Stack: <first relevant frame>
      *
      * Each signal is keyed off the BowireInvokeResult shape returned
-     * by /api/invoke. Defensive: a result that's just a plain string
+     * from a failed invoke call (bowireCallProblem). Defensive: a result that's just a plain string
      * falls through to a single-line block carrying the string.
      */
     function richErrorDetail(result, fallback) {
@@ -2210,7 +2223,7 @@
         var title = problemTitle(result, fallback);
         if (title) lines.push(title);
         if (result && typeof result === 'object') {
-            // Server's /api/invoke returns problem+json with a bare
+            // A problem object carries a bare
             // `status` field carrying the HTTP code (see
             // BowireEndpointHelpers.Problem). Try that first, then fall
             // back to the *_code/*Status aliases for test doubles /
@@ -2243,7 +2256,10 @@
             if (result.type && result.type !== 'about:blank' && result.type !== result.title) {
                 lines.push('Type: ' + String(result.type));
             }
-            if (result.instance && result.instance !== '/api/invoke') {
+            if (result.reason) {
+                lines.push('Reason: ' + String(result.reason));
+            }
+            if (result.instance) {
                 lines.push('At: ' + String(result.instance));
             }
             // Some endpoints return the response body even on failure

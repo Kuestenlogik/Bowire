@@ -62,6 +62,7 @@ function load() {
         function getFilteredServices() { return services; }
         function serverUrlParam(prefix, url) { return url ? ('?serverUrl=' + encodeURIComponent(url)) : ''; }
         function serverUrlParamForService(svc, prefix) { return svc && svc.originUrl ? ('?serverUrl=' + encodeURIComponent(svc.originUrl)) : ''; }
+        function serverUrlForService(svc) { return (svc && svc.originUrl) || ''; }
         function truncateMiddle(s, n) { return s; }
         function svgIcon() { return ''; }
         function downloadTextFile(content, name, mime) { _lastDownload = { content: content, name: name, mime: mime }; }
@@ -290,19 +291,21 @@ test('invokeForCompare: routes to the service originUrl and unwraps the envelope
     let seenUrl = null, seenBody = null;
     sb._setFetch((url, opts) => {
         seenUrl = url; seenBody = JSON.parse(opts.body);
-        return Promise.resolve({ ok: true, json: () => Promise.resolve({ response: '{"x":1}', status: 'OK', duration_ms: 5 }) });
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ response: '{"x":1}', status: 'OK', durationMs: '5' }) });
     });
     const r = await sb.invokeForCompare(service('S', [], { originUrl: 'http://target', source: 'rest' }), 'Get', '{}', null);
     assert.equal(r.ok, true);
     assert.equal(r.response, '{"x":1}');
-    assert.match(seenUrl, /serverUrl=http%3A%2F%2Ftarget/);
+    assert.match(seenUrl, /\/api\/v1\/invoke$/);
+    assert.equal(seenBody.serverUrl, 'http://target');
+    assert.equal(r.durationMs, 5);
     assert.equal(seenBody.service, 'S');
     assert.equal(seenBody.protocol, 'rest');
 });
 
-test('invokeForCompare: a problem+json title becomes an error result, not a throw', async () => {
+test('invokeForCompare: a failed call becomes an error result, not a throw', async () => {
     const sb = load();
-    sb._setFetch(() => Promise.resolve({ ok: false, json: () => Promise.resolve({ title: 'boom', status: 'ERR' }) }));
+    sb._setFetch(() => Promise.resolve({ ok: false, status: 502, text: () => Promise.resolve('{"code":14,"message":"boom"}') }));
     const r = await sb.invokeForCompare(service('S', [], { originUrl: 'http://x' }), 'Get', '{}', null);
     assert.equal(r.ok, false);
     assert.equal(r.error, 'boom');

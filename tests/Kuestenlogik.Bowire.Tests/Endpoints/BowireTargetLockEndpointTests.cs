@@ -4,15 +4,18 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http;
+using System.Net.WebSockets;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using Kuestenlogik.Bowire.Endpoints;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Kuestenlogik.Bowire.Tests.Endpoints;
@@ -20,11 +23,13 @@ namespace Kuestenlogik.Bowire.Tests.Endpoints;
 /// <summary>
 /// End-to-end proof that <see cref="BowireOptions.LockServerUrl"/> and
 /// <see cref="BowireOptions.AllowedServerUrls"/> are enforced on the server,
-/// not just in the UI: every endpoint that dials a caller-named target —
-/// invoke, invoke/stream, channel/open, services, security/fuzz,
-/// parallel/start-local and parallel/start — answers a foreign
-/// <c>serverUrl</c> with a 403 problem-details body before the protocol
-/// plugin (or the HTTP client) is reached, while the configured target still
+/// not just in the UI: every call that dials a caller-named target — the
+/// bowire.invoke.v1 invoke, stream and channel, services, security/fuzz,
+/// parallel/start-local and parallel/start — refuses a foreign
+/// <c>serverUrl</c> before the protocol plugin (or the HTTP client) is
+/// reached: the rpc with PERMISSION_DENIED / TARGET_NOT_ALLOWED (a 403, or
+/// close code 4007 on the channel's WebSocket), the other routes with a 403
+/// problem-details body, while the configured target still
 /// works and an unlocked host behaves exactly as before.
 /// </summary>
 [Collection("StaticEndpointState")]
@@ -95,10 +100,14 @@ public sealed class BowireTargetLockEndpointTests
         var b = WebApplication.CreateSlimBuilder();
         b.Logging.ClearProviders();
         b.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, 0, l => l.Protocols = HttpProtocols.Http1));
+        b.Services.AddBowireInvokeRpc();
         var app = b.Build();
+        var host = app.Services.GetRequiredService<BowireHostRegistry>();
+        host.Set(reg);
+        host.SetOptions(options);
         app.MapBowireDiscoveryEndpoints(options, "");
-        app.MapBowireInvokeEndpoints(options, "");
-        app.MapBowireChannelEndpoints(options, "");
+        app.MapGrpcService<InvokeGrpcService>();
+        app.MapGroup("").MapBowireChannelSocket(options, "");
         app.MapBowireSecurityEndpoints("", options);
         app.MapBowireParallelEndpoints("", options);
         app.MapBowireNetworkEndpoints("", options);
@@ -125,16 +134,62 @@ public sealed class BowireTargetLockEndpointTests
         Assert.Contains("--allowed-server-url", body.GetProperty("remedy").GetString()!, StringComparison.Ordinal);
     }
 
+    private static async Task AssertCallRefusedAsync(HttpResponseMessage resp, CancellationToken ct)
+    {
+        Assert.Equal(HttpStatusCode.Forbidden, resp.StatusCode);
+        var body = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct)).RootElement;
+        Assert.Equal(7, body.GetProperty("code").GetInt32());
+        var info = body.GetProperty("details")[0];
+        Assert.Equal("TARGET_NOT_ALLOWED", info.GetProperty("reason").GetString());
+        Assert.Equal("AllowedServerUrls", info.GetProperty("metadata").GetProperty("allowWith").GetString());
+        Assert.Contains("--allowed-server-url", info.GetProperty("metadata").GetProperty("remedy").GetString()!, StringComparison.Ordinal);
+    }
+
+    private static readonly string[] s_emptyMessage = ["{}"];
+
+    private static string CallBody(string? serverUrl) => JsonSerializer.Serialize(new Dictionary<string, object?>
+    {
+        ["serverUrl"] = serverUrl ?? "",
+        ["service"] = "S",
+        ["method"] = "M",
+        ["protocol"] = "grpc",
+        ["messages"] = s_emptyMessage,
+    });
+
     private static Task<HttpResponseMessage> InvokeAsync(Host h, string? serverUrl, CancellationToken ct) =>
-        h.Http.PostAsync(Rel("/api/invoke", serverUrl),
-            Json("""{ "service": "S", "method": "M", "protocol": "grpc", "messages": ["{}"] }"""), ct);
+        h.Http.PostAsync(new Uri("/api/v1/invoke", UriKind.Relative), Json(CallBody(serverUrl)), ct);
 
     private static Task<HttpResponseMessage> StreamAsync(Host h, string? serverUrl, CancellationToken ct) =>
-        h.Http.GetAsync(Rel("/api/invoke/stream?service=S&method=M&protocol=grpc", serverUrl), ct);
+        h.Http.PostAsync(new Uri("/api/v1/invoke:stream", UriKind.Relative), Json(CallBody(serverUrl)), ct);
 
-    private static Task<HttpResponseMessage> ChannelAsync(Host h, string? serverUrl, CancellationToken ct) =>
-        h.Http.PostAsync(Rel("/api/channel/open", serverUrl),
-            Json("""{ "service": "S", "method": "M", "protocol": "grpc" }"""), ct);
+    /// <summary>
+    /// Open the channel over its WebSocket form and read it to its close:
+    /// the close code and the last text frame (the status, on a refusal).
+    /// </summary>
+    private static async Task<(int CloseCode, string LastFrame)> ChannelAsync(Host h, string? serverUrl, CancellationToken ct)
+    {
+        using var socket = new ClientWebSocket();
+        var uri = new Uri(h.Origin.Replace("http://", "ws://", StringComparison.Ordinal) + "/api/v1/channel");
+        await socket.ConnectAsync(uri, ct);
+        var open = "{\"open\":{\"call\":" + CallBody(serverUrl) + ",\"methodType\":\"Duplex\"}}";
+        await socket.SendAsync(Encoding.UTF8.GetBytes(open), WebSocketMessageType.Text, true, ct);
+        var buffer = new byte[8192];
+        var last = "";
+        while (true)
+        {
+            var result = await socket.ReceiveAsync(buffer, ct);
+            if (result.MessageType == WebSocketMessageType.Close)
+                return ((int)(socket.CloseStatus ?? 0), last);
+            last = Encoding.UTF8.GetString(buffer, 0, result.Count);
+        }
+    }
+
+    private static void AssertChannelRefused((int CloseCode, string LastFrame) closed)
+    {
+        Assert.Equal(4007, closed.CloseCode);
+        var info = JsonDocument.Parse(closed.LastFrame).RootElement.GetProperty("details")[0];
+        Assert.Equal("TARGET_NOT_ALLOWED", info.GetProperty("reason").GetString());
+    }
 
     private static Task<HttpResponseMessage> ServicesAsync(Host h, string? serverUrl, CancellationToken ct) =>
         h.Http.GetAsync(Rel("/api/services", serverUrl), ct);
@@ -181,7 +236,7 @@ public sealed class BowireTargetLockEndpointTests
 
         using var resp = await InvokeAsync(h, target, ct);
 
-        await AssertRefusedAsync(resp, ct);
+        await AssertCallRefusedAsync(resp, ct);
         Assert.Empty(h.Protocol.Dialed);
     }
 
@@ -194,7 +249,7 @@ public sealed class BowireTargetLockEndpointTests
 
         using var resp = await StreamAsync(h, target, ct);
 
-        await AssertRefusedAsync(resp, ct);
+        await AssertCallRefusedAsync(resp, ct);
         Assert.Empty(h.Protocol.Dialed);
     }
 
@@ -205,9 +260,7 @@ public sealed class BowireTargetLockEndpointTests
         var ct = TestContext.Current.CancellationToken;
         await using var h = await StartAsync(LockedOptions(), ct);
 
-        using var resp = await ChannelAsync(h, target, ct);
-
-        await AssertRefusedAsync(resp, ct);
+        AssertChannelRefused(await ChannelAsync(h, target, ct));
         Assert.Empty(h.Protocol.Dialed);
     }
 
@@ -294,7 +347,6 @@ public sealed class BowireTargetLockEndpointTests
         using var resp = await StreamAsync(h, Allowed, ct);
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
-        Assert.Equal("text/event-stream", resp.Content.Headers.ContentType?.MediaType);
         Assert.Contains("frame", await resp.Content.ReadAsStringAsync(ct), StringComparison.Ordinal);
     }
 
@@ -304,9 +356,9 @@ public sealed class BowireTargetLockEndpointTests
         var ct = TestContext.Current.CancellationToken;
         await using var h = await StartAsync(LockedOptions(), ct);
 
-        using var resp = await ChannelAsync(h, Allowed, ct);
+        var closed = await ChannelAsync(h, Allowed, ct);
 
-        Assert.NotEqual(HttpStatusCode.Forbidden, resp.StatusCode);
+        Assert.NotEqual(4007, closed.CloseCode);
         Assert.NotEmpty(h.Protocol.Dialed);
     }
 
@@ -345,7 +397,7 @@ public sealed class BowireTargetLockEndpointTests
         await using var h = await StartAsync(options, ct);
 
         using (var refused = await InvokeAsync(h, Foreign, ct))
-            await AssertRefusedAsync(refused, ct);
+            await AssertCallRefusedAsync(refused, ct);
         using var ok = await InvokeAsync(h, Allowed, ct);
         ok.EnsureSuccessStatusCode();
     }
@@ -356,12 +408,12 @@ public sealed class BowireTargetLockEndpointTests
         var ct = TestContext.Current.CancellationToken;
         await using var h = await StartAsync(new BowireOptions { Mode = BowireMode.Embedded, LockServerUrl = true }, ct);
 
-        // No serverUrl → the endpoint falls back to the host itself, which
+        // No serverUrl → the call falls back to the host itself, which
         // the lock allows; anything else is still refused.
         using (var ok = await InvokeAsync(h, null, ct))
             ok.EnsureSuccessStatusCode();
         using var refused = await InvokeAsync(h, Foreign, ct);
-        await AssertRefusedAsync(refused, ct);
+        await AssertCallRefusedAsync(refused, ct);
     }
 
     // ------------------------------- unlocked ---------------------------------
@@ -376,8 +428,7 @@ public sealed class BowireTargetLockEndpointTests
             invoke.EnsureSuccessStatusCode();
         using (var stream = await StreamAsync(h, Foreign, ct))
             Assert.Equal(HttpStatusCode.OK, stream.StatusCode);
-        using (var channel = await ChannelAsync(h, Foreign, ct))
-            Assert.NotEqual(HttpStatusCode.Forbidden, channel.StatusCode);
+        Assert.NotEqual(4007, (await ChannelAsync(h, Foreign, ct)).CloseCode);
         using (var services = await ServicesAsync(h, Foreign, ct))
             Assert.NotEqual(HttpStatusCode.Forbidden, services.StatusCode);
 

@@ -163,8 +163,6 @@ internal static class BowireApiEndpoints
 
         bowireGroup
             .MapBowireDiscoveryEndpoints(options, basePath)
-            .MapBowireInvokeEndpoints(options, basePath)
-            .MapBowireChannelEndpoints(options, basePath)
             .MapBowireUploadEndpoints(options, basePath)
             .MapBowireEnvironmentEndpoints(options, basePath)
             // #311 - three route families left this chain for the packages

@@ -98,7 +98,7 @@ public interface IBowireProtocol
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The contract on <c>/api/invoke</c> is the method's discovery
+    /// The contract on the invoke rpc (bowire.invoke.v1) is the method's discovery
     /// <c>name</c>. A caller that sends the <c>fullName</c> instead — the
     /// other field the discovery response carries, and the obvious one to
     /// reach for — is met halfway: the endpoints run the identifier

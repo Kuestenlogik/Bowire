@@ -160,28 +160,24 @@
     }
 
     // Invoke one method against one service's own URL, headless. Mirrors
-    // the benchmark worker / collection runner seam — POSTs directly, reads
-    // the { response, status, duration_ms, title } envelope, and touches no
+    // the benchmark worker / collection runner seam — one invoke rpc call,
+    // reads the { response, status, durationMs } answer, and touches no
     // UI globals (never call invokeUnary here — it is bound to
     // selectedService / responseData / render).
     async function invokeForCompare(svc, methodName, bodyJson, metadata) {
         try {
-            var resp = await fetch(config.prefix + '/api/invoke' + serverUrlParamForService(svc, false), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    service: svc.name,
-                    method: methodName,
-                    messages: [bodyJson || '{}'],
-                    metadata: metadata || null,
-                    protocol: svc.source || undefined
-                })
+            var r = await bowireInvokeOrProblem({
+                serverUrl: serverUrlForService(svc),
+                service: svc.name,
+                method: methodName,
+                messages: [bodyJson || '{}'],
+                metadata: metadata || null,
+                protocol: svc.source || undefined
             });
-            var r = await resp.json();
-            if (!resp.ok || (r && r.title)) {
-                return { ok: false, status: (r && r.status) || ('HTTP ' + resp.status), error: (r && r.title) || ('HTTP ' + resp.status), response: null, durationMs: (r && r.duration_ms) || 0 };
+            if (r.title) {
+                return { ok: false, status: r.status ? 'HTTP ' + r.status : 'Error', error: r.title, response: null, durationMs: 0 };  // i18n-exempt: status label, as the compare table shows it
             }
-            return { ok: true, status: r.status, durationMs: r.duration_ms, response: r.response, error: null };
+            return { ok: true, status: r.status, durationMs: r.durationMs, response: r.response, error: null };
         } catch (e) {
             return { ok: false, status: 'error', error: (e && e.message) || 'network error', response: null, durationMs: 0 };
         }

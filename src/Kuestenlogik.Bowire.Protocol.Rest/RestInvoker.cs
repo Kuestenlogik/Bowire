@@ -142,8 +142,8 @@ internal static class RestInvoker
         // 'has-no-defined-semantics' clauses on the receiving side.
         var bodyAllowed = verbUpper is "POST" or "PUT" or "PATCH" or "DELETE";
 
-        // #290 — Binary body smuggled through metadata. The /api/invoke
-        // endpoint base64-decodes the Hopp-bar's File picker contents
+        // #290 — Binary body smuggled through metadata. The invocation
+        // pipeline base64-decodes the Hopp-bar's File picker contents
         // and stashes them under X-Bowire-Body-Binary so we don't have to
         // thread a new field through every protocol's InvokeAsync
         // signature. The reserved markers are stripped from the outgoing

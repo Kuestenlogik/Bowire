@@ -17,6 +17,7 @@ namespace Kuestenlogik.Bowire.IntegrationTests;
 
 public sealed class BowireEndpointTests : IClassFixture<BowireTestFixture>
 {
+    private static readonly string[] s_streamMessages = ["""{"name":"Stream","count":3}"""];
     private readonly HttpClient _client;
 
     public BowireEndpointTests(BowireTestFixture fixture)
@@ -224,38 +225,32 @@ public sealed class BowireEndpointTests : IClassFixture<BowireTestFixture>
         var json = JsonSerializer.Serialize(body);
         using var requestContent = new StringContent(json, Encoding.UTF8, "application/json");
         var response = await _client.PostAsync(
-            new Uri("/bowire/api/invoke", UriKind.Relative), requestContent, TestContext.Current.CancellationToken);
+            new Uri("/bowire/api/v1/invoke", UriKind.Relative), requestContent, TestContext.Current.CancellationToken);
 
-        // Endpoint is routed; may 502 because gRPC reflection can't reach TestServer
+        // The rpc is routed; the call itself may fail (UNAVAILABLE) because
+        // gRPC reflection can't reach TestServer.
         Assert.True(
-            response.StatusCode is HttpStatusCode.OK or HttpStatusCode.BadGateway,
+            response.StatusCode is HttpStatusCode.OK or HttpStatusCode.ServiceUnavailable,
             $"Unexpected status code: {response.StatusCode}");
     }
 
     [Fact]
     public async Task InvokeEndpoint_EmptyBody_ReturnsBadRequest()
     {
-        // Sending an empty JSON object (no service/method) should result in a
-        // BadRequest because the deserialized body has null required fields, or
-        // a 502 if the API attempts to invoke with empty values.
+        // No service and no method: INVALID_ARGUMENT before any plugin runs.
         using var requestContent = new StringContent("{}", Encoding.UTF8, "application/json");
         var response = await _client.PostAsync(
-            new Uri("/bowire/api/invoke", UriKind.Relative), requestContent, TestContext.Current.CancellationToken);
+            new Uri("/bowire/api/v1/invoke", UriKind.Relative), requestContent, TestContext.Current.CancellationToken);
 
-        // The endpoint processes the body; empty service/method will either fail
-        // with BadRequest or 502 when attempting reflection
-        Assert.True(
-            response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.BadGateway
-                or HttpStatusCode.InternalServerError or HttpStatusCode.OK,
-            $"Unexpected status code: {response.StatusCode}");
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
     public async Task StreamingEndpoint_MissingParams_Returns400()
     {
-        // Missing service and method should return 400
-        var response = await _client.GetAsync(
-            new Uri("/bowire/api/invoke/stream", UriKind.Relative),
+        using var requestContent = new StringContent("{}", Encoding.UTF8, "application/json");
+        var response = await _client.PostAsync(
+            new Uri("/bowire/api/v1/invoke:stream", UriKind.Relative), requestContent,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -264,16 +259,21 @@ public sealed class BowireEndpointTests : IClassFixture<BowireTestFixture>
     [Fact]
     public async Task StreamingEndpoint_WithParams_IsRouted()
     {
-        var messages = Uri.EscapeDataString("""["{\"name\":\"Stream\",\"count\":3}"]""");
-        var url = new Uri(
-            $"/bowire/api/invoke/stream?service=test.Greeter&method=SayHelloStream&messages={messages}",
-            UriKind.Relative);
+        var body = JsonSerializer.Serialize(new
+        {
+            service = "test.Greeter",
+            method = "SayHelloStream",
+            messages = s_streamMessages,
+        });
+        using var requestContent = new StringContent(body, Encoding.UTF8, "application/json");
 
-        var response = await _client.GetAsync(url, TestContext.Current.CancellationToken);
+        var response = await _client.PostAsync(
+            new Uri("/bowire/api/v1/invoke:stream", UriKind.Relative), requestContent,
+            TestContext.Current.CancellationToken);
 
-        // Endpoint is routed correctly; may get OK with SSE or error due to TestServer gRPC limitations
+        // The rpc is routed; the stream may fail because of TestServer's gRPC limits.
         Assert.True(
-            response.StatusCode is HttpStatusCode.OK or HttpStatusCode.InternalServerError,
+            response.StatusCode is HttpStatusCode.OK or HttpStatusCode.ServiceUnavailable,
             $"Unexpected status code: {response.StatusCode}");
     }
 
@@ -405,6 +405,7 @@ public sealed class BowireEndpointTests : IClassFixture<BowireTestFixture>
         builder.Services.AddGrpc();
         builder.Services.AddGrpcReflection();
         builder.Services.AddSignalR();
+        builder.Services.AddBowire();
 
         var app = builder.Build();
         app.UseStaticFiles();

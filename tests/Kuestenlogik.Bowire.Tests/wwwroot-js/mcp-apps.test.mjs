@@ -1,9 +1,9 @@
 // #810 — mcp-apps.js: hosting an MCP App.
 //
-// The fragment reads the ui:// resource through /api/invoke, hands its HTML
+// The fragment reads the ui:// resource through the invoke rpc, hands its HTML
 // and CSP to the view store, frames the view sandboxed, wires the AppBridge
 // (tool input and result out, the app's own tools/call back through
-// /api/invoke) and logs the traffic. The bridge, the DOM and fetch are fakes
+// the invoke rpc) and logs the traffic. The bridge, the DOM and fetch are fakes
 // here; the browser check runs the real ones against the MCP sample.
 
 import { test } from 'node:test';
@@ -44,7 +44,7 @@ function setup({ resource }) {
         async send(message) { this.wire.push(message); }
     }
     const B = { AppBridge, PostMessageTransport, buildAllowAttribute: (p) => (p && p.camera ? 'camera' : '') };
-    const json = (status, body) => ({ ok: status < 400, status, json: async () => body });
+    const json = (status, body) => ({ ok: status < 400, status, json: async () => body, text: async () => JSON.stringify(body) });
     const host = {
         config: { prefix: '/bowire', version: '9.9.9' },
         render: () => { renders++; },
@@ -67,7 +67,7 @@ function setup({ resource }) {
         fetch: async (url, init) => {
             const body = JSON.parse(init.body);
             calls.push({ url, body });
-            if (url.startsWith('/bowire/api/invoke')) {
+            if (url.startsWith('/bowire/api/v1/invoke')) {
                 if (body.service === 'Resources') return json(200, { response: JSON.stringify(resource) });
                 return json(200, { response: JSON.stringify({ content: [{ type: 'text', text: '5' }] }) });
             }
@@ -110,7 +110,8 @@ test('the app is read, hosted under its CSP, framed sandboxed and wired to the b
 
     assert.equal(run.status, 'loading', run.error);
     const [read, view] = env.calls;
-    assert.equal(read.url, '/bowire/api/invoke?serverUrl=' + encodeURIComponent('http://srv/mcp'));
+    assert.equal(read.url, '/bowire/api/v1/invoke');
+    assert.equal(read.body.serverUrl, 'http://srv/mcp');
     assert.deepEqual([read.body.service, read.body.method, read.body.protocol], ['Resources', 'ui://s/board.html', 'mcp']);
     assert.equal(read.body.metadata.authorization, 'Bearer env', 'the environment credentials go along');
     assert.deepEqual(view.body, { html: '<p>b</p>', csp });
@@ -123,7 +124,7 @@ test('the app is read, hosted under its CSP, framed sandboxed and wired to the b
     assert.equal(env.bridge.hostInfo.version, '9.9.9');
 });
 
-test('once the app is initialised it gets the input and the result; its tools/call goes through /api/invoke', async () => {
+test('once the app is initialised it gets the input and the result; its tools/call goes through the invoke rpc', async () => {
     const env = setup({ resource: { contents: [{ text: '<p>b</p>' }] } });
     const run = env.m.mcpAppRunFor(S, svc, method);
     await env.m.mcpAppStart(run, { appendChild() {} });

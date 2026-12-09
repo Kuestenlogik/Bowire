@@ -3,7 +3,7 @@
     // A tool whose _meta.ui.resourceUri names a ui:// resource comes with an
     // interactive view. After the call, this fragment hosts it:
     //
-    //   1. reads the resource through /api/invoke, as any resource is read
+    //   1. reads the resource through the invoke rpc, as any resource is read
     //      (same rights, audit and credentials as the call itself);
     //   2. hands its HTML and _meta.ui.csp to /api/ui/mcp-apps/views, which
     //      serves it from a URL of its own under exactly that policy, in a
@@ -13,7 +13,7 @@
     //      to it with the AppBridge from @modelcontextprotocol/ext-apps
     //      (vendored, loaded on first use): ui/initialize, the tool's input
     //      and result, and the app's own tools/call and resources/read,
-    //      forwarded through /api/invoke;
+    //      forwarded through the invoke rpc;
     //   4. logs every postMessage in both directions beside the app — the
     //      reason to debug an MCP App here.
     //
@@ -76,18 +76,13 @@
         return _mcpAppBridgeLoad;
     }
 
-    // One call through /api/invoke, the way the workbench makes any: the
+    // One call through the invoke rpc, the way the workbench makes any: the
     // environment's credentials, the server's allowlist and audit.
     async function mcpAppInvoke(serverUrl, service, method, args) {
         var metadata = (typeof applyAuth === 'function') ? await applyAuth({}) : {};
-        var resp = await fetch(config.prefix + '/api/invoke?serverUrl=' + encodeURIComponent(serverUrl), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ service: service, method: method, messages: [JSON.stringify(args || {})], metadata: metadata, protocol: 'mcp' })
-        });
-        var json = await resp.json().catch(function () { return {}; });
-        if (!resp.ok || json.title || json.response == null) {
-            throw new Error(json.title || (json.metadata && json.metadata.error) || json.status || ('HTTP ' + resp.status));
+        var json = await bowireInvoke({ serverUrl: serverUrl, service: service, method: method, messages: [JSON.stringify(args || {})], metadata: metadata, protocol: 'mcp' });
+        if (!json.response) {
+            throw new Error((json.metadata && json.metadata.error) || json.status || t('mcpApp.noResponse'));
         }
         return mcpAppWithoutNulls(JSON.parse(json.response));
     }

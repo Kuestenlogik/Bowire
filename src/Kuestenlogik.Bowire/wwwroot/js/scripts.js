@@ -212,7 +212,7 @@
     var SCRIPT_CTX_VERSION = 3;
 
     // #1111 — ctx.sendRequest: a request of the script's own, through the
-    // host's normal invoke path (the workbench's /api/invoke, the server's
+    // host's normal invoke path (the workbench's invoke rpc, the server's
     // protocol plugins), awaited. The host provides __bowireSendRequest,
     // taking the request as JSON and answering a promise of the response as
     // JSON; without one (an older host) the call fails, saying so.

@@ -1,6 +1,6 @@
 // #1060 — the workbench's collection runner runs the pre/post-request
 // scripts a saved item carries, through the same scripts.js a tab uses:
-// the pre-request script changes the request that goes to /api/invoke, a
+// the pre-request script changes the request that goes to the invoke rpc, a
 // failing one stops the item before the call, a failing post-response
 // script fails the item, and ctx.vars.captured is the session's bag.
 
@@ -36,7 +36,7 @@ const compiled = compileFragment('../../../src/Kuestenlogik.Bowire/wwwroot/js/co
 const load = (host) => compiled(Object.assign({ __sandboxFetch: sandboxFetch, window: { BowireQuickJS } }, host, { window: { BowireQuickJS } }));
 
 function harness(body) {
-    return { calls: [], envWrites: {}, body: body || { status: 'OK', duration_ms: 2, response: '{"id":"o-7","state":"open"}', metadata: {} } };
+    return { calls: [], envWrites: {}, body: body || { status: 'OK', durationMs: 2, response: '{"id":"o-7","state":"open"}', metadata: {} } };
 }
 
 const base = {
@@ -56,7 +56,8 @@ test('the pre-request script changes the request that goes out', async () => {
     assert.equal(h.calls[0].body.metadata['X-Key'], 'k-1');
     assert.equal(h.calls[0].body.metadata.Accept, 'application/json');
     assert.deepEqual(JSON.parse(h.calls[0].body.messages[0]), { item: 'x', signed: true });
-    assert.equal(decodeURIComponent(h.calls[0].url.split('serverUrl=')[1]), 'http://api.local/orders?dry=true');
+    assert.equal(h.calls[0].body.serverUrl, 'http://api.local/orders?dry=true');
+    assert.equal(h.calls[0].url, '/api/v1/invoke');
 });
 
 test('a failing pre-request script stops the item before the call', async () => {
@@ -91,5 +92,5 @@ test('an item without scripts goes out unchanged', async () => {
     const r = await load({ __harness: h, window: {} }).run(base);
     assert.equal(r.pass, true);
     assert.deepEqual(h.calls[0].body.metadata, { Accept: 'application/json' });
-    assert.equal(decodeURIComponent(h.calls[0].url.split('serverUrl=')[1]), 'http://api.local/orders');
+    assert.equal(h.calls[0].body.serverUrl, 'http://api.local/orders');
 });

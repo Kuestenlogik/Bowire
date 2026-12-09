@@ -87,14 +87,16 @@ public sealed class TraceAcrossProtocolsTests : IAsyncLifetime
         var bowire = WebApplication.CreateBuilder();
         bowire.WebHost.UseTestServer();
         bowire.Logging.ClearProviders();
+        bowire.Services.AddBowire();
         await using var host = bowire.Build();
         host.MapBowire("/bowire");
         await host.StartAsync(ct);
         using var http = host.GetTestClient();
 
         // 1. The HTTP call: Bowire stamps a traceparent and names the trace.
-        using var invoke = await http.PostAsJsonAsync(new Uri("/bowire/api/invoke?serverUrl=" + Uri.EscapeDataString(ordersUrl), UriKind.Relative), new
+        using var invoke = await http.PostAsJsonAsync(new Uri("/bowire/api/v1/invoke", UriKind.Relative), new
         {
+            serverUrl = ordersUrl,
             service = "Orders",
             method = "Create",
             protocol = "rest",
@@ -103,26 +105,34 @@ public sealed class TraceAcrossProtocolsTests : IAsyncLifetime
         }, ct);
         using var invoked = JsonDocument.Parse(await invoke.Content.ReadAsStringAsync(ct));
         Assert.True(invoked.RootElement.GetProperty("status").GetString() == "OK", invoked.RootElement.GetRawText());
-        var traceId = invoked.RootElement.GetProperty("trace_id").GetString();
+        var traceId = invoked.RootElement.GetProperty("traceId").GetString();
         Assert.Matches("^[0-9a-f]{32}$", traceId);
 
         // 2. The MQTT subscription: the retained message arrives with the
         //    trace context in a user property, and its frame names the trace.
-        var query = $"protocol=mqtt&service=orders&method={Uri.EscapeDataString("orders/created")}"
-            + $"&serverUrl={Uri.EscapeDataString($"mqtt://127.0.0.1:{_brokerPort}")}";
         using var streamCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        using var stream = await http.GetAsync(new Uri("/bowire/api/invoke/stream?" + query, UriKind.Relative),
-            HttpCompletionOption.ResponseHeadersRead, streamCts.Token);
+        using var subscribe = new HttpRequestMessage(HttpMethod.Post, new Uri("/bowire/api/v1/invoke:stream", UriKind.Relative))
+        {
+            Content = JsonContent.Create(new
+            {
+                serverUrl = $"mqtt://127.0.0.1:{_brokerPort}",
+                protocol = "mqtt",
+                service = "orders",
+                method = "orders/created",
+            }),
+        };
+        using var stream = await http.SendAsync(subscribe, HttpCompletionOption.ResponseHeadersRead, streamCts.Token);
         using var reader = new StreamReader(await stream.Content.ReadAsStreamAsync(streamCts.Token));
         string? frameTraceId = null;
         while (frameTraceId is null && await reader.ReadLineAsync(streamCts.Token) is { } line)
         {
-            if (!line.StartsWith("data: ", StringComparison.Ordinal)) continue;
-            using var envelope = JsonDocument.Parse(line["data: ".Length..]);
-            if (envelope.RootElement.TryGetProperty("data", out _)
-                && envelope.RootElement.TryGetProperty("traceId", out var id) && id.ValueKind == JsonValueKind.String)
+            // One JSON object per line; a frame line names the trace it carries.
+            if (line.Trim().Length == 0) continue;
+            using var envelope = JsonDocument.Parse(line);
+            if (envelope.RootElement.TryGetProperty("frame", out var frame)
+                && frame.TryGetProperty("traceId", out var id) && id.GetString() is { Length: > 0 } frameTrace)
             {
-                frameTraceId = id.GetString();
+                frameTraceId = frameTrace;
             }
         }
         await streamCts.CancelAsync();

@@ -531,7 +531,7 @@
     }
 
     // ---- Replay ----
-    // Walk every captured step in order, re-invoke it through /api/invoke,
+    // Walk every captured step in order, re-invoke it through the invoke rpc,
     // and accumulate pass/fail. Variable substitution uses the CURRENT env,
     // not the one that was active when the recording was made — recordings
     // are deliberately portable across environments. Streaming methods are
@@ -736,7 +736,7 @@
                 return replaySingleStep(step, Object.assign({}, opts || {}, { __sandboxAwaited: true }));
             });
         }
-        // We only know how to replay unary calls server-side via /api/invoke.
+        // We only know how to replay unary calls server-side via the invoke rpc.
         // Streaming and channel methods need their own dispatch and aren't
         // worth the wire complexity for a Postman-parity feature.
         if (step.methodType && step.methodType !== 'Unary') {
@@ -828,83 +828,75 @@
         // two services) and still replay correctly.
         var serverUrl = step.serverUrl || (serverUrls.length > 0 ? serverUrls[0] : '');
 
-        var body = {
+        // One call through the invoke rpc; a failed call answers its
+        // problem object ({ title, status, reason, ... }) instead.
+        return bowireInvokeOrProblem({
+            serverUrl: serverUrl || '',
             service: step.service,
             method: step.method,
             messages: substitutedMessages,
             metadata: substitutedMeta,
             protocol: step.protocol || null
-        };
-
-        var url = config.prefix + '/api/invoke'
-            + (serverUrl ? '?serverUrl=' + encodeURIComponent(serverUrl) : '');
-
-        return fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
-        }).then(function (resp) {
-            return resp.json().then(function (json) {
-                var ok = resp.ok && !json.title;
-                // #126 Phase D — re-run the captured post-response
-                // script so an assertion baked into the recording
-                // turns into a pass/fail signal on replay. The
-                // script can also write into ctx.vars.captured —
-                // the bag survives across steps within a single
-                // replay, matching the original recording's
-                // intent (capture token in step 1, use in step 2).
-                if (step.scripts && step.scripts.postScript && step.scripts.postScript.trim()
-                    && typeof runSandboxedPostScript === 'function') {
-                    var shape = (typeof detectScriptProtocolShape === 'function')
-                        ? detectScriptProtocolShape(step.protocol, step.protocol)
-                        : 'rest';
-                    var parsedBody = json.response;
-                    if (typeof parsedBody === 'string') {
-                        try { parsedBody = JSON.parse(parsedBody); }
-                        catch (_) { /* leave as text */ }
-                    }
-                    // #132 — same session-bag-over-global precedence as
-                    // the pre-script branch so a per-session run's
-                    // captured writes stay isolated.
-                    var bag = sessionCapturedBag
-                        || ((typeof window !== 'undefined' && window.__bowire_captured)
-                            ? window.__bowire_captured
-                            : (window.__bowire_captured = {}));
-                    var postEnv = (typeof getMergedVars === 'function') ? getMergedVars() : {};
-                    return runSandboxedPostScript({
-                        source: step.scripts.postScript,
-                        protocolShape: shape,
-                        service: step.service,
-                        method: step.method,
-                        request: {
-                            body: substitutedMessages[0] || '{}',
-                            headers: substitutedMeta || {},
-                            query: {}
-                        },
-                        response: {
-                            body: parsedBody,
-                            status: json.status || (ok ? 'OK' : 'Error'),  // i18n-exempt: replay status, written into the exported HTML report and the generated assertions
-                            durationMs: json.duration_ms || 0,
-                            headers: json.metadata || {}
-                        },
-                        env: postEnv,
-                        captured: bag,
-                        requestVars: requestVars
-                    }).then(function (postResult) {
-                        if (!postResult.ok) {
-                            return {
-                                pass: false,
-                                status: 'ScriptAssertFailed',  // i18n-exempt: replay status, written into the exported HTML report and the generated assertions
-                                durationMs: json.duration_ms || 0,
-                                response: json.response,
-                                error: 'Post-response script failed: ' + postResult.error
-                            };
-                        }
-                        return replayResult(json, ok);
-                    });
+        }).then(function (json) {
+            var ok = !json.title;
+            // #126 Phase D — re-run the captured post-response
+            // script so an assertion baked into the recording
+            // turns into a pass/fail signal on replay. The
+            // script can also write into ctx.vars.captured —
+            // the bag survives across steps within a single
+            // replay, matching the original recording's
+            // intent (capture token in step 1, use in step 2).
+            if (step.scripts && step.scripts.postScript && step.scripts.postScript.trim()
+                && typeof runSandboxedPostScript === 'function') {
+                var shape = (typeof detectScriptProtocolShape === 'function')
+                    ? detectScriptProtocolShape(step.protocol, step.protocol)
+                    : 'rest';
+                var parsedBody = json.response;
+                if (typeof parsedBody === 'string') {
+                    try { parsedBody = JSON.parse(parsedBody); }
+                    catch (_) { /* leave as text */ }
                 }
-                return replayResult(json, ok);
-            });
+                // #132 — same session-bag-over-global precedence as
+                // the pre-script branch so a per-session run's
+                // captured writes stay isolated.
+                var bag = sessionCapturedBag
+                    || ((typeof window !== 'undefined' && window.__bowire_captured)
+                        ? window.__bowire_captured
+                        : (window.__bowire_captured = {}));
+                var postEnv = (typeof getMergedVars === 'function') ? getMergedVars() : {};
+                return runSandboxedPostScript({
+                    source: step.scripts.postScript,
+                    protocolShape: shape,
+                    service: step.service,
+                    method: step.method,
+                    request: {
+                        body: substitutedMessages[0] || '{}',
+                        headers: substitutedMeta || {},
+                        query: {}
+                    },
+                    response: {
+                        body: parsedBody,
+                        status: json.status || (ok ? 'OK' : 'Error'),  // i18n-exempt: replay status, written into the exported HTML report and the generated assertions
+                        durationMs: json.durationMs || 0,
+                        headers: json.metadata || {}
+                    },
+                    env: postEnv,
+                    captured: bag,
+                    requestVars: requestVars
+                }).then(function (postResult) {
+                    if (!postResult.ok) {
+                        return {
+                            pass: false,
+                            status: 'ScriptAssertFailed',  // i18n-exempt: replay status, written into the exported HTML report and the generated assertions
+                            durationMs: json.durationMs || 0,
+                            response: json.response,
+                            error: 'Post-response script failed: ' + postResult.error
+                        };
+                    }
+                    return replayResult(json, ok);
+                });
+            }
+            return replayResult(json, ok);
         });
         });
 
@@ -912,7 +904,7 @@
             return {
                 pass: ok,
                 status: json.status || (ok ? 'OK' : 'Error'),  // i18n-exempt: replay status, written into the exported HTML report and the generated assertions
-                durationMs: json.duration_ms || 0,
+                durationMs: json.durationMs || 0,
                 response: json.response,
                 error: json.title || null
             };

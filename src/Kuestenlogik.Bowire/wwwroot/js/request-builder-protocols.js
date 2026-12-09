@@ -211,22 +211,16 @@
         var historyStartMs = performance.now();
 
         try {
-            var invokeUrl = config.prefix + '/api/invoke?serverUrl=' + encodeURIComponent(url);
-            var resp = await fetch(invokeUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    service: ps.service,
-                    method: ps.method,
-                    messages: [body],
-                    metadata: Object.keys(metadata).length > 0 ? metadata : null,
-                    protocol: 'grpc',
-                    deadlineMs: ps.deadlineMs || undefined
-                })
+            var result = await bowireInvokeOrProblem({
+                serverUrl: url,
+                service: ps.service,
+                method: ps.method,
+                messages: [body],
+                metadata: Object.keys(metadata).length > 0 ? metadata : null,
+                protocol: 'grpc'
             });
-            var result = await resp.json();
-            historyOutcome.durationMs = result && result.duration_ms != null
-                ? result.duration_ms : Math.round(performance.now() - historyStartMs);
+            historyOutcome.durationMs = result && result.durationMs != null
+                ? result.durationMs : Math.round(performance.now() - historyStartMs);
             if (result.title) {
                 S.responseError = result;
                 historyOutcome.status = result.status != null ? result.status : 'Error';  // i18n-exempt: status label, carried on the console entry and the run summary
@@ -397,21 +391,16 @@
         var historyStartMs = performance.now();
 
         try {
-            var invokeUrl = config.prefix + '/api/invoke?serverUrl=' + encodeURIComponent(url);
-            var resp = await fetch(invokeUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    service: 'mcp',
-                    method: mcpMethod,
-                    messages: [JSON.stringify(envelope)],
-                    metadata: Object.keys(metadata).length > 0 ? metadata : null,
-                    protocol: 'mcp'
-                })
+            var result = await bowireInvokeOrProblem({
+                serverUrl: url,
+                service: 'mcp',
+                method: mcpMethod,
+                messages: [JSON.stringify(envelope)],
+                metadata: Object.keys(metadata).length > 0 ? metadata : null,
+                protocol: 'mcp'
             });
-            var result = await resp.json();
-            historyOutcome.durationMs = result && result.duration_ms != null
-                ? result.duration_ms : Math.round(performance.now() - historyStartMs);
+            historyOutcome.durationMs = result && result.durationMs != null
+                ? result.durationMs : Math.round(performance.now() - historyStartMs);
             if (result.title) {
                 S.responseError = result;
                 historyOutcome.status = result.status != null ? result.status : 'Error';  // i18n-exempt: status label, carried on the console entry and the run summary
@@ -567,34 +556,34 @@
                 render();
                 return;
             }
-            // Connect via /api/invoke/stream — server-side the MQTT plugin
-            // implements InvokeStreamAsync to push messages as SSE.
-            var streamUrl = config.prefix + '/api/invoke/stream'
-                + '?service=mqtt'
-                + '&method=' + encodeURIComponent(topic)
-                + '&messages=' + encodeURIComponent('[]')
-                + '&protocol=mqtt'
-                + '&metadata=' + encodeURIComponent(JSON.stringify(metadata))
-                + '&serverUrl=' + encodeURIComponent(url);
+            // Connect through the InvokeStream rpc — server-side the MQTT
+            // plugin implements InvokeStreamAsync to push messages.
             try {
-                var src = new EventSource(streamUrl);
-                rbConnState.mqttSource = src;
-                rbConnState.mqttSubscribed = true;
                 rbConnState.mqttFrames = [];
-                src.onmessage = function (ev) {
-                    rbConnState.mqttFrames.push({ data: ev.data, ts: Date.now() });
-                    if (rbConnState.mqttFrames.length > 500) rbConnState.mqttFrames.shift();
-                    // Coalesced: a busy topic must not set the repaint
-                    // rate of the whole workbench (#551).
-                    scheduleRender();
-                };
-                src.onerror = function () {
-                    rbConnState.mqttFrames.push({ data: '[stream error]', ts: Date.now(), err: true });
-                    rbConnState.mqttSubscribed = false;
-                    try { src.close(); } catch (_) {}
-                    rbConnState.mqttSource = null;
-                    render();
-                };
+                rbConnState.mqttSubscribed = true;
+                var src = bowireStartStream({
+                    serverUrl: url,
+                    service: 'mqtt',
+                    method: topic,
+                    messages: [],
+                    protocol: 'mqtt',
+                    metadata: metadata
+                }, {
+                    onFrame: function (frame) {
+                        rbConnState.mqttFrames.push({ data: frame.data, ts: Date.now() });
+                        if (rbConnState.mqttFrames.length > 500) rbConnState.mqttFrames.shift();
+                        // Coalesced: a busy stream must not set the repaint
+                        // rate of the whole workbench (#551).
+                        scheduleRender();
+                    },
+                    onEnd: function (callError) {
+                        if (callError) rbConnState.mqttFrames.push({ data: callError.message || '[stream error]', ts: Date.now(), err: true });  // i18n-exempt: marker for a failure without a message
+                        rbConnState.mqttSubscribed = false;
+                        rbConnState.mqttSource = null;
+                        render();
+                    }
+                });
+                rbConnState.mqttSource = src;
                 if (typeof toast === 'function') toast(t('rbMqtt.subscribed', { topic: topic }), 'success');
             } catch (e) {
                 if (typeof toast === 'function') toast(t('rbMqtt.subscribeFailed', { reason: e.message }), 'error');
@@ -605,7 +594,7 @@
             return;
         }
 
-        // Publish path — fire one message through /api/invoke.
+        // Publish path — fire one message through the invoke rpc.
         var payload = ps.payload || '';
         try { if (typeof substituteVars === 'function') payload = substituteVars(payload); } catch (_) {}
 
@@ -623,21 +612,16 @@
         var historyOutcome = { status: null, durationMs: null, ok: false };
         var historyStartMs = performance.now();
         try {
-            var invokeUrl = config.prefix + '/api/invoke?serverUrl=' + encodeURIComponent(url);
-            var resp = await fetch(invokeUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    service: 'mqtt',
-                    method: topic,
-                    messages: [payload],
-                    metadata: metadata,
-                    protocol: 'mqtt'
-                })
+            var result = await bowireInvokeOrProblem({
+                serverUrl: url,
+                service: 'mqtt',
+                method: topic,
+                messages: [payload],
+                metadata: metadata,
+                protocol: 'mqtt'
             });
-            var result = await resp.json();
-            historyOutcome.durationMs = result && result.duration_ms != null
-                ? result.duration_ms : Math.round(performance.now() - historyStartMs);
+            historyOutcome.durationMs = result && result.durationMs != null
+                ? result.durationMs : Math.round(performance.now() - historyStartMs);
             if (result.title) {
                 S.responseError = result;
                 historyOutcome.status = result.status != null ? result.status : 'Error';  // i18n-exempt: status label, carried on the console entry and the run summary
@@ -1616,32 +1600,32 @@
                 render();
                 return;
             }
-            var streamUrl = config.prefix + '/api/invoke/stream'
-                + '?service=graphql'
-                + '&method=' + encodeURIComponent(opName)
-                + '&messages=' + encodeURIComponent(JSON.stringify([JSON.stringify(wireBody)]))
-                + '&protocol=graphql'
-                + '&metadata=' + encodeURIComponent(JSON.stringify(metadata))
-                + '&serverUrl=' + encodeURIComponent(url);
             try {
-                var src = new EventSource(streamUrl);
-                rbConnState.gqlSource = src;
-                rbConnState.gqlSubscribed = true;
                 rbConnState.gqlEvents = [];
-                src.onmessage = function (ev) {
-                    rbConnState.gqlEvents.push({ data: ev.data, ts: Date.now() });
-                    if (rbConnState.gqlEvents.length > 500) rbConnState.gqlEvents.shift();
-                    // Coalesced, as MQTT is: a chatty subscription must not
-                    // drive the repaint rate of the whole workbench (#551).
-                    scheduleRender();
-                };
-                src.onerror = function () {
-                    rbConnState.gqlEvents.push({ data: '[stream error]', ts: Date.now(), err: true });
-                    rbConnState.gqlSubscribed = false;
-                    try { src.close(); } catch (_) {}
-                    rbConnState.gqlSource = null;
-                    render();
-                };
+                rbConnState.gqlSubscribed = true;
+                var src = bowireStartStream({
+                    serverUrl: url,
+                    service: 'graphql',
+                    method: opName,
+                    messages: [JSON.stringify(wireBody)],
+                    protocol: 'graphql',
+                    metadata: metadata
+                }, {
+                    onFrame: function (frame) {
+                        rbConnState.gqlEvents.push({ data: frame.data, ts: Date.now() });
+                        if (rbConnState.gqlEvents.length > 500) rbConnState.gqlEvents.shift();
+                        // Coalesced: a busy stream must not set the repaint
+                        // rate of the whole workbench (#551).
+                        scheduleRender();
+                    },
+                    onEnd: function (callError) {
+                        if (callError) rbConnState.gqlEvents.push({ data: callError.message || '[stream error]', ts: Date.now(), err: true });  // i18n-exempt: marker for a failure without a message
+                        rbConnState.gqlSubscribed = false;
+                        rbConnState.gqlSource = null;
+                        render();
+                    }
+                });
+                rbConnState.gqlSource = src;
                 if (typeof toast === 'function') toast(t('rbGraphQL.subscribed', { name: opName }), 'success');
             } catch (e) {
                 if (typeof toast === 'function') toast(t('rbGraphQL.subscribeFailed', { reason: e.message }), 'error');
@@ -1669,23 +1653,19 @@
         var historyStartMs = performance.now();
 
         try {
-            var resp = await fetch(config.prefix + '/api/invoke?serverUrl=' + encodeURIComponent(url), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    service: 'graphql',
-                    method: opName,
-                    // The plugin takes this shape verbatim. Sending variables
-                    // alone would have it synthesise an operation, which is
-                    // the opposite of what a hand-written query is for.
-                    messages: [JSON.stringify(wireBody)],
-                    metadata: Object.keys(metadata).length > 0 ? metadata : null,
-                    protocol: 'graphql'
-                })
+            var result = await bowireInvokeOrProblem({
+                serverUrl: url,
+                service: 'graphql',
+                method: opName,
+                // The plugin takes this shape verbatim. Sending variables
+                // alone would have it synthesise an operation, which is
+                // the opposite of what a hand-written query is for.
+                messages: [JSON.stringify(wireBody)],
+                metadata: Object.keys(metadata).length > 0 ? metadata : null,
+                protocol: 'graphql'
             });
-            var result = await resp.json();
-            historyOutcome.durationMs = result && result.duration_ms != null
-                ? result.duration_ms : Math.round(performance.now() - historyStartMs);
+            historyOutcome.durationMs = result && result.durationMs != null
+                ? result.durationMs : Math.round(performance.now() - historyStartMs);
             if (result.title) {
                 S.responseError = result;
                 historyOutcome.status = result.status != null ? result.status : 'Error';  // i18n-exempt: status label, carried on the console entry and the run summary

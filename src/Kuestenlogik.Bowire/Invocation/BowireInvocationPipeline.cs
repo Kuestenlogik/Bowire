@@ -282,8 +282,10 @@ public sealed partial class BowireInvocationPipeline
     /// <summary>Target policy, <c>hint@url</c>, query-string auth and (when asked) the binary body.</summary>
     private Target Resolve(BowireInvocation call, bool withBinaryBody)
     {
-        if (string.IsNullOrEmpty(call.Service) || string.IsNullOrEmpty(call.Method))
-            throw new BowireInvocationException(BowireInvocationFailure.InvalidInput, "A call needs a service and a method.");
+        // The service may be empty: a REST request with an inline URL names
+        // only its HTTP method, the URL is the whole address.
+        if (string.IsNullOrEmpty(call.Method))
+            throw new BowireInvocationException(BowireInvocationFailure.InvalidInput, "A call needs a method (and, except for an inline URL, a service).");
 
         if (!_policy.Allows(call.ServerUrl))
         {

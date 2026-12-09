@@ -169,25 +169,7 @@ public static class BowireServiceCollectionExtensions
         // same scoping as their settings.
         services.TryAddSingleton<IBowirePluginState, BowirePluginStateStore>();
 
-        // #1089 — this host's protocol registry, filled by MapBowire, so a
-        // surface mounted on the host reads its own plugins and not those of
-        // whichever host in the process mapped last.
-        services.TryAddSingleton<BowireHostRegistry>();
-
-        // bowire.invoke.v1 — every invoke, stream and channel. Idempotent: a host
-        // that runs gRPC of its own keeps its options; transcoding adds the HTTP
-        // routes, and the scope interceptor runs for Bowire's service only.
-        services.AddGrpc().AddJsonTranscoding();
-        services.AddGrpc().AddServiceOptions<Invocation.InvokeGrpcService>(
-            o => o.Interceptors.Add<Invocation.BowireGrpcScopeInterceptor>());
-        // The channel's WebSocket form needs the WebSocket middleware; added
-        // once, at the front of the pipeline, whether or not the host has it.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<
-            Microsoft.AspNetCore.Hosting.IStartupFilter, Invocation.BowireWebSocketsStartupFilter>());
-        // ErrorInfo in the type registry, so the transcoded error JSON carries
-        // details[0].reason instead of an opaque Any.
-        services.PostConfigure<Microsoft.AspNetCore.Grpc.JsonTranscoding.GrpcJsonTranscodingOptions>(o =>
-            o.TypeRegistry = Google.Protobuf.Reflection.TypeRegistry.FromMessages(Google.Rpc.ErrorInfo.Descriptor));
+        services.AddBowireInvokeRpc();
         services.TryAddSingleton<IBowirePluginSettings>(sp =>
             sp.GetRequiredService<BowirePluginSettingsStore>());
 
@@ -810,6 +792,36 @@ public static class BowireServiceCollectionExtensions
         if (existing is not null) services.Remove(existing);
 
         services.AddSingleton(environment);
+        return services;
+    }
+
+    /// <summary>
+    /// bowire.invoke.v1 and what it needs: the host's protocol registry, gRPC
+    /// with JSON transcoding, the scope interceptor and the WebSocket
+    /// middleware for the channel. Part of <c>AddBowire</c>; a slim host that
+    /// serves only calls (the MCP App test host) registers it on its own.
+    /// </summary>
+    internal static IServiceCollection AddBowireInvokeRpc(this IServiceCollection services)
+    {
+        // #1089 — this host's protocol registry, filled by MapBowire, so a
+        // surface mounted on the host reads its own plugins and not those of
+        // whichever host in the process mapped last.
+        services.TryAddSingleton<BowireHostRegistry>();
+
+        // bowire.invoke.v1 — every invoke, stream and channel. Idempotent: a host
+        // that runs gRPC of its own keeps its options; transcoding adds the HTTP
+        // routes, and the scope interceptor runs for Bowire's service only.
+        services.AddGrpc().AddJsonTranscoding();
+        services.AddGrpc().AddServiceOptions<Invocation.InvokeGrpcService>(
+            o => o.Interceptors.Add<Invocation.BowireGrpcScopeInterceptor>());
+        // The channel's WebSocket form needs the WebSocket middleware; added
+        // once, at the front of the pipeline, whether or not the host has it.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<
+            Microsoft.AspNetCore.Hosting.IStartupFilter, Invocation.BowireWebSocketsStartupFilter>());
+        // ErrorInfo in the type registry, so the transcoded error JSON carries
+        // details[0].reason instead of an opaque Any.
+        services.PostConfigure<Microsoft.AspNetCore.Grpc.JsonTranscoding.GrpcJsonTranscodingOptions>(o =>
+            o.TypeRegistry = Google.Protobuf.Reflection.TypeRegistry.FromMessages(Google.Rpc.ErrorInfo.Descriptor));
         return services;
     }
 }

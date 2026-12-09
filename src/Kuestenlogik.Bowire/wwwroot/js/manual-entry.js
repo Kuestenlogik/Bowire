@@ -311,22 +311,17 @@
         var fullName = '[' + _manualEntryProtocolName(pid) + '] ' + call.service + '/' + call.method;
         addConsoleEntry({ type: 'request', method: fullName, body: request.body });
         try {
-            var resp = await fetch(config.prefix + '/api/invoke?serverUrl=' + encodeURIComponent(request.serverUrl), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(buildFreeformInvokeBody(request, request.body || '', true))
-            });
-            var result = await resp.json();
-            if (result.title) {
-                S.responseError = result;
-                addConsoleEntry({ type: 'error', method: fullName, status: 'Error', body: richErrorDetail(result, t('console.body.requestFailed')) });  // i18n-exempt: status token, and what the row's colour is decided on
-            } else {
-                S.responseData = result.response;
-                S.statusInfo = { status: result.status, durationMs: result.duration_ms || 0 };
-                addConsoleEntry({ type: 'response', method: fullName, status: result.status, body: result.response });
-            }
+            var invokeCall = buildFreeformInvokeBody(request, request.body || '', true);
+            invokeCall.serverUrl = request.serverUrl;
+            var result = await bowireInvoke(invokeCall);
+            S.responseData = result.response;
+            S.statusInfo = { status: result.status, durationMs: result.durationMs || 0 };
+            addConsoleEntry({ type: 'response', method: fullName, status: result.status, body: result.response });
         } catch (e) {
-            S.responseError = String((e && e.message) || e);
+            S.responseError = bowireCallProblem(e);
+            if (e instanceof BowireCallError) {
+                addConsoleEntry({ type: 'error', method: fullName, status: 'Error', body: richErrorDetail(S.responseError, t('console.body.requestFailed')) });  // i18n-exempt: status token, and what the row's colour is decided on
+            }
         }
         S.isExecuting = false;
         render();

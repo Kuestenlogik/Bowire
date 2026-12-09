@@ -39,15 +39,19 @@
         return out;
     }
 
+    // One call through bowire.invoke.v1 (the harness is its own page, without
+    // the workbench's invoke client). A failure answers the rpc's status JSON.
     async function invoke(spec, service, method, args) {
-        var resp = await fetch(base + '/api/invoke?serverUrl=' + encodeURIComponent(spec.serverUrl || ''), {
+        var call = { serverUrl: spec.serverUrl || '', service: service, method: method, messages: [JSON.stringify(args || {})], protocol: 'mcp' };
+        if (spec.metadata) call.metadata = spec.metadata;
+        var resp = await fetch(base + '/api/v1/invoke', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ service: service, method: method, messages: [JSON.stringify(args || {})], metadata: spec.metadata || null, protocol: 'mcp' })
+            body: JSON.stringify(call)
         });
         var json = await resp.json().catch(function () { return {}; });
-        if (!resp.ok || json.title || json.response == null) {
-            throw new Error(json.title || (json.metadata && json.metadata.error) || json.status || ('HTTP ' + resp.status));
+        if (!resp.ok || !json.response) {
+            throw new Error(json.message || (json.metadata && json.metadata.error) || json.status || ('HTTP ' + resp.status));
         }
         return withoutNulls(JSON.parse(json.response));
     }

@@ -116,6 +116,9 @@ ${tNodes.toString()}
  * @returns {(hostValues?: Record<string, unknown>) => unknown}
  *          A loader: pass an object keyed by `hostNames`, get the exports.
  */
+const INVOKE_CLIENT = readFileSync(
+    resolve(__dirname, '../../../src/Kuestenlogik.Bowire/wwwroot/js/invoke-client.js'), 'utf8');
+
 export function compileFragment(srcRelPath, hostNames, appended) {
     const filename = resolve(__dirname, srcRelPath);
     const src = readFileSync(filename, 'utf8');
@@ -131,8 +134,14 @@ export function compileFragment(srcRelPath, hostNames, appended) {
     // there still wins — the later function declaration survives hoisting.
     // Both land after the fragment, so its line numbers stay aligned with the
     // source and coverage attribution holds.
+    // Slice 0 — a fragment that calls the workbench's invoke client gets the
+    // real one (invoke-client.js), as the bundle gives it; the client reaches
+    // the suite's own fetch / WebSocket / config stubs by name. Appended, so
+    // the fragment's line numbers stay aligned.
+    const usesInvokeClient = !filename.endsWith('invoke-client.js')
+        && /\b(bowireInvoke\w*|bowirePrepareInvoke|bowireOpenChannel|bowireStartStream|bowireCallProblem|BowireCallError)\b/.test(src);
     const fn = vm.compileFunction(
-        src + '\n' + (injectT ? DEFAULT_T : '') + (appended || ''),
+        src + '\n' + (injectT ? DEFAULT_T : '') + (usesInvokeClient ? '\n' + INVOKE_CLIENT + '\n' : '') + (appended || ''),
         hostNames,
         { filename },
     );

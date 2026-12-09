@@ -485,10 +485,10 @@
     // ---------------------------------------------------------------
 
     /**
-     * Construct an "async iterable of frame events" view of the live SSE
+     * Construct an "async iterable of frame events" view of the live
      * stream. The implementation pulls from a callback that the host
      * wires to whichever stream is currently active (sseSource for unary
-     * server-streaming, duplexSseSource for channel-style methods). When
+     * server-streaming, duplexChannel for channel-style methods). When
      * no stream is active, the iterable just doesn't yield — the widget
      * sits idle until frames start flowing.
      */
