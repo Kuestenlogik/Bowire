@@ -162,8 +162,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [1160](https://github.com/Kuestenlogik/Bowire/issues/1160) | Bowire | [NatsTraceContextTests: the JetStream test cannot connect to its nats-server under full-suite load](#issue-kuestenlogik-bowire-1160) | ⬜ Backlog |  |
-| [1161](https://github.com/Kuestenlogik/Bowire/issues/1161) | Bowire | [Mock: the MQTT transport host can fail to start under load, and the test only sees a missing port](#issue-kuestenlogik-bowire-1161) | ⬜ Backlog |  |
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
 
 ## Details
@@ -565,14 +563,6 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
 
 ### Backlog (not yet scheduled)
-
-#### <a id="issue-kuestenlogik-bowire-1160"></a>⬜ Backlog · [#1160](https://github.com/Kuestenlogik/Bowire/issues/1160) NatsTraceContextTests: the JetStream test cannot connect to its nats-server under full-suite load
-
-`NatsTraceContextTests.A_JetStream_Message_Names_Its_Trace_Context_In_Its_Frame` failed once in a full `dotnet test --solution Kuestenlogik.Bowire.slnx -c Release` run (2026-12-09, commit for #682, which does not touch NATS): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1160)
-
-#### <a id="issue-kuestenlogik-bowire-1161"></a>⬜ Backlog · [#1161](https://github.com/Kuestenlogik/Bowire/issues/1161) Mock: the MQTT transport host can fail to start under load, and the test only sees a missing port
-
-`MqttBowireChannelIntegrationTests.CloseAsync_StopsResponseStream_AndIsIdempotent` failed once in a full `dotnet test --solution Kuestenlogik.Bowire.slnx -c Release` run (2026-12-09, the #682 commit, which does not touch Mock or MQTT): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1161)
 
 #### <a id="issue-kuestenlogik-bowire-1162"></a>⬜ Backlog · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
 
