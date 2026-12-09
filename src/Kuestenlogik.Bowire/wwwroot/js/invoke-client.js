@@ -261,7 +261,7 @@
     /**
      * Channel over its WebSocket form. The open goes out as the first message
      * (never in the URL: metadata carries credentials). handlers: onOpened,
-     * onFrame, onSent, onDone, onError(BowireCallError). Returns
+     * onFrame, onSent, onSendRejected(BowireCallError), onDone, onError(BowireCallError). Returns
      * { send(json), close(), abort() }; send and close before the socket is
      * open are queued.
      */
@@ -294,6 +294,12 @@
             if (obj.opened) { if (handlers.onOpened) handlers.onOpened(obj.opened); }
             else if (obj.frame) { if (handlers.onFrame) handlers.onFrame(_invokeNormalizeFrame(obj.frame)); }
             else if (obj.sent) { if (handlers.onSent) handlers.onSent({ sequence: _invokeNumber(obj.sent.sequence) }); }
+            else if (obj.sendRejected) {
+                // One message the plugin could not read; the channel stays open.
+                var r = obj.sendRejected;
+                if (handlers.onSendRejected) handlers.onSendRejected(
+                    new BowireCallError(r.code || 0, r.message || '', r.reason || null, {}, null));
+            }
             else if (obj.done) {
                 finished = true;
                 if (handlers.onDone) handlers.onDone({

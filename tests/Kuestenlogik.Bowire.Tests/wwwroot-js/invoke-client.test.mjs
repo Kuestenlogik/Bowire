@@ -304,6 +304,27 @@ test('channel opens, sends, and reports frames, acks and done', () => {
     assert.deepEqual(seen, [['opened', true], ['sent', 1], ['frame', '{"text":"hi"}'], ['done', 1]]);
 });
 
+test('a rejected send is reported with its reason and the channel goes on', () => {
+    const { FakeWebSocket, sockets } = fakeSocketClass();
+    const api = load(() => { throw new Error('no fetch'); }, FakeWebSocket);
+    const rejected = [];
+    const errors = [];
+
+    api.bowireOpenChannel(call, 'Duplex', {
+        onSendRejected: (e) => rejected.push(e),
+        onError: (e) => errors.push(e),
+    });
+    sockets[0].serverOpen();
+    sockets[0].serverSend({ sendRejected: { code: 3, message: "'n' is an invalid start", reason: 'INVALID_INPUT' } });
+
+    assert.equal(rejected.length, 1);
+    assert.ok(rejected[0] instanceof api.BowireCallError);
+    assert.equal(rejected[0].code, 3);
+    assert.equal(rejected[0].reason, 'INVALID_INPUT');
+    assert.equal(rejected[0].message, "'n' is an invalid start");
+    assert.equal(errors.length, 0);
+});
+
 test('channel close code 4003 reports InvalidArgument', () => {
     const { FakeWebSocket, sockets } = fakeSocketClass();
     const api = load(() => { throw new Error('no fetch'); }, FakeWebSocket);

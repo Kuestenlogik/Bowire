@@ -519,6 +519,12 @@
                 S.sentCount = sent.sequence;
                 render();
             },
+            // One message the plugin could not read: it was not sent, the
+            // channel stays open.
+            onSendRejected: function (err) {
+                if (!current()) return;
+                toast(t('channel.sendFailed', { reason: err.message }), 'error');
+            },
             onDone: function (done) {
                 if (!current()) return;
                 S.statusInfo = {

@@ -77,7 +77,7 @@ internal static class ChannelRpc
             }).ConfigureAwait(false);
 
             var responses = PumpResponses(opened, pipeline, Write, cts.Token);
-            var sends = PumpInput(messages, channel, Write);
+            var sends = PumpInput(messages, channel, Write, cts.Token);
             try
             {
                 // Input that fails first ends the call; input that ends is a
@@ -151,7 +151,7 @@ internal static class ChannelRpc
 
     private static async Task PumpInput(
         IAsyncEnumerator<ChannelClientMessage> messages, IBowireChannel channel,
-        Func<ChannelServerMessage, Task> write)
+        Func<ChannelServerMessage, Task> write, CancellationToken ct)
     {
         while (await messages.MoveNextAsync().ConfigureAwait(false))
         {
@@ -162,13 +162,28 @@ internal static class ChannelRpc
                     bool accepted;
                     try
                     {
-                        accepted = await channel.SendAsync(message.Send).ConfigureAwait(false);
+                        accepted = await channel.SendAsync(message.Send, ct).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex) when (IsUnreadableMessage(ex))
+                    {
+                        // The user's input, not a broken upstream: this one
+                        // message is refused and the session goes on.
+                        var (code, reason) = InvokeStatus.For(BowireInvocationFailure.InvalidInput);
+                        await write(new ChannelServerMessage
+                        {
+                            SendRejected = new ChannelSendRejected { Code = (int)code, Message = ex.Message, Reason = reason },
+                        }).ConfigureAwait(false);
+                        break;
                     }
 #pragma warning disable CA1031 // Do not catch general exception types — the plugin's transport, as above.
-                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    catch (Exception ex)
 #pragma warning restore CA1031
                     {
-                        throw new BowireInvocationException(BowireInvocationFailure.UpstreamError, ex.Message, inner: ex);
+                        throw Upstream(ex);
                     }
                     if (!accepted)
                     {
@@ -179,7 +194,7 @@ internal static class ChannelRpc
                         .ConfigureAwait(false);
                     break;
                 case ChannelClientMessage.MessageOneofCase.Close:
-                    await channel.CloseAsync().ConfigureAwait(false);
+                    await CloseAsync(channel, ct).ConfigureAwait(false);
                     break;
                 case ChannelClientMessage.MessageOneofCase.Open:
                     throw new BowireInvocationException(BowireInvocationFailure.InvalidInput,
@@ -191,6 +206,37 @@ internal static class ChannelRpc
         }
 
         // The client ended its input: no more sends.
-        if (!channel.IsClosed) await channel.CloseAsync().ConfigureAwait(false);
+        if (!channel.IsClosed) await CloseAsync(channel, ct).ConfigureAwait(false);
     }
+
+    /// <summary>The plugin's close; a transport that fails there ends the call with its status.</summary>
+    private static async Task CloseAsync(IBowireChannel channel, CancellationToken ct)
+    {
+        try
+        {
+            await channel.CloseAsync(ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+#pragma warning disable CA1031 // Do not catch general exception types — the plugin's transport.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            throw Upstream(ex);
+        }
+    }
+
+    private static BowireInvocationException Upstream(Exception ex)
+        => ex as BowireInvocationException
+            ?? new BowireInvocationException(BowireInvocationFailure.UpstreamError, ex.Message, inner: ex);
+
+    /// <summary>
+    /// A message the plugin could not read — JSON that does not parse or does
+    /// not fit the method's input — as opposed to a transport that failed.
+    /// </summary>
+    private static bool IsUnreadableMessage(Exception ex)
+        => ex is System.Text.Json.JsonException or FormatException or ArgumentException
+            or Google.Protobuf.InvalidJsonException or Google.Protobuf.InvalidProtocolBufferException;
 }

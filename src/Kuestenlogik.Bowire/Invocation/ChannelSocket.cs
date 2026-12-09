@@ -125,14 +125,18 @@ internal static class ChannelSocket
                 await ChannelRpc.RunAsync(inbox.Reader.ReadAllAsync(run.Token), Write, pipeline, defaultServerUrl, run.Token)
                     .ConfigureAwait(false);
             }
-            catch (BowireInvocationException ex)
+            catch (Exception ex) when (ex is BowireInvocationException || !(ex is OperationCanceledException && run.IsCancellationRequested))
             {
+                // A failure the rpc did not classify is still the call's
+                // failure: the client gets a status instead of waiting for done.
+                var failed = ex as BowireInvocationException
+                    ?? new BowireInvocationException(BowireInvocationFailure.UpstreamError, ex.Message, inner: ex);
                 // The close reason holds 123 bytes; the whole status — message,
                 // reason, metadata — goes out first as the last text frame, the
                 // shape a transcoded stream ends with.
-                var rpcStatus = InvokeStatus.ToStatus(ex);
+                var rpcStatus = InvokeStatus.ToStatus(failed);
                 status = (WebSocketCloseStatus)(4000 + rpcStatus.Code);
-                reason = Truncate(ex.Message);
+                reason = Truncate(failed.Message);
                 if (socket.State == WebSocketState.Open && !run.IsCancellationRequested)
                 {
                     try

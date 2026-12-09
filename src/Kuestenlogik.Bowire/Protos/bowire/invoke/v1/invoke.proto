@@ -162,7 +162,18 @@ message ChannelServerMessage {
     ChannelSent sent = 3;
     // The plugin's response stream ended; the call completes OK after it.
     ChannelDone done = 4;
+    // One message the plugin could not read (it does not fit the method's
+    // input); it was not sent and the channel stays open.
+    ChannelSendRejected send_rejected = 5;
   }
+}
+
+message ChannelSendRejected {
+  // The google.rpc.Code, as in a failed call's status (3: INVALID_ARGUMENT).
+  int32 code = 1;
+  string message = 2;
+  // The ErrorInfo reason, as in a failed call's status (INVALID_INPUT).
+  string reason = 3;
 }
 
 message ChannelOpened {

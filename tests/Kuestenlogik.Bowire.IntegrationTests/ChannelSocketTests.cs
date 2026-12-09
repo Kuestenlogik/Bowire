@@ -40,6 +40,7 @@ public sealed class ChannelSocketTests
         public string Name => "echo";
         public string IconSvg => "<svg/>";
         public EchoChannel? Last { get; private set; }
+        public bool ThrowOnClose { get; init; }
 
         public Task<List<BowireServiceInfo>> DiscoverAsync(string serverUrl, bool showInternalServices, CancellationToken ct = default)
             => Task.FromResult(new List<BowireServiceInfo>());
@@ -56,7 +57,7 @@ public sealed class ChannelSocketTests
         public Task<IBowireChannel?> OpenChannelAsync(string serverUrl, string service, string method,
             bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
         {
-            Last = new EchoChannel();
+            Last = new EchoChannel { ThrowOnClose = ThrowOnClose };
             return Task.FromResult<IBowireChannel?>(Last);
         }
     }
@@ -74,9 +75,14 @@ public sealed class ChannelSocketTests
         public int SentCount => _sent;
         public bool IsClosed { get; private set; }
         public long ElapsedMs => 1;
+        public bool ThrowOnClose { get; init; }
 
         public Task<bool> SendAsync(string jsonMessage, CancellationToken ct = default)
         {
+            // A message the plugin cannot read, as a gRPC channel refuses JSON
+            // that does not fit the input type.
+            if (jsonMessage.StartsWith("{ not", StringComparison.Ordinal))
+                throw new JsonException("'n' is an invalid start of a property name.");
             Interlocked.Increment(ref _sent);
             _echo.Writer.TryWrite(jsonMessage);
             FirstSend.TrySetResult();
@@ -85,6 +91,8 @@ public sealed class ChannelSocketTests
 
         public Task CloseAsync(CancellationToken ct = default)
         {
+            // A sidecar whose process died: its pipe is gone.
+            if (ThrowOnClose) throw new IOException("The pipe has been ended.");
             IsClosed = true;
             _echo.Writer.TryComplete();
             return Task.CompletedTask;
@@ -329,6 +337,46 @@ public sealed class ChannelSocketTests
 
         var refused = await Assert.ThrowsAsync<WebSocketException>(() => socket.ConnectAsync(uri, TestContext.Current.CancellationToken));
         Assert.Contains("403", refused.Message, StringComparison.Ordinal);
+    }
+
+    // A typo in one message is the user's input, not a broken upstream: the
+    // send is rejected with the reason and the session goes on.
+    [Fact]
+    public async Task Channel_AMessageThePluginCannotRead_IsRejectedAndTheChannelStaysOpen()
+    {
+        await using var host = await InvokeServiceTests.StartAsync(new EchoPlugin());
+        using var socket = await Connect(host);
+
+        await Send(socket, Open);
+        await Send(socket, """{ "send": "{ not json" }""");
+        await Send(socket, """{ "send": "{\"text\":\"after\"}" }""");
+        await Send(socket, """{ "close": true }""");
+        var (messages, status) = await ReadToClose(socket);
+
+        Assert.Equal(1000, status);
+        var rejected = Assert.Single(messages, m => m.TryGetProperty("sendRejected", out _)).GetProperty("sendRejected");
+        Assert.Equal("INVALID_INPUT", rejected.GetProperty("reason").GetString());
+        Assert.Equal(3, rejected.GetProperty("code").GetInt32());
+        Assert.Contains("invalid start", rejected.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Contains(messages, m => m.TryGetProperty("frame", out var f) && f.GetProperty("data").GetString() == "{\"text\":\"after\"}");
+        Assert.Equal(1, messages[^1].GetProperty("done").GetProperty("sentCount").GetInt32());
+    }
+
+    // A plugin whose close throws (a sidecar that died) ends the call with
+    // its status; the client is told instead of waiting for done forever.
+    [Fact]
+    public async Task Channel_APluginWhoseCloseThrows_EndsWithAStatusInsteadOfHanging()
+    {
+        await using var host = await InvokeServiceTests.StartAsync(new EchoPlugin { ThrowOnClose = true });
+        using var socket = await Connect(host);
+
+        await Send(socket, Open);
+        await Send(socket, """{ "close": true }""");
+        var (messages, status) = await ReadToClose(socket);
+
+        Assert.Equal(4014, status); // Unavailable
+        Assert.Equal("UPSTREAM_ERROR", messages[^1].GetProperty("details")[0].GetProperty("reason").GetString());
+        Assert.Contains("pipe has been ended", messages[^1].GetProperty("message").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -98,6 +98,10 @@
                 freeformCall.state = 'open';
                 render();
             },
+            onSendRejected: function (err) {
+                if (freeformCall.channel !== channel) return;
+                if (typeof toast === 'function') toast(t('channel.sendFailed', { reason: err.message }), 'error');
+            },
             onFrame: function (frame) {
                 if (freeformCall.channel !== channel) return;
                 freeformCall.frames.push(_freeformFrame(frame));
