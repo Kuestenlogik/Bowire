@@ -238,6 +238,12 @@ public sealed class NatsServerFixture : IAsyncLifetime
     /// moment the line arrives, and a server that exits first fails it with
     /// its log attached. The limit is only the point at which a server that
     /// never announces anything counts as failed; its log goes with it.
+    /// <para>
+    /// #1165 — the output is read on threads of the fixture's own, not with
+    /// <see cref="Process.BeginErrorReadLine"/>: its callbacks run on the
+    /// thread pool, and in a test process busy with other tests they waited
+    /// past the limit while the server had long announced its port.
+    /// </para>
     /// </remarks>
     private async Task<int> StartAndAwaitListeningAsync(ProcessStartInfo psi, TimeSpan limit)
     {
@@ -248,28 +254,35 @@ public sealed class NatsServerFixture : IAsyncLifetime
         var log = new System.Text.StringBuilder();
         var announced = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        void OnLine(object sender, DataReceivedEventArgs e)
+        void OnLine(string line)
         {
-            if (e.Data is null) return;
-            lock (log) log.AppendLine(e.Data);
-            var match = listening.Match(e.Data);
+            lock (log) log.AppendLine(line);
+            var match = listening.Match(line);
             if (match.Success) announced.TrySetResult(int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture));
         }
 
-        var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
-        process.ErrorDataReceived += OnLine;
-        process.OutputDataReceived += OnLine;
-        process.Exited += (_, _) =>
+        var process = new Process { StartInfo = psi };
+        _process = process;
+        if (!process.Start()) throw new InvalidOperationException("nats-server did not start.");
+
+        // The server's log (stderr): its end is the server's end, so a server
+        // that exits before it listens fails the wait with its log.
+        StartReader("nats-server stderr", process.StandardError, OnLine, atEnd: () =>
         {
+            if (announced.Task.IsCompleted) return; // ended by the fixture's dispose
+            int code;
+            try
+            {
+                process.WaitForExit();
+                code = process.ExitCode;
+            }
+            catch (InvalidOperationException) { return; } // disposed meanwhile
             string text;
             lock (log) text = log.ToString();
             announced.TrySetException(new InvalidOperationException(
-                $"nats-server exited before it listened (code {process.ExitCode}). Log: {text}"));
-        };
-        _process = process;
-        if (!process.Start()) throw new InvalidOperationException("nats-server did not start.");
-        process.BeginErrorReadLine();
-        process.BeginOutputReadLine();
+                $"nats-server exited before it listened (code {code}). Log: {text}"));
+        });
+        StartReader("nats-server stdout", process.StandardOutput, OnLine, atEnd: null);
 
         try
         {
@@ -287,5 +300,25 @@ public sealed class NatsServerFixture : IAsyncLifetime
             throw new TimeoutException(
                 $"nats-server did not report a listening port within {limit} ({state}). Log: {text}");
         }
+    }
+
+    // Read every line on a thread of its own, until the stream ends.
+    private static void StartReader(string name, StreamReader reader, Action<string> onLine, Action? atEnd)
+    {
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                while (reader.ReadLine() is { } line) onLine(line);
+            }
+            catch (IOException) { /* the pipe broke with the process */ }
+            catch (ObjectDisposedException) { /* disposed with the fixture */ }
+            atEnd?.Invoke();
+        })
+        {
+            IsBackground = true,
+            Name = name,
+        };
+        thread.Start();
     }
 }
