@@ -41,6 +41,17 @@ public sealed class MqttBowireChannelIntegrationTests : IAsyncDisposable
     /// </summary>
     private async Task<int> StartBrokerAsync(CancellationToken ct)
     {
+        await StartMockAsync(requestedPort: 0, ct);
+
+        // #1161 — a broker that did not start says why, rather than leaving a missing key.
+        Assert.True(_server!.TransportPorts.TryGetValue("mqtt", out var port),
+            "The mock MQTT broker did not start: " + _server.TransportFailures.GetValueOrDefault("mqtt", "no reason recorded"));
+        Assert.True(port > 0, "Broker port must be assigned.");
+        return port;
+    }
+
+    private async Task StartMockAsync(int requestedPort, CancellationToken ct)
+    {
         var recording = new
         {
             id = "rec_channel",
@@ -74,16 +85,36 @@ public sealed class MqttBowireChannelIntegrationTests : IAsyncDisposable
             {
                 RecordingPath = path,
                 Port = 0,
-                TransportPorts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["mqtt"] = 0 },
+                TransportPorts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["mqtt"] = requestedPort },
                 TransportHosts = new IBowireMockTransportHost[] { new MqttMockTransportHost() },
                 Watch = false,
                 ReplaySpeed = 0
             },
             ct);
+    }
 
-        var port = _server.TransportPorts["mqtt"];
-        Assert.True(port > 0, "Broker port must be assigned.");
-        return port;
+    [Fact]
+    public async Task A_Broker_Port_Already_Taken_Is_Reported_With_Its_Reason()
+    {
+        // #1161 — the port is held by someone else for the whole start.
+        using var holder = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        holder.Start();
+        var taken = ((System.Net.IPEndPoint)holder.LocalEndpoint).Port;
+
+        await StartMockAsync(taken, TestContext.Current.CancellationToken);
+
+        Assert.False(_server!.TransportPorts.ContainsKey("mqtt"));
+        Assert.StartsWith("SocketException:", _server.TransportFailures["mqtt"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_Broker_On_Port_Zero_Listens_On_The_Port_It_Reports()
+    {
+        var port = await StartBrokerAsync(TestContext.Current.CancellationToken);
+
+        using var probe = new System.Net.Sockets.TcpClient();
+        await probe.ConnectAsync(System.Net.IPAddress.Loopback, port, TestContext.Current.CancellationToken);
+        Assert.Empty(_server!.TransportFailures);
     }
 
     [Fact]

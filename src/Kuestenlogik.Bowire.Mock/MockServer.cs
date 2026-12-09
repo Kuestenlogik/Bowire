@@ -83,6 +83,13 @@ public sealed class MockServer : IAsyncDisposable
     public IReadOnlyDictionary<string, int> TransportPorts => _kestrel.TransportPorts;
 
     /// <summary>
+    /// #1161 — why a transport host that should have started did not, keyed
+    /// like <see cref="TransportPorts"/>. The mock runs on without it; this
+    /// says why its port is missing.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> TransportFailures => _kestrel.TransportFailures;
+
+    /// <summary>
     /// Build, start and return a running mock server. Throws on startup
     /// failure (invalid recording, port already in use, ...).
     /// </summary>
@@ -158,6 +165,7 @@ public sealed class MockServer : IAsyncDisposable
         private readonly List<IBowireMockEmitter> _startedEmitters = new();
         private readonly List<IBowireMockTransportHost> _startedTransports = new();
         private readonly Dictionary<string, int> _transportPorts = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, string> _transportFailures = new(StringComparer.OrdinalIgnoreCase);
         private System.Security.Cryptography.X509Certificates.X509Certificate2? _httpsCert;
 
         public MockKestrelHostedService(MockServerOptions options, ILoggerFactory loggerFactory)
@@ -184,6 +192,9 @@ public sealed class MockServer : IAsyncDisposable
         /// listener address back. Read by <see cref="MockServer.TransportPorts"/>.
         /// </summary>
         public IReadOnlyDictionary<string, int> TransportPorts => _transportPorts;
+
+        /// <summary>Why a transport host failed to start. Read by <see cref="MockServer.TransportFailures"/>.</summary>
+        public IReadOnlyDictionary<string, string> TransportFailures => _transportFailures;
 
         public async Task StartAsync(CancellationToken ct)
         {
@@ -668,6 +679,7 @@ public sealed class MockServer : IAsyncDisposable
                 catch (Exception ex)
 #pragma warning restore CA1031
                 {
+                    _transportFailures[host.Id] = $"{ex.GetType().Name}: {ex.Message}";
                     logger.LogWarning(ex,
                         "mock-transport '{Id}' failed to start; mock continues without it.", host.Id);
                 }
@@ -715,6 +727,7 @@ public sealed class MockServer : IAsyncDisposable
             }
             _startedTransports.Clear();
             _transportPorts.Clear();
+            _transportFailures.Clear();
         }
 
         private async Task DisposePluginEmittersAsync()

@@ -25,6 +25,7 @@ namespace Kuestenlogik.Bowire.Protocol.Mqtt.Mock;
 public sealed class MqttMockTransportHost : IBowireMockTransportHost, IAsyncDisposable
 {
     private MqttServer? _broker;
+    private BoundMqttServerAdapter? _listener;
     private MqttProactiveEmitter? _emitter;
     private MqttReactiveResponder? _reactive;
 
@@ -54,29 +55,30 @@ public sealed class MqttMockTransportHost : IBowireMockTransportHost, IAsyncDisp
     /// <inheritdoc/>
     public async Task<int> StartAsync(BowireRecording recording, MockTransportContext context, CancellationToken ct)
     {
-        // MQTTnet 5.1 doesn't expose the OS-assigned port from a
-        // started server. If the caller asked for port 0, pick a free
-        // one via a throwaway TcpListener first and pass that concrete
-        // number to the broker. Small TOCTOU window; acceptable for
-        // tests and an unlikely clash in practice.
-        var chosenPort = context.RequestedPort;
-        if (chosenPort == 0)
-        {
-            using var probe = new System.Net.Sockets.TcpListener(context.Host, 0);
-            probe.Start();
-            chosenPort = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
-            probe.Stop();
-        }
+        // #1161 — the listener is bound here, before the broker starts, so
+        // port 0 is bound once and the port reported is the one listened
+        // on. A probe-then-rebind left a gap another socket could take.
+        _listener = new BoundMqttServerAdapter(context.Host, context.RequestedPort);
+        var chosenPort = _listener.Port;
 
         var factory = new MqttServerFactory();
         var brokerOptions = factory.CreateServerOptionsBuilder()
-            .WithDefaultEndpoint()
-            .WithDefaultEndpointPort(chosenPort)
-            .WithDefaultEndpointBoundIPAddress(context.Host)
+            .WithoutDefaultEndpoint()
             .Build();
 
-        _broker = factory.CreateMqttServer(brokerOptions);
-        await _broker.StartAsync().ConfigureAwait(false);
+        _broker = factory.CreateMqttServer(brokerOptions, [_listener]);
+        try
+        {
+            await _broker.StartAsync().ConfigureAwait(false);
+        }
+        catch
+        {
+            _broker.Dispose();
+            _broker = null;
+            _listener.Dispose();
+            _listener = null;
+            throw;
+        }
 
         _emitter = new MqttProactiveEmitter(
             _broker, recording, context.ReplaySpeed, context.Logger,
@@ -125,5 +127,8 @@ public sealed class MqttMockTransportHost : IBowireMockTransportHost, IAsyncDisp
             _broker.Dispose();
             _broker = null;
         }
+
+        _listener?.Dispose();
+        _listener = null;
     }
 }

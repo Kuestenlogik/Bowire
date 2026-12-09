@@ -46,6 +46,7 @@ Every public type and member of the packages carries an XML doc comment, so Inte
 - `bowire discover` and `bowire call` take the `grpcweb@` hint (#1017).
 - The Socket.IO service keeps its name in the sidebar (#1149).
 - A local path in the sidebar is shown as given, not as `/C:/...` (#1153).
+- The mock's MQTT broker on port 0 listens on the port it reports; it no longer loses that port to another socket between choosing and binding it. A transport that fails to start says why in `MockServer.TransportFailures` (#1161).
 
 ## Breaking changes
 
