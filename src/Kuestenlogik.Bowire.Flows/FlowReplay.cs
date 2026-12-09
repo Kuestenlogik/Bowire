@@ -176,6 +176,7 @@ public static class FlowReplay
                 return Stop(i, $"{label}: {refusal}");
             try
             {
+                // #1168 — still calls the plugin directly, without the invocation pipeline's target policy, trace stamp and errors.
                 var result = await protocol.InvokeAsync(url, send.Service, resolve(send.Method), [resolve(send.Body)], false,
                     send.Metadata is null ? null : new Dictionary<string, string>(send.Metadata, StringComparer.Ordinal), ct).ConfigureAwait(false);
                 if (!string.Equals(result.Status, "OK", StringComparison.OrdinalIgnoreCase))

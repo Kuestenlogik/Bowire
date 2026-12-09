@@ -81,3 +81,9 @@ The hand-written call routes are replaced by `bowire.invoke.v1`:
 Fields are camelCase (`durationMs`, `traceId`), and proto JSON refuses `null`: leave a field out instead. Errors are a `google.rpc.Status` (`code`, `message`, `details[0].reason` and `metadata`) instead of a problem document.
 
 Migration: a host that maps Bowire calls `services.AddBowire()`, which registers the service. Scripts and tools that called the old routes post the call to `/api/v1/invoke`. Benchmark exports (k6, Artillery) from an earlier version post to the old route: export them again.
+
+A browser may open the channel only from Bowire's own origin; allow others with `Bowire:AllowedChannelOrigins`. A message the plugin cannot read is answered with `sendRejected` and the channel stays open.
+
+### `AddBowire` turns on gRPC JSON transcoding for the host (#1167)
+
+Transcoding is host-wide: an embedding host's own gRPC services with `google.api.http` annotations become reachable over REST too. Secure those routes like the gRPC service, or drop the annotations where a service must stay gRPC-only.

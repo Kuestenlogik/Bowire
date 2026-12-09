@@ -6,6 +6,8 @@ using Kuestenlogik.Bowire.Mcp;
 using Kuestenlogik.Bowire.Mocking;
 using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Recording;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -28,6 +30,7 @@ public sealed class McpInvokeThroughPipelineTests : IAsyncDisposable
         public string Name => id;
         public string IconSvg => "<svg/>";
         public List<Dictionary<string, string>?> Metadata { get; } = [];
+        public bool Throw { get; init; }
 
         public Task<List<BowireServiceInfo>> DiscoverAsync(string serverUrl, bool showInternalServices, CancellationToken ct = default)
             => Task.FromResult(new List<BowireServiceInfo>());
@@ -36,6 +39,7 @@ public sealed class McpInvokeThroughPipelineTests : IAsyncDisposable
             bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
         {
             Metadata.Add(metadata);
+            if (Throw) throw new InvalidOperationException("boom");
             return Task.FromResult(new InvokeResult("{}", 1, "OK", new Dictionary<string, string>()));
         }
 
@@ -108,5 +112,47 @@ public sealed class McpInvokeThroughPipelineTests : IAsyncDisposable
         await Tools(grpc).Subscribe("http://localhost:5000", "S", "M", durationMs: 5000, ct: TestContext.Current.CancellationToken);
 
         Assert.Contains("traceparent", Assert.Single(grpc.Metadata)!.Keys);
+    }
+
+    // The tools as the MCP server builds them: from DI, with the host's
+    // configuration, where Bowire:Traces:StampCalls=false switches stamping off.
+    [Fact]
+    public async Task McpInvoke_WithStampingOffInConfiguration_SendsNoTraceparent()
+    {
+        var grpc = new Recorder("grpc");
+        var registry = new BowireProtocolRegistry();
+        registry.Register(grpc);
+        var services = new ServiceCollection()
+            .AddSingleton(registry)
+            .AddSingleton(_mocks)
+            .AddSingleton(new BowireMcpConfirmationStore())
+            .AddSingleton(new BowireRecordingSession())
+            .AddSingleton(Options.Create(new BowireMcpOptions
+            {
+                LoadAllowlistFromEnvironments = false,
+                RequireConfirmationForMutations = false,
+                AllowArbitraryUrls = true,
+            }))
+            .AddSingleton(typeof(Microsoft.Extensions.Logging.ILogger<>), typeof(NullLogger<>))
+            .AddSingleton<IConfiguration>(new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["Bowire:Traces:StampCalls"] = "false" })
+                .Build())
+            .BuildServiceProvider();
+        var tools = ActivatorUtilities.CreateInstance<BowireMcpTools>(services);
+
+        await tools.Invoke("http://localhost:5000", "S", "M", ct: TestContext.Current.CancellationToken);
+
+        Assert.Null(Assert.Single(grpc.Metadata));
+    }
+
+    // The same reason vocabulary as the rpc's ErrorInfo.
+    [Fact]
+    public async Task McpInvoke_APluginThatFails_ReportsTheRpcReason()
+    {
+        var result = await Tools(new Recorder("grpc") { Throw = true }).Invoke(
+            "http://localhost:5000", "S", "M", ct: TestContext.Current.CancellationToken);
+
+        using var json = System.Text.Json.JsonDocument.Parse(result);
+        Assert.Equal("UPSTREAM_ERROR", json.RootElement.GetProperty("reason").GetString());
     }
 }

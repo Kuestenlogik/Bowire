@@ -12,6 +12,7 @@ using Kuestenlogik.Bowire.Semantics.Detectors;
 using Kuestenlogik.Bowire.Telemetry;
 using Kuestenlogik.Bowire.Tracing;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -70,6 +71,16 @@ public sealed partial class BowireInvocationPipeline
             BowireTargetPolicy.For(options, context.Request), context.RequestServices);
 
     /// <summary>
+    /// The pipeline for one HTTP request with a caller's own plugin registry
+    /// (the AI chat's tools): the target policy of the host's Bowire options.
+    /// </summary>
+    internal static BowireInvocationPipeline ForRequest(BowireProtocolRegistry registry, HttpContext context)
+    {
+        var options = context.RequestServices.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
+        return new(registry, options, BowireTargetPolicy.For(options, context.Request), context.RequestServices);
+    }
+
+    /// <summary>
     /// The pipeline for a caller on the user's own machine with no HTTP request
     /// behind it — the CLI, the MCP server, a script's <c>ctx.sendRequest</c>.
     /// They carry no server target policy (the MCP server gates with its own
@@ -77,6 +88,20 @@ public sealed partial class BowireInvocationPipeline
     /// </summary>
     public static BowireInvocationPipeline ForLocal(BowireProtocolRegistry registry, IServiceProvider? services = null)
         => new(registry, new BowireOptions(), BowireTargetPolicy.Unrestricted, services ?? s_noServices);
+
+    /// <summary>
+    /// <see cref="ForLocal(BowireProtocolRegistry, IServiceProvider?)"/> for a
+    /// caller that has only the configuration (the CLI): settings such as
+    /// <c>Bowire:Traces:StampCalls</c> hold there as in the workbench.
+    /// </summary>
+    public static BowireInvocationPipeline ForLocal(BowireProtocolRegistry registry, IConfiguration? configuration)
+        => ForLocal(registry, ServicesFor(configuration));
+
+    /// <summary>A service provider that offers <paramref name="configuration"/> and nothing else.</summary>
+    public static IServiceProvider ServicesFor(IConfiguration? configuration)
+        => configuration is null
+            ? s_noServices
+            : new ServiceCollection().AddSingleton(configuration).BuildServiceProvider();
 
     private static readonly IServiceProvider s_noServices = new ServiceCollection().BuildServiceProvider();
 

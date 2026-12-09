@@ -417,7 +417,7 @@ internal static class TestRunner
         // #672 — the pre/post-request scripts of the run, one captured bag for all its tests.
         var scripts = BowireScriptSession.FromConfiguration(cli.Configuration);
         // #1111 — a script's ctx.sendRequest goes through the same plugins.
-        scripts.SendRequest = BowireScriptSender.Through(registry);
+        scripts.SendRequest = BowireScriptSender.Through(registry, cli.Configuration);
         scripts.CollectionVarsJson = collection.Vars?.ToJsonString() ?? "{}";
         // Don't initialize protocols with a service provider — standalone mode
 

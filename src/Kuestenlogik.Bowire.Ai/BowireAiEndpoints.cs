@@ -969,7 +969,7 @@ public static class BowireAiEndpoints
             // frontend sets via a toggle in the AI drawer.
             var workbenchContext = req.Context;
             var sp = ctx.RequestServices;
-            var tools = BuildWorkbenchTools(workbenchContext, sp);
+            var tools = BuildWorkbenchTools(workbenchContext, sp, ctx);
             var chatOptions = tools.Count > 0 ? new ChatOptions { Tools = tools } : null;
 
             try
@@ -1125,7 +1125,7 @@ public static class BowireAiEndpoints
     /// when there's no context — the chat still works, just without
     /// tools, falling back to system-prompt-only grounding.
     /// </summary>
-    private static List<AITool> BuildWorkbenchTools(WorkbenchContext? wbCtx, IServiceProvider sp)
+    private static List<AITool> BuildWorkbenchTools(WorkbenchContext? wbCtx, IServiceProvider sp, HttpContext http)
     {
         var tools = new List<AITool>();
         if (wbCtx is null) return tools;
@@ -1226,9 +1226,11 @@ public static class BowireAiEndpoints
 
                     try
                     {
-                        var result = await protocol.InvokeAsync(
-                            serverUrl, service, method,
-                            [body], showInternalServices: false, metadata: null, CancellationToken.None);
+                        // Through the pipeline, as a call from the workbench:
+                        // the host's target policy, trace stamp and errors.
+                        var result = (await Kuestenlogik.Bowire.Invocation.BowireInvocationPipeline.ForRequest(registry, http).InvokeAsync(
+                            new Kuestenlogik.Bowire.Invocation.BowireInvocation(serverUrl, protocol.Id, service, method, [body], null),
+                            CancellationToken.None).ConfigureAwait(false)).Result;
 
                         AppendAuditLog(new
                         {
@@ -1249,8 +1251,9 @@ public static class BowireAiEndpoints
                             response = result.Response,
                         };
                     }
-                    catch (Exception ex)
+                    catch (Kuestenlogik.Bowire.Invocation.BowireInvocationException ex)
                     {
+                        var reason = Kuestenlogik.Bowire.Invocation.InvokeStatus.For(ex.Failure).Reason;
                         AppendAuditLog(new
                         {
                             ts = DateTimeOffset.UtcNow,
@@ -1259,8 +1262,9 @@ public static class BowireAiEndpoints
                             protocol = protocol.Id,
                             serverUrl,
                             error = ex.Message,
+                            reason,
                         });
-                        return new { ok = false, error = ex.Message };
+                        return new { ok = false, error = ex.Message, reason };
                     }
                 },
                 name: "bowire_invoke",

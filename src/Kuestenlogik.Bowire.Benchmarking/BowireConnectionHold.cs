@@ -272,6 +272,7 @@ public static class BowireConnectionHoldRunner
         try
         {
             var metadata = request.Metadata is null ? null : new Dictionary<string, string>(request.Metadata, StringComparer.Ordinal);
+            // #1168 — still calls the plugin directly, without the invocation pipeline's target policy, trace stamp and errors.
             var probe = await protocol.OpenChannelAsync(request.ServerUrl, request.Service, request.Method, false, metadata, ct).ConfigureAwait(false);
             if (probe is null) return false;
             try { await probe.CloseAsync(CancellationToken.None).ConfigureAwait(false); }

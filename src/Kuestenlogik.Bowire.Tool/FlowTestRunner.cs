@@ -360,7 +360,7 @@ internal static class FlowTestRunner
         var scripts = BowireScriptSession.FromConfiguration(cli.Configuration);
         // #1111 — ctx.sendRequest through the run's plugins; ctx.vars.collection
         // from what the workbench stored with the flow.
-        scripts.SendRequest = BowireScriptSender.Through(registry);
+        scripts.SendRequest = BowireScriptSender.Through(registry, cli.Configuration);
         scripts.CollectionVarsJson = flow.Vars?.ToJsonString() ?? "{}";
         // #1071 — the MCP Apps of the run's steps, in a browser started on the
         // first app step and stopped with the run.

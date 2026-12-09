@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using Kuestenlogik.Bowire.App;
 using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Scripting;
+using Microsoft.Extensions.Configuration;
 
 namespace Kuestenlogik.Bowire.Tests.Cli;
 
@@ -62,7 +63,7 @@ public sealed class CliInvokeThroughPipelineTests
         var recorder = new Recorder();
 
         var (result, failure) = await CliHandler.InvokeThroughPipelineAsync(
-            Registry(recorder), recorder, "http://localhost:5000", "S", "M", ["{}"], null, TestContext.Current.CancellationToken);
+            Registry(recorder), recorder, "http://localhost:5000", "S", "M", ["{}"], null, null, TestContext.Current.CancellationToken);
 
         Assert.Null(failure);
         Assert.Equal("OK", result!.Status);
@@ -75,7 +76,7 @@ public sealed class CliInvokeThroughPipelineTests
         var recorder = new Recorder { Throw = true };
 
         var (result, failure) = await CliHandler.InvokeThroughPipelineAsync(
-            Registry(recorder), recorder, "http://localhost:5000", "S", "M", ["{}"], null, TestContext.Current.CancellationToken);
+            Registry(recorder), recorder, "http://localhost:5000", "S", "M", ["{}"], null, null, TestContext.Current.CancellationToken);
 
         Assert.Null(result);
         Assert.Equal(global::Kuestenlogik.Bowire.Invocation.BowireInvocationFailure.UpstreamError, failure!.Failure);
@@ -95,5 +96,36 @@ public sealed class CliInvokeThroughPipelineTests
 
         Assert.Equal("OK", response.Status);
         Assert.Contains("traceparent", Assert.Single(recorder.Metadata)!.Keys);
+    }
+
+    private static IConfiguration StampingOff()
+        => new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Bowire:Traces:StampCalls"] = "false" })
+            .Build();
+
+    // Bowire:Traces:StampCalls=false holds on the CLI as in the workbench.
+    [Fact]
+    public async Task Cli_Invoke_WithStampingOff_SendsNoTraceparent()
+    {
+        var recorder = new Recorder();
+
+        await CliHandler.InvokeThroughPipelineAsync(
+            Registry(recorder), recorder, "http://localhost:5000", "S", "M", ["{}"], null, StampingOff(), TestContext.Current.CancellationToken);
+
+        Assert.Null(Assert.Single(recorder.Metadata));
+    }
+
+    [Fact]
+    public async Task ScriptSender_WithStampingOff_SendsNoTraceparent()
+    {
+        var recorder = new Recorder();
+        var send = BowireScriptSender.Through(Registry(recorder), StampingOff());
+
+        await send(new BowireScriptSendRequest
+        {
+            Protocol = "grpc", ServerUrl = "http://localhost:5000", Service = "S", Method = "M", Body = "{}",
+        }, TestContext.Current.CancellationToken);
+
+        Assert.Null(Assert.Single(recorder.Metadata));
     }
 }

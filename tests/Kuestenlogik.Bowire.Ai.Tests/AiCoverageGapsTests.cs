@@ -1931,6 +1931,66 @@ public sealed class AiCoverageGapsTests : IDisposable
         Assert.Contains("\"status\":\"200\"", line, StringComparison.Ordinal);
     }
 
+    // The model's call goes through the same target policy as a call from
+    // the workbench: a server outside Bowire:AllowedServerUrls is refused,
+    // whatever URL the chat request's context names.
+    [Fact]
+    public async Task Chat_InvokeTool_ATargetOutsideTheAllowedServers_IsRefused()
+    {
+        var fakeProtocol = new FakeProtocol("rest", okResponse: "{\"ok\":true}");
+        var registry = new BowireProtocolRegistry();
+        registry.Register(fakeProtocol);
+        var args = new AIFunctionArguments
+        {
+            { "service", "pets" }, { "method", "getPet" }, { "messageJson", "{}" },
+        };
+        using var stub = new ToolInvokingChatClient("bowire_invoke", args);
+        using var host = await new HostBuilder()
+            .ConfigureWebHost(web =>
+            {
+                web.UseTestServer()
+                   .Configure(app =>
+                   {
+                       app.UseRouting();
+                       app.UseEndpoints(e =>
+                       {
+                           e.MapBowire("/bowire", o => o.AllowedServerUrls.Add("http://allowed.example"));
+                           e.MapBowireAiEndpoints(basePath: string.Empty);
+                       });
+                   })
+                   .ConfigureServices(s =>
+                   {
+                       s.AddRouting();
+                       s.AddBowire();
+                       s.AddSingleton(new BowireAiOptions());
+                       s.AddSingleton<IChatClient>(stub);
+                       s.AddSingleton(registry);
+                       s.AddBowireAi(new ConfigurationBuilder().Build());
+                   });
+            })
+            .StartAsync(TestContext.Current.CancellationToken);
+        using var client = host.GetTestClient();
+
+        await client.PostAsJsonAsync(
+            "/api/ai/chat",
+            new
+            {
+                messages = new[] { new { role = "user", content = "hi" } },
+                context = new
+                {
+                    services = new[]
+                    {
+                        new { name = "pets", protocol = "rest", originUrl = "http://elsewhere.example", methods = new[] { new { name = "getPet" } } },
+                    },
+                    allowInvoke = true,
+                },
+            },
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(fakeProtocol.LastServerUrl);
+        Assert.Contains("TARGET_NOT_ALLOWED", stub.ToolResultJson, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Chat_InvokeTool_RegistryWithoutMatchingProtocol_ReturnsError()
     {

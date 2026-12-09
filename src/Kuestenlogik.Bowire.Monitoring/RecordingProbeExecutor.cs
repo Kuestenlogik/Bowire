@@ -85,6 +85,7 @@ public sealed class RecordingProbeExecutor : IProbeExecutor
         var metadata = step.Metadata is null ? null : new Dictionary<string, string>(step.Metadata);
         try
         {
+            // #1168 — still calls the plugin directly, without the invocation pipeline's target policy, trace stamp and errors.
             return await protocol.InvokeAsync(
                 step.ServerUrl ?? string.Empty,
                 step.Service,

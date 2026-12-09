@@ -70,6 +70,7 @@ public sealed class BowireMcpTools
     private readonly BowireRecordingSession _recordingSession;
     private readonly BowireMcpOptions _options;
     private readonly ILogger<BowireMcpTools> _logger;
+    private readonly IServiceProvider? _services;
     private readonly Kuestenlogik.Bowire.Mocking.IAuthFlowCapturer? _flowCapturer;
     private readonly BowireMcpMockSources? _mockSources;
 
@@ -85,8 +86,9 @@ public sealed class BowireMcpTools
         BowireRecordingSession recordingSession,
         IOptions<BowireMcpOptions> options,
         ILogger<BowireMcpTools> logger,
-        Kuestenlogik.Bowire.Mocking.IAuthFlowCapturer? flowCapturer = null)
-        : this(registry, mockHandles, confirmations, recordingSession, options, logger, flowCapturer, mockSources: null)
+        Kuestenlogik.Bowire.Mocking.IAuthFlowCapturer? flowCapturer = null,
+        IServiceProvider? services = null)
+        : this(registry, mockHandles, confirmations, recordingSession, options, logger, flowCapturer, mockSources: null, services)
     {
     }
 
@@ -103,9 +105,13 @@ public sealed class BowireMcpTools
         IOptions<BowireMcpOptions> options,
         ILogger<BowireMcpTools> logger,
         Kuestenlogik.Bowire.Mocking.IAuthFlowCapturer? flowCapturer,
-        BowireMcpMockSources? mockSources)
+        BowireMcpMockSources? mockSources,
+        IServiceProvider? services = null)
     {
         _mockSources = mockSources;
+        // The host's services: its configuration (Bowire:Traces:StampCalls)
+        // holds for the tools' calls as for the workbench's.
+        _services = services;
         _registry = registry;
         _mockHandles = mockHandles;
         _confirmations = confirmations;
@@ -369,7 +375,7 @@ public sealed class BowireMcpTools
             {
                 // #1111 — a script's ctx.sendRequest goes through the same
                 // plugins, and past the same allowlist as this call.
-                SendRequest = AllowlistedSender(BowireScriptSender.Through(_registry)),
+                SendRequest = AllowlistedSender(BowireScriptSender.Through(_registry, _services)),
             };
         var environment = new Dictionary<string, string>(StringComparer.Ordinal);
         var log = new List<string>();
@@ -388,12 +394,12 @@ public sealed class BowireMcpTools
         InvokeResult result;
         try
         {
-            result = (await BowireInvocationPipeline.ForLocal(_registry).InvokeAsync(
+            result = (await BowireInvocationPipeline.ForLocal(_registry, _services).InvokeAsync(
                 new BowireInvocation(url, plugin.Id, service, method, [body], metadata), ct).ConfigureAwait(false)).Result;
         }
         catch (BowireInvocationException ex) when (ex.Failure != BowireInvocationFailure.Canceled)
         {
-            return JsonSerializer.Serialize(new { protocol = plugin.Id, service, method, error = ex.Message, reason = ex.Failure.ToString() }, JsonOpts);
+            return JsonSerializer.Serialize(new { protocol = plugin.Id, service, method, error = ex.Message, reason = InvokeStatus.For(ex.Failure).Reason }, JsonOpts);
         }
 
         string? postFailure = null;
@@ -463,7 +469,7 @@ public sealed class BowireMcpTools
         cts.CancelAfter(window);
         try
         {
-            await foreach (var frame in BowireInvocationPipeline.ForLocal(_registry).StreamAsync(
+            await foreach (var frame in BowireInvocationPipeline.ForLocal(_registry, _services).StreamAsync(
                 new BowireInvocation(url, plugin.Id, service, method, [body], metadata), null, cts.Token).ConfigureAwait(false))
             {
                 frames.Add(frame.Data);

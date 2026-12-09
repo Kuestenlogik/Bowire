@@ -19,7 +19,7 @@ public sealed class BowireScriptSession(BowireScriptLimits limits, IBowireScript
 
     /// <summary>
     /// #1111 — how a script's <c>ctx.sendRequest</c> goes out (see
-    /// <see cref="BowireScriptSender.Through"/>); null: it fails, saying it is
+    /// <see cref="BowireScriptSender.Through(BowireProtocolRegistry, IServiceProvider?)"/>); null: it fails, saying it is
     /// not available here.
     /// </summary>
     public Func<BowireScriptSendRequest, CancellationToken, Task<BowireScriptSendResponse>>? SendRequest { get; set; }

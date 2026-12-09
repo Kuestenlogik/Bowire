@@ -253,6 +253,31 @@ overload refuses to run on such a host rather than run unchecked.
 The standalone tool binds it from `Bowire:AllowedAuthUrls` and the
 repeatable, comma-separable `--allowed-auth-url` flag.
 
+### `AllowedChannelOrigins` (`List<string>`, default empty)
+
+Origins besides Bowire's own from which a browser may open the call
+channel's WebSocket (`{RoutePrefix}/api/v1/channel`), each as
+`scheme://host[:port]`. A browser lets a page read a WebSocket of another
+site, so an upgrade whose `Origin` is neither the request's own nor listed
+here is refused with 403. Clients that send no `Origin` (scripts, SDKs) are
+not affected. Behind a TLS-terminating proxy, use `ForwardedHeaders` so the
+request's own origin is the public one, or list the public origin here.
+
+```csharp
+app.MapBowire(options => options.AllowedChannelOrigins.Add("https://portal.example.com"));
+```
+
+The standalone tool binds it from `Bowire:AllowedChannelOrigins`.
+
+### gRPC JSON transcoding in the host
+
+`AddBowire()` registers Bowire's `bowire.invoke.v1` service with gRPC JSON
+transcoding. Transcoding is host-wide in ASP.NET Core: a gRPC service of the
+host's own whose methods carry `google.api.http` annotations is then
+reachable over REST as well, under the routes the annotations name. Give
+such routes the same authorization as the gRPC service, or leave the
+annotations out where a service must stay gRPC-only.
+
 ### `ShowInternalServices` (`bool`, default `false`)
 
 When `true`, the sidebar lists well-known internal services such as

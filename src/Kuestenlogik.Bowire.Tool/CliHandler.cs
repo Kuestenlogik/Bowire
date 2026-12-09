@@ -569,7 +569,7 @@ internal static class CliHandler
         // script fails, saying so, rather than going out without it.
         var session = scripts.Any ? Kuestenlogik.Bowire.Scripting.BowireScriptSession.FromConfiguration(cli.Configuration) : null;
         // #1111 — a script's ctx.sendRequest goes through the loaded plugins.
-        if (session is not null) session.SendRequest = Kuestenlogik.Bowire.Scripting.BowireScriptSender.Through(registry);
+        if (session is not null) session.SendRequest = Kuestenlogik.Bowire.Scripting.BowireScriptSender.Through(registry, cli.Configuration);
         var scriptEnv = env ?? new Dictionary<string, string>(StringComparer.Ordinal);
         var scriptLog = new List<string>();
         var scriptRequest = new Kuestenlogik.Bowire.Scripting.BowireScriptRequest
@@ -596,7 +596,7 @@ internal static class CliHandler
             return await StreamViaProtocolAsync(cli, io, registry, protocol, serviceName, methodName, messages, metadata, ct);
 
         var (invoked, invokeFailure) = await InvokeThroughPipelineAsync(
-            registry, protocol, cli.Url, serviceName, methodName, messages, metadata, ct).ConfigureAwait(false);
+            registry, protocol, cli.Url, serviceName, methodName, messages, metadata, cli.Configuration, ct).ConfigureAwait(false);
         if (invoked is null)
         {
             WriteError(io, $"{protocol.Name} invocation failed: {invokeFailure!.Message}");
@@ -658,11 +658,12 @@ internal static class CliHandler
     /// </summary>
     internal static async Task<(InvokeResult? Result, BowireInvocationException? Failure)> InvokeThroughPipelineAsync(
         BowireProtocolRegistry registry, IBowireProtocol protocol, string url, string service, string method,
-        List<string> messages, Dictionary<string, string>? metadata, CancellationToken ct)
+        List<string> messages, Dictionary<string, string>? metadata,
+        Microsoft.Extensions.Configuration.IConfiguration? configuration, CancellationToken ct)
     {
         try
         {
-            var outcome = await BowireInvocationPipeline.ForLocal(registry).InvokeAsync(
+            var outcome = await BowireInvocationPipeline.ForLocal(registry, configuration).InvokeAsync(
                 new BowireInvocation(url, protocol.Id, service, method, messages, metadata), ct).ConfigureAwait(false);
             return (outcome.Result, null);
         }
@@ -687,7 +688,7 @@ internal static class CliHandler
         var frames = 0;
         try
         {
-            await foreach (var frame in BowireInvocationPipeline.ForLocal(registry).StreamAsync(
+            await foreach (var frame in BowireInvocationPipeline.ForLocal(registry, cli.Configuration).StreamAsync(
                 new BowireInvocation(cli.Url, protocol.Id, serviceName, methodName, messages, metadata),
                 null, ct).ConfigureAwait(false))
             {

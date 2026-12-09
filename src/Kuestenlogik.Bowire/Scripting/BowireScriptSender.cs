@@ -14,7 +14,16 @@ namespace Kuestenlogik.Bowire.Scripting;
 public static class BowireScriptSender
 {
     /// <summary>A sender that invokes through <paramref name="registry"/>'s plugins.</summary>
-    public static Func<BowireScriptSendRequest, CancellationToken, Task<BowireScriptSendResponse>> Through(BowireProtocolRegistry registry)
+    public static Func<BowireScriptSendRequest, CancellationToken, Task<BowireScriptSendResponse>> Through(
+        BowireProtocolRegistry registry, Microsoft.Extensions.Configuration.IConfiguration? configuration)
+        => Through(registry, BowireInvocationPipeline.ServicesFor(configuration));
+
+    /// <summary>
+    /// A sender that invokes through <paramref name="registry"/>'s plugins with
+    /// the caller's services (configuration, telemetry), as the MCP server has them.
+    /// </summary>
+    public static Func<BowireScriptSendRequest, CancellationToken, Task<BowireScriptSendResponse>> Through(
+        BowireProtocolRegistry registry, IServiceProvider? services = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
         return async (request, ct) =>
@@ -28,7 +37,7 @@ public static class BowireScriptSender
             var started = Stopwatch.GetTimestamp();
             try
             {
-                var outcome = await BowireInvocationPipeline.ForLocal(registry).InvokeAsync(
+                var outcome = await BowireInvocationPipeline.ForLocal(registry, services).InvokeAsync(
                     new BowireInvocation(request.ServerUrl, plugin.Id, request.Service, request.Method, [request.Body], metadata),
                     ct).ConfigureAwait(false);
                 var result = outcome.Result;

@@ -65,6 +65,8 @@ The client sends:
 | `{"send":"<json>"}` | One request message, as a JSON string |
 | `{"close":true}` | No more sends; responses keep coming until the channel is done |
 
-The server answers with `{"opened":{…}}` (`clientStreaming`, `serverStreaming`, and a negotiated `subProtocol` where the protocol has one), `{"frame":{…}}` per response, `{"sent":{"sequence":n}}` per message sent, and `{"done":{"sentCount":…,"durationMs":…}}` when the response stream ends. The socket closes with 1000 on success; otherwise with 4000 plus the gRPC status code (4003 for `INVALID_ARGUMENT`, 4007 for a target the server refuses), after a last text frame with the `google.rpc.Status`.
+The server answers with `{"opened":{…}}` (`clientStreaming`, `serverStreaming`, and a negotiated `subProtocol` where the protocol has one), `{"frame":{…}}` per response, `{"sent":{"sequence":n}}` per message sent, and `{"done":{"sentCount":…,"durationMs":…}}` when the response stream ends. A message the plugin cannot read (JSON that does not parse or fit the method's input) is answered with `{"sendRejected":{"code":3,"message":…,"reason":"INVALID_INPUT"}}`: it was not sent, and the channel stays open. The socket closes with 1000 on success; otherwise with 4000 plus the gRPC status code (4003 for `INVALID_ARGUMENT`, 4007 for a target the server refuses), after a last text frame with the `google.rpc.Status`.
+
+A browser may open the socket only from Bowire's own origin. An upgrade whose `Origin` is another site's is refused with 403 before anything is dialled; allow further origins with `Bowire:AllowedChannelOrigins` (`BowireOptions.AllowedChannelOrigins`). A client that sends no `Origin`, such as a script or an SDK, is not affected.
 
 See also: [Streaming](streaming.md), [gRPC Protocol](../protocols/grpc.md)

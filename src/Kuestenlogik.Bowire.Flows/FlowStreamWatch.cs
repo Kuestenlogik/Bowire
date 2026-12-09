@@ -80,6 +80,7 @@ public sealed class FlowStreamWatch : IAsyncDisposable
         }
         else
         {
+            // #1168 — still calls the plugin directly, without the invocation pipeline's target policy, trace stamp and errors.
             frames = _protocol.InvokeStreamAsync(serverUrl, service, method, messages, false, metadata, _life.Token);
         }
         _pump = PumpAsync(frames);

@@ -249,6 +249,7 @@ public static class BowireBenchmarkRunner
                 var sw = Stopwatch.StartNew();
                 double? first = null;
                 string? last = null;
+                // #1168 — still calls the plugin directly, without the invocation pipeline's target policy, trace stamp and errors.
                 await foreach (var chunk in protocol.InvokeStreamAsync(
                     request.ServerUrl, request.Service, request.Method,
                     messages, false, metadata, ct).ConfigureAwait(false))
@@ -261,6 +262,7 @@ public static class BowireBenchmarkRunner
                 return (true, null, first, last, null);
             }
 
+            // #1168 — still calls the plugin directly, without the invocation pipeline's target policy, trace stamp and errors.
             var result = await protocol.InvokeAsync(
                 request.ServerUrl, request.Service, request.Method,
                 messages, false, metadata, ct).ConfigureAwait(false);
