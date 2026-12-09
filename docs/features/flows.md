@@ -74,7 +74,7 @@ Click **Run** to execute the flow from top to bottom. The editor highlights the 
 
 Execution follows these rules:
 
-- **Request nodes** invoke the method via `/api/invoke`. The response is captured for chaining and condition evaluation.
+- **Request nodes** invoke the method via `/api/v1/invoke`. The response is captured for chaining and condition evaluation.
 - **Delay nodes** wait the specified duration, then move on.
 - **Condition nodes** evaluate against the last captured response. If the condition is **not met**, the flow stops with status `stopped` and the condition shows FAIL.
 - **Variable nodes** walk the response JSON at the given path. If the path resolves, the variable is stored and shows PASS. If the path does not exist, the node shows FAIL (but execution continues).

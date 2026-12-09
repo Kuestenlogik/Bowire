@@ -472,27 +472,26 @@ background — same offline-safe behaviour as the earlier draft.
 
 ### Subscription wire
 
-No separate `/api/invoke/stream/map` endpoint. The existing
-`/api/invoke/stream` SSE channel is **enriched**: each frame event
-already carries the decoded JSON; when the schema has annotations
-that downstream widgets care about, the same event additionally
-carries an `interpretations` field:
+No separate map stream. The existing `InvokeStream` call
+(`POST /api/v1/invoke:stream`, one JSON object per line) is
+**enriched**: each frame already carries the decoded JSON; when the
+schema has annotations that downstream widgets care about, the same
+frame additionally carries an `interpretations` field:
 
-```text
-event: frame
-data: {
-  "frame": { ...the decoded payload as today... },
+```json
+{"frame": {
+  "index": 0,
+  "data": "{ ...the decoded payload... }",
   "discriminator": "EntityStatePdu",
   "interpretations": [
     { "kind": "coordinate.wgs84",
       "path": "$.position",
-      "lat": 53.5478, "lon": 9.9925 }
+      "payload": { "lat": 53.5478, "lon": 9.9925 } }
   ]
-}
+}}
 ```
 
-One SSE connection per method (as today), interpretations are an
-additive side-channel. Recordings persist the `interpretations`
+One stream per method, interpretations are an additive side-channel. Recordings persist the `interpretations`
 field alongside frames; replay re-emits them at the original cadence
 without re-running detection.
 
@@ -794,7 +793,21 @@ window.BowireExtensions.register({
       //                     'single' (Phase 3.2).
       // ctx.theme         — { mode: 'light' | 'dark', accent, font }
       // ctx.viewport      — { width, height, on(event, cb) → unsubscribe }
-      // ctx.host          — { subscribeSse(url), fetch(url, init) }
+      // ctx.host          — { invoke(call), invokeStream(call),
+      //                       subscribeSse(url), fetch(url, init) }
+      //                     invoke / invokeStream are how a widget
+      //                     calls its plugin: through bowire.invoke.v1
+      //                     in the active workspace, with
+      //                     call = { protocol, service, method,
+      //                     messages, metadata?, serverUrl? }.
+      //                     invoke resolves { response, status,
+      //                     durationMs, … } and rejects with the call's
+      //                     error (message, code, reason).
+      //                     invokeStream is an async iterable of the
+      //                     frames of a server-streaming call: it ends
+      //                     with the stream, throws the call's error
+      //                     after the frames before it, and leaving the
+      //                     loop (break / return) stops the stream.
       //                     fetch uses Bowire's auth + CSP context;
       //                     subscribeSse closes itself on unmount.
       // ctx.prefs         — { get(key, fallback), set(key, value) }
@@ -948,9 +961,12 @@ existing fields is a v2.x change.
 Categorical for v1.0, with an explicit user opt-in moment:
 
 - Default: extension runs inside the workbench origin, can render
-  arbitrary DOM, can subscribe to Bowire-internal streams via
-  `ctx.host.subscribeSse`. Cannot make outbound HTTP fetches outside
-  the Bowire origin (CSP-blocked at the response level).
+  arbitrary DOM, can call its plugin via `ctx.host.invoke` and
+  `ctx.host.invokeStream` (bowire.invoke.v1 in the active workspace,
+  held to the same target policy as any call), can subscribe to
+  Bowire-internal streams via `ctx.host.subscribeSse`. Cannot make
+  outbound HTTP fetches outside the Bowire origin (CSP-blocked at the
+  response level).
 - An extension that needs an outbound fetch (e.g. a tile-server
   consumer for the map widget) declares it in its registration:
   ```javascript

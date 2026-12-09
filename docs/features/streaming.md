@@ -41,17 +41,17 @@ See [Duplex Channels](duplex-channels.md) for the interactive duplex experience.
 
 ## Technical Implementation
 
-Bowire delivers streaming responses to the browser via SSE. The browser establishes an `EventSource` connection to `/bowire/api/invoke/stream`, and the server pushes events as they arrive from the target service.
+A server stream is the `InvokeStream` rpc of the gRPC service `bowire.invoke.v1.Invoke`. The browser posts the call to `/bowire/api/v1/invoke:stream` (its JSON transcoding) and reads the answer as line-delimited JSON, one object per line as the frames arrive from the target service:
 
-SSE event types:
+| Line | Description |
+|------|-------------|
+| `{"traceId":"…"}` | The trace the stream went out in; the first line, sent once |
+| `{"frame":{…}}` | A response message: `index`, `data` (the JSON-encoded message), `timestampMs`, and where present `responseBinary`, `discriminator`, `interpretations`, `traceId` |
+| `{"code":…,"message":…,"details":[…]}` | A `google.rpc.Status`, the last line, when the stream fails after frames arrived |
 
-| Event | Description |
-|-------|-------------|
-| `message` | A response message (JSON-encoded) |
-| `status` | Final status when the stream completes normally |
-| `error` | Error event when the stream fails |
+A stream that ends cleanly simply ends; there is no closing event. A call that fails before the first frame answers with an HTTP error status and the `google.rpc.Status` as the body. A plain HTTP response is all this needs, so it passes every reverse proxy.
 
-This approach works without WebSockets, keeping the implementation simple and compatible with all reverse proxies.
+Client-streaming calls use the duplex path: a WebSocket at `/bowire/api/v1/channel`, the HTTP form of the service's `Channel` rpc (see [Duplex Channels](duplex-channels.md)). Native gRPC clients reach both rpcs over HTTP/2.
 
 ## Metadata (Headers)
 

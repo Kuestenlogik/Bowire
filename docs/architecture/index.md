@@ -50,7 +50,7 @@ When the user invokes a method, the request crosses three layers:
 
 ```mermaid
 sequenceDiagram
-    Browser->>API: POST /bowire/api/invoke
+    Browser->>API: POST /bowire/api/v1/invoke
     API->>Registry: GetProtocol(id)
     Registry->>Plugin: InvokeAsync()
     Plugin->>Target: protocol-native call
@@ -59,7 +59,9 @@ sequenceDiagram
     API->>Browser: JSON response
 ```
 
-Streaming and duplex calls open an SSE connection to `<base>/api/invoke/stream` or a channel endpoint, where `<base>` is the configured mount path (empty in standalone mode, `/bowire` in the embedded default). The plugin yields messages as they arrive; each one is forwarded as an SSE event.
+`/api/v1/invoke` is the REST form of the gRPC service `bowire.invoke.v1.Invoke`, produced by gRPC JSON transcoding. The workbench, MCP and the CLI reach the plugins only through this service (in process, through the pipeline behind it); a host that maps Bowire calls `services.AddBowire()` so the service is registered.
+
+Server-streaming calls post to `<base>/api/v1/invoke:stream`, where `<base>` is the configured mount path (empty in standalone mode, `/bowire` in the embedded default). The answer is line-delimited JSON: the trace id first, then one frame per line as the plugin yields it. Client-streaming and duplex calls open a WebSocket at `<base>/api/v1/channel`, the HTTP form of the service's `Channel` rpc. Native gRPC clients call the same service over HTTP/2.
 
 ## No CORS proxy needed
 
@@ -79,22 +81,22 @@ All endpoints are prefixed with the configured `RoutePrefix`. The standalone CLI
 | `GET /{prefix}` | Serves the browser UI |
 | `GET /{prefix}/api/protocols` | Lists registered protocol plugins |
 | `GET /{prefix}/api/services` | Lists all services across protocols |
-| `POST /{prefix}/api/invoke` | Invokes unary / client-streaming calls |
-| `GET /{prefix}/api/invoke/stream` | SSE endpoint for streaming calls |
-| `POST /{prefix}/api/channels/open` | Opens a duplex channel |
-| `POST /{prefix}/api/channels/{id}/send` | Sends a message to a channel |
-| `POST /{prefix}/api/channels/{id}/close` | Closes a channel |
-| `GET /{prefix}/api/channels/{id}/stream` | SSE endpoint for channel responses |
+| `POST /{prefix}/api/v1/invoke` | Invokes a unary call (`Invoke`) |
+| `POST /{prefix}/api/v1/invoke:prepare` | Returns the request a plugin would send, without sending it (`PrepareInvoke`) |
+| `POST /{prefix}/api/v1/invoke:stream` | Server-streaming call, answered as line-delimited JSON (`InvokeStream`) |
+| `GET /{prefix}/api/v1/channel` | WebSocket for client-streaming and duplex calls (`Channel`) |
 | `GET /{prefix}/mcp/sse` | MCP SSE transport |
 | `POST /{prefix}/mcp/message` | MCP JSON-RPC message endpoint |
 
-### Naming the method on `/api/invoke`
+The `/api/v1/invoke*` routes and the channel WebSocket belong to the gRPC service `bowire.invoke.v1.Invoke` (`src/Kuestenlogik.Bowire/Protos/bowire/invoke/v1/invoke.proto`). A failed call answers with a `google.rpc.Status` (`code`, `message`, `details`) whose `google.rpc.ErrorInfo` detail in the domain `bowire.dev` names the reason: `INVALID_INPUT`, `NO_PLUGIN`, `NO_PREVIEW`, `REST_PLUGIN_REQUIRED`, `TARGET_NOT_ALLOWED`, `UPSTREAM_ERROR` and others. Over HTTP the gRPC code maps to the status code: `INVALID_ARGUMENT` and `FAILED_PRECONDITION` to 400, `PERMISSION_DENIED` to 403, `UNIMPLEMENTED` to 501, `UNAVAILABLE` to 503. A non-OK status from the target itself is not an error of the call: it comes back in the response's `status` field.
 
-The invoke, stream and channel endpoints take `service` and `method`, and the contract is the same for every plugin: **`method` is the method's `name` from the discovery response**, with `service` the service's `name`. The other identifier discovery carries, `fullName`, is accepted as well — a caller that reads that field instead reaches the same method — because each plugin reduces it to the form its invoke path reads before the call is dispatched (`IBowireProtocol.ResolveMethodName`). `service/name` shapes (gRPC, MCP, JSON-RPC, GraphQL) drop the service prefix; route shapes (Pulsar's `pulsar/topic/<topic>/produce`, MQTT's `mqtt/<topic>/publish`) map onto the topic-and-op the plugin reads. Where a plugin cannot make sense of what it was sent, its error names the form it accepts.
+### Naming the method on `/api/v1/invoke`
+
+The invoke, stream and channel calls take `service` and `method`, and the contract is the same for every plugin: **`method` is the method's `name` from the discovery response**, with `service` the service's `name`. The other identifier discovery carries, `fullName`, is accepted as well — a caller that reads that field instead reaches the same method — because each plugin reduces it to the form its invoke path reads before the call is dispatched (`IBowireProtocol.ResolveMethodName`). `service/name` shapes (gRPC, MCP, JSON-RPC, GraphQL) drop the service prefix; route shapes (Pulsar's `pulsar/topic/<topic>/produce`, MQTT's `mqtt/<topic>/publish`) map onto the topic-and-op the plugin reads. Where a plugin cannot make sense of what it was sent, its error names the form it accepts.
 
 ```json
-POST /api/invoke
-{ "protocol": "grpc", "service": "demo.Greeter", "method": "SayHello", "messages": ["{}"] }
+POST /api/v1/invoke
+{ "serverUrl": "https://localhost:5001", "protocol": "grpc", "service": "demo.Greeter", "method": "SayHello", "messages": ["{}"] }
 ```
 
 ## Embedded vs. standalone
@@ -104,6 +106,6 @@ POST /api/invoke
 
 ## UI
 
-The browser UI is a single-page application packaged as static assets. Pure HTML, CSS, and JavaScript &mdash; no framework dependency. It talks to the API via standard HTTP and SSE.
+The browser UI is a single-page application packaged as static assets. Pure HTML, CSS, and JavaScript &mdash; no framework dependency. It talks to the API via standard HTTP, line-delimited JSON streams, SSE and WebSockets.
 
 See also: [Plugin architecture](plugin-architecture.md) · [Packages](packages.md) · [File formats](file-formats.md)

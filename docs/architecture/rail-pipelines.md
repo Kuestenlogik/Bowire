@@ -69,7 +69,7 @@ flowchart TB
     end
 
     DISC["Discover<br/>service + method catalogue"]
-    COMP["Compose<br/>request builder → /api/invoke"]
+    COMP["Compose<br/>request builder → /api/v1/invoke"]
     INT["Intercept<br/>captured flows + override rules"]
     REC["Recordings<br/>BowireRecording (.bwr)"]
     FLOW["Flows<br/>node-graph definition"]
@@ -127,7 +127,7 @@ flowchart TB
 - **Role**: the ad-hoc request builder (the v2.1 Hoppscotch-style surface).
 - **Pipeline**: *In:* a method + request config, from Discover or authored by
   hand; the Library sidebar holds Collections + Presets. *Processing:*
-  execution through `POST /api/invoke` and `POST /api/parallel`. *Out:*
+  execution through `POST /api/v1/invoke` and `POST /api/parallel`. *Out:*
   request/response envelopes, saved collection entries, history.
 - **Hand-offs (in)**: accepts drops of `application/x-bowire-method` (a Discover
   method) and `application/x-bowire-compose` (intra-Compose reorder) as request
@@ -142,7 +142,7 @@ flowchart TB
   hand-off hub in the workbench.
 - **Pipeline**: *In:* a session capture (`/api/recording/*`) or a HAR import.
   *Processing:* CRUD via `GET/POST/DELETE /api/recordings`; `replayRecording()`
-  drives one `/api/invoke` per unary step (streaming / channel steps are
+  drives one `/api/v1/invoke` per unary step (streaming / channel steps are
   flagged and skipped), emitting a coverage entry per step. *Out:* a
   **BowireRecording** (`.bwr`, versioned) — request + response per step, with a
   frame-semantics sidecar for widget-faithful replay.
@@ -165,7 +165,7 @@ flowchart TB
   (Request / Delay / Condition / Variable nodes).
 - **Pipeline**: *In:* nodes authored in the canvas, or a whole flow converted
   from a recording. *Processing:* no dedicated `/api/flows` surface — flow specs
-  persist per-workspace, node execution reuses `/api/invoke`. *Out:* a flow
+  persist per-workspace, node execution reuses `/api/v1/invoke`. *Out:* a flow
   definition run top-to-bottom with per-node PASS / FAIL.
 - **Hand-offs (in)**: `convertRecordingToFlow` from **Recordings**; drops onto
   the canvas.
@@ -195,7 +195,7 @@ flowchart TB
   (P50 / P90 / P99 / P99.9) + status distribution.
 - **Pipeline**: *In:* one of three spec shapes — single method, collection
   replay, or recording replay (or an Artillery / Postman / Bowire-envelope
-  import). *Processing:* `N runs × K concurrency` via `/api/invoke` +
+  import). *Processing:* `N runs × K concurrency` via `/api/v1/invoke` +
   `/api/parallel`; prev-run delta via `perf-diff.js`. Specs persist
   per-workspace (no `/api/benchmarks` route). *Out:* a benchmark spec + result
   series.

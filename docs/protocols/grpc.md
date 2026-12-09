@@ -87,8 +87,8 @@ How it works:
    - Field names that match a `{placeholder}` in the path → `Source = "path"`
    - For GET / DELETE / HEAD / OPTIONS, remaining fields → `Source = "query"`
    - For POST / PUT / PATCH, remaining fields → `Source = "body"`
-3. When the user clicks "HTTP", the JS sends the inline transcoded method info with the invoke request
-4. The `/api/invoke` endpoint resolves an `IInlineHttpInvoker` from the protocol registry — the REST plugin implements that interface and delegates to its existing `RestInvoker`
+3. When the user clicks "HTTP", the JS sends the inline transcoded method info (`transcodedMethod`: `httpMethod`, `httpPath`) with the invoke request
+4. The invoke call (`POST /api/v1/invoke`) resolves an `IInlineHttpInvoker` from the protocol registry — the REST plugin implements that interface and delegates to its existing `RestInvoker`
 5. The HTTP request is built and sent the same way OpenAPI-discovered REST methods are invoked
 
 ### Plugin boundary
@@ -97,12 +97,12 @@ Bowire keeps a clean plugin boundary here: **core has zero HTTP-invocation code*
 
 ```mermaid
 graph LR
-    A["JS toggle: HTTP"] -->|inline method info| B["/api/invoke"]
+    A["JS toggle: HTTP"] -->|inline method info| B["/api/v1/invoke"]
     B --> C{REST plugin loaded?}
     C -->|yes| D["BowireRestProtocol.InvokeHttpAsync"]
     D --> E["RestInvoker"]
     E -->|HttpClient| F["Target server"]
-    C -->|no| G["501 'install REST plugin'"]
+    C -->|no| G["501 UNIMPLEMENTED<br/>REST_PLUGIN_REQUIRED"]
 ```
 
 When the REST plugin **isn't** installed:

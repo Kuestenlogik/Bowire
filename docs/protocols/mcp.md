@@ -165,7 +165,7 @@ A tool can come with an interactive view, an [MCP App](https://github.com/modelc
 
 After such a tool is called, the response pane shows its view above the result:
 
-1. The workbench reads the `ui://` resource the way it reads any resource, through `/api/invoke`.
+1. The workbench reads the `ui://` resource the way it reads any resource, through `/api/v1/invoke`.
 2. It hosts the document at `/api/ui/mcp-apps/views/{id}`, under a policy built from the resource's `_meta.ui.csp`:
    - `connectDomains` becomes `connect-src`;
    - `resourceDomains` is added to scripts, styles, images, fonts and media;
@@ -175,7 +175,7 @@ After such a tool is called, the response pane shows its view above the result:
    A domain is accepted only as `scheme://host[:port]`, so a resource cannot add directives of its own. Nothing declared means nothing reached. The document runs in a sandbox (`allow-scripts allow-forms`) with an opaque origin, so it cannot read the workbench's cookies or storage.
 3. The workbench talks to the view with the `AppBridge` of `@modelcontextprotocol/ext-apps`. It answers `ui/initialize`, then sends the tool's input and result.
 
-   When the view calls a tool (`tools/call`) or reads a resource (`resources/read`), the call goes through `/api/invoke` with the environment's credentials, the allowlist and the audit, like a call made by hand.
+   When the view calls a tool (`tools/call`) or reads a resource (`resources/read`), the call goes through `/api/v1/invoke` with the environment's credentials, the allowlist and the audit, like a call made by hand.
 
    `ui/open-link` opens `http(s)` links in a new tab. `ui/notifications/size-changed` sizes the frame.
 
@@ -206,7 +206,7 @@ The check above says the app loads. A flow step can also **run** it ([#1071](htt
   "app": { "method": "tools/call", "params": { "name": "reserve", "arguments": { "berth": 4 } }, "timeoutMs": 10000 } }
 ```
 
-- The app runs with the call's input and result, hosted as the response pane hosts it: the same view URL, policy, sandbox and `AppBridge`, its own `tools/call` and `resources/read` going to the server through `/api/invoke`.
+- The app runs with the call's input and result, hosted as the response pane hosts it: the same view URL, policy, sandbox and `AppBridge`, its own `tools/call` and `resources/read` going to the server through `/api/v1/invoke`.
 - `params` is matched by containment: an object by the keys it names, an array by its elements, recursively; leave it out to accept any params.
 - The wait ends when the app sends the message, or at `timeoutMs` (default `Bowire:McpApps:TimeoutMs`, 10 s). `timeoutMs` counts from the app's first message, so a slow browser start does not eat it; starting the browser and loading the app are bounded on their own by `Bowire:McpApps:StartTimeoutMs` (30 s), after which the step fails with `app did not start`. A step that fails says what the app sent instead: `app did not send ui/message within 4 s; it sent: ui/initialize, ui/notifications/initialized, tools/call`.
 

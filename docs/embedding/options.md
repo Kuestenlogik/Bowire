@@ -138,13 +138,17 @@ flag funnels into the same list.)
 When `true`, the workbench is locked to its configured server URLs —
 **enforced on the server, not just in the UI**. The server-URL input is
 read-only, and every endpoint that dials a caller-named target refuses
-any other URL with `403 Forbidden` and a problem-details body
-(`type: urn:bowire:target-not-allowed`) before a single byte goes out:
+any other URL with `403 Forbidden` before a single byte goes out. The
+other endpoints answer with a problem-details body
+(`type: urn:bowire:target-not-allowed`); a call through
+`bowire.invoke.v1.Invoke` answers with a `google.rpc.Status`
+(`PERMISSION_DENIED`, reason `TARGET_NOT_ALLOWED`), and the channel
+WebSocket closes with code 4007:
 
 | Endpoint | Target it checks |
 |---|---|
-| `POST /api/invoke`, `GET /api/invoke/stream` | `?serverUrl=` (or the default target) |
-| `POST /api/channel/open` | `?serverUrl=` |
+| `POST /api/v1/invoke`, `/api/v1/invoke:prepare`, `/api/v1/invoke:stream` | `serverUrl` in the body (or the default target) |
+| `/api/v1/channel` (WebSocket) | `serverUrl` of the `open` message's call |
 | `GET /api/services` | `?serverUrl=` |
 | `POST /api/security/fuzz` | `target` and `target` + `httpPath` |
 | `POST /api/parallel/start-local`, `POST /api/parallel/start` | every `targets[].url` |

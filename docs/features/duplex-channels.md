@@ -53,4 +53,18 @@ For client-streaming methods, the channel allows sending multiple messages befor
 | SignalR | Yes | Yes |
 | SSE | No (server-to-client only) | No |
 
+## Technical Implementation
+
+A channel is the `Channel` rpc of the gRPC service `bowire.invoke.v1.Invoke`. Native gRPC clients call it as a bidirectional stream; the workbench uses its HTTP form, a WebSocket at `/bowire/api/v1/channel` that carries one proto-JSON message per text frame.
+
+The client sends:
+
+| Message | Description |
+|---------|-------------|
+| `{"open":{"call":{…},"methodType":"Duplex"}}` | The call to open (`serverUrl`, `protocol`, `service`, `method`, `metadata`, as for `/api/v1/invoke`), with `methodType` `Duplex` or `ClientStreaming`; the first message, sent once |
+| `{"send":"<json>"}` | One request message, as a JSON string |
+| `{"close":true}` | No more sends; responses keep coming until the channel is done |
+
+The server answers with `{"opened":{…}}` (`clientStreaming`, `serverStreaming`, and a negotiated `subProtocol` where the protocol has one), `{"frame":{…}}` per response, `{"sent":{"sequence":n}}` per message sent, and `{"done":{"sentCount":…,"durationMs":…}}` when the response stream ends. The socket closes with 1000 on success; otherwise with 4000 plus the gRPC status code (4003 for `INVALID_ARGUMENT`, 4007 for a target the server refuses), after a last text frame with the `google.rpc.Status`.
+
 See also: [Streaming](streaming.md), [gRPC Protocol](../protocols/grpc.md)

@@ -68,7 +68,7 @@ ctx.request.headers.set('Authorization', 'Bearer ' + login.json().access_token);
 
 A request by `url` is an HTTP request (`method` defaults to `GET`; a `body` object is sent as JSON). Any other protocol is named like a call: `{ protocol: 'grpc', serverUrl, service, method, body, headers }`. The answer has `status`, `body`, `headers`, `durationMs` and `json()`; a request that could not be made at all fails the script with the reason.
 
-The request takes the path every call takes: in the workbench `/api/invoke`, with its target policy, recording and redaction; in `bowire test` and `bowire call` the loaded protocol plugins; over MCP the same plugins, held to the tool's allowlist. A script may send up to `Bowire:Scripting:MaxRequests` of them (10). The time limit counts the script's own running, not the wait for an answer.
+The request takes the path every call takes: in the workbench the invoke rpc (`POST /api/v1/invoke`), which the server holds to its target policy (recording and redaction are the workbench's, done in the browser, not by the server); in `bowire test` and `bowire call` the loaded protocol plugins; over MCP the same plugins, held to the tool's allowlist. A script may send up to `Bowire:Scripting:MaxRequests` of them (10). The time limit counts the script's own running, not the wait for an answer.
 
 ## In `bowire test`
 

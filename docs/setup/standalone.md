@@ -115,13 +115,15 @@ for runtime feature switches inside an already-loaded plugin.
 ### Restricting targets (`--url` lock, `--allowed-server-url`, `--allowed-auth-url`)
 
 Starting Bowire with `--url` locks the workbench to those URLs. The lock
-is enforced **server-side**: `/api/invoke`, `/api/invoke/stream`,
-`/api/channel/open`, `/api/services`, `/api/security/fuzz`,
+is enforced **server-side**: every call through `bowire.invoke.v1.Invoke`
+(`/api/v1/invoke`, `/api/v1/invoke:stream`, the `/api/v1/channel`
+WebSocket and native gRPC), `/api/services`, `/api/security/fuzz`,
 `/api/network/test` and the `/api/parallel/*` runs refuse any other target
-with `403 Forbidden`
-(problem type `urn:bowire:target-not-allowed`) before dialing it — so a
-Bowire reachable by other people cannot be used to reach cloud metadata
-endpoints or internal hosts through `?serverUrl=…`.
+with `403 Forbidden` before dialing it — a call with a `google.rpc.Status`
+of reason `TARGET_NOT_ALLOWED`, the other endpoints with problem type
+`urn:bowire:target-not-allowed` — so a Bowire reachable by other people
+cannot be used to reach cloud metadata endpoints or internal hosts
+through a caller-chosen `serverUrl`.
 
 To allow further targets, add them with `--allowed-server-url` (repeat or
 comma-separate) or `Bowire:AllowedServerUrls`. On its own, without

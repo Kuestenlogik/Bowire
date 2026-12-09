@@ -101,7 +101,7 @@ Saving captures the full request — protocol, URL / service / method, body, hea
 
 ## Executing the request
 
-Click **Send** (or press `Ctrl+Enter`) to execute. Compose routes through the same `/api/invoke` endpoint the Discover rail uses, so all protocol-specific handling, `{{var}}` substitution, auth helpers, and response rendering work identically.
+Click **Send** (or press `Ctrl+Enter`) to execute. Compose routes through the same `/api/v1/invoke` call the Discover rail uses, so all protocol-specific handling, `{{var}}` substitution, auth helpers, and response rendering work identically.
 
 The response appears in the right-side response pane — the same JSON viewer with line numbers, gutter chevrons, and the Hoppscotch-parity toolbar (Expand all / Collapse all / Wrap / Search / Copy / Download) the Discover rail uses. For streaming method-types the action button adapts to **Subscribe** / **Connect** / **Stop** and the response pane shows the live state badge (`● Subscribed — 0 msgs` → `● Receiving — 42 msgs` → `○ Closed`).
 

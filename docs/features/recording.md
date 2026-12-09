@@ -74,8 +74,8 @@ across Dev / Staging / Prod: switch your env selector, hit replay,
 the same scenario runs against the new target.
 
 Streaming and channel methods are flagged with their `methodType`
-and skipped during replay (the SSE / channel endpoints aren't routed
-through `/api/invoke` so the replay path doesn't dispatch them).
+and skipped during replay (the replay path sends unary calls through
+`/api/v1/invoke` only; it doesn't open streams or channels).
 
 ### Play a recorded stream back into a system
 

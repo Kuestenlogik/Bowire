@@ -83,6 +83,7 @@ every other workbench endpoint. A host that mounts the receiver itself with
 | `GET /api/traces/{traceId}?pageSize=&pageToken=` | The trace's entries (calls, frames and spans), in the order they were seen. Paged by sequence number, so entries added while you page are neither repeated nor skipped. |
 | `GET /api/traces/{traceId}/timeline` | The trace as a recording, and its timeline model, as `POST /api/recordings/correlate` returns it. |
 
-`/api/invoke` names the trace a call went out in as `trace_id`. A stream
-(`/api/invoke/stream`) names it in a `trace` event before the first frame, and
-each frame that carries a trace context names its own as `traceId`.
+`POST /api/v1/invoke` names the trace a call went out in as `traceId`. A
+stream (`POST /api/v1/invoke:stream`) names it in a `{"traceId":"…"}` line
+before the first frame, and each frame that carries a trace context names its
+own as `traceId`.

@@ -35,7 +35,7 @@ Each iteration runs through the **full Bowire pipeline**:
 - Auth helper from the active environment -- including JWT signing and OAuth token caching
 - Whatever metadata you set in the Metadata tab
 
-Latency is measured as the wall-clock time from the moment the `/api/invoke` request leaves the browser to the moment the JSON response comes back. This includes Bowire's server-side dispatch overhead, but in practice that's small relative to gRPC round-trip time.
+Latency is measured as the wall-clock time from the moment the `/api/v1/invoke` request leaves the browser to the moment the JSON response comes back. This includes Bowire's server-side dispatch overhead, but in practice that's small relative to gRPC round-trip time.
 
 Failed calls (network errors, exceptions, error responses) **do not count** toward the latency stats -- they're tracked separately in the success / failed counters and the status distribution.
 

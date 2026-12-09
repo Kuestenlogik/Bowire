@@ -36,6 +36,9 @@ Each secret store is a package of its own (`bowire plugin install Kuestenlogik.B
 `{{akv.my-vault/db-password}}` reads a secret from Azure Key Vault, its current version or one named, signing in with `DefaultAzureCredential` (`Kuestenlogik.Bowire.Secrets.AzureKeyVault`, #1158).
 The Compose request builder now also reads `{{keyring.…}}` references before it sends.
 
+### Calls go through gRPC (#1167)
+Every call of the workbench, MCP and the CLI now goes through one service, `bowire.invoke.v1.Invoke`, with the same target policy, tracing and errors whichever way it arrives. Over HTTP it is `POST /api/v1/invoke`, `/api/v1/invoke:prepare` and `/api/v1/invoke:stream` (line-delimited JSON); client-streaming and duplex calls run over a WebSocket at `/api/v1/channel`; native gRPC reaches the same rpcs. A refusal names its reason (`details[0].reason`, for example `TARGET_NOT_ALLOWED` with the setting that allows the target).
+
 ### The public API is documented (#782)
 Every public type and member of the packages carries an XML doc comment, so IntelliSense explains what it is and does. A public member without one now fails the build.
 
@@ -63,3 +66,18 @@ Types that only Bowire itself, its CLI or its tests used are now `internal`. Non
 - **Protocol.Rest:** `RestProbeLog`, `RestProbeLogLevel` and `RestProbeLogEntry`.
 
 Lint rules, rail contributions, CLI commands and catalogue providers are still found the same way; a plugin brings its own through the public interfaces (`IBowireLintRule`, `IBowireCliCommand`, …).
+
+### `/api/invoke` and `/api/channel` are gone (#1167)
+
+The hand-written call routes are replaced by `bowire.invoke.v1`:
+
+| Before | Now |
+|---|---|
+| `POST /api/invoke?serverUrl=…` | `POST /api/v1/invoke`, `serverUrl` in the body |
+| `POST /api/invoke/prepare?serverUrl=…` | `POST /api/v1/invoke:prepare` |
+| `GET /api/invoke/stream?…` (Server-Sent Events) | `POST /api/v1/invoke:stream`, one JSON object per line: the trace id, then `{"frame":…}`; a failure ends it with a `google.rpc.Status` line |
+| `POST /api/channel/open`, `…/{id}/send`, `…/{id}/close`, `GET …/{id}/responses` | one WebSocket at `/api/v1/channel`: `{"open":…}`, `{"send":…}`, `{"close":true}` in; `opened`, `frame`, `sent`, `done` out; a failure closes with 4000 + the gRPC code |
+
+Fields are camelCase (`durationMs`, `traceId`), and proto JSON refuses `null`: leave a field out instead. Errors are a `google.rpc.Status` (`code`, `message`, `details[0].reason` and `metadata`) instead of a problem document.
+
+Migration: a host that maps Bowire calls `services.AddBowire()`, which registers the service. Scripts and tools that called the old routes post the call to `/api/v1/invoke`. Benchmark exports (k6, Artillery) from an earlier version post to the old route: export them again.

@@ -34,7 +34,7 @@ on the right (one tab per open request).
 flowchart LR
     IN["Method + request config<br/>(from Discover, a collection, or authored by hand)"]
     FORM["Schema-backed form / raw JSON<br/>+ metadata headers + auth + variables"]
-    INV["POST /api/invoke<br/>POST /api/parallel"]
+    INV["POST /api/v1/invoke<br/>POST /api/parallel"]
     OUT["Response envelope<br/>+ history entry"]
 
     IN --> FORM --> INV --> OUT
@@ -47,7 +47,7 @@ flowchart LR
   editor](form-json-input.md); you set metadata headers, [authentication](authentication.md),
   and `{{variable}}` substitutions. Per-protocol layouts adapt the pane (a REST
   path+verb+query row, a gRPC service/method selector, a GraphQL query editor, …).
-- **Invoke** — the call goes out over `POST /api/invoke` (single) or
+- **Invoke** — the call goes out over `POST /api/v1/invoke` (single) or
   `POST /api/parallel` (N-at-once). Variable substitution runs on the body first.
 - **Out** — the response lands in the response pane (syntax-highlighted, with
   the streaming log for streaming methods) and a history entry is recorded.
