@@ -164,6 +164,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 |---|---|---|---|---|
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
 | [1167](https://github.com/Kuestenlogik/Bowire/issues/1167) | Bowire | [bowire.invoke.v1: calls through gRPC, REST transcoded, channels over WebSocket](#issue-kuestenlogik-bowire-1167) | ⬜ Backlog |  |
+| [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
+| [1169](https://github.com/Kuestenlogik/Bowire/issues/1169) | Bowire | [bowire.invoke.v1: honour a call deadline](#issue-kuestenlogik-bowire-1169) | ⬜ Backlog |  |
 
 ## Details
 
@@ -572,6 +574,14 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 #### <a id="issue-kuestenlogik-bowire-1167"></a>⬜ Backlog · [#1167](https://github.com/Kuestenlogik/Bowire/issues/1167) bowire.invoke.v1: calls through gRPC, REST transcoded, channels over WebSocket
 
 Calls from the workbench, MCP and the CLI went through hand-written HTTP routes (`/api/invoke`, `/api/invoke/prepare`, `/api/invoke/stream` as SSE, `/api/channel/*`) with their own copies of the dispatch rules. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1167)
+
+#### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
+
+Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
+
+#### <a id="issue-kuestenlogik-bowire-1169"></a>⬜ Backlog · [#1169](https://github.com/Kuestenlogik/Bowire/issues/1169) bowire.invoke.v1: honour a call deadline
+
+The gRPC request builder has a deadline input (`deadlineMs`). The old `/api/invoke` body dropped it silently; `InvokeRequest` (#1167) has no such field, so the workbench no longer sends it. The input has no effect. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1169)
 
 ---
 
