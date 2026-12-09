@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Kuestenlogik.Bowire.IntegrationTests.Nats;
 using Kuestenlogik.Bowire.Protocol.Nats;
+using Kuestenlogik.Bowire.Testing;
 using NATS.Client.Core;
 using NATS.Client.JetStream;
 using NATS.Client.JetStream.Models;
@@ -63,6 +64,8 @@ public sealed class NatsJetStreamRoundTripTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        // #1163 — Testcontainers checks for Docker once per process; it asks a woken engine.
+        await DockerEngine.AwakeAsync(TestContext.Current.CancellationToken);
         _container = new NatsBuilder("nats:2.10-alpine").Build();
         // No start deadline: the readiness check is the wait, and it fails on its own when the container dies.
         await _container.StartAsync();

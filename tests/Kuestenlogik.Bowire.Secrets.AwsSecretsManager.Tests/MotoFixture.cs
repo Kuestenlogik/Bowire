@@ -7,6 +7,7 @@ using Amazon.SecretsManager.Model;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Kuestenlogik.Bowire.Secrets.AwsSecretsManager.Tests;
+using Kuestenlogik.Bowire.Testing;
 
 [assembly: AssemblyFixture(typeof(MotoFixture))]
 
@@ -23,10 +24,7 @@ internal sealed class MotoFixture : IAsyncLifetime
 
     private static MotoFixture? s_current;
 
-    private readonly IContainer _moto = new ContainerBuilder("motoserver/moto:5.2.7")
-        .WithPortBinding(Port, assignRandomHostPort: true)
-        .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(Port).ForPath("/moto-api/")))
-        .Build();
+    private IContainer? _moto;
 
     /// <summary>The running server; set before the first test of the assembly.</summary>
     public static MotoFixture Current => s_current ?? throw new InvalidOperationException("The moto fixture has not started.");
@@ -38,6 +36,12 @@ internal sealed class MotoFixture : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         var ct = TestContext.Current.CancellationToken;
+        // #1163 — Testcontainers checks for Docker once per process; it asks a woken engine.
+        await DockerEngine.AwakeAsync(ct);
+        _moto = new ContainerBuilder("motoserver/moto:5.2.7")
+            .WithPortBinding(Port, assignRandomHostPort: true)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(Port).ForPath("/moto-api/")))
+            .Build();
         await _moto.StartAsync(ct);
         Endpoint = $"http://{_moto.Hostname}:{_moto.GetMappedPublicPort(Port)}";
 
@@ -63,7 +67,10 @@ internal sealed class MotoFixture : IAsyncLifetime
         s_current = this;
     }
 
-    public async ValueTask DisposeAsync() => await _moto.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        if (_moto is not null) await _moto.DisposeAsync();
+    }
 
     /// <summary>A client for the server, built explicitly rather than from the environment.</summary>
     public AmazonSecretsManagerClient Client(string? endpoint = null)

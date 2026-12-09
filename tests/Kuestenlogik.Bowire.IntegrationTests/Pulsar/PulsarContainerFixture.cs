@@ -1,6 +1,7 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
+using Kuestenlogik.Bowire.Testing;
 using Testcontainers.Pulsar;
 
 namespace Kuestenlogik.Bowire.IntegrationTests.Pulsar;
@@ -29,8 +30,7 @@ public sealed class PulsarContainerFixture : IAsyncLifetime
     // Pin the image — Testcontainers.Pulsar 4.12 deprecated the
     // parameterless ctor; the 3.3.x line is the latest GA at the time
     // of writing and matches the Bowire.Samples/protocols/Pulsar compose pin.
-    private readonly PulsarContainer _container =
-        new PulsarBuilder("apachepulsar/pulsar:3.3.0").Build();
+    private PulsarContainer? _container;
 
     /// <summary>The <c>pulsar://...</c> URL the plugin can use as serverUrl
     /// for produce / subscribe operations (binary protocol).</summary>
@@ -44,11 +44,14 @@ public sealed class PulsarContainerFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        // #1163 — Testcontainers checks for Docker once per process; it asks a woken engine.
+        await DockerEngine.AwakeAsync(TestContext.Current.CancellationToken);
+        _container = new PulsarBuilder("apachepulsar/pulsar:3.3.0").Build();
         await _container.StartAsync();
         BrokerUrl = _container.GetBrokerAddress();
         AdminUrl = "http://localhost:" + _container.GetMappedPublicPort(8080)
             .ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    public ValueTask DisposeAsync() => _container.DisposeAsync();
+    public ValueTask DisposeAsync() => _container?.DisposeAsync() ?? ValueTask.CompletedTask;
 }

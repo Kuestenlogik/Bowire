@@ -5,6 +5,7 @@ using System.Text.Json;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Kuestenlogik.Bowire.Protocol.Mqtt;
+using Kuestenlogik.Bowire.Testing;
 using Xunit;
 
 namespace Kuestenlogik.Bowire.IntegrationTests;
@@ -58,6 +59,8 @@ public sealed class MqttBrokerRoundTripTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        // #1163 — Testcontainers checks for Docker once per process; it asks a woken engine.
+        await DockerEngine.AwakeAsync(TestContext.Current.CancellationToken);
         _container = new ContainerBuilder("eclipse-mosquitto:2")
             .WithPortBinding(MqttPort, assignRandomHostPort: true)
             // The official image expects /mosquitto/config/mosquitto.conf

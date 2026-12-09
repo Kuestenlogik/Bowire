@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Kuestenlogik.Bowire.Secrets.Vault.Tests;
+using Kuestenlogik.Bowire.Testing;
 using Testcontainers.Vault;
 using VaultSharp;
 using VaultSharp.V1.AuthMethods.Token;
@@ -22,7 +23,7 @@ internal sealed class VaultFixture : IAsyncLifetime
 {
     public const string RootToken = "bowire-dev-root";
 
-    private readonly VaultContainer _vault = new VaultBuilder("hashicorp/vault:2.2").WithRootToken(RootToken).Build();
+    private VaultContainer? _vault;
 
     private static VaultFixture? s_current;
 
@@ -33,6 +34,9 @@ internal sealed class VaultFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        // #1163 — Testcontainers checks for Docker once per process; it asks a woken engine.
+        await DockerEngine.AwakeAsync(TestContext.Current.CancellationToken);
+        _vault = new VaultBuilder("hashicorp/vault:2.2").WithRootToken(RootToken).Build();
         await _vault.StartAsync(TestContext.Current.CancellationToken);
         Address = _vault.GetBaseAddress().TrimEnd('/');
 
@@ -54,7 +58,10 @@ internal sealed class VaultFixture : IAsyncLifetime
         s_current = this;
     }
 
-    public async ValueTask DisposeAsync() => await _vault.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        if (_vault is not null) await _vault.DisposeAsync();
+    }
 
     /// <summary>An environment for one test, without touching the process's.</summary>
     public Func<string, string?> Environment_(params (string Name, string Value)[] overrides)
