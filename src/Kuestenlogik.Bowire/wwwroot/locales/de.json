@@ -3006,6 +3006,7 @@
   "compare.descriptionUpdated": "Beschreibung geändert",
   "proxyTool.stopping": "Wird beendet…",
   "common.networkError": "Netzwerkfehler.",
+  "invoke.channelLost": "Die Verbindung zum Kanal ist abgebrochen, bevor er fertig war.",
   "invocation.customOverride": "eigener Override",
   "invocation.schemaUrl": "Schema-URL",
   "ai.saveFailed": "Sichern fehlgeschlagen",

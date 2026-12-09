@@ -1,0 +1,282 @@
+// The workbench's client for bowire.invoke.v1: the transcoded Invoke,
+// PrepareInvoke and InvokeStream over fetch, and the Channel rpc over its
+// WebSocket form. Same compileFragment harness as the sibling suites (#367);
+// fetch and WebSocket are fakes handed in as host names.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { compileFragment } from './_load-fragment.mjs';
+
+const _load = compileFragment(
+    '../../../src/Kuestenlogik.Bowire/wwwroot/js/invoke-client.js',
+    ['config', 'fetch', 'WebSocket', 'location'],
+    `
+    return {
+        bowireInvoke: bowireInvoke,
+        bowireInvokeStream: bowireInvokeStream,
+        bowirePrepareInvoke: bowirePrepareInvoke,
+        bowireOpenChannel: bowireOpenChannel,
+        BowireCallError: BowireCallError
+    };
+`);
+
+/** A Response-like object whose body arrives in the given text chunks. */
+function response(status, chunks, opts) {
+    const encoder = new TextEncoder();
+    const list = Array.isArray(chunks) ? chunks : [chunks];
+    return {
+        ok: status >= 200 && status < 300,
+        status,
+        headers: { get: () => 'application/json' },
+        text: async () => list.join(''),
+        json: async () => JSON.parse(list.join('')),
+        body: {
+            getReader() {
+                let i = 0;
+                return {
+                    async read() {
+                        if (opts && opts.abortAt === i) {
+                            const err = new Error('aborted');
+                            err.name = 'AbortError';
+                            throw err;
+                        }
+                        if (i >= list.length) return { done: true, value: undefined };
+                        return { done: false, value: encoder.encode(list[i++]) };
+                    },
+                    releaseLock() {},
+                    cancel: async () => {},
+                };
+            },
+        },
+    };
+}
+
+function load(fetchImpl, WebSocketImpl) {
+    const calls = [];
+    const fetch = async (url, init) => {
+        calls.push({ url, init });
+        return fetchImpl(url, init);
+    };
+    const api = _load({
+        config: { prefix: '/bowire' },
+        fetch,
+        WebSocket: WebSocketImpl,
+        location: { protocol: 'http:', host: 'localhost:5180' },
+    });
+    api.calls = calls;
+    return api;
+}
+
+const call = { serverUrl: 'http://svc', service: 'pkg.Svc', method: 'Do', messages: ['{}'] };
+
+test('invoke parses camelCase response', async () => {
+    const api = load(() => response(200, JSON.stringify({ response: '{"ok":true}', durationMs: '7', status: 'OK', traceId: 't1' })));
+
+    const result = await api.bowireInvoke(call, { workspaceQuery: '?workspaceId=w1' });
+
+    assert.equal(result.response, '{"ok":true}');
+    assert.equal(result.durationMs, 7); // proto JSON sends int64 as a string
+    assert.equal(result.traceId, 't1');
+    assert.equal(api.calls[0].url, '/bowire/api/v1/invoke?workspaceId=w1');
+    assert.equal(api.calls[0].init.method, 'POST');
+    assert.deepEqual(JSON.parse(api.calls[0].init.body), call);
+});
+
+test('invoke maps error JSON to BowireCallError with reason', async () => {
+    const api = load(() => response(400, JSON.stringify({
+        code: 9,
+        message: "The requested protocol 'mqtt' isn't loaded.",
+        details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'NO_PLUGIN', domain: 'bowire.dev', metadata: { loadedProtocols: 'grpc' } }],
+    })));
+
+    await assert.rejects(api.bowireInvoke(call), (err) => {
+        assert.ok(err instanceof api.BowireCallError);
+        assert.equal(err.code, 9);
+        assert.equal(err.reason, 'NO_PLUGIN');
+        assert.equal(err.details.loadedProtocols, 'grpc');
+        assert.equal(err.httpStatus, 400);
+        assert.match(err.message, /isn't loaded/);
+        return true;
+    });
+});
+
+test('invoke maps a non-JSON failure to BowireCallError', async () => {
+    const api = load(() => ({ ok: false, status: 502, headers: { get: () => 'text/plain' }, text: async () => 'Bad gateway', json: async () => { throw new Error('not json'); } }));
+
+    await assert.rejects(api.bowireInvoke(call), (err) => {
+        assert.equal(err.httpStatus, 502);
+        assert.equal(err.reason, null);
+        assert.match(err.message, /Bad gateway/);
+        return true;
+    });
+});
+
+test('prepare posts to invoke:prepare', async () => {
+    const api = load(() => response(200, JSON.stringify({ httpMethod: 'POST', url: 'http://svc/Do', headers: { a: 'b' }, body: '<x/>' })));
+
+    const prepared = await api.bowirePrepareInvoke(call);
+
+    assert.equal(prepared.httpMethod, 'POST');
+    assert.equal(api.calls[0].url, '/bowire/api/v1/invoke:prepare');
+});
+
+test('stream delivers traceId then frames across chunk boundaries', async () => {
+    const api = load(() => response(200, [
+        '{"traceId":"t1"}\n{"frame":{"data":"{\\"n\\":0}"}}\n{"fra',
+        'me":{"index":1,"data":"{\\"n\\":1}","timestampMs":"12"}}\n',
+    ]));
+    const seen = [];
+
+    await api.bowireInvokeStream(call, {
+        onTraceId: (id) => seen.push(['trace', id]),
+        onFrame: (frame) => seen.push(['frame', frame.index, frame.data, frame.timestampMs]),
+    });
+
+    assert.deepEqual(seen, [
+        ['trace', 't1'],
+        ['frame', 0, '{"n":0}', 0],
+        ['frame', 1, '{"n":1}', 12],
+    ]);
+    assert.equal(api.calls[0].url, '/bowire/api/v1/invoke:stream');
+});
+
+test('stream rejects on trailing error line', async () => {
+    const api = load(() => response(200, [
+        '{"traceId":"t1"}\n{"frame":{"data":"a"}}\n',
+        '{"code":14,"message":"stream boom","details":[{"reason":"UPSTREAM_ERROR"}]}\n',
+    ]));
+    const frames = [];
+
+    await assert.rejects(api.bowireInvokeStream(call, { onFrame: (f) => frames.push(f.data) }), (err) => {
+        assert.equal(err.code, 14);
+        assert.equal(err.reason, 'UPSTREAM_ERROR');
+        assert.match(err.message, /stream boom/);
+        return true;
+    });
+    assert.deepEqual(frames, ['a']);
+});
+
+test('stream abort via signal resolves without error', async () => {
+    const controller = new AbortController();
+    const api = load(() => response(200, ['{"traceId":"t1"}\n', '{"frame":{"data":"a"}}\n'], { abortAt: 1 }));
+
+    await api.bowireInvokeStream(call, { signal: controller.signal });
+
+    assert.equal(api.calls[0].init.signal, controller.signal);
+});
+
+test('stream rejects with BowireCallError when the rpc fails before the first frame', async () => {
+    const api = load(() => response(403, JSON.stringify({ code: 7, message: 'Refused', details: [{ reason: 'TARGET_NOT_ALLOWED' }] })));
+
+    await assert.rejects(api.bowireInvokeStream(call, {}), (err) => err.reason === 'TARGET_NOT_ALLOWED' && err.httpStatus === 403);
+});
+
+/** A WebSocket fake: records what is sent, lets the test play the server. */
+function fakeSocketClass() {
+    const sockets = [];
+    class FakeWebSocket {
+        constructor(url) {
+            this.url = url;
+            this.sent = [];
+            this.readyState = 0;
+            sockets.push(this);
+        }
+        send(text) { this.sent.push(JSON.parse(text)); }
+        close(code) { this.closedWith = code; this.readyState = 3; }
+        // The server's side.
+        serverOpen() { this.readyState = 1; this.onopen && this.onopen({}); }
+        serverSend(obj) { this.onmessage && this.onmessage({ data: JSON.stringify(obj) }); }
+        serverClose(code, reason) { this.readyState = 3; this.onclose && this.onclose({ code, reason: reason || '' }); }
+    }
+    FakeWebSocket.OPEN = 1;
+    return { FakeWebSocket, sockets };
+}
+
+test('channel opens, sends, and reports frames, acks and done', () => {
+    const { FakeWebSocket, sockets } = fakeSocketClass();
+    const api = load(() => { throw new Error('no fetch'); }, FakeWebSocket);
+    const seen = [];
+
+    const channel = api.bowireOpenChannel(call, 'Duplex', {
+        onOpened: (o) => seen.push(['opened', o.clientStreaming]),
+        onFrame: (f) => seen.push(['frame', f.data]),
+        onSent: (s) => seen.push(['sent', s.sequence]),
+        onDone: (d) => seen.push(['done', d.sentCount]),
+        onError: (e) => seen.push(['error', e.code]),
+    }, { workspaceQuery: '?workspaceId=w1' });
+    channel.send('{"text":"hi"}'); // queued until the socket is open
+    const socket = sockets[0];
+    socket.serverOpen();
+    channel.close();
+    socket.serverSend({ opened: { clientStreaming: true } });
+    socket.serverSend({ sent: { sequence: 1 } });
+    socket.serverSend({ frame: { data: '{"text":"hi"}' } });
+    socket.serverSend({ done: { sentCount: 1 } });
+    socket.serverClose(1000);
+
+    assert.equal(socket.url, 'ws://localhost:5180/bowire/api/v1/channel?workspaceId=w1');
+    assert.deepEqual(socket.sent, [
+        { open: { call, methodType: 'Duplex' } },
+        { send: '{"text":"hi"}' },
+        { close: true },
+    ]);
+    assert.deepEqual(seen, [['opened', true], ['sent', 1], ['frame', '{"text":"hi"}'], ['done', 1]]);
+});
+
+test('channel close code 4003 reports InvalidArgument', () => {
+    const { FakeWebSocket, sockets } = fakeSocketClass();
+    const api = load(() => { throw new Error('no fetch'); }, FakeWebSocket);
+    const errors = [];
+
+    api.bowireOpenChannel(call, 'Duplex', { onError: (e) => errors.push(e) });
+    sockets[0].serverOpen();
+    sockets[0].serverClose(4003, 'The first channel message must be');
+
+    assert.equal(errors.length, 1);
+    assert.ok(errors[0] instanceof api.BowireCallError);
+    assert.equal(errors[0].code, 3);
+    assert.match(errors[0].message, /first channel message/);
+});
+
+test('channel error prefers the status frame over the truncated close reason', () => {
+    const { FakeWebSocket, sockets } = fakeSocketClass();
+    const api = load(() => { throw new Error('no fetch'); }, FakeWebSocket);
+    const errors = [];
+
+    api.bowireOpenChannel(call, 'Duplex', { onError: (e) => errors.push(e) });
+    sockets[0].serverOpen();
+    sockets[0].serverSend({ code: 7, message: 'Refused: http://x. Pass --allowed-server-url', details: [{ reason: 'TARGET_NOT_ALLOWED', metadata: { target: 'http://x' } }] });
+    sockets[0].serverClose(4007, 'Refused: http://...');
+
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0].code, 7);
+    assert.equal(errors[0].reason, 'TARGET_NOT_ALLOWED');
+    assert.match(errors[0].message, /--allowed-server-url/);
+});
+
+test('channel abort closes the socket without reporting an error', () => {
+    const { FakeWebSocket, sockets } = fakeSocketClass();
+    const api = load(() => { throw new Error('no fetch'); }, FakeWebSocket);
+    const errors = [];
+
+    const channel = api.bowireOpenChannel(call, 'Duplex', { onError: (e) => errors.push(e) });
+    sockets[0].serverOpen();
+    channel.abort();
+    sockets[0].serverClose(1006);
+
+    assert.equal(sockets[0].closedWith, 1000);
+    assert.deepEqual(errors, []);
+});
+
+test('channel lost connection reports Unavailable', () => {
+    const { FakeWebSocket, sockets } = fakeSocketClass();
+    const api = load(() => { throw new Error('no fetch'); }, FakeWebSocket);
+    const errors = [];
+
+    api.bowireOpenChannel(call, 'Duplex', { onError: (e) => errors.push(e) });
+    sockets[0].serverOpen();
+    sockets[0].serverClose(1006);
+
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0].code, 14);
+});

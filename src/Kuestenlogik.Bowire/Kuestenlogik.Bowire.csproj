@@ -195,6 +195,10 @@
     <!-- #676 - the JSONPath resolver; the C# twin is Paths/BowireJsonPath.cs. -->
     <BowireJsFragment Include="wwwroot\js\json-path.js" />
     <BowireJsFragment Include="wwwroot\js\invocation-url.js" />
+    <!-- Slice 0 of the onboardapi work - the client for bowire.invoke.v1 (invoke,
+         stream, prepare, channel). Needs config.prefix from prologue.js and t()
+         from i18n.js; every caller of a plugin call comes after it. -->
+    <BowireJsFragment Include="wwwroot\js\invoke-client.js" />
     <BowireJsFragment Include="wwwroot\js\workspace-templates.js" />
     <BowireJsFragment Include="wwwroot\js\history-env.js" />
     <!-- #95 - Header Library. Named, scoped header sets merged under the

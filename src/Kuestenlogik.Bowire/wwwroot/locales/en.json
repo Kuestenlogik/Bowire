@@ -3008,6 +3008,7 @@
   "compare.descriptionUpdated": "description updated",
   "proxyTool.stopping": "Stopping…",
   "common.networkError": "Network error.",
+  "invoke.channelLost": "The connection to the channel was lost before it finished.",
   "invocation.customOverride": "custom override",
   "invocation.schemaUrl": "schema URL",
   "ai.saveFailed": "save failed",
