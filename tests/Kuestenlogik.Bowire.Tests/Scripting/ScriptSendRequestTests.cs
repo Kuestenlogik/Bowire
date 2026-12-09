@@ -47,6 +47,30 @@ public sealed class ScriptSendRequestTests
     }
 
     [Fact]
+    public async Task A_Script_Is_Charged_Only_For_Its_Own_Work()
+    {
+        // #1164 — the runner's start-up (parsing its runtime, compiling the
+        // engine's code) is not the script's time: a login script fits in a
+        // budget far below that start-up, also as the first script of a
+        // process, where it took 200-300 ms of the budget before.
+        var registry = new BowireProtocolRegistry();
+        registry.Register(new TokenProtocol());
+        var session = new BowireScriptSession(new BowireScriptLimits { Timeout = TimeSpan.FromMilliseconds(50) }, new JintScriptRunner())
+        {
+            SendRequest = BowireScriptSender.Through(registry),
+        };
+        var request = new BowireScriptRequest { Url = "http://api.local/orders", Method = "GET" };
+
+        var failure = await session.RunPreAsync(
+            "var res = await ctx.sendRequest({ protocol: 'token', serverUrl: 'http://auth.local', service: 'Auth', method: 'Login', body: { user: 'ada' } });"
+            + " ctx.request.headers.set('Authorization', 'Bearer ' + res.json().token);",
+            "rest", "Orders", "List", request, new Dictionary<string, string>(), new List<string>(), Ct);
+
+        Assert.Null(failure);
+        Assert.Equal("Bearer t-ada", request.Headers["Authorization"]);
+    }
+
+    [Fact]
     public async Task A_Plugin_That_Is_Not_Loaded_Fails_The_Script_With_The_Reason()
     {
         var (session, _) = Session();

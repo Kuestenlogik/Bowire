@@ -37,6 +37,26 @@ public sealed class JintScriptRunner : IBowireScriptRunner
         return Engine.PrepareScript(source, "scripts.js");
     });
 
+    // #1164 — the first run in a process pays for parsing the runtime and for
+    // compiling the engine's code for what a script does: run, await a
+    // request, read its answer. That start-up is the host's, not a script's,
+    // so it happens once, here, in a run without limits, before any script's
+    // time is counted. On a machine busy with other work it took longer than
+    // a script's whole budget.
+    private static readonly Lazy<bool> s_warmed = new(() =>
+    {
+        var call = new BowireScriptCall
+        {
+            Source = "var res = await ctx.sendRequest({ protocol: 'warm-up', body: { a: 1 } });"
+                + " ctx.request.headers.set('X-Warm', String(res.status) + res.json().ok);",
+            Request = new BowireScriptRequest { Url = "http://warm-up.invalid/", Method = "GET" },
+        };
+        Run(call, "pre",
+            (_, _) => Task.FromResult(new BowireScriptSendResponse { Status = "OK", Body = """{"ok":true}""" }),
+            CancellationToken.None, limited: false);
+        return true;
+    });
+
     // The runtime's own entry for an engine of its own: JSON in, JSON out.
     // QuickJS in the workbench calls the same function (#1062).
     // #1111 — the script may await, so the entry leaves its JSON in
@@ -71,17 +91,21 @@ public sealed class JintScriptRunner : IBowireScriptRunner
     }
 
     private static BowireScriptResult Run(BowireScriptCall call, string phase,
-        Func<BowireScriptSendRequest, CancellationToken, Task<BowireScriptSendResponse>>? send, CancellationToken ct)
+        Func<BowireScriptSendRequest, CancellationToken, Task<BowireScriptSendResponse>>? send, CancellationToken ct,
+        bool limited = true)
     {
         ArgumentNullException.ThrowIfNull(call);
         if (string.IsNullOrWhiteSpace(call.Source)) return new BowireScriptResult(true, null, false, []);
+        if (limited) _ = s_warmed.Value;
 
         var limits = call.Limits;
-        using var engine = new Engine(o => o
-            .TimeoutInterval(limits.Timeout)
-            .LimitMemory(limits.MemoryBytes)
-            .MaxStatements(limits.MaxStatements)
-            .LimitRecursion(256));
+        using var engine = limited
+            ? new Engine(o => o
+                .TimeoutInterval(limits.Timeout)
+                .LimitMemory(limits.MemoryBytes)
+                .MaxStatements(limits.MaxStatements)
+                .LimitRecursion(256))
+            : new Engine();
 
         var pending = new List<(string Spec, Action<JsValue> Resolve)>();
         engine.SetValue("__bowireSendRequest", new Func<string, JsValue>(spec =>
@@ -93,16 +117,21 @@ public sealed class JintScriptRunner : IBowireScriptRunner
 
         // The time limit is the script's own running: the engine's interval
         // is reset for each slice, and the slices are summed here, so a
-        // script waiting for a request is not counted while it waits.
+        // script waiting for a request is not counted while it waits. Setting
+        // up the runtime in the engine is the host's work and is not counted
+        // either (#1164).
         var used = TimeSpan.Zero;
         var sent = 0;
         string resultJson;
         try
         {
-            var started = System.Diagnostics.Stopwatch.GetTimestamp();
             engine.Execute(s_runtime.Value);
             var bridge = engine.Evaluate(Bridge);
-            engine.Invoke(bridge, InputJson(call, phase));
+            var input = InputJson(call, phase);
+
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            engine.Constraints.Reset();
+            engine.Invoke(bridge, input);
             engine.Advanced.ProcessTasks();
             used += System.Diagnostics.Stopwatch.GetElapsedTime(started);
 
@@ -114,7 +143,7 @@ public sealed class JintScriptRunner : IBowireScriptRunner
                     break;
                 }
                 if (pending.Count == 0) return Stopped("the script waited for something that never came and was stopped");
-                if (used >= limits.Timeout) throw new TimeoutException();
+                if (limited && used >= limits.Timeout) throw new TimeoutException();
 
                 var batch = pending.ToList();
                 pending.Clear();
