@@ -166,6 +166,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1167](https://github.com/Kuestenlogik/Bowire/issues/1167) | Bowire | [bowire.invoke.v1: calls through gRPC, REST transcoded, channels over WebSocket](#issue-kuestenlogik-bowire-1167) | ⬜ Backlog |  |
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
 | [1169](https://github.com/Kuestenlogik/Bowire/issues/1169) | Bowire | [bowire.invoke.v1: honour a call deadline](#issue-kuestenlogik-bowire-1169) | ⬜ Backlog |  |
+| [1170](https://github.com/Kuestenlogik/Bowire/issues/1170) | Bowire | [NatsServerFixture still misses nats-server's listening line under full-suite load](#issue-kuestenlogik-bowire-1170) | ⬜ Backlog |  |
 
 ## Details
 
@@ -582,6 +583,10 @@ Since #1167 the workbench, MCP and the CLI reach plugins only through the invoca
 #### <a id="issue-kuestenlogik-bowire-1169"></a>⬜ Backlog · [#1169](https://github.com/Kuestenlogik/Bowire/issues/1169) bowire.invoke.v1: honour a call deadline
 
 The gRPC request builder has a deadline input (`deadlineMs`). The old `/api/invoke` body dropped it silently; `InvokeRequest` (#1167) has no such field, so the workbench no longer sends it. The input has no effect. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1169)
+
+#### <a id="issue-kuestenlogik-bowire-1170"></a>⬜ Backlog · [#1170](https://github.com/Kuestenlogik/Bowire/issues/1170) NatsServerFixture still misses nats-server's listening line under full-suite load
+
+Follow-up to #1165 (closed today with 22746c06, which reads the server's log on threads of its own). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1170)
 
 ---
 
