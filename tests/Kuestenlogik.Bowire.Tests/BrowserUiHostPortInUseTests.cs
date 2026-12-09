@@ -101,8 +101,10 @@ public sealed class BrowserUiHostPortInUseTests
     [Fact]
     public async Task DefaultProbe_OnAFreePort_SaysNothingIsThere()
     {
-        var port = FreePort();
-        var occupant = await BrowserUiHost.DefaultProbePort(port, TestContext.Current.CancellationToken);
+        // #1166 - held, not hoped for: the port stays bound for the whole probe,
+        // so no parallel test can listen on it, and a connect is refused.
+        using var held = HeldPort.Take();
+        var occupant = await BrowserUiHost.DefaultProbePort(held.Port, TestContext.Current.CancellationToken);
         Assert.Equal(BrowserUiHost.PortOccupant.None, occupant);
     }
 
@@ -123,14 +125,65 @@ public sealed class BrowserUiHostPortInUseTests
         }
     }
 
-    /// <summary>A port nobody is listening on, found by binding and releasing.</summary>
-    private static int FreePort()
+    /// <summary>
+    /// A port bound on both loopback addresses without listening: nothing
+    /// else can take it while it is held, and a connect to it is refused.
+    /// </summary>
+    private sealed class HeldPort : IDisposable
     {
-        using var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
-        probe.Start();
-        var port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
-        return port;
+        private readonly System.Net.Sockets.Socket _v4;
+        private readonly System.Net.Sockets.Socket _v6;
+
+        private HeldPort(System.Net.Sockets.Socket v4, System.Net.Sockets.Socket v6)
+        {
+            _v4 = v4;
+            _v6 = v6;
+        }
+
+        public int Port => ((System.Net.IPEndPoint)_v4.LocalEndPoint!).Port;
+
+        public static HeldPort Take()
+        {
+            // The system picks the IPv4 port; it is free there, but [::1] has
+            // its own ports, so one already in use there is passed over.
+            while (true)
+            {
+                var v4 = Bound(System.Net.IPAddress.Loopback, 0);
+                var port = ((System.Net.IPEndPoint)v4.LocalEndPoint!).Port;
+                try
+                {
+                    return new HeldPort(v4, Bound(System.Net.IPAddress.IPv6Loopback, port));
+                }
+                catch (System.Net.Sockets.SocketException ex) when (ex.SocketErrorCode == System.Net.Sockets.SocketError.AddressAlreadyInUse)
+                {
+                    v4.Dispose();
+                }
+            }
+        }
+
+        private static System.Net.Sockets.Socket Bound(System.Net.IPAddress address, int port)
+        {
+            var socket = new System.Net.Sockets.Socket(address.AddressFamily, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp)
+            {
+                ExclusiveAddressUse = true,
+            };
+            try
+            {
+                socket.Bind(new System.Net.IPEndPoint(address, port));
+                return socket;
+            }
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
+        }
+
+        public void Dispose()
+        {
+            _v6.Dispose();
+            _v4.Dispose();
+        }
     }
 
     [Fact]
