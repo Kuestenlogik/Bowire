@@ -27,7 +27,7 @@
     <PackageVersion Include="Cronos" Version="0.13.0" />
     <!-- #673 / #674: JSON transcoding (google.api.http) for Bowire's own gRPC
          services, so the workbench reaches them over plain HTTP/1.1. -->
-    <PackageVersion Include="Microsoft.AspNetCore.Grpc.JsonTranscoding" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.Grpc.JsonTranscoding" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.15" />
     <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
