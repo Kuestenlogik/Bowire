@@ -601,9 +601,26 @@
         });
     }
 
+    // #1188 — the rail the last render showed. A rail that keeps something
+    // running while it is shown (the control panel's streams and drive) puts
+    // a function into window.__bowireRailLeave under its id; it is called once
+    // when the operator moves to another rail.
+    let renderedRailMode = null;
+
+    function leaveRenderedRail() {
+        if (typeof railMode === 'undefined' || railMode === renderedRailMode) return;
+        const left = renderedRailMode;
+        renderedRailMode = railMode;
+        const hooks = typeof window !== 'undefined' ? window.__bowireRailLeave : null;
+        const leave = left && hooks ? hooks[left] : null;
+        if (typeof leave !== 'function') return;
+        try { leave(); } catch (e) { console.error('[bowire] leaving the ' + left + ' rail failed', e); } // i18n-exempt: console diagnostic
+    }
+
     function render() {
         const app = document.getElementById('bowire-app');
         if (!app) return;
+        leaveRenderedRail();
 
         // The shell's own label is written into the HTML by the host, before
         // anyone knows which language this session wants, and morphdom runs

@@ -44,7 +44,8 @@ public sealed class ControlRpcTests : IAsyncLifetime
         public List<BowireControlPreset> Presets { get; } =
         [
             new("drone", "Drone", [Axis("roll", 0)], [new BowireControlElement("right", "stick_spring", "Right stick")]),
-            new("gimbal", "Gimbal", [Axis("yaw", 4)], []),
+            new("gimbal", "Gimbal", [Axis("yaw", 4)], [new BowireControlElement("pan", "dial", "Pan")],
+                [new BowireControlFeed("pan-feed", "pan", "MultiMount", "ReportAxisRotations", "{}", "AxisRotations.List[0].Angle", 0, 360, "°")]),
         ];
 
         public string Id => "fake";
@@ -91,7 +92,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
 
     private static readonly object[] RightStick = [new { id = "right", kind = "stick_spring", label = "Right stick" }];
 
-    private string Document(long expected, string presetId = "fake/drone", object[]? elements = null, string name = "Drone") => JsonSerializer.Serialize(new
+    private string Document(long expected, string presetId = "fake/drone", object[]? elements = null, string name = "Drone", object[]? feeds = null) => JsonSerializer.Serialize(new
     {
         workspaceId = "ws-1",
         storageRoot = _root,
@@ -101,6 +102,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
             name,
             presetId,
             elements = elements ?? RightStick,
+            feeds = feeds ?? [],
             bindings = new[]
             {
                 new { id = "roll", input = "right.x", service = "HidJoystick", method = "ReportAxis",
@@ -134,6 +136,11 @@ public sealed class ControlRpcTests : IAsyncLifetime
         Assert.True(roll.GetProperty("deadMan").GetBoolean());
         var right = Assert.Single(presets[0].GetProperty("elements").EnumerateArray());
         Assert.Equal("stick_spring", right.GetProperty("kind").GetString());
+        var pan = Assert.Single(presets[1].GetProperty("feeds").EnumerateArray());
+        Assert.Equal("pan", pan.GetProperty("element").GetString());
+        Assert.Equal("AxisRotations.List[0].Angle", pan.GetProperty("valuePath").GetString());
+        Assert.Equal(360, pan.GetProperty("max").GetDouble());
+        Assert.Equal("°", pan.GetProperty("unit").GetString());
     }
 
     [Fact]
@@ -208,6 +215,37 @@ public sealed class ControlRpcTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Contains("left", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    private static object Feed(string id, string element) => new
+    {
+        id, element, service = "CoordinateFrame", method = "ReportPositions", request = "{}",
+        valuePath = "PositionList[0].Altitude", min = 0.0, max = 120.0, unit = "m", match = "KeyId=Drone_1",
+    };
+
+    [Fact]
+    public async Task SaveCockpit_KeepsTheFeeds()
+    {
+        using (var saved = await Save(Document(0, elements: [.. RightStick, new { id = "alt", kind = "gauge", label = "Altitude" }],
+            feeds: [Feed("alt-feed", "alt")]))) Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var feed = Assert.Single((await Cockpit("Drone")).GetProperty("feeds").EnumerateArray());
+        Assert.Equal("alt", feed.GetProperty("element").GetString());
+        Assert.Equal("ReportPositions", feed.GetProperty("method").GetString());
+        Assert.Equal("PositionList[0].Altitude", feed.GetProperty("valuePath").GetString());
+        Assert.Equal("m", feed.GetProperty("unit").GetString());
+        Assert.Equal("KeyId=Drone_1", feed.GetProperty("match").GetString());
+    }
+
+    [Theory]
+    [InlineData("right")]   // a stick shows nothing
+    [InlineData("nothing")] // no such element
+    public async Task SaveCockpit_WithAFeedIntoAnElementThatShowsNothing_IsRefused(string element)
+    {
+        using var refused = await Save(Document(0, feeds: [Feed("f", element)]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains(element, await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
     [Theory]

@@ -75,6 +75,19 @@ service Control {
     };
   }
 
+  // What a panel's instruments show (#1188): the streaming method of every
+  // feed, opened through the invocation pipeline (same rights, audit and
+  // errors as any call), their messages over this one stream. Feeds on the
+  // same call share it. Each stream that ends or fails ends its feeds; the
+  // watch runs until the client leaves. One stream for all instruments
+  // because a browser holds only six HTTP/1.1 connections per host.
+  rpc Watch(WatchRequest) returns (stream WatchEvent) {
+    option (google.api.http) = {
+      post: "/api/v1/control:watch"
+      body: "*"
+    };
+  }
+
   // One drive session. The first client message is open; the server answers
   // opened, then sent / rejected per input, neutralised when it sends neutral
   // values, and done last. HTTP form: a WebSocket at /api/v1/control/drive
@@ -109,7 +122,8 @@ message ControlBinding {
 message ControlElement {
   // Letters, digits, '_' and '-'; unique on the panel.
   string id = 1;
-  // stick_spring, stick_hold, lever, stepper, toggle or button.
+  // stick_spring, stick_hold, lever, stepper, toggle or button; readout,
+  // gauge, dial or lamp for one that shows what a feed brings.
   string kind = 2;
   string label = 3;
   // "horizontal" (the default) or "vertical", for a lever or a stepper.
@@ -127,6 +141,26 @@ message ControlPreset {
   string display_name = 3;
   repeated ControlBinding bindings = 4;
   repeated ControlElement elements = 5;
+  repeated ControlFeed feeds = 6;
+}
+
+// What an instrument shows: one value out of the messages a server-streaming
+// method reports, while the panel is shown.
+message ControlFeed {
+  string id = 1;
+  // A readout, gauge, dial or lamp element of the panel.
+  string element = 2;
+  string service = 3;
+  string method = 4;
+  // The request the stream is opened with, as JSON.
+  string request = 5;
+  // Dotted, with [n] for a list entry: "PositionList[0].Altitude".
+  string value_path = 6;
+  double min = 7;
+  double max = 8;
+  string unit = 9;
+  // Only messages where a field has a value count: "KeyId=Drone_1". Empty: every message.
+  string match = 10;
 }
 
 message ListPresetsRequest {
@@ -149,6 +183,7 @@ message Cockpit {
   string preset_id = 4;
   // Increases with every save; 0 for a cockpit that is not saved.
   int64 revision = 5;
+  repeated ControlFeed feeds = 6;
 }
 
 message ListCockpitsRequest {
@@ -275,3 +310,32 @@ message DriveNeutralised {
 }
 
 message DriveDone {}
+
+message WatchRequest {
+  // Empty: the host's default server. Its scheme names the protocol unless protocol does.
+  string server_url = 1;
+  string protocol = 2;
+  repeated ControlFeed feeds = 3;
+}
+
+message WatchEvent {
+  oneof kind {
+    FeedMessage message = 1;
+    FeedEnded ended = 2;
+  }
+}
+
+// One message of a stream, once, with every feed it serves.
+message FeedMessage {
+  repeated string feed_ids = 1;
+  // The message as JSON.
+  string data = 2;
+  // Set when the plugin reported an error in place of a message; the stream goes on.
+  string error = 3;
+}
+
+// A stream has ended: by itself (no message) or failing (why).
+message FeedEnded {
+  repeated string feed_ids = 1;
+  string message = 2;
+}

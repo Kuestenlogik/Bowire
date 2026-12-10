@@ -1,0 +1,310 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+// #1188 — instruments: readouts, gauges, dials and lamps, each fed by a
+// server-streaming method of the connection. bowire.control.v1 Watch opens
+// them through the invocation pipeline (same rights, audit and errors as any
+// call) and carries them all over one stream, while the control rail is
+// shown, armed or not; leaving the rail ends it. Each message moves its
+// instruments in place, without a full render.
+
+var BOWIRE_CONTROL_DISPLAYS = ['readout', 'gauge', 'dial', 'lamp'];
+// Schemes the workbench shares between protocols; any other names the protocol.
+var BOWIRE_CONTROL_SHARED_SCHEMES = ['http', 'https', 'ws', 'wss'];
+var BOWIRE_CONTROL_NO_VALUE = '–'; // i18n-exempt: a dash for no value yet
+
+function bowireControlIsDisplay(kind) {
+    return BOWIRE_CONTROL_DISPLAYS.indexOf(kind) >= 0;
+}
+
+/** The protocol an address names by its scheme, as the drive takes it: '' for http(s) and ws(s). */
+function bowireControlProtocolOf(url) {
+    var end = String(url || '').indexOf('://');
+    if (end <= 0) return '';
+    var scheme = url.slice(0, end).toLowerCase();
+    return BOWIRE_CONTROL_SHARED_SCHEMES.indexOf(scheme) >= 0 ? '' : scheme;
+}
+
+/**
+ * A value out of a message by a dotted path; undefined when it is not there.
+ * A list entry is picked by position, [0], or by a field of it, [AxisId=Yaw],
+ * since a report need not keep its entries in one order.
+ */
+function bowireControlReadPath(obj, path) {
+    var current = obj;
+    var parts = String(path || '').split('.');
+    for (var i = 0; i < parts.length; i++) {
+        var m = /^([^[\]]*)((?:\[[^\]]+\])*)$/.exec(parts[i]);
+        if (!m) return undefined;
+        if (m[1]) {
+            if (current == null || typeof current !== 'object' || !(m[1] in current)) return undefined;
+            current = current[m[1]];
+        }
+        var picks = m[2] ? m[2].slice(1, -1).split('][') : [];
+        for (var j = 0; j < picks.length; j++) {
+            if (!Array.isArray(current)) return undefined;
+            current = bowireControlPickEntry(current, picks[j]);
+            if (current === undefined) return undefined;
+        }
+    }
+    return current;
+}
+
+function bowireControlPickEntry(list, pick) {
+    if (/^\d+$/.test(pick)) return Number(pick) < list.length ? list[Number(pick)] : undefined;
+    var eq = pick.indexOf('=');
+    if (eq <= 0) return undefined;
+    var field = pick.slice(0, eq);
+    var wanted = pick.slice(eq + 1);
+    return list.find(function (entry) { return String(bowireControlReadPath(entry, field)) === wanted; });
+}
+
+/** Whether a message is one a feed reads: its filter 'KeyId=Drone_1', or every message without one. */
+function bowireControlMatches(feed, message) {
+    var filter = String(feed.match || '').trim();
+    if (!filter) return true;
+    var eq = filter.indexOf('=');
+    if (eq <= 0) return true;
+    return String(bowireControlReadPath(message, filter.slice(0, eq).trim())) === filter.slice(eq + 1).trim();
+}
+
+/** What a display shows for a reading: its text, how full a gauge is, a dial's angle, a lamp. */
+function bowireControlDisplayParts(element, feed, reading) {
+    var value = reading ? reading.value : undefined;
+    var unit = (feed && feed.unit) || '';
+    var text;
+    if (value === undefined || value === null) text = BOWIRE_CONTROL_NO_VALUE;
+    else if (typeof value === 'number') text = String(Number(value.toFixed(3))) + (unit ? (unit === '°' || unit === '%' ? '' : ' ') + unit : '');
+    else text = String(value);
+    var n = typeof value === 'number' ? value : value === true ? 1 : 0;
+    var min = Number(feed && feed.min) || 0;
+    var max = Number(feed && feed.max);
+    var fraction = max > min ? Math.min(1, Math.max(0, (n - min) / (max - min))) : 0;
+    var angle = element.kind === 'dial' ? ((n % 360) + 360) % 360 : 0;
+    return { text: text, fraction: fraction, angle: angle, on: value === true || n > 0 };
+}
+
+function bowireControlRotation(angle) {
+    return 'rotate(' + angle + 'deg)'; // i18n-exempt: a CSS transform
+}
+
+function bowireControlFeedOf(elementId) {
+    return bowireControl.feeds.find(function (f) { return f.element === elementId; }) || null;
+}
+
+/** Move an instrument to its reading in place: frames come faster than the app renders. */
+function bowireControlShowReading(elementId) {
+    var s = bowireControl;
+    var element = s.elements.find(function (e) { return e.id === elementId; });
+    if (!element) return;
+    var reading = s.readings[elementId] || {};
+    var parts = bowireControlDisplayParts(element, bowireControlFeedOf(elementId), reading);
+    var text = document.getElementById(bowireControlElementKey(element, 'text'));
+    if (text) text.textContent = reading.error ? reading.error : parts.text;
+    var fill = document.getElementById(bowireControlElementKey(element, 'fill'));
+    if (fill) fill.style.width = Math.round(parts.fraction * 100) + '%';
+    var needle = document.getElementById(bowireControlElementKey(element, 'needle'));
+    if (needle) needle.style.transform = bowireControlRotation(parts.angle);
+    var lamp = document.getElementById(bowireControlElementKey(element, 'lamp'));
+    if (lamp) lamp.className = 'bowire-control-lamp' + (parts.on ? ' bowire-control-lamp-on' : '');
+}
+
+function bowireControlReading(feed, frame) {
+    var s = bowireControl;
+    if (frame && frame.error && frame.error.message) {
+        s.readings[feed.element] = { error: frame.error.message };
+    } else {
+        var data = frame ? frame.data : null;
+        var message = data;
+        if (typeof data === 'string') {
+            try { message = JSON.parse(data); } catch (e) { message = null; }
+        }
+        if (!bowireControlMatches(feed, message)) return;
+        var value = bowireControlReadPath(message, feed.valuePath);
+        s.readings[feed.element] = value === undefined
+            ? Object.assign({}, s.readings[feed.element], { missing: true })
+            : { value: value };
+    }
+    bowireControlShowReading(feed.element);
+}
+
+/**
+ * What the watch was opened for: the calls, nothing more. What a message is
+ * read for (value path, filter, range, unit) is looked up when it arrives.
+ */
+function bowireControlFeedsKey() {
+    var s = bowireControl;
+    return s.serverUrl + '|' + JSON.stringify(s.feeds.map(function (f) {
+        return [f.id, f.service, f.method, f.request];
+    }));
+}
+
+function bowireControlStopFeeds() {
+    var s = bowireControl;
+    if (s.watch) s.watch.abort();
+    s.watch = null;
+    s.feedsKey = '';
+}
+
+function bowireControlFeedById(id) {
+    return bowireControl.feeds.find(function (f) { return f.id === id; }) || null;
+}
+
+/** One event of the watch: a message for its feeds, a stream that ended, or the server's refusal. */
+function bowireControlWatchEvent(event) {
+    var s = bowireControl;
+    // A gRPC status in the stream (transcoding writes one when the call fails): its message is text.
+    if (typeof event.code === 'number') {
+        if (event.code !== 0) bowireControlWatchFailed(event.message || String(event.code));
+    } else if (event.message) {
+        (event.message.feedIds || []).forEach(function (id) {
+            var feed = bowireControlFeedById(id);
+            if (!feed) return;
+            bowireControlReading(feed, { data: event.message.data, error: event.message.error ? { message: event.message.error } : null });
+        });
+    } else if (event.ended) {
+        (event.ended.feedIds || []).forEach(function (id) {
+            var feed = bowireControlFeedById(id);
+            if (!feed) return;
+            s.readings[feed.element] = Object.assign({}, s.readings[feed.element],
+                event.ended.message ? { error: event.ended.message } : { ended: true });
+            bowireControlShowReading(feed.element);
+        });
+    }
+}
+
+function bowireControlWatchFailed(reason) {
+    var s = bowireControl;
+    s.feeds.forEach(function (feed) {
+        s.readings[feed.element] = Object.assign({}, s.readings[feed.element], { error: reason });
+        bowireControlShowReading(feed.element);
+    });
+}
+
+/** Read the watch's response: one JSON event a line, until it ends or is aborted. */
+async function bowireControlReadWatch(request, controller) {
+    var resp;
+    try {
+        resp = await fetch(config.prefix + '/api/v1/control:watch', {
+            method: 'POST', signal: controller.signal,
+            headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
+        });
+        if (!resp.ok) {
+            var problem = await resp.json().catch(function () { return {}; });
+            bowireControlWatchFailed(problem.message || String(resp.status));
+            return;
+        }
+        var reader = resp.body.getReader();
+        var decoder = new TextDecoder();
+        var buffered = '';
+        while (true) {
+            var chunk = await reader.read();
+            if (chunk.done || controller.signal.aborted) break;
+            buffered += decoder.decode(chunk.value, { stream: true });
+            var newline;
+            while ((newline = buffered.indexOf('\n')) >= 0) {
+                var line = buffered.slice(0, newline).trim();
+                buffered = buffered.slice(newline + 1);
+                if (line && !controller.signal.aborted) bowireControlWatchEvent(JSON.parse(line));
+            }
+        }
+    } catch (e) {
+        if (!controller.signal.aborted) bowireControlWatchFailed(e && e.message ? e.message : String(e));
+    }
+}
+
+/**
+ * Open the watch for the feeds on screen, unless the one running already serves them.
+ * Every feed goes over this one stream: a browser keeps only six connections to a host.
+ */
+function bowireControlStartFeeds() {
+    var s = bowireControl;
+    var key = bowireControlFeedsKey();
+    if (key === s.feedsKey) return;
+    bowireControlStopFeeds();
+    s.feedsKey = key;
+    s.readings = {};
+    var feeds = s.feeds.filter(function (f) { return f.service && f.method; });
+    if (!feeds.length) return;
+    var controller = new AbortController();
+    s.watch = controller;
+    bowireControlReadWatch({
+        serverUrl: s.serverUrl,
+        protocol: s.protocol || bowireControlProtocolOf(s.serverUrl),
+        feeds: feeds,
+    }, controller);
+}
+
+/** A new feed into the first display element. */
+function bowireControlAddFeed() {
+    var s = bowireControl;
+    var display = s.elements.find(function (e) { return bowireControlIsDisplay(e.kind); });
+    if (!display) return null;
+    var id = bowireControlFreeId('feed', function (c) { return s.feeds.some(function (f) { return f.id === c; }); });
+    s.feeds.push({ id: id, element: display.id, service: '', method: '', request: '{}', match: '', valuePath: '', min: 0, max: 100, unit: '' });
+    s.gen++;
+    return id;
+}
+
+function bowireControlRemoveFeed(id) {
+    var s = bowireControl;
+    s.feeds = s.feeds.filter(function (f) { return f.id !== id; });
+    s.gen++;
+}
+
+/** The feeds table: which stream feeds which instrument, and where in its messages the value is. */
+function bowireControlRenderFeeds() {
+    var s = bowireControl;
+    var displays = s.elements.filter(function (e) { return bowireControlIsDisplay(e.kind); })
+        .map(function (e) { return { value: e.id, label: e.label && e.label !== e.id ? e.id + ' (' + e.label + ')' : e.id }; });
+    if (!displays.length && !s.feeds.length) return null;
+    var head = el('tr', {}, ['feed', 'element', 'service', 'method', 'request', 'match', 'valuePath', 'min', 'max', 'unit', 'reading', 'remove']
+        .map(function (k) { return el('th', {}, k === 'remove' ? '' : t('control.col.' + k)); }));
+    var rows = s.feeds.map(function (f, i) {
+        var reading = s.readings[f.element] || {};
+        return el('tr', {}, [
+            bowireControlFieldCell(f, i, 'id', 'text', 'f'),
+            el('td', {}, bowireControlSelect(bowireControlFieldId('f', i, 'element'), f.id + ' element', f.element, displays,
+                function (v) { f.element = v; })),
+            bowireControlSuggestCell(f, i, 'service', bowireControlServiceChoices(), function (v) { f.service = v; }, 'f'),
+            bowireControlSuggestCell(f, i, 'method', bowireControlStreamChoices(f.service),
+                function (v) { bowireControlPickFeedMethod(f, f.service, v); }, 'f'),
+            bowireControlFieldCell(f, i, 'request', 'text', 'f'),
+            bowireControlFieldCell(f, i, 'match', 'text', 'f'),
+            bowireControlSuggestCell(f, i, 'valuePath', bowireControlFeedPaths(f).map(function (c) { return c.path; }),
+                function (v) { f.valuePath = v; }, 'f'),
+            bowireControlFieldCell(f, i, 'min', 'number', 'f'),
+            bowireControlFieldCell(f, i, 'max', 'number', 'f'),
+            bowireControlFieldCell(f, i, 'unit', 'text', 'f'),
+            el('td', { className: 'bowire-control-refusal' }, reading.error || (reading.missing ? t('control.feedMissing') : '')),
+            bowireControlRemoveCell(bowireControlFieldId('f', i, 'remove'), t('control.remove') + ' ' + f.id,
+                function () { bowireControlRemoveFeed(f.id); }),
+        ]);
+    });
+    return el('section', { className: 'bowire-control-section' }, [
+        el('h3', { className: 'bowire-control-heading' }, t('control.feeds')),
+        s.feeds.length
+            ? el('div', { className: 'bowire-control-table-wrap' }, el('table', { className: 'bowire-control-bindings' }, [head].concat(rows)))
+            : el('div', { className: 'bowire-control-hint' }, t('control.noFeeds')),
+        el('div', { className: 'bowire-control-add' }, el('button', {
+            id: 'bowire-control-add-feed', type: 'button', className: 'bowire-settings-action-btn',
+            onClick: function () { bowireControlAddFeed(); render(); },
+        }, t('control.addFeed'))),
+    ]);
+}
+
+/** Leaving the rail: the instruments stop, and the panel is disarmed, its sticks out of sight. */
+function bowireControlLeaveRail() {
+    var s = bowireControl;
+    bowireControlStopFeeds();
+    if (s.drive) s.drive.close();
+    s.drive = null;
+    s.armed = false;
+    s.opening = false;
+    s.held = {};
+}
+
+if (typeof window !== 'undefined') {
+    window.__bowireRailLeave = window.__bowireRailLeave || {};
+    window.__bowireRailLeave.control = bowireControlLeaveRail;
+}

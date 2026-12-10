@@ -23,6 +23,7 @@ function bowireControlSprings(element) {
 
 /** The inputs an element offers to bindings. */
 function bowireControlElementInputs(element) {
+    if (typeof bowireControlIsDisplay === 'function' && bowireControlIsDisplay(element.kind)) return [];
     return bowireControlIsStick(element.kind) ? [element.id + '.x', element.id + '.y'] : [element.id];
 }
 
@@ -265,9 +266,37 @@ function bowireControlRenderButton(element) {
     }, element.label || element.id);
 }
 
+/** #1188 — an instrument: its reading as text, plus a bar, a needle or a lamp by kind. */
+function bowireControlRenderDisplay(element) {
+    var s = bowireControl;
+    var reading = s.readings[element.id] || {};
+    var parts = bowireControlDisplayParts(element, bowireControlFeedOf(element.id), reading);
+    var text = el('span', {
+        id: bowireControlElementKey(element, 'text'), role: 'status',
+        className: 'bowire-control-reading' + (reading.error ? ' bowire-control-reading-error' : ''),
+    }, reading.error || parts.text);
+    var face = null;
+    if (element.kind === 'gauge') {
+        face = el('div', { className: 'bowire-control-gauge' }, el('div', {
+            id: bowireControlElementKey(element, 'fill'), className: 'bowire-control-gauge-fill',
+            style: 'width:' + Math.round(parts.fraction * 100) + '%',
+        }));
+    } else if (element.kind === 'dial') {
+        face = el('div', { className: 'bowire-control-dial' }, el('div', {
+            id: bowireControlElementKey(element, 'needle'), className: 'bowire-control-needle',
+            style: 'transform:' + bowireControlRotation(parts.angle),
+        }));
+    } else if (element.kind === 'lamp') {
+        face = el('div', { id: bowireControlElementKey(element, 'lamp'),
+            className: 'bowire-control-lamp' + (parts.on ? ' bowire-control-lamp-on' : '') });
+    }
+    return el('div', { className: 'bowire-control-display' }, [face, text]);
+}
+
 function bowireControlRenderElement(element) {
     var body;
-    if (bowireControlIsStick(element.kind)) body = bowireControlRenderPad(element);
+    if (typeof bowireControlIsDisplay === 'function' && bowireControlIsDisplay(element.kind)) body = bowireControlRenderDisplay(element);
+    else if (bowireControlIsStick(element.kind)) body = bowireControlRenderPad(element);
     else if (element.kind === 'lever') body = bowireControlRenderLever(element);
     else if (element.kind === 'stepper') body = bowireControlRenderStepper(element);
     else if (element.kind === 'toggle') body = bowireControlRenderToggle(element);

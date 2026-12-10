@@ -50,6 +50,7 @@ public static class ControlRpc
             var message = new ControlPreset { PluginId = pluginId, Id = preset.Id, DisplayName = preset.DisplayName };
             message.Bindings.AddRange(preset.Bindings.Select(ToMessage));
             message.Elements.AddRange(preset.Elements.Select(ToMessage));
+            message.Feeds.AddRange((preset.Feeds ?? []).Select(ToMessage));
             response.Presets.Add(message);
         }
         if (all.Count > size)
@@ -91,6 +92,7 @@ public static class ControlRpc
         ArgumentNullException.ThrowIfNull(request);
         var cockpit = request.Cockpit ?? new Cockpit();
         ValidateElements(cockpit.Elements);
+        ValidateFeeds(cockpit.Feeds, cockpit.Elements);
         return ControlCockpitStore.Save(request.WorkspaceId, request.StorageRoot, cockpit, request.ExpectedRevision);
     }
 
@@ -131,6 +133,30 @@ public static class ControlRpc
                     ("element", e.Id), ("kind", e.Kind));
         }
     }
+
+    /// <summary>Every feed goes to a display element of the panel, and names a method.</summary>
+    private static void ValidateFeeds(IEnumerable<ControlFeed> feeds, IEnumerable<ControlElement> elements)
+    {
+        var kinds = elements.GroupBy(e => e.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First().Kind, StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var f in feeds)
+        {
+            if (f.Id.Length == 0 || !seen.Add(f.Id))
+                throw ControlStatus.InvalidInput($"Every feed needs a name of its own; '{f.Id}' is empty or used twice.", ("feed", f.Id));
+            if (!kinds.TryGetValue(f.Element, out var kind) || !BowireControlElementKinds.Displays.Contains(kind, StringComparer.Ordinal))
+                throw ControlStatus.InvalidInput(
+                    $"The feed '{f.Id}' goes to '{f.Element}', which is not a {string.Join(", ", BowireControlElementKinds.Displays)} of this panel.",
+                    ("feed", f.Id), ("element", f.Element));
+            if (f.Service.Length == 0 || f.Method.Length == 0)
+                throw ControlStatus.InvalidInput($"The feed '{f.Id}' names no streaming method.", ("feed", f.Id));
+        }
+    }
+
+    internal static ControlFeed ToMessage(BowireControlFeed f) => new()
+    {
+        Id = f.Id, Element = f.Element, Service = f.Service, Method = f.Method, Request = f.Request,
+        ValuePath = f.ValuePath, Min = f.Min, Max = f.Max, Unit = f.Unit ?? "", Match = f.Match ?? "",
+    };
 
     internal static ControlElement ToMessage(BowireControlElement e) => new()
     {
@@ -199,6 +225,14 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
 
     public override Task<ControlDefault> SetDefault(SetDefaultRequest request, ServerCallContext context)
         => Task.FromResult(ControlRpc.SetDefault(request));
+
+    public override async Task Watch(WatchRequest request, IServerStreamWriter<WatchEvent> responseStream, ServerCallContext context)
+    {
+        var http = context.GetHttpContext();
+        var options = services.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
+        await WatchRpc.RunAsync(request, m => responseStream.WriteAsync(m), BowireInvocationPipeline.ForRequest(options, http),
+            BowireEndpointHelpers.ResolveServerUrl(options, http.Request), context.CancellationToken).ConfigureAwait(false);
+    }
 
     public override async Task Drive(IAsyncStreamReader<DriveClientMessage> requestStream,
         IServerStreamWriter<DriveServerMessage> responseStream, ServerCallContext context)

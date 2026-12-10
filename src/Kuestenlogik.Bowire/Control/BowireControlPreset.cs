@@ -8,11 +8,13 @@ namespace Kuestenlogik.Bowire.Control;
 /// <param name="DisplayName">What the panel shows.</param>
 /// <param name="Bindings">The inputs and what each one sends.</param>
 /// <param name="Elements">The controls on the panel, which the bindings' inputs name.</param>
+/// <param name="Feeds">What the display elements show (#1188); none when null.</param>
 public sealed record BowireControlPreset(
     string Id,
     string DisplayName,
     IReadOnlyList<BowireControlBinding> Bindings,
-    IReadOnlyList<BowireControlElement> Elements);
+    IReadOnlyList<BowireControlElement> Elements,
+    IReadOnlyList<BowireControlFeed>? Feeds = null);
 
 /// <summary>
 /// A control on the panel. A binding names it as its input: <c>&lt;id&gt;.x</c> or
@@ -54,7 +56,23 @@ public static class BowireControlElementKinds
     public const string Button = "button";
 
     /// <summary>Every kind.</summary>
-    public static IReadOnlyList<string> All { get; } = [StickSpring, StickHold, Lever, Stepper, Toggle, Button];
+    /// <summary>A number with its unit.</summary>
+    public const string Readout = "readout";
+
+    /// <summary>A bar filled between the feed's min and max.</summary>
+    public const string Gauge = "gauge";
+
+    /// <summary>A needle turned by the value in degrees, as a heading or a pan angle.</summary>
+    public const string Dial = "dial";
+
+    /// <summary>On for a value that is true or above zero.</summary>
+    public const string Lamp = "lamp";
+
+    /// <summary>Every kind.</summary>
+    public static IReadOnlyList<string> All { get; } = [StickSpring, StickHold, Lever, Stepper, Toggle, Button, Readout, Gauge, Dial, Lamp];
+
+    /// <summary>The kinds that show a value a feed brings (#1188); nothing is bound to them.</summary>
+    public static IReadOnlyList<string> Displays { get; } = [Readout, Gauge, Dial, Lamp];
 }
 
 /// <summary>
@@ -85,3 +103,30 @@ public sealed record BowireControlBinding(
     double Neutral,
     bool DeadMan,
     string? TargetKeyPath);
+
+/// <summary>
+/// #1188 — what an instrument shows: one value out of the messages a
+/// server-streaming method reports. The stream runs through the invocation
+/// pipeline like any other call while the control panel is shown, armed or not.
+/// </summary>
+/// <param name="Id">Unique on the panel.</param>
+/// <param name="Element">The display element (readout, gauge, dial or lamp) the value goes to.</param>
+/// <param name="Service">The service of the streaming method.</param>
+/// <param name="Method">The server-streaming method.</param>
+/// <param name="Request">The request it is opened with, as JSON.</param>
+/// <param name="ValuePath">Where the value sits in each message: dotted, with <c>[n]</c> for a list entry.</param>
+/// <param name="Min">The low end of a gauge.</param>
+/// <param name="Max">The high end of a gauge.</param>
+/// <param name="Unit">Shown after the value, such as <c>m</c> or <c>°</c>.</param>
+/// <param name="Match">Only messages where a field has a value count, as <c>KeyId=Drone_1</c>: a stream may report several targets.</param>
+public sealed record BowireControlFeed(
+    string Id,
+    string Element,
+    string Service,
+    string Method,
+    string Request,
+    string ValuePath,
+    double Min,
+    double Max,
+    string? Unit = null,
+    string? Match = null);

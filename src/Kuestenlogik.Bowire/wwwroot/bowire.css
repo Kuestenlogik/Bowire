@@ -28730,3 +28730,71 @@ not as the
     gap: 6px;
     color: var(--bowire-text-secondary);
 }
+
+/* #1188 — instruments on the control deck */
+.bowire-control-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 120px;
+}
+
+.bowire-control-reading {
+    font-variant-numeric: tabular-nums;
+    font-size: 1.25rem;
+    color: var(--bowire-text);
+}
+
+.bowire-control-reading-error {
+    font-size: 0.85rem;
+    color: var(--bowire-error);
+    max-width: 200px;
+    text-align: center;
+}
+
+.bowire-control-gauge {
+    width: 160px;
+    height: 12px;
+    border-radius: 6px;
+    background: var(--bowire-bg-elevated);
+    border: 1px solid var(--bowire-border-subtle);
+    overflow: hidden;
+}
+
+.bowire-control-gauge-fill {
+    height: 100%;
+    background: var(--bowire-accent);
+}
+
+.bowire-control-dial {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: var(--bowire-bg-elevated);
+    border: 1px solid var(--bowire-border-subtle);
+}
+
+.bowire-control-needle {
+    position: absolute;
+    left: calc(50% - 1px);
+    top: 8px;
+    width: 2px;
+    height: 40px;
+    background: var(--bowire-accent);
+    transform-origin: 50% 40px;
+}
+
+.bowire-control-lamp {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--bowire-bg-elevated);
+    border: 1px solid var(--bowire-border-subtle);
+}
+
+.bowire-control-lamp-on {
+    background: var(--bowire-accent);
+    box-shadow: 0 0 10px var(--bowire-accent);
+}

@@ -16,13 +16,21 @@ const load = compileFragment(
         pathChoices: bowireControlPathChoices,
         pickMethod: bowireControlPickMethod,
         pickValuePath: bowireControlPickValuePath,
+        streamChoices: bowireControlStreamChoices,
+        feedPaths: bowireControlFeedPaths,
+        pickFeedMethod: bowireControlPickFeedMethod,
     };
 `);
 
 const field = (name, type, extra) => Object.assign({ name, type, isRepeated: false, isMap: false }, extra || {});
 const reportAxis = { name: 'ReportAxis', inputType: { fields: [field('KeyAxisIndex', 'uint32'), field('Value', 'double'), field('IsRemoved', 'bool')] } };
 const setZoom = { name: 'SetZoomLevel', inputType: { fields: [field('Camera', 'message', { messageType: { fields: [field('Id', 'string'), field('Level', 'int32')] } }), field('Tags', 'string', { isRepeated: true })] } };
+const position = field('PositionList', 'message', { isRepeated: true, messageType: { fields: [field('Altitude', 'double'), field('Name', 'string'), field('Height', 'double', { isRepeated: true })] } });
+const reportPositions = { name: 'ReportPositions', methodType: 'ServerStreaming',
+    inputType: { fields: [field('KeyId', 'string')] },
+    outputType: { fields: [field('KeyId', 'string'), position, field('IsRemoved', 'bool')] } };
 const discovered = [
+    { name: 'CoordinateFrame', methods: [reportPositions, { name: 'Configure', methodType: 'Unary', inputType: { fields: [] } }] },
     { name: 'HidJoystick', methods: [reportAxis] },
     { name: 'Camera', methods: [setZoom] },
 ];
@@ -40,7 +48,7 @@ const api = load({ services: discovered, generateDefaultJson: generate, fieldJso
 const binding = (extra) => Object.assign({ id: 'b', service: '', method: '', template: '{}', valuePath: 'value', min: -1, max: 1, neutral: 0 }, extra || {});
 
 test('the service and method fields offer what was discovered', () => {
-    assert.deepEqual(api.serviceChoices(), ['Camera', 'HidJoystick']);
+    assert.deepEqual(api.serviceChoices(), ['Camera', 'CoordinateFrame', 'HidJoystick']);
     assert.deepEqual(api.methodChoices('HidJoystick'), ['ReportAxis']);
     assert.deepEqual(api.methodChoices('Nothing'), []);
 });
@@ -88,4 +96,17 @@ test('a method discovery does not list can still be typed', () => {
     const b = binding({ template: '{"A":1}', valuePath: 'A' });
     api.pickMethod(b, 'Other', 'Thing');
     assert.deepEqual([b.service, b.method, b.template, b.valuePath], ['Other', 'Thing', '{"A":1}', 'A']);
+});
+
+test('a feed offers the streaming methods, and its value fields reach into lists at their first entry', () => {
+    assert.deepEqual(api.streamChoices('CoordinateFrame'), ['ReportPositions']);
+    const feed = { service: 'CoordinateFrame', method: 'ReportPositions', request: '{}', valuePath: '' };
+    assert.deepEqual(api.feedPaths(feed).map(p => p.path), ['PositionList[0].Altitude', 'PositionList[0].Height[0]', 'IsRemoved']);
+});
+
+test('picking a streaming method fills the request and the value field', () => {
+    const feed = { service: '', method: '', request: '{}', valuePath: '' };
+    api.pickFeedMethod(feed, 'CoordinateFrame', 'ReportPositions');
+    assert.equal(feed.request, '{"KeyId":""}');
+    assert.equal(feed.valuePath, 'PositionList[0].Altitude');
 });

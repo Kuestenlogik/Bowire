@@ -6,7 +6,8 @@
 // a drive is open the tables are locked, because the server holds the
 // bindings it was opened with.
 
-var BOWIRE_CONTROL_ELEMENT_KINDS = ['stick_spring', 'stick_hold', 'lever', 'stepper', 'toggle', 'button'];
+var BOWIRE_CONTROL_ELEMENT_KINDS = ['stick_spring', 'stick_hold', 'lever', 'stepper', 'toggle', 'button',
+    'readout', 'gauge', 'dial', 'lamp'];
 
 // What a new binding starts with, by the kind of element it reads.
 var BOWIRE_CONTROL_BINDING_DEFAULTS = {
@@ -53,6 +54,7 @@ function bowireControlRemoveElement(id) {
     var inputs = bowireControlElementInputs(element);
     s.bindings = s.bindings.filter(function (b) { return inputs.indexOf(b.input) < 0; });
     s.elements = s.elements.filter(function (e) { return e.id !== id; });
+    s.feeds = s.feeds.filter(function (f) { return f.element !== id; });
     delete s.values[id];
     delete s.held[id];
     s.gen++;
@@ -70,6 +72,7 @@ function bowireControlRenameElement(oldId, newId) {
         var parts = String(b.input || '').split('.');
         if (parts[0] === oldId) b.input = [newId].concat(parts.slice(1)).join('.');
     });
+    s.feeds.forEach(function (f) { if (f.element === oldId) f.element = newId; });
     if (element.label === oldId) element.label = newId;
     element.id = newId;
     s.gen++;
@@ -130,8 +133,9 @@ function bowireControlSelect(id, label, value, options, onChange) {
     }));
 }
 
-function bowireControlFieldCell(binding, index, field, kind) {
-    var attrs = { id: bowireControlFieldId('b', index, field), 'aria-label': binding.id + ' ' + field, disabled: bowireControlLocked() };
+// table: 'b' for a binding (the default), 'f' for a feed: it keeps the two tables' ids apart.
+function bowireControlFieldCell(binding, index, field, kind, table) {
+    var attrs = { id: bowireControlFieldId(table || 'b', index, field), 'aria-label': binding.id + ' ' + field, disabled: bowireControlLocked() };
     if (kind === 'check') {
         attrs.type = 'checkbox';
         attrs.checked = binding[field] ? 'checked' : null;
@@ -146,7 +150,11 @@ function bowireControlFieldCell(binding, index, field, kind) {
         attrs.type = 'text';
         attrs.value = binding[field] || '';
         attrs.className = 'bowire-settings-input bowire-control-text bowire-control-text-' + field;
-        attrs.onChange = function (ev) { binding[field] = ev.target.value; if (field === 'id') render(); };
+        // A new id renames; a feed's new request is a new call, so the watch opens again.
+        attrs.onChange = function (ev) {
+            binding[field] = ev.target.value;
+            if (field === 'id' || (table === 'f' && field === 'request')) render();
+        };
     }
     return el('td', {}, el('input', attrs));
 }
@@ -155,11 +163,11 @@ function bowireControlFieldCell(binding, index, field, kind) {
  * A text field that suggests choices (#1187) but takes anything typed: the
  * service, method and value field of a binding, filled from discovery.
  */
-function bowireControlSuggestCell(binding, index, field, choices, onPick) {
-    var listId = bowireControlFieldId('b', index, field + '-choices');
+function bowireControlSuggestCell(binding, index, field, choices, onPick, table) {
+    var listId = bowireControlFieldId(table || 'b', index, field + '-choices');
     return el('td', {}, [
         el('input', {
-            id: bowireControlFieldId('b', index, field), type: 'text', list: listId, value: binding[field] || '',
+            id: bowireControlFieldId(table || 'b', index, field), type: 'text', list: listId, value: binding[field] || '',
             className: 'bowire-settings-input bowire-control-text bowire-control-text-' + field,
             'aria-label': binding.id + ' ' + field, disabled: bowireControlLocked(),
             onChange: function (ev) { onPick(ev.target.value.trim()); render(); },
@@ -224,7 +232,7 @@ function bowireControlRenderElements() {
                 function () { bowireControlRemoveElement(e.id); }),
         ]);
     });
-    var add = el('div', { className: 'bowire-control-add' }, ['stick_spring', 'lever', 'stepper', 'toggle', 'button'].map(function (kind) {
+    var add = el('div', { className: 'bowire-control-add' }, ['stick_spring', 'lever', 'stepper', 'toggle', 'button', 'readout', 'gauge', 'dial', 'lamp'].map(function (kind) {
         return el('button', {
             id: 'bowire-control-add-' + kind, type: 'button', className: 'bowire-settings-action-btn', disabled: bowireControlLocked(),
             onClick: function () { bowireControlAddElement(kind); render(); },

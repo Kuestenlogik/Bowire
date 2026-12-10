@@ -23,6 +23,13 @@ var bowireControl = {
     bindings: [],
     // The named controls on the deck; bindings read them.
     elements: [],
+    // #1188 — what the display elements show, the watch that feeds them,
+    // the last reading per display element, and which feeds the running streams serve.
+    feeds: [],
+    // The running watch (an AbortController), or null.
+    watch: null,
+    readings: {},
+    feedsKey: '',
     serverUrl: '',
     drive: null,
     armed: false,
@@ -90,10 +97,12 @@ function bowireControlFail(key, e) {
 }
 
 /** Put bindings and elements on screen, fresh: no values, counters or refusals carried over. */
-function bowireControlShow(bindings, elements, presetId) {
+function bowireControlShow(bindings, elements, presetId, feeds) {
     var s = bowireControl;
     s.bindings = bowireControlCopy(bindings);
     s.elements = bowireControlCopy(elements);
+    s.feeds = bowireControlCopy(feeds);
+    s.readings = {};
     s.presetId = presetId || '';
     s.protocol = s.presetId.indexOf('/') > 0 ? s.presetId.split('/')[0] : '';
     s.values = {};
@@ -105,7 +114,7 @@ function bowireControlShow(bindings, elements, presetId) {
 
 function bowireControlUsePreset(preset) {
     var s = bowireControl;
-    bowireControlShow(preset.bindings, preset.elements, preset.pluginId + '/' + preset.id);
+    bowireControlShow(preset.bindings, preset.elements, preset.pluginId + '/' + preset.id, preset.feeds);
     s.source = preset.pluginId + '/' + preset.id;
     s.cockpit = '';
     s.revision = 0;
@@ -114,7 +123,7 @@ function bowireControlUsePreset(preset) {
 
 function bowireControlShowCockpit(cockpit) {
     var s = bowireControl;
-    bowireControlShow(cockpit.bindings, cockpit.elements, cockpit.presetId);
+    bowireControlShow(cockpit.bindings, cockpit.elements, cockpit.presetId, cockpit.feeds);
     s.cockpit = cockpit.name;
     s.name = cockpit.name;
     s.revision = Number(cockpit.revision) || 0;
@@ -160,7 +169,7 @@ async function bowireControlPick(value) {
         return;
     }
     if (value === '__empty') {
-        bowireControlShow([], [], '');
+        bowireControlShow([], [], '', []);
         s.source = '__empty';
         s.cockpit = '';
         s.revision = 0;
@@ -207,7 +216,7 @@ async function bowireControlSave() {
     try {
         var saved = await bowireControlSend('PUT', bowireControlCockpitPath(name), {
             expectedRevision: same ? s.revision : 0,
-            cockpit: { name: name, presetId: s.presetId, elements: s.elements, bindings: s.bindings },
+            cockpit: { name: name, presetId: s.presetId, elements: s.elements, bindings: s.bindings, feeds: s.feeds },
         });
         s.cockpit = saved.name || name;
         s.name = s.cockpit;
@@ -344,6 +353,7 @@ function renderControlMain() {
     var s = bowireControl;
     if (!s.loaded) bowireControlLoad();
     if (!s.serverUrl && typeof serverUrls !== 'undefined' && serverUrls[0]) s.serverUrl = serverUrls[0];
+    if (typeof bowireControlStartFeeds === 'function') bowireControlStartFeeds();
 
     var options = bowireControlChoices().map(function (c) {
         return el('option', { value: c.value, selected: c.value === s.source ? 'selected' : null }, c.label);
@@ -398,6 +408,7 @@ function renderControlMain() {
     }
     body.push(bowireControlRenderElements());
     body.push(bowireControlRenderBindings());
+    if (typeof bowireControlRenderFeeds === 'function') body.push(bowireControlRenderFeeds());
     return el('div', { className: 'bowire-control-main' }, body);
 }
 
