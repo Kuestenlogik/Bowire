@@ -181,11 +181,14 @@ internal static class ChannelRpc
                     {
                         throw;
                     }
-                    catch (Exception ex) when (IsUnreadableMessage(ex))
+                    catch (Exception ex) when (IsUnreadableMessage(ex) || IsRefusedMessage(ex))
                     {
                         // The user's input, not a broken upstream: this one
-                        // message is refused and the session goes on.
-                        var (code, reason) = InvokeStatus.For(BowireInvocationFailure.InvalidInput);
+                        // message is refused and the session goes on. A
+                        // plugin that names why (InvalidInput, Refused) keeps
+                        // its own reason.
+                        var (code, reason) = InvokeStatus.For(
+                            ex is BowireInvocationException typed ? typed.Failure : BowireInvocationFailure.InvalidInput);
                         await write(new ChannelServerMessage
                         {
                             SendRejected = new ChannelSendRejected { Code = (int)code, Message = ex.Message, Reason = reason },
@@ -244,6 +247,10 @@ internal static class ChannelRpc
     private static BowireInvocationException Upstream(Exception ex)
         => ex as BowireInvocationException
             ?? new BowireInvocationException(BowireInvocationFailure.UpstreamError, ex.Message, inner: ex);
+
+    /// <summary>A message the plugin itself refused or could not read, and said so with a typed failure.</summary>
+    private static bool IsRefusedMessage(Exception ex)
+        => ex is BowireInvocationException { Failure: BowireInvocationFailure.InvalidInput or BowireInvocationFailure.Refused };
 
     /// <summary>
     /// A message the plugin could not read — JSON that does not parse or does
