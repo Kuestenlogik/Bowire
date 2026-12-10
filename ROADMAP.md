@@ -25,7 +25,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.16 — Live identity providers, macOS, reach *(due 2027-07-11)*
 
-**0/15 done** · 15 backlog
+**0/16 done** · 16 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -44,6 +44,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1180](https://github.com/Kuestenlogik/Bowire/issues/1180) | Bowire | [TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load](#issue-kuestenlogik-bowire-1180) | ⬜ Backlog |  |
 | [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
 | [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
+| [1190](https://github.com/Kuestenlogik/Bowire/issues/1190) | Bowire | [Control panel: fly a route — map waypoints, guidance over the drive](#issue-kuestenlogik-bowire-1190) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -170,7 +171,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) | Protocol.Akka | [Flaky: WithBowireTests.Code_changes_what_the_configuration_says](#issue-kuestenlogik-bowire-protocol-akka-166) | ⬜ Backlog |  |
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
-| [1190](https://github.com/Kuestenlogik/Bowire/issues/1190) | Bowire | [Control panel: fly a route — map waypoints, guidance over the drive](#issue-kuestenlogik-bowire-1190) | ⬜ Backlog |  |
 
 ## Details
 
@@ -269,6 +269,10 @@ Two findings from the 2.14 release gate (2026-12-10): [[more]](https://github.co
 #### <a id="issue-kuestenlogik-bowire-1184"></a>⬜ Backlog · [#1184](https://github.com/Kuestenlogik/Bowire/issues/1184) release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade
 
 At v2.14.0 the step "Wait for nuget.org to index the release" gated only on `kuestenlogik.bowire`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1184)
+
+#### <a id="issue-kuestenlogik-bowire-1190"></a>⬜ Backlog · [#1190](https://github.com/Kuestenlogik/Bowire/issues/1190) Control panel: fly a route — map waypoints, guidance over the drive
+
+Draw a route on the map in the control panel and have the vehicle fly it. Where the target offers a mission interface, the route goes to it. Where the target only takes stick input, Bowire steers along the route itself. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1190)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -575,10 +579,6 @@ Smaller points from the slice 1 review, deferred: [[more]](https://github.com/Ku
 #### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
 
 Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
-
-#### <a id="issue-kuestenlogik-bowire-1190"></a>⬜ Backlog · [#1190](https://github.com/Kuestenlogik/Bowire/issues/1190) Control panel: fly a route — map waypoints, guidance over the drive
-
-Draw a route on the map in the control panel and have the vehicle fly it. Where the target offers a mission interface, the route goes to it. Where the target only takes stick input, Bowire steers along the route itself. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1190)
 
 ---
 
