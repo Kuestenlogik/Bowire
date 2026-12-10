@@ -10,7 +10,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ## Overview
 
-### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
+### v2.14 — Socket.IO learns its events, AsyncAPI forms, traces over NATS and AMQP, calls through gRPC *(due 2027-07-13)*
 
 **16/24 done** · 8 backlog
 
@@ -171,7 +171,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ## Details
 
-### v2.14 — Secret managers, live identity providers, macOS, reach *(due 2027-07-13)*
+### v2.14 — Socket.IO learns its events, AsyncAPI forms, traces over NATS and AMQP, calls through gRPC *(due 2027-07-13)*
 
 #### <a id="issue-kuestenlogik-bowire-639"></a>⬜ Backlog · [#639](https://github.com/Kuestenlogik/Bowire/issues/639) SCIM: live Okta and Entra ID provisioning round-trips
 
