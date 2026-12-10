@@ -32,6 +32,12 @@ public sealed class DriveSocketTests
         public ConcurrentQueue<string> Log { get; } = new();
         public TaskCompletionSource Closed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        /// <summary>When set, every send waits for it: a target that is slow to take a message.</summary>
+        public TaskCompletionSource? Hold { get; init; }
+
+        /// <summary>Completes when a send has started.</summary>
+        public TaskCompletionSource Sending { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         /// <summary>Completes when the log holds <paramref name="count"/> entries.</summary>
         public Task Reached(int count)
         {
@@ -69,7 +75,7 @@ public sealed class DriveSocketTests
     private sealed class RecordingPlugin(Recorder recorder) : IBowireProtocol
     {
         public Exception? RefuseOpen { get; init; }
-        public string Id => "fake";
+        public string Id { get; init; } = "fake";
         public string Name => "fake";
         public string IconSvg => "<svg/>";
 
@@ -103,11 +109,13 @@ public sealed class DriveSocketTests
         public bool IsClosed { get; private set; }
         public long ElapsedMs => 0;
 
-        public Task<bool> SendAsync(string jsonMessage, CancellationToken ct = default)
+        public async Task<bool> SendAsync(string jsonMessage, CancellationToken ct = default)
         {
+            recorder.Sending.TrySetResult();
+            if (recorder.Hold is { } hold) await hold.Task.ConfigureAwait(false);
             Interlocked.Increment(ref _sent);
             recorder.Add(jsonMessage);
-            return Task.FromResult(true);
+            return true;
         }
 
         public Task CloseAsync(CancellationToken ct = default)
@@ -138,7 +146,7 @@ public sealed class DriveSocketTests
         public ValueTask DisposeAsync() => app.DisposeAsync();
     }
 
-    private static async Task<Host> StartAsync(IBowireProtocol plugin)
+    private static async Task<Host> StartAsync(IBowireProtocol plugin, params IBowireProtocol[] others)
     {
         _ = typeof(BowireControlServiceContribution).Assembly;
         var time = new FakeTimeProvider();
@@ -151,6 +159,7 @@ public sealed class DriveSocketTests
         app.MapBowire("/bowire");
         var registry = new BowireProtocolRegistry();
         registry.Register(plugin);
+        foreach (var other in others) registry.Register(other);
         app.Services.GetRequiredService<BowireHostRegistry>().Set(registry);
         await app.StartAsync(TestContext.Current.CancellationToken);
         return new Host(app, time);
@@ -220,6 +229,50 @@ public sealed class DriveSocketTests
         using var socket = await Flying(host, 0.5);
 
         Assert.Equal("""{"Axis":{"KeyAxisIndex":3,"Value":0.5}}""", Assert.Single(recorder.Log));
+    }
+
+    [Fact]
+    public async Task Drive_WithoutAProtocol_TakesItFromTheAddressScheme()
+    {
+        // Saved bindings that did not start from a preset name no protocol; "rec://" says which plugin drives.
+        // Without it the pipeline would take its default, gRPC, which cannot reach "rec://".
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder) { Id = "rec" },
+            new RecordingPlugin(new Recorder()) { Id = "grpc", RefuseOpen = new InvalidOperationException("The default protocol was asked.") });
+        using var socket = await Connect(host);
+
+        await Send(socket, Open.Replace("http://twin.example", "rec://twin", StringComparison.Ordinal));
+        await Until(socket, "opened");
+        await Send(socket, """{"arm":{}}""");
+        await Send(socket, """{"input":{"bindingId":"lift","value":0.25}}""");
+        await Until(socket, "sent");
+
+        Assert.Equal([0.25], recorder.Values());
+    }
+
+    [Fact]
+    public async Task Drive_WhileTheTargetIsSlow_KeepsReadingThePanel()
+    {
+        // The dead man watches the panel, not the target: a send that takes long must not leave
+        // the panel's next messages (its heartbeats among them) unread.
+        var recorder = new Recorder { Hold = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+        using var socket = await Connect(host);
+        await Send(socket, Open);
+        await Until(socket, "opened");
+        await Send(socket, """{"arm":{}}""");
+        await Send(socket, """{"input":{"bindingId":"lift","value":0.5}}""");
+        await recorder.Sending.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        await Send(socket, """{"input":{"bindingId":"nope","value":1}}""");
+
+        // The first send is still held. The bound only turns a stuck read loop into a failure
+        // instead of a hang; the answer comes at once when the loop reads on.
+        var rejected = await Until(socket, "rejected").WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.Equal("nope", rejected.GetProperty("bindingId").GetString());
+        recorder.Hold!.SetResult();
+        await Until(socket, "sent");
+        Assert.Equal([0.5], recorder.Values());
     }
 
     [Fact]

@@ -40,7 +40,7 @@ internal static class DriveRpc
 
             var open = messages.Current.Open;
             var serverUrl = string.IsNullOrEmpty(open.ServerUrl) ? defaultServerUrl : open.ServerUrl;
-            var protocol = string.IsNullOrEmpty(open.Protocol) ? null : open.Protocol;
+            var protocol = string.IsNullOrEmpty(open.Protocol) ? SchemeProtocol(serverUrl) : open.Protocol;
 
             // Session messages leave through one writer, in order.
             var outbox = Channel.CreateUnbounded<DriveServerMessage>(new UnboundedChannelOptions { SingleReader = true });
@@ -77,8 +77,9 @@ internal static class DriveRpc
                         var message = messages.Current;
                         switch (message.KindCase)
                         {
+                            // Neither waits for the target: the loop must go on reading heartbeats.
                             case DriveClientMessage.KindOneofCase.Input:
-                                await session.InputAsync(message.Input.BindingId, message.Input.Value).ConfigureAwait(false);
+                                _ = session.InputAsync(message.Input.BindingId, message.Input.Value);
                                 break;
                             case DriveClientMessage.KindOneofCase.Heartbeat:
                                 session.Heartbeat();
@@ -87,7 +88,7 @@ internal static class DriveRpc
                                 session.Arm();
                                 break;
                             case DriveClientMessage.KindOneofCase.Release:
-                                await session.NeutraliseAsync("release").ConfigureAwait(false);
+                                _ = session.ReleaseAsync();
                                 break;
                             case DriveClientMessage.KindOneofCase.Close:
                                 closed = true;
@@ -119,6 +120,20 @@ internal static class DriveRpc
         {
             await messages.DisposeAsync().ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// The protocol an address names by its scheme, as <c>onboardapi://twin</c> names
+    /// onboardapi. Null for http, https, ws and wss, which several protocols share: the
+    /// pipeline picks its default for those.
+    /// </summary>
+    internal static string? SchemeProtocol(string? serverUrl)
+    {
+        var end = serverUrl?.IndexOf("://", StringComparison.Ordinal) ?? -1;
+        if (end <= 0) return null;
+        var scheme = serverUrl![..end];
+        string[] shared = ["http", "https", "ws", "wss"];
+        return shared.Any(s => s.Equals(scheme, StringComparison.OrdinalIgnoreCase)) ? null : scheme;
     }
 
     private static async Task Pump(ChannelReader<DriveServerMessage> outbox, Func<DriveServerMessage, Task> write)

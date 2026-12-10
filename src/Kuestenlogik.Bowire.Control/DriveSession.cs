@@ -14,6 +14,9 @@ namespace Kuestenlogik.Bowire.Control;
 /// every dead-man binding gets its neutral value and the session disarms; it
 /// sends nothing more until the panel arms it again. Release sends neutral and
 /// stays armed; closing sends neutral when armed, then closes the channels.
+/// Offering a value never waits for the target: the newest value per binding
+/// is kept and sent in order behind the one in flight, so a slow target can
+/// neither hold up the panel's heartbeats nor build a backlog of stale values.
 /// </summary>
 internal sealed class DriveSession : IAsyncDisposable
 {
@@ -27,6 +30,9 @@ internal sealed class DriveSession : IAsyncDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
     private ITimer? _watchdog;
     private Task _deadMan = Task.CompletedTask;
+    private readonly Dictionary<string, double> _pending = new(StringComparer.Ordinal);
+    private readonly object _queue = new();
+    private Task _tail = Task.CompletedTask;
     private bool _armed;
     private bool _checked;
     private bool _disposed;
@@ -99,25 +105,53 @@ internal sealed class DriveSession : IAsyncDisposable
         if (_armed) _watchdog?.Change(DeadMan, Timeout.InfiniteTimeSpan);
     }
 
-    /// <summary>Send <paramref name="value"/> on a binding; ignored while disarmed.</summary>
-    public async Task InputAsync(string bindingId, double value)
+    /// <summary>
+    /// Queue <paramref name="value"/> for a binding and return at once; a refused value is
+    /// reported right away. The returned task completes when the queue has reached it.
+    /// Ignored while disarmed.
+    /// </summary>
+    public Task InputAsync(string bindingId, double value)
     {
         if (!_byId.TryGetValue(bindingId, out var binding))
         {
             Reject(bindingId, BowireInvocationFailure.InvalidInput, $"No binding '{bindingId}' in this session.");
-            return;
+            return Task.CompletedTask;
         }
         if (!double.IsFinite(value))
         {
             Reject(bindingId, BowireInvocationFailure.InvalidInput, $"Binding '{bindingId}': {value} is not a number.");
-            return;
+            return Task.CompletedTask;
         }
+        lock (_queue) _pending[binding.Id] = Math.Clamp(value, binding.Min, binding.Max);
+        return Enqueue(DrainAsync);
+    }
 
+    /// <summary>Queue a release: neutral on the dead-man bindings, behind what is already queued.</summary>
+    public Task ReleaseAsync() => Enqueue(() => NeutraliseAsync("release"));
+
+    private Task Enqueue(Func<Task> work)
+    {
+        lock (_queue)
+        {
+            _tail = _tail.ContinueWith(_ => work(), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
+            return _tail;
+        }
+    }
+
+    /// <summary>Send the newest queued value of every binding; earlier ones were overtaken.</summary>
+    private async Task DrainAsync()
+    {
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
+            KeyValuePair<string, double>[] due;
+            lock (_queue)
+            {
+                due = [.. _pending];
+                _pending.Clear();
+            }
             if (!_armed || _disposed) return;
-            await SendAsync(binding, Math.Clamp(value, binding.Min, binding.Max)).ConfigureAwait(false);
+            foreach (var (id, value) in due) await SendAsync(_byId[id], value).ConfigureAwait(false);
         }
         finally
         {
@@ -135,6 +169,11 @@ internal sealed class DriveSession : IAsyncDisposable
         try
         {
             if (!_armed) return;
+            lock (_queue)
+            {
+                // A value queued before the neutral would undo it.
+                foreach (var binding in _bindings.Where(b => b.DeadMan || cause != "release")) _pending.Remove(binding.Id);
+            }
             foreach (var binding in _bindings.Where(b => b.DeadMan))
                 await SendAsync(binding, binding.Neutral).ConfigureAwait(false);
             if (cause != "release")
@@ -158,6 +197,9 @@ internal sealed class DriveSession : IAsyncDisposable
         if (_disposed) return;
         if (_watchdog is not null) await _watchdog.DisposeAsync().ConfigureAwait(false);
         await _deadMan.ConfigureAwait(false);
+        Task tail;
+        lock (_queue) tail = _tail;
+        await tail.ConfigureAwait(false);
         await NeutraliseAsync("close").ConfigureAwait(false);
         _disposed = true;
         foreach (var channel in _channels.Values)
