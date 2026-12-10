@@ -16,6 +16,8 @@
   href: file-formats.md
 - name: Rail pipelines & hand-offs
   href: rail-pipelines.md
+- name: Control panel
+  href: control-panel.md
 - name: Frame semantics framework (design)
   href: frame-semantics-framework.md
 - name: Monitoring — scheduled probes (design)
