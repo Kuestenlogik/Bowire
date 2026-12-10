@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.14 — Socket.IO learns its events, AsyncAPI forms, traces over NATS and AMQP, calls through gRPC *(due 2027-07-13)*
 
-**16/24 done** · 8 backlog
+**17/28 done** · 11 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -24,6 +24,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
+| [1169](https://github.com/Kuestenlogik/Bowire/issues/1169) | Bowire | [bowire.invoke.v1: honour a call deadline](#issue-kuestenlogik-bowire-1169) | ⬜ Backlog |  |
+| [1170](https://github.com/Kuestenlogik/Bowire/issues/1170) | Bowire | [NatsServerFixture still misses nats-server's listening line under full-suite load](#issue-kuestenlogik-bowire-1170) | ⬜ Backlog |  |
+| [1171](https://github.com/Kuestenlogik/Bowire/issues/1171) | Bowire | [ScriptSendRequestTests.A_Script_Is_Charged_Only_For_Its_Own_Work fails under full-suite load](#issue-kuestenlogik-bowire-1171) | ⬜ Backlog |  |
 | [682](https://github.com/Kuestenlogik/Bowire/issues/682) | Bowire | [Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password](#issue-kuestenlogik-bowire-682) | ✅ Done | `area:workbench` |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ✅ Done |  |
 | [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ✅ Done |  |
@@ -40,6 +43,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1157](https://github.com/Kuestenlogik/Bowire/issues/1157) | Bowire | [Secret sources: AWS Secrets Manager (`{{awssm.…}}`)](#issue-kuestenlogik-bowire-1157) | ✅ Done |  |
 | [1158](https://github.com/Kuestenlogik/Bowire/issues/1158) | Bowire | [Secret sources: Azure Key Vault (`{{akv.…}}`)](#issue-kuestenlogik-bowire-1158) | ✅ Done |  |
 | [1159](https://github.com/Kuestenlogik/Bowire/issues/1159) | Bowire | [Secret sources: 1Password (`{{onepassword.…}}`)](#issue-kuestenlogik-bowire-1159) | ✅ Done |  |
+| [1167](https://github.com/Kuestenlogik/Bowire/issues/1167) | Bowire | [bowire.invoke.v1: calls through gRPC, REST transcoded, channels over WebSocket](#issue-kuestenlogik-bowire-1167) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -164,9 +168,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 |---|---|---|---|---|
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
-| [1169](https://github.com/Kuestenlogik/Bowire/issues/1169) | Bowire | [bowire.invoke.v1: honour a call deadline](#issue-kuestenlogik-bowire-1169) | ⬜ Backlog |  |
-| [1170](https://github.com/Kuestenlogik/Bowire/issues/1170) | Bowire | [NatsServerFixture still misses nats-server's listening line under full-suite load](#issue-kuestenlogik-bowire-1170) | ⬜ Backlog |  |
-| [1171](https://github.com/Kuestenlogik/Bowire/issues/1171) | Bowire | [ScriptSendRequestTests.A_Script_Is_Charged_Only_For_Its_Own_Work fails under full-suite load](#issue-kuestenlogik-bowire-1171) | ⬜ Backlog |  |
 | [1172](https://github.com/Kuestenlogik/Bowire/issues/1172) | Bowire | [Query-auth keys can show up in error metadata and logs](#issue-kuestenlogik-bowire-1172) | ⬜ Backlog |  |
 
 ## Details
@@ -212,6 +213,18 @@ Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto
 #### <a id="issue-kuestenlogik-bowire-1123"></a>⬜ Backlog · [#1123](https://github.com/Kuestenlogik/Bowire/issues/1123) Scheduled benchmarks: declared response metrics and a price profile
 
 Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
+
+#### <a id="issue-kuestenlogik-bowire-1169"></a>⬜ Backlog · [#1169](https://github.com/Kuestenlogik/Bowire/issues/1169) bowire.invoke.v1: honour a call deadline
+
+The gRPC request builder has a deadline input (`deadlineMs`). The old `/api/invoke` body dropped it silently; `InvokeRequest` (#1167) has no such field, so the workbench no longer sends it. The input has no effect. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1169)
+
+#### <a id="issue-kuestenlogik-bowire-1170"></a>⬜ Backlog · [#1170](https://github.com/Kuestenlogik/Bowire/issues/1170) NatsServerFixture still misses nats-server's listening line under full-suite load
+
+Follow-up to #1165 (closed today with 22746c06, which reads the server's log on threads of its own). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1170)
+
+#### <a id="issue-kuestenlogik-bowire-1171"></a>⬜ Backlog · [#1171](https://github.com/Kuestenlogik/Bowire/issues/1171) ScriptSendRequestTests.A_Script_Is_Charged_Only_For_Its_Own_Work fails under full-suite load
+
+Related to #1164. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1171)
 
 #### <a id="issue-kuestenlogik-bowire-682"></a>✅ Done · [#682](https://github.com/Kuestenlogik/Bowire/issues/682) Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password
 
@@ -278,6 +291,10 @@ Follow-up of #682, which ships the secret-source seam and HashiCorp Vault. [[mor
 #### <a id="issue-kuestenlogik-bowire-1159"></a>✅ Done · [#1159](https://github.com/Kuestenlogik/Bowire/issues/1159) Secret sources: 1Password (`{{onepassword.…}}`)
 
 Follow-up of #682, which ships the secret-source seam and HashiCorp Vault. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1159)
+
+#### <a id="issue-kuestenlogik-bowire-1167"></a>✅ Done · [#1167](https://github.com/Kuestenlogik/Bowire/issues/1167) bowire.invoke.v1: calls through gRPC, REST transcoded, channels over WebSocket
+
+Calls from the workbench, MCP and the CLI went through hand-written HTTP routes (`/api/invoke`, `/api/invoke/prepare`, `/api/invoke/stream` as SSE, `/api/channel/*`) with their own copies of the dispatch rules. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1167)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -576,18 +593,6 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 #### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
 
 Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
-
-#### <a id="issue-kuestenlogik-bowire-1169"></a>⬜ Backlog · [#1169](https://github.com/Kuestenlogik/Bowire/issues/1169) bowire.invoke.v1: honour a call deadline
-
-The gRPC request builder has a deadline input (`deadlineMs`). The old `/api/invoke` body dropped it silently; `InvokeRequest` (#1167) has no such field, so the workbench no longer sends it. The input has no effect. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1169)
-
-#### <a id="issue-kuestenlogik-bowire-1170"></a>⬜ Backlog · [#1170](https://github.com/Kuestenlogik/Bowire/issues/1170) NatsServerFixture still misses nats-server's listening line under full-suite load
-
-Follow-up to #1165 (closed today with 22746c06, which reads the server's log on threads of its own). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1170)
-
-#### <a id="issue-kuestenlogik-bowire-1171"></a>⬜ Backlog · [#1171](https://github.com/Kuestenlogik/Bowire/issues/1171) ScriptSendRequestTests.A_Script_Is_Charged_Only_For_Its_Own_Work fails under full-suite load
-
-Related to #1164. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1171)
 
 #### <a id="issue-kuestenlogik-bowire-1172"></a>⬜ Backlog · [#1172](https://github.com/Kuestenlogik/Bowire/issues/1172) Query-auth keys can show up in error metadata and logs
 
