@@ -55,6 +55,7 @@ Every public type and member of the packages carries an XML doc comment, so Inte
 - A local path in the sidebar is shown as given, not as `/C:/...` (#1153).
 - A method opened from Discover after a visit to Compose shows its own form, not the last Compose tab (#1173).
 - An API key sent as a query parameter (query auth) goes to the target only; errors, logs and traces show the URL without it (#1172).
+- ASP.NET Core packages move to 10.0.16 for CVE-2026-133295 (denial of service), which reaches the gRPC JSON transcoding that `AddBowire` now turns on. Hosts should also run on the patched ASP.NET Core 10.0.16 runtime.
 - The mock's MQTT broker on port 0 listens on the port it reports; it no longer loses that port to another socket between choosing and binding it. A transport that fails to start says why in `MockServer.TransportFailures` (#1161).
 - A script's time limit counts only the script's own work: the first script of a run no longer pays for the script engine's start-up, which on a busy machine could use up its whole budget (#1164).
 
