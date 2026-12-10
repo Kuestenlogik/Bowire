@@ -49,11 +49,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.15 — Live identity providers, macOS, reach *(due 2027-07-12)*
 
-**0/1 done** · 1 backlog
+**0/3 done** · 3 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1175](https://github.com/Kuestenlogik/Bowire/issues/1175) | Bowire | [A script can run close to twice its time budget and still succeed](#issue-kuestenlogik-bowire-1175) | ⬜ Backlog |  |
+| [1176](https://github.com/Kuestenlogik/Bowire/issues/1176) | Bowire | [Scripts: ctx.deadline.setSeconds has no effect on the call](#issue-kuestenlogik-bowire-1176) | ⬜ Backlog |  |
+| [1177](https://github.com/Kuestenlogik/Bowire/issues/1177) | Bowire | [gRPC plugin: the Connect transport sends no Connect-Timeout-Ms](#issue-kuestenlogik-bowire-1177) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -318,6 +320,14 @@ Opening a method from Discover can show an old Compose tab instead of the method
 #### <a id="issue-kuestenlogik-bowire-1175"></a>⬜ Backlog · [#1175](https://github.com/Kuestenlogik/Bowire/issues/1175) A script can run close to twice its time budget and still succeed
 
 Found while fixing #1171. `JintScriptRunner` checks the sum of a script's own slices only before each `ctx.sendRequest`, not after the last slice. Jint's own time limit applies per slice and restarts each time. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1175)
+
+#### <a id="issue-kuestenlogik-bowire-1176"></a>⬜ Backlog · [#1176](https://github.com/Kuestenlogik/Bowire/issues/1176) Scripts: ctx.deadline.setSeconds has no effect on the call
+
+Follow-up of #1169. A pre-request script can call `ctx.deadline.setSeconds(n)`, but nothing reads the value: the call goes out with the builder's deadline (or none). Pass the script's deadline on as the call's `deadline` in bowire.invoke.v1, with a test.
+
+#### <a id="issue-kuestenlogik-bowire-1177"></a>⬜ Backlog · [#1177](https://github.com/Kuestenlogik/Bowire/issues/1177) gRPC plugin: the Connect transport sends no Connect-Timeout-Ms
+
+Follow-up of #1169. Over native gRPC and gRPC-Web a call's deadline reaches the server as `grpc-timeout`. Over the Connect transport no `Connect-Timeout-Ms` header is sent; the call is only cancelled locally when the deadline expires, so the server never learns of it. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1177)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
