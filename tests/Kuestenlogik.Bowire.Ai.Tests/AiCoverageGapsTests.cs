@@ -1969,6 +1969,10 @@ public sealed class AiCoverageGapsTests : IDisposable
                    });
             })
             .StartAsync(TestContext.Current.CancellationToken);
+        // AddBowire points the process's user store at the real storage root
+        // (BowireStorageRoot.Apply, a host's start-up move); this test's
+        // store goes back in before the first request.
+        BowireUserContext.Current = new TempUserStore(_tempRoot);
         using var client = host.GetTestClient();
 
         await client.PostAsJsonAsync(
@@ -1989,6 +1993,8 @@ public sealed class AiCoverageGapsTests : IDisposable
 
         Assert.Null(fakeProtocol.LastServerUrl);
         Assert.Contains("TARGET_NOT_ALLOWED", stub.ToolResultJson, StringComparison.Ordinal);
+        // The refusal is audited in this test's store, never in the real ~/.bowire.
+        Assert.True(File.Exists(SafePath.Combine(_tempRoot, ".ai-actions.jsonl")));
     }
 
     [Fact]
