@@ -49,13 +49,14 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.15 — Live identity providers, macOS, reach *(due 2027-07-12)*
 
-**0/3 done** · 3 backlog
+**0/4 done** · 4 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1175](https://github.com/Kuestenlogik/Bowire/issues/1175) | Bowire | [A script can run close to twice its time budget and still succeed](#issue-kuestenlogik-bowire-1175) | ⬜ Backlog |  |
 | [1176](https://github.com/Kuestenlogik/Bowire/issues/1176) | Bowire | [Scripts: ctx.deadline.setSeconds has no effect on the call](#issue-kuestenlogik-bowire-1176) | ⬜ Backlog |  |
 | [1177](https://github.com/Kuestenlogik/Bowire/issues/1177) | Bowire | [gRPC plugin: the Connect transport sends no Connect-Timeout-Ms](#issue-kuestenlogik-bowire-1177) | ⬜ Backlog |  |
+| [1178](https://github.com/Kuestenlogik/Bowire/issues/1178) | Bowire | [NATS JetStream tests time out under heavy load on a non-English Windows time zone](#issue-kuestenlogik-bowire-1178) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -328,6 +329,10 @@ Follow-up of #1169. A pre-request script can call `ctx.deadline.setSeconds(n)`, 
 #### <a id="issue-kuestenlogik-bowire-1177"></a>⬜ Backlog · [#1177](https://github.com/Kuestenlogik/Bowire/issues/1177) gRPC plugin: the Connect transport sends no Connect-Timeout-Ms
 
 Follow-up of #1169. Over native gRPC and gRPC-Web a call's deadline reaches the server as `grpc-timeout`. Over the Connect transport no `Connect-Timeout-Ms` header is sent; the call is only cancelled locally when the deadline expires, so the server never learns of it. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1177)
+
+#### <a id="issue-kuestenlogik-bowire-1178"></a>⬜ Backlog · [#1178](https://github.com/Kuestenlogik/Bowire/issues/1178) NATS JetStream tests time out under heavy load on a non-English Windows time zone
+
+Follow-up of #1170. Under heavy extra load (40 extra NATS fixtures started in parallel with a full run) 1–3 JetStream tests fail with `NatsJSApiNoResponseException: No API response received from the server`, e.g. `NatsTraceContextTests.A_JetStream_Message_Names_Its_Trace_Context_In_Its_Frame`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1178)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
