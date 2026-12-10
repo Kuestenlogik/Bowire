@@ -115,16 +115,16 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.OnboardApi v0.1 — See a domain, send to it, record and replay
 
-**0/6 done** · 6 backlog
+**2/6 done** · 4 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1) | Protocol.OnboardApi | [onboardapi (DDS) protocol plugin for Bowire](#issue-kuestenlogik-bowire-protocol-onboardapi-1) | ⬜ Backlog |  |
-| [2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) | Protocol.OnboardApi | [Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time](#issue-kuestenlogik-bowire-protocol-onboardapi-2) | ⬜ Backlog |  |
 | [3](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3) | Protocol.OnboardApi | [Discovery: the services and clients of a DDS domain](#issue-kuestenlogik-bowire-protocol-onboardapi-3) | ⬜ Backlog |  |
-| [4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) | Protocol.OnboardApi | [Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams](#issue-kuestenlogik-bowire-protocol-onboardapi-4) | ⬜ Backlog |  |
 | [5](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5) | Protocol.OnboardApi | [Record and replay a session on a domain](#issue-kuestenlogik-bowire-protocol-onboardapi-5) | ⬜ Backlog |  |
 | [6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) | Protocol.OnboardApi | [Integration test against the digital twin on a Windows runner](#issue-kuestenlogik-bowire-protocol-onboardapi-6) | ⬜ Backlog |  |
+| [2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) | Protocol.OnboardApi | [Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time](#issue-kuestenlogik-bowire-protocol-onboardapi-2) | ✅ Done |  |
+| [4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) | Protocol.OnboardApi | [Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams](#issue-kuestenlogik-bowire-protocol-onboardapi-4) | ✅ Done |  |
 
 ### Protocol.OnboardApi v0.2 — Without hardware: decoys and an agent at the controls
 
@@ -168,6 +168,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1170](https://github.com/Kuestenlogik/Bowire/issues/1170) | Bowire | [NatsServerFixture still misses nats-server's listening line under full-suite load](#issue-kuestenlogik-bowire-1170) | ⬜ Backlog |  |
 | [1171](https://github.com/Kuestenlogik/Bowire/issues/1171) | Bowire | [ScriptSendRequestTests.A_Script_Is_Charged_Only_For_Its_Own_Work fails under full-suite load](#issue-kuestenlogik-bowire-1171) | ⬜ Backlog |  |
 | [1172](https://github.com/Kuestenlogik/Bowire/issues/1172) | Bowire | [Query-auth keys can show up in error metadata and logs](#issue-kuestenlogik-bowire-1172) | ⬜ Backlog |  |
+| [1173](https://github.com/Kuestenlogik/Bowire/issues/1173) | Bowire | [Discover shows an old Compose tab after visiting Compose](#issue-kuestenlogik-bowire-1173) | ⬜ Backlog |  |
 
 ## Details
 
@@ -491,17 +492,9 @@ Bowire 2.13 (Kuestenlogik/Bowire#1049) brings a topology view and the `BowireTop
 
 Bowire gets a protocol plugin for Rheinmetall's [onboardapi](https://github.com/Rheinmetall/onboardapi): the onboard interface of the Battlesuite, published with the [TacticalAPI](https://github.com/Rheinmetall/tacticalapi) in September 2026. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-2"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time
-
-Part of #1. Settle before code lands. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-3"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#3](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3) Discovery: the services and clients of a DDS domain
 
 Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-4"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams
-
-Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-5"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#5](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5) Record and replay a session on a domain
 
@@ -510,6 +503,14 @@ Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-6"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) Integration test against the digital twin on a Windows runner
 
 Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-2"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time
+
+Part of #1. Settle before code lands. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-4"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4)
 
 ### Protocol.OnboardApi v0.2 — Without hardware: decoys and an agent at the controls
 
@@ -593,6 +594,10 @@ Related to #1164. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1171)
 
 Follow-up of #1167's review. A server URL carrying an API key as a query parameter (query auth) reaches `ErrorInfo.metadata.serverUrl` and log lines unredacted. This predates #1167 (the old problem documents did the same). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1172)
 
+#### <a id="issue-kuestenlogik-bowire-1173"></a>⬜ Backlog · [#1173](https://github.com/Kuestenlogik/Bowire/issues/1173) Discover shows an old Compose tab after visiting Compose
+
+Opening a method from Discover can show an old Compose tab instead of the method's form. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1173)
+
 ---
 
-*Generated 2026-12-09 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-10 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
