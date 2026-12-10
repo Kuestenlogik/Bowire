@@ -17,6 +17,9 @@
     <!-- Lifts Microsoft.Identity.Web's transitive 10.0.10 out of the
          advisories listed in Directory.Packages.props. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    <!-- Lifts Microsoft.IdentityModel.Tokens' transitive 10.0.2 out of
+         GHSA-jhxf-6qff-p2jg (see Directory.Packages.props). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <!-- Carries the 10.0.13 floor (GHSA-r955-8q5j-3h83) to every consumer that
          reaches Microsoft.Identity.Web through this package. Microsoft.Identity.Web
          4.16 still asks for Xml 10.0.10 (through TokenCache and
