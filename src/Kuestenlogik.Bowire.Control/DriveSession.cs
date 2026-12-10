@@ -1,0 +1,226 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+using Kuestenlogik.Bowire.Control.V1;
+using Kuestenlogik.Bowire.Invocation;
+using Kuestenlogik.Bowire.Plugins;
+
+namespace Kuestenlogik.Bowire.Control;
+
+/// <summary>
+/// One control panel driving its bindings (#1185). Input values are clamped,
+/// written into each binding's template and sent on one channel per method.
+/// The dead man: when no heartbeat arrives for <see cref="ControlOptions.DeadManMs"/>,
+/// every dead-man binding gets its neutral value and the session disarms; it
+/// sends nothing more until the panel arms it again. Release sends neutral and
+/// stays armed; closing sends neutral when armed, then closes the channels.
+/// </summary>
+internal sealed class DriveSession : IAsyncDisposable
+{
+    private readonly IReadOnlyList<BowireControlBinding> _bindings;
+    private readonly Dictionary<string, BowireControlBinding> _byId = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Service, string Method), IBowireChannel> _channels = [];
+    private readonly Func<string, string, CancellationToken, Task<IBowireChannel>> _openChannel;
+    private readonly ControlOptions _options;
+    private readonly TimeProvider _time;
+    private readonly Action<DriveServerMessage> _emit;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private ITimer? _watchdog;
+    private Task _deadMan = Task.CompletedTask;
+    private bool _armed;
+    private bool _disposed;
+    private long _sequence;
+
+    public DriveSession(
+        IReadOnlyList<BowireControlBinding> bindings,
+        string serverUrl,
+        Func<string, string, CancellationToken, Task<IBowireChannel>> openChannel,
+        ControlOptions options,
+        TimeProvider time,
+        Action<DriveServerMessage> emit)
+    {
+        _bindings = bindings;
+        ServerUrl = serverUrl;
+        _openChannel = openChannel;
+        _options = options;
+        _time = time;
+        _emit = emit;
+    }
+
+    public string ServerUrl { get; }
+
+    public IReadOnlyList<BowireControlBinding> Bindings => _bindings;
+
+    /// <summary>Checks every binding, then opens one channel per method.</summary>
+    /// <exception cref="BowireInvocationException">InvalidInput naming the first binding that cannot work.</exception>
+    public async Task OpenAsync(CancellationToken ct)
+    {
+        foreach (var binding in _bindings) Check(binding);
+        foreach (var key in _bindings.Select(b => (b.Service, b.Method)).Distinct())
+            _channels[key] = await _openChannel(key.Service, key.Method, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Start sending; also starts the dead-man watch.</summary>
+    public void Arm()
+    {
+        _armed = true;
+        if (_watchdog is null)
+            _watchdog = _time.CreateTimer(_ => _deadMan = NeutraliseAsync("dead_man"), null, DeadMan, Timeout.InfiniteTimeSpan);
+        else
+            _watchdog.Change(DeadMan, Timeout.InfiniteTimeSpan);
+    }
+
+    /// <summary>The panel is alive: the dead man waits another window.</summary>
+    public void Heartbeat()
+    {
+        if (_armed) _watchdog?.Change(DeadMan, Timeout.InfiniteTimeSpan);
+    }
+
+    /// <summary>Send <paramref name="value"/> on a binding; ignored while disarmed.</summary>
+    public async Task InputAsync(string bindingId, double value)
+    {
+        if (!_byId.TryGetValue(bindingId, out var binding))
+        {
+            Reject(bindingId, BowireInvocationFailure.InvalidInput, $"No binding '{bindingId}' in this session.");
+            return;
+        }
+        if (!double.IsFinite(value))
+        {
+            Reject(bindingId, BowireInvocationFailure.InvalidInput, $"Binding '{bindingId}': {value} is not a number.");
+            return;
+        }
+
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (!_armed || _disposed) return;
+            await SendAsync(binding, Math.Clamp(value, binding.Min, binding.Max)).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Neutral on every dead-man binding when armed. <c>release</c> stays armed;
+    /// every other cause (dead_man, close, stream_lost, shutdown) disarms.
+    /// </summary>
+    public async Task NeutraliseAsync(string cause)
+    {
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (!_armed) return;
+            foreach (var binding in _bindings.Where(b => b.DeadMan))
+                await SendAsync(binding, binding.Neutral).ConfigureAwait(false);
+            if (cause != "release")
+            {
+                _armed = false;
+                _watchdog?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            }
+            _emit(new DriveServerMessage { Neutralised = new DriveNeutralised { Cause = cause } });
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>The last dead-man neutralisation, for a caller that must see it finished.</summary>
+    internal Task Idle() => _deadMan;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        if (_watchdog is not null) await _watchdog.DisposeAsync().ConfigureAwait(false);
+        await _deadMan.ConfigureAwait(false);
+        await NeutraliseAsync("close").ConfigureAwait(false);
+        _disposed = true;
+        foreach (var channel in _channels.Values)
+        {
+            try
+            {
+                await channel.CloseAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+#pragma warning disable CA1031 // Do not catch general exception types — a plugin transport that is already gone must not keep the other channels open.
+            catch (Exception)
+#pragma warning restore CA1031
+            {
+            }
+            await channel.DisposeAsync().ConfigureAwait(false);
+        }
+        _gate.Dispose();
+    }
+
+    private TimeSpan DeadMan => TimeSpan.FromMilliseconds(_options.DeadManMs);
+
+    private void Check(BowireControlBinding binding)
+    {
+        if (string.IsNullOrWhiteSpace(binding.Id)) throw Invalid(binding, "a binding needs an id");
+        if (!_byId.TryAdd(binding.Id, binding)) throw Invalid(binding, "the id is used twice");
+        if (string.IsNullOrWhiteSpace(binding.Service) || string.IsNullOrWhiteSpace(binding.Method))
+            throw Invalid(binding, "service and method are required");
+        if (!double.IsFinite(binding.Min) || !double.IsFinite(binding.Max) || binding.Min >= binding.Max)
+            throw Invalid(binding, $"min ({binding.Min}) must be below max ({binding.Max})");
+        if (binding.Neutral < binding.Min || binding.Neutral > binding.Max)
+            throw Invalid(binding, $"neutral ({binding.Neutral}) must be within {binding.Min}..{binding.Max}");
+        try
+        {
+            ControlTemplate.Fill(binding.Template, binding.ValuePath, binding.Neutral);
+            if (binding.TargetKeyPath is { } key) ControlTemplate.Read(binding.Template, key);
+        }
+        catch (BowireInvocationException ex)
+        {
+            throw Invalid(binding, ex.Message);
+        }
+    }
+
+    private static BowireInvocationException Invalid(BowireControlBinding binding, string why)
+        => new(BowireInvocationFailure.InvalidInput, $"Binding '{binding.Id}': {why}.",
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["binding"] = binding.Id ?? "" });
+
+    /// <summary>Under the gate: one send, its outcome reported for the binding.</summary>
+    private async Task SendAsync(BowireControlBinding binding, double value)
+    {
+        var channel = _channels[(binding.Service, binding.Method)];
+        bool accepted;
+        try
+        {
+            accepted = await channel.SendAsync(ControlTemplate.Fill(binding.Template, binding.ValuePath, value)).ConfigureAwait(false);
+        }
+        catch (BowireInvocationException ex)
+        {
+            Reject(binding.Id, ex.Failure, ex.Message);
+            return;
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or FormatException or ArgumentException
+                                       or Google.Protobuf.InvalidJsonException)
+        {
+            Reject(binding.Id, BowireInvocationFailure.InvalidInput, ex.Message);
+            return;
+        }
+#pragma warning disable CA1031 // Do not catch general exception types — a failed transport is reported on the binding; the dead man must still reach the others.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            Reject(binding.Id, BowireInvocationFailure.UpstreamError, ex.Message);
+            return;
+        }
+        if (!accepted)
+        {
+            Reject(binding.Id, BowireInvocationFailure.UpstreamError, "The channel did not accept the message; it may be closed.");
+            return;
+        }
+        _emit(new DriveServerMessage { Sent = new DriveSent { BindingId = binding.Id, Sequence = ++_sequence } });
+    }
+
+    private void Reject(string bindingId, BowireInvocationFailure failure, string message)
+    {
+        var (_, reason) = InvokeStatus.For(failure);
+        _emit(new DriveServerMessage
+        {
+            Rejected = new DriveRejected { BindingId = bindingId, Code = reason, Reason = reason, Message = message },
+        });
+    }
+}

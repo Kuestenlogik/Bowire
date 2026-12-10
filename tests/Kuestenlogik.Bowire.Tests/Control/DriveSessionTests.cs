@@ -1,0 +1,337 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Collections.Concurrent;
+using System.Text.Json.Nodes;
+using Kuestenlogik.Bowire.Control;
+using Kuestenlogik.Bowire.Control.V1;
+using Kuestenlogik.Bowire.Invocation;
+using Kuestenlogik.Bowire.Plugins;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Kuestenlogik.Bowire.Tests.Control;
+
+/// <summary>
+/// #1185: a drive session fills each binding's template and sends it, and its
+/// dead man sends neutral values when the panel goes quiet. Time is a
+/// <see cref="FakeTimeProvider"/>: the tests advance it, nothing waits.
+/// </summary>
+public sealed class DriveSessionTests
+{
+    private static readonly ControlOptions s_options = new(DeadManMs: 250, HeartbeatMs: 80, SendIntervalMs: 50);
+
+    private static BowireControlBinding Axis(string id, int index, string input = "stick.x", bool deadMan = true,
+        double min = -1, double max = 1, double neutral = 0) => new(
+        id, input, "HidJoystick", "ReportAxis",
+        $$$"""{"Axis":{"KeyAxisIndex":{{{index}}},"Value":0}}""", "Axis.Value",
+        min, max, neutral, deadMan, "Axis.KeyAxisIndex");
+
+    private static BowireControlBinding Zoom() => new(
+        "zoom", "slider.1", "Camera", "ConfigZoomLevel", """{"Level":{"Level":0}}""", "Level.Level",
+        0, 7, 0, DeadMan: false, TargetKeyPath: null);
+
+    /// <summary>One plugin channel; records what it receives, in order, into the shared log.</summary>
+    private sealed class FakeChannel(string method, ConcurrentQueue<string> log, Func<string, Exception?> refuse) : IBowireChannel
+    {
+        private int _sent;
+        public string Id => method;
+        public bool IsClientStreaming => true;
+        public bool IsServerStreaming => false;
+        public int SentCount => _sent;
+        public bool IsClosed { get; private set; }
+        public long ElapsedMs => 0;
+
+        public Task<bool> SendAsync(string jsonMessage, CancellationToken ct = default)
+        {
+            if (refuse(jsonMessage) is { } ex) throw ex;
+            Interlocked.Increment(ref _sent);
+            log.Enqueue($"{method} {jsonMessage}");
+            return Task.FromResult(true);
+        }
+
+        public Task CloseAsync(CancellationToken ct = default)
+        {
+            IsClosed = true;
+            log.Enqueue($"{method} close");
+            return Task.CompletedTask;
+        }
+
+        public async IAsyncEnumerable<string> ReadResponsesAsync([System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
+        {
+            await Task.CompletedTask;
+            yield break;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            log.Enqueue($"{method} dispose");
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class Rig
+    {
+        public ConcurrentQueue<string> Log { get; } = new();
+        public List<DriveServerMessage> Emitted { get; } = [];
+        public FakeTimeProvider Time { get; } = new();
+        public Func<string, Exception?> Refuse { get; set; } = _ => null;
+        public int Opened { get; private set; }
+
+        public DriveSession Session(params BowireControlBinding[] bindings) => new(
+            bindings, "http://twin",
+            (service, method, _) =>
+            {
+                Opened++;
+                return Task.FromResult<IBowireChannel>(new FakeChannel(method, Log, json => Refuse(json)));
+            },
+            s_options, Time, m => { lock (Emitted) Emitted.Add(m); });
+
+        /// <summary>The values sent to one axis, in order.</summary>
+        public List<double> Values(int index) => [.. Log
+            .Where(l => l.StartsWith("ReportAxis {", StringComparison.Ordinal))
+            .Select(l => JsonNode.Parse(l["ReportAxis ".Length..])!["Axis"]!)
+            .Where(a => a["KeyAxisIndex"]!.GetValue<int>() == index)
+            .Select(a => a["Value"]!.GetValue<double>())];
+
+        public List<string> Causes()
+        {
+            lock (Emitted) return [.. Emitted.Where(m => m.KindCase == DriveServerMessage.KindOneofCase.Neutralised).Select(m => m.Neutralised.Cause)];
+        }
+
+        public List<DriveRejected> Rejections()
+        {
+            lock (Emitted) return [.. Emitted.Where(m => m.KindCase == DriveServerMessage.KindOneofCase.Rejected).Select(m => m.Rejected)];
+        }
+    }
+
+    [Fact]
+    public async Task Input_IsClampedToTheBindingsRange()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+
+        await session.InputAsync("roll", 3);
+        await session.InputAsync("roll", -0.25);
+
+        Assert.Equal([1, -0.25], rig.Values(0));
+    }
+
+    [Fact]
+    public async Task Open_OpensOneChannelPerMethod()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0), Axis("pitch", 1, "stick.y"), Zoom());
+
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, rig.Opened);
+    }
+
+    [Fact]
+    public async Task Input_NaN_IsRejectedForThatBindingOnly()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0), Axis("pitch", 1, "stick.y"));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+
+        await session.InputAsync("roll", double.NaN);
+        await session.InputAsync("pitch", 0.5);
+
+        var rejected = Assert.Single(rig.Rejections());
+        Assert.Equal("roll", rejected.BindingId);
+        Assert.Equal("INVALID_INPUT", rejected.Code);
+        Assert.Empty(rig.Values(0));
+        Assert.Equal([0.5], rig.Values(1));
+    }
+
+    [Fact]
+    public async Task Input_ForAnUnknownBinding_IsRejected()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+
+        await session.InputAsync("yaw", 0.5);
+
+        Assert.Equal("yaw", Assert.Single(rig.Rejections()).BindingId);
+    }
+
+    [Fact]
+    public async Task Open_ABindingWithMinNotBelowMax_IsInvalidInputNamingTheBinding()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0), Axis("pitch", 1, min: 1, max: 1));
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(() => session.OpenAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal(BowireInvocationFailure.InvalidInput, ex.Failure);
+        Assert.Contains("pitch", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(0, rig.Opened);
+    }
+
+    [Fact]
+    public async Task Open_ABindingWhosePathIsNotInTheTemplate_IsInvalidInputNamingTheBinding()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0) with { ValuePath = "Axis.Valeu" });
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(() => session.OpenAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal(BowireInvocationFailure.InvalidInput, ex.Failure);
+        Assert.Contains("roll", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task BeforeArm_InputIsNotSent()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+
+        await session.InputAsync("roll", 0.5);
+
+        Assert.Empty(rig.Values(0));
+    }
+
+    [Fact]
+    public async Task NoHeartbeatForDeadManMs_SendsNeutralOnEveryDeadManBinding_AndNotOnTheSlider()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0), Axis("pitch", 1, "stick.y"), Zoom());
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+        await session.InputAsync("roll", 0.8);
+        await session.InputAsync("zoom", 5);
+
+        rig.Time.Advance(TimeSpan.FromMilliseconds(249));
+        Assert.Empty(rig.Causes());
+        rig.Time.Advance(TimeSpan.FromMilliseconds(2));
+        await session.Idle();
+
+        Assert.Equal(["dead_man"], rig.Causes());
+        Assert.Equal([0.8, 0], rig.Values(0));
+        Assert.Equal([0], rig.Values(1));
+        Assert.Single(rig.Log, l => l.StartsWith("ConfigZoomLevel {", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AfterTheDeadMan_InputIsIgnoredUntilArm()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+        rig.Time.Advance(TimeSpan.FromMilliseconds(251));
+        await session.Idle();
+
+        // The tab comes back from the background with the stick still held.
+        session.Heartbeat();
+        await session.InputAsync("roll", 0.9);
+        Assert.Equal([0], rig.Values(0));
+
+        session.Arm();
+        await session.InputAsync("roll", 0.9);
+        Assert.Equal([0, 0.9], rig.Values(0));
+    }
+
+    [Fact]
+    public async Task Heartbeats_KeepTheSessionArmed()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+
+        for (var i = 0; i < 10; i++)
+        {
+            rig.Time.Advance(TimeSpan.FromMilliseconds(80));
+            session.Heartbeat();
+        }
+        await session.InputAsync("roll", 0.4);
+
+        Assert.Empty(rig.Causes());
+        Assert.Equal([0.4], rig.Values(0));
+    }
+
+    [Fact]
+    public async Task Release_SendsNeutral_AndStaysArmed()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0), Zoom());
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+        await session.InputAsync("roll", 0.6);
+
+        await session.NeutraliseAsync("release");
+        await session.InputAsync("roll", 0.3);
+
+        Assert.Equal(["release"], rig.Causes());
+        Assert.Equal([0.6, 0, 0.3], rig.Values(0));
+    }
+
+    [Fact]
+    public async Task APluginRefusal_IsReportedOnThatBinding_AndTheOthersStillSend()
+    {
+        var rig = new Rig
+        {
+            Refuse = json => json.Contains("\"KeyAxisIndex\":0", StringComparison.Ordinal)
+                ? new BowireInvocationException(BowireInvocationFailure.Refused, "Sending is off for connection 'twin'.")
+                : null,
+        };
+        await using var session = rig.Session(Axis("roll", 0), Axis("pitch", 1, "stick.y"));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+
+        await session.InputAsync("roll", 0.5);
+        await session.InputAsync("pitch", 0.5);
+
+        var rejected = Assert.Single(rig.Rejections());
+        Assert.Equal(("roll", "REFUSED"), (rejected.BindingId, rejected.Code));
+        Assert.Contains("Sending is off", rejected.Message, StringComparison.Ordinal);
+        Assert.Equal([0.5], rig.Values(1));
+    }
+
+    [Fact]
+    public async Task Dispose_SendsNeutralBeforeClosingTheChannels()
+    {
+        var rig = new Rig();
+        var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+        await session.InputAsync("roll", 0.7);
+
+        await session.DisposeAsync();
+
+        Assert.Equal(["close"], rig.Causes());
+        var log = rig.Log.ToList();
+        Assert.Equal(["ReportAxis close", "ReportAxis dispose"], log[^2..]);
+        Assert.EndsWith("\"Value\":0}}", log[^3], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Dispose_AfterTheDeadMan_SendsNoSecondNeutral()
+    {
+        var rig = new Rig();
+        var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+        rig.Time.Advance(TimeSpan.FromMilliseconds(251));
+        await session.Idle();
+
+        await session.DisposeAsync();
+
+        Assert.Equal(["dead_man"], rig.Causes());
+        Assert.Equal([0], rig.Values(0));
+    }
+
+    [Fact]
+    public void Options_AHeartbeatNotBelowTheDeadMan_IsRejected()
+    {
+        Assert.Throws<ArgumentException>(() => new ControlOptions(DeadManMs: 250, HeartbeatMs: 250, SendIntervalMs: 50).Validate());
+        new ControlOptions(250, 80, 50).Validate();
+    }
+}
