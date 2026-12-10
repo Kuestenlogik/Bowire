@@ -1,0 +1,356 @@
+// #1185 — the control rail: named elements on the deck, what each binding
+// sends, letting go, the configuration tables, and saving with the revision
+// the bindings were loaded at. el() is a stub that returns a plain tree, so
+// handlers can be called as the browser would.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { compileFragment } from './_load-fragment.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js', name), 'utf8');
+
+const load = compileFragment(
+    '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
+    ['el', 'render', 'fetch', 'config', 'bowireOpenDrive', 'workspaceParam', 'document', 'window', 'serverUrls'],
+    js('control-deck.js') + '\n' + js('control-config.js') + `
+    function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
+    function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
+    function bowireControlScaleUnit(v, min, max) { return min + v * (max - min); }
+    return {
+        state: function () { return bowireControl; },
+        padValue: bowireControlPadValue,
+        valueFor: bowireControlValueFor,
+        input: bowireControlInput,
+        renderElement: bowireControlRenderElement,
+        renderMain: renderControlMain,
+        save: bowireControlSave,
+        usePreset: bowireControlUsePreset,
+        pick: bowireControlPick,
+        choices: bowireControlChoices,
+        addElement: bowireControlAddElement,
+        removeElement: bowireControlRemoveElement,
+        renameElement: bowireControlRenameElement,
+        addBinding: bowireControlAddBinding,
+        step: bowireControlStep,
+        moveLever: bowireControlMoveLever,
+        letGo: bowireControlLetGo,
+    };
+`);
+
+function rig() {
+    const calls = { inputs: [], releases: 0, fetches: [] };
+    const drive = {
+        input: (id, v) => calls.inputs.push([id, v]),
+        release: () => { calls.releases++; },
+        arm: () => {}, close: () => {},
+    };
+    const api = load({
+        el: (tag, attrs, ...children) => ({ tag, attrs: attrs || {}, children }),
+        render: () => {},
+        fetch: async (url, init) => {
+            calls.fetches.push({ url, init });
+            return { ok: true, status: 200, json: async () => ({ revision: 8, bindings: [], elements: [] }) };
+        },
+        config: { prefix: '/bowire' },
+        bowireOpenDrive: () => drive,
+        workspaceParam: (prefixed) => (prefixed ? '&' : '?') + 'workspaceId=ws-1',
+        document: { getElementById: () => null },
+        window: { __bowireRailRenderers: {} },
+        serverUrls: ['http://twin'],
+    });
+    return { api, calls, drive };
+}
+
+const bind = (id, input, extra) => Object.assign({ id, input, service: 'HidJoystick', method: 'ReportAxis',
+    template: '{"KeyAxisIndex":0,"Value":0}', valuePath: 'Value', min: -1, max: 1, neutral: 0, deadMan: true, deadZone: 0 }, extra || {});
+const element = (id, kind, extra) => Object.assign({ id, kind, label: id }, extra || {});
+
+function armed(api, drive, elements, bindings) {
+    const s = api.state();
+    s.elements = elements;
+    s.bindings = bindings;
+    s.drive = drive;
+    s.armed = true;
+    return s;
+}
+
+function find(node, pred) {
+    if (!node || typeof node !== 'object') return null;
+    if (pred(node)) return node;
+    for (const c of (node.children || []).flat(Infinity)) {
+        const hit = find(c, pred);
+        if (hit) return hit;
+    }
+    return null;
+}
+
+const pad = (tree) => find(tree, n => n.attrs && n.attrs.className === 'bowire-control-pad');
+
+test('a pad maps a pointer to -1..1, up is positive', () => {
+    const { api } = rig();
+    const rect = { left: 100, top: 50, width: 200, height: 200 };
+    assert.deepEqual(api.padValue(rect, 200, 150), { x: 0, y: 0 });
+    assert.deepEqual(api.padValue(rect, 300, 50), { x: 1, y: 1 });
+    assert.deepEqual(api.padValue(rect, 100, 250), { x: -1, y: -1 });
+    assert.deepEqual(api.padValue(rect, 900, -400), { x: 1, y: 1 });
+});
+
+test('each kind of element turns its raw value into the binding range its own way', () => {
+    const { api } = rig();
+    assert.equal(api.valueFor(bind('a', 'left.x', { deadZone: 0.1 }), 0.05, 'stick_spring'), 0);
+    assert.equal(api.valueFor(bind('a', 'left.x', { invert: true }), 0.5, 'stick_hold'), -0.5);
+    assert.equal(api.valueFor(bind('z', 'thrust', { min: 0, max: 10 }), 0.5, 'lever'), 5);
+    assert.equal(api.valueFor(bind('z', 'thrust', { min: 0, max: 10, invert: true }), 0.2, 'lever'), 8);
+    const centered = element('lift', 'lever', { centered: true });
+    assert.equal(api.valueFor(bind('l', 'lift', { min: -2, max: 2 }), -0.5, 'lever', centered), -1);
+    assert.equal(api.valueFor(bind('l', 'lift', { min: -2, max: 2, deadZone: 0.1 }), 0.05, 'lever', centered), 0);
+    assert.equal(api.valueFor(bind('s', 'zoom', { min: 0, max: 7 }), 3.4, 'stepper'), 3);
+    assert.equal(api.valueFor(bind('s', 'zoom', { min: 0, max: 7 }), 12, 'stepper'), 7);
+    assert.equal(api.valueFor(bind('b', 'fire', { min: 0, max: 1 }), true, 'button'), 1);
+    assert.equal(api.valueFor(bind('b', 'light', { min: 0, max: 1 }), false, 'toggle'), 0);
+});
+
+test('disarmed, input sends nothing; armed, every binding of the input sends', () => {
+    const { api, calls, drive } = rig();
+    const s = armed(api, drive, [element('right', 'stick_spring')],
+        [bind('roll', 'right.x'), bind('yaw', 'right.x', { invert: true }), bind('pitch', 'right.y')]);
+    s.armed = false;
+    api.input('right.x', 0.5);
+    assert.deepEqual(calls.inputs, []);
+    s.armed = true;
+    api.input('right.x', 0.5);
+    assert.deepEqual(calls.inputs, [['roll', 0.5], ['yaw', -0.5]]);
+});
+
+test('letting go of one stick while the other is held sends its neutrals; letting go of the last releases', () => {
+    const { api, calls, drive } = rig();
+    const left = element('left', 'stick_spring');
+    const right = element('right', 'stick_spring');
+    armed(api, drive, [left, right], [bind('lift', 'left.y', { neutral: 0 }), bind('roll', 'right.x', { neutral: 0.1, min: 0, max: 1 })]);
+    const leftPad = pad(api.renderElement(left));
+    const rightPad = pad(api.renderElement(right));
+    const at = { currentTarget: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }), setPointerCapture() {} } };
+    leftPad.attrs.onPointerdown({ ...at, pointerId: 1, clientX: 50, clientY: 0 });
+    rightPad.attrs.onPointerdown({ ...at, pointerId: 2, clientX: 100, clientY: 50 });
+    calls.inputs.length = 0;
+
+    rightPad.attrs.onPointerup({ pointerId: 2 });
+    assert.deepEqual(calls.inputs, [['roll', 0.1]]);
+    assert.equal(calls.releases, 0, 'the left stick is still held');
+
+    leftPad.attrs.onPointercancel({ pointerId: 1 });
+    assert.equal(calls.releases, 1);
+});
+
+test('a springing pad lets go on a cancelled or lost pointer and on Space', () => {
+    const { api, calls, drive } = rig();
+    const right = element('right', 'stick_spring');
+    armed(api, drive, [right], [bind('roll', 'right.x')]);
+    const p = pad(api.renderElement(right));
+    p.attrs.onPointercancel({ pointerId: 1 });
+    p.attrs.onLostpointercapture({ pointerId: 1 });
+    p.attrs.onKeydown({ key: ' ', preventDefault() {} });
+    assert.equal(calls.releases, 3);
+});
+
+test('a holding stick stays where it is left', () => {
+    const { api, calls, drive } = rig();
+    const gimbal = element('gimbal', 'stick_hold');
+    const s = armed(api, drive, [gimbal], [bind('pan', 'gimbal.x', { deadMan: false })]);
+    const p = pad(api.renderElement(gimbal));
+    const at = { currentTarget: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }), setPointerCapture() {} } };
+    p.attrs.onPointerdown({ ...at, pointerId: 1, clientX: 100, clientY: 50 });
+    p.attrs.onPointerup({ pointerId: 1 });
+    assert.equal(calls.releases, 0);
+    assert.deepEqual(calls.inputs, [['pan', 1]]);
+    assert.deepEqual(s.values.gimbal, { x: 1, y: 0 });
+});
+
+test('a button sends its maximum while held and its minimum when let go', () => {
+    const { api, calls, drive } = rig();
+    const fire = element('fire', 'button');
+    armed(api, drive, [fire], [bind('trigger', 'fire', { min: 0, max: 1 })]);
+    const button = find(api.renderElement(fire), n => n.tag === 'button');
+    button.attrs.onPointerdown({});
+    button.attrs.onPointerleave({});
+    button.attrs.onPointerup({});
+    assert.deepEqual(calls.inputs, [['trigger', 1], ['trigger', 0]]);
+    assert.equal(calls.releases, 0);
+});
+
+test('a stepper starts at its binding neutral and steps within the range', () => {
+    const { api, calls, drive } = rig();
+    const zoom = element('zoom', 'stepper');
+    armed(api, drive, [zoom], [bind('level', 'zoom', { min: 0, max: 2, neutral: 1, deadMan: false })]);
+    assert.equal(api.step(zoom, 1), 2);
+    assert.equal(api.step(zoom, 1), 2);
+    assert.equal(api.step(zoom, -1), 1);
+    assert.deepEqual(calls.inputs, [['level', 2], ['level', 2], ['level', 1]]);
+});
+
+test('a toggle switches on and off', () => {
+    const { api, calls, drive } = rig();
+    const light = element('light', 'toggle');
+    armed(api, drive, [light], [bind('lamp', 'light', { min: 0, max: 1, deadMan: false })]);
+    find(api.renderElement(light), n => n.tag === 'button').attrs.onClick();
+    find(api.renderElement(light), n => n.tag === 'button').attrs.onClick();
+    assert.deepEqual(calls.inputs, [['lamp', 1], ['lamp', 0]]);
+});
+
+test('arm and disarm are different elements, so a re-render never keeps the other click handler', () => {
+    // morphdom keeps a node it can match and drops the new node's listeners;
+    // a button that only changes its label would go on arming after the first disarm.
+    const { api } = rig();
+    const s = api.state();
+    s.loaded = true;
+    s.elements = [element('right', 'stick_spring')];
+    s.bindings = [bind('roll', 'right.x')];
+    s.armed = false;
+    const arm = find(api.renderMain(), n => n.attrs && /bowire-control-arm/.test(n.attrs.className || ''));
+    s.armed = true;
+    const disarm = find(api.renderMain(), n => n.attrs && /bowire-control-arm/.test(n.attrs.className || ''));
+    assert.ok(arm.attrs.id && disarm.attrs.id && arm.attrs.id !== disarm.attrs.id);
+});
+
+test('fields are keyed by the bindings they belong to', () => {
+    // Loading other bindings must replace the fields, not keep handlers that edit the old objects.
+    const { api } = rig();
+    const s = api.state();
+    s.loaded = true;
+    api.usePreset({ pluginId: 'p', id: 'a', elements: [element('right', 'stick_spring')], bindings: [bind('roll', 'right.x')] });
+    const before = find(api.renderMain(), n => n.tag === 'input' && n.attrs['aria-label'] === 'roll min');
+    api.usePreset({ pluginId: 'p', id: 'b', elements: [element('right', 'stick_spring')], bindings: [bind('roll', 'right.x')] });
+    const after = find(api.renderMain(), n => n.tag === 'input' && n.attrs['aria-label'] === 'roll min');
+    assert.ok(before.attrs.id && after.attrs.id && before.attrs.id !== after.attrs.id);
+});
+
+test('a vertical lever is a vertical slider, a horizontal one is not', () => {
+    const { api } = rig();
+    const up = find(api.renderElement(element('lift', 'lever', { orientation: 'vertical' })), n => n.tag === 'input');
+    const side = find(api.renderElement(element('trim', 'lever', { orientation: 'horizontal' })), n => n.tag === 'input');
+    assert.match(up.attrs.className, /bowire-control-vertical/);
+    assert.doesNotMatch(side.attrs.className, /bowire-control-vertical/);
+});
+
+test('new sticks are left and right first; other elements are numbered by kind', () => {
+    const { api } = rig();
+    assert.equal(api.addElement('stick_spring'), 'left');
+    assert.equal(api.addElement('stick_hold'), 'right');
+    assert.equal(api.addElement('stick_spring'), 'stick1');
+    assert.equal(api.addElement('lever'), 'lever1');
+    assert.equal(api.state().elements[3].orientation, 'vertical');
+});
+
+test('removing an element removes the bindings that read it', () => {
+    const { api } = rig();
+    const s = api.state();
+    s.elements = [element('left', 'stick_spring'), element('zoom', 'stepper')];
+    s.bindings = [bind('lift', 'left.y'), bind('yaw', 'left.x'), bind('level', 'zoom')];
+    api.removeElement('left');
+    assert.deepEqual(s.elements.map(e => e.id), ['zoom']);
+    assert.deepEqual(s.bindings.map(b => b.id), ['level']);
+});
+
+test('renaming an element carries its bindings along; a taken or invalid name is refused', () => {
+    const { api } = rig();
+    const s = api.state();
+    s.elements = [element('left', 'stick_spring'), element('zoom', 'stepper')];
+    s.bindings = [bind('lift', 'left.y'), bind('level', 'zoom')];
+    assert.equal(api.renameElement('left', 'flight'), true);
+    assert.equal(s.bindings[0].input, 'flight.y');
+    assert.equal(s.elements[0].label, 'flight', 'a label that was the name follows it');
+    assert.equal(api.renameElement('flight', 'zoom'), false);
+    assert.equal(api.renameElement('flight', 'two words'), false);
+    assert.equal(api.renameElement('flight', 'a.b'), false);
+});
+
+test('a new binding takes the defaults of the element it reads', () => {
+    const { api } = rig();
+    const s = api.state();
+    s.elements = [element('left', 'stick_spring'), element('zoom', 'stepper'), element('fire', 'button')];
+    api.addBinding('left.y');
+    api.addBinding('zoom');
+    api.addBinding('fire');
+    const [stick, step, button] = s.bindings;
+    assert.deepEqual([stick.input, stick.min, stick.max, stick.deadMan], ['left.y', -1, 1, true]);
+    assert.ok(stick.deadZone > 0);
+    assert.deepEqual([step.min, step.max, step.deadMan], [0, 10, false]);
+    assert.deepEqual([button.min, button.max, button.deadMan], [0, 1, true]);
+    s.elements.push(element('lift', 'lever', { centered: true, springs: true }));
+    api.addBinding('lift');
+    const lift = s.bindings[3];
+    assert.deepEqual([lift.min, lift.max, lift.deadMan], [-1, 1, true]);
+    assert.equal(new Set(s.bindings.map(b => b.id)).size, 4);
+});
+
+test('a preset brings its elements and its plugin is the protocol', () => {
+    const { api } = rig();
+    api.usePreset({ pluginId: 'onboardapi', id: 'drone', elements: [element('left', 'stick_spring')], bindings: [bind('lift', 'left.y')] });
+    const s = api.state();
+    assert.equal(s.protocol, 'onboardapi');
+    assert.equal(s.presetId, 'onboardapi/drone');
+    assert.deepEqual(s.elements.map(e => e.id), ['left']);
+    assert.equal(s.bindings[0].id, 'lift');
+});
+
+test('the choices name where bindings come from: the saved ones, a plugin preset, or empty', async () => {
+    const { api, calls } = rig();
+    const s = api.state();
+    s.presets = [{ pluginId: 'onboardapi', id: 'drone', displayName: 'Drone', elements: [element('left', 'stick_spring')], bindings: [bind('lift', 'left.y')] }];
+    s.revision = 0;
+    assert.deepEqual(api.choices().map(c => c.value), ['', 'onboardapi/drone', '__empty']);
+    s.revision = 3;
+    assert.deepEqual(api.choices().map(c => c.value), ['__saved', 'onboardapi/drone', '__empty']);
+
+    await api.pick('onboardapi/drone');
+    assert.equal(s.source, 'onboardapi/drone');
+    assert.equal(s.elements[0].id, 'left');
+    await api.pick('__empty');
+    assert.equal(s.source, '__empty');
+    assert.deepEqual([s.bindings, s.elements], [[], []]);
+    const before = calls.fetches.length;
+    await api.pick('__saved');
+    assert.ok(calls.fetches.slice(before).some(f => f.url.includes('/control/bindings')), 'the saved bindings are read again');
+    assert.equal(s.source, '__saved');
+});
+
+test('saving sends elements and bindings with the revision they were loaded at', async () => {
+    const { api, calls } = rig();
+    const s = api.state();
+    s.revision = 7;
+    s.presetId = 'onboardapi/drone';
+    s.elements = [element('left', 'stick_spring')];
+    s.bindings = [bind('lift', 'left.y')];
+    await api.save();
+    const put = calls.fetches.find(f => f.init && f.init.method === 'PUT');
+    assert.equal(put.url, '/bowire/api/v1/control/bindings');
+    const body = JSON.parse(put.init.body);
+    assert.equal(body.workspaceId, 'ws-1');
+    assert.equal(body.expectedRevision, 7);
+    assert.equal(body.document.presetId, 'onboardapi/drone');
+    assert.equal(body.document.elements[0].id, 'left');
+    assert.equal(body.document.bindings[0].id, 'lift');
+    assert.equal(s.revision, 8);
+});
+
+test('a springing lever goes back to rest when let go; a holding one stays', () => {
+    const { api, calls, drive } = rig();
+    const lift = element('lift', 'lever', { centered: true, springs: true, orientation: 'vertical' });
+    const trim = element('trim', 'lever');
+    const s = armed(api, drive, [lift, trim], [bind('up', 'lift'), bind('t', 'trim', { min: 0, max: 1, deadMan: false })]);
+    api.moveLever(lift, 0.5);
+    api.moveLever(trim, 0.4);
+    api.letGo(trim);
+    assert.equal(calls.releases, 0, 'a holding lever is not let go');
+    assert.equal(s.values.trim, 0.4);
+    api.letGo(lift);
+    assert.equal(calls.releases, 1);
+    assert.equal(s.values.lift, 0);
+    const slider = find(api.renderElement(lift), n => n.tag === 'input');
+    assert.equal(slider.attrs.min, '-1', 'a centred lever runs from -1');
+    assert.equal(find(api.renderElement(trim), n => n.tag === 'input').attrs.min, '0');
+});

@@ -1,0 +1,289 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+// #1185 — the deck: the panel's named elements and what each one sends. A
+// binding reads an element: '<element>.x' / '<element>.y' for a stick,
+// '<element>' for a lever, stepper, toggle or button. Letting go of a
+// springing element sends its neutral values; letting go of the last one held
+// releases the drive, and the server's dead man covers a frozen or closed tab.
+// Sticks update their own DOM while a pointer drags, so a re-render never
+// lands mid-gesture.
+
+var BOWIRE_CONTROL_DEFAULT_DEAD_ZONE = 0.05;
+var BOWIRE_CONTROL_KEY_STEP = 0.25;
+
+function bowireControlIsStick(kind) {
+    return kind === 'stick_spring' || kind === 'stick_hold';
+}
+
+/** An element that goes back to rest when let go: a springing stick or lever, or a button. */
+function bowireControlSprings(element) {
+    return element.kind === 'stick_spring' || element.kind === 'button' || (element.kind === 'lever' && !!element.springs);
+}
+
+/** The inputs an element offers to bindings. */
+function bowireControlElementInputs(element) {
+    return bowireControlIsStick(element.kind) ? [element.id + '.x', element.id + '.y'] : [element.id];
+}
+
+/** The element an input belongs to; element names hold no dot. */
+function bowireControlElementOf(input) {
+    var id = String(input || '').split('.')[0];
+    return bowireControl.elements.find(function (e) { return e.id === id; }) || null;
+}
+
+function bowireControlBindingsOf(element) {
+    var inputs = bowireControlElementInputs(element);
+    return bowireControl.bindings.filter(function (b) { return inputs.indexOf(b.input) >= 0; });
+}
+
+/** A pointer over a pad as -1..1 on each axis; up is positive. */
+function bowireControlPadValue(rect, clientX, clientY) {
+    var x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    var y = 1 - ((clientY - rect.top) / rect.height) * 2;
+    return { x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) };
+}
+
+/**
+ * What one binding sends for a raw value of its element: a stick or a centred
+ * lever -1..1, a one-way lever 0..1, a stepper a whole step, a toggle or
+ * button true/false.
+ */
+function bowireControlValueFor(binding, raw, kind, element) {
+    if (kind === 'toggle' || kind === 'button') return raw ? binding.max : binding.min;
+    if (kind === 'stepper') return Math.max(binding.min, Math.min(binding.max, Math.round(raw)));
+    if (kind === 'lever' && !(element && element.centered)) {
+        return bowireControlScaleUnit(binding.invert ? 1 - raw : raw, binding.min, binding.max);
+    }
+    var v = bowireControlDeadZone(raw, binding.deadZone || 0);
+    if (binding.invert) v = -v;
+    return bowireControlScale(v, binding.min, binding.max);
+}
+
+/** Send a raw value on every binding of an input; nothing while disarmed. */
+function bowireControlInput(input, raw) {
+    var s = bowireControl;
+    if (!s.armed || !s.drive) return;
+    var element = bowireControlElementOf(input);
+    if (!element) return;
+    for (var i = 0; i < s.bindings.length; i++) {
+        var b = s.bindings[i];
+        if (b.input === input) s.drive.input(b.id, bowireControlValueFor(b, raw, element.kind, element));
+    }
+}
+
+function bowireControlKnob(element) {
+    var knob = document.getElementById('bowire-control-knob-' + element.id);
+    if (!knob) return;
+    var v = bowireControl.values[element.id] || { x: 0, y: 0 };
+    knob.style.left = ((v.x + 1) / 2 * 100) + '%';
+    knob.style.top = ((1 - v.y) / 2 * 100) + '%';
+}
+
+function bowireControlMoveStick(element, x, y) {
+    bowireControl.values[element.id] = { x: x, y: y };
+    if (element.kind === 'stick_spring') bowireControl.held[element.id] = true;
+    bowireControlKnob(element);
+    bowireControlInput(element.id + '.x', x);
+    bowireControlInput(element.id + '.y', y);
+}
+
+/**
+ * Let go of a springing element. Its bindings go to neutral; once nothing is
+ * held, the drive is released, which sends neutral on every dead-man binding.
+ */
+function bowireControlLetGo(element) {
+    var s = bowireControl;
+    delete s.held[element.id];
+    if (element.kind === 'button') {
+        bowireControlInput(element.id, false);
+        return;
+    }
+    if (!bowireControlSprings(element)) return;
+    if (element.kind === 'lever') {
+        s.values[element.id] = 0;
+        var slider = document.getElementById(bowireControlElementKey(element, element.orientation === 'vertical' ? 'v' : 'h'));
+        if (slider) slider.value = '0';
+    } else {
+        s.values[element.id] = { x: 0, y: 0 };
+        bowireControlKnob(element);
+    }
+    if (!s.armed || !s.drive) return;
+    if (Object.keys(s.held).length === 0) {
+        s.drive.release();
+        return;
+    }
+    bowireControlBindingsOf(element).forEach(function (b) { s.drive.input(b.id, b.neutral); });
+}
+
+function bowireControlElementKey(element, part) {
+    return 'bowire-control-el-' + bowireControl.gen + '-' + element.id + (part ? '-' + part : '');
+}
+
+function bowireControlRenderPad(element) {
+    var dragging = null;
+    var v = bowireControl.values[element.id] || { x: 0, y: 0 };
+    function move(ev) {
+        var p = bowireControlPadValue(ev.currentTarget.getBoundingClientRect(), ev.clientX, ev.clientY);
+        bowireControlMoveStick(element, p.x, p.y);
+    }
+    function letGo() {
+        dragging = null;
+        bowireControlLetGo(element);
+    }
+    return el('div', {
+        id: bowireControlElementKey(element, 'pad'),
+        className: 'bowire-control-pad',
+        tabindex: '0',
+        role: 'application',
+        'aria-label': (element.label || element.id) + ': ' + t('control.stickHint'),
+        title: t('control.stickHint'),
+        onPointerdown: function (ev) {
+            dragging = ev.pointerId;
+            // Capture keeps the drag when the pointer leaves the pad; a pointer the browser
+            // no longer tracks cannot be captured, and that must not stop the stick.
+            try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch { /* not capturable */ }
+            move(ev);
+        },
+        onPointermove: function (ev) { if (dragging === ev.pointerId) move(ev); },
+        onPointerup: letGo,
+        onPointercancel: letGo,
+        onLostpointercapture: letGo,
+        onKeydown: function (ev) {
+            var now = bowireControl.values[element.id] || { x: 0, y: 0 };
+            var x = now.x, y = now.y;
+            if (ev.key === ' ' || ev.key === 'Escape') {
+                ev.preventDefault();
+                if (element.kind === 'stick_spring') bowireControlLetGo(element);
+                else bowireControlMoveStick(element, 0, 0);
+                return;
+            }
+            if (ev.key === 'ArrowLeft') x -= BOWIRE_CONTROL_KEY_STEP;
+            else if (ev.key === 'ArrowRight') x += BOWIRE_CONTROL_KEY_STEP;
+            else if (ev.key === 'ArrowUp') y += BOWIRE_CONTROL_KEY_STEP;
+            else if (ev.key === 'ArrowDown') y -= BOWIRE_CONTROL_KEY_STEP;
+            else return;
+            ev.preventDefault();
+            bowireControlMoveStick(element, Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y)));
+        },
+    }, el('div', {
+        id: 'bowire-control-knob-' + element.id,
+        className: 'bowire-control-knob',
+        style: 'left:' + ((v.x + 1) / 2 * 100) + '%;top:' + ((1 - v.y) / 2 * 100) + '%',
+    }));
+}
+
+function bowireControlMoveLever(element, value) {
+    bowireControl.values[element.id] = value;
+    if (bowireControlSprings(element)) bowireControl.held[element.id] = true;
+    bowireControlInput(element.id, value);
+}
+
+/** A one-way lever runs 0..1; a centred one -1..1 with its rest in the middle. */
+function bowireControlRenderLever(element) {
+    var vertical = element.orientation === 'vertical';
+    function letGo() { if (bowireControl.held[element.id]) bowireControlLetGo(element); }
+    return el('input', {
+        id: bowireControlElementKey(element, vertical ? 'v' : 'h'),
+        type: 'range', min: element.centered ? '-1' : '0', max: '1', step: '0.01',
+        value: String(bowireControl.values[element.id] || 0),
+        className: 'bowire-control-lever' + (vertical ? ' bowire-control-vertical' : '')
+            + (element.centered ? ' bowire-control-centered' : ''),
+        'aria-label': element.label || element.id, 'aria-orientation': vertical ? 'vertical' : null,
+        onInput: function (ev) { bowireControlMoveLever(element, Number(ev.target.value)); },
+        onPointerup: letGo,
+        onPointercancel: letGo,
+        onKeyup: letGo,
+        onChange: letGo,
+    });
+}
+
+/** A stepper's range and start come from its first binding. */
+function bowireControlStepRange(element) {
+    var b = bowireControlBindingsOf(element)[0];
+    var min = b ? Math.ceil(b.min) : 0;
+    var max = b ? Math.floor(b.max) : 0;
+    var start = b ? Math.max(min, Math.min(max, Math.round(b.neutral))) : 0;
+    return { min: min, max: max, start: start };
+}
+
+function bowireControlStep(element, delta) {
+    var range = bowireControlStepRange(element);
+    var now = bowireControl.values[element.id];
+    if (typeof now !== 'number') now = range.start;
+    var next = Math.max(range.min, Math.min(range.max, now + delta));
+    bowireControl.values[element.id] = next;
+    bowireControlInput(element.id, next);
+    return next;
+}
+
+function bowireControlRenderStepper(element) {
+    var range = bowireControlStepRange(element);
+    var now = bowireControl.values[element.id];
+    if (typeof now !== 'number') now = range.start;
+    var vertical = element.orientation === 'vertical';
+    var label = element.label || element.id;
+    return el('div', {
+        id: bowireControlElementKey(element, vertical ? 'v' : 'h'),
+        className: 'bowire-control-stepper' + (vertical ? ' bowire-control-stepper-vertical' : ''),
+        role: 'group', 'aria-label': label,
+    }, [
+        el('button', { type: 'button', className: 'bowire-control-step', 'aria-label': t('control.stepDown', { name: label }),
+            onClick: function () { bowireControlStep(element, -1); render(); } }, '−'),
+        el('output', { className: 'bowire-control-step-value', 'aria-live': 'polite' }, String(now)),
+        el('button', { type: 'button', className: 'bowire-control-step', 'aria-label': t('control.stepUp', { name: label }),
+            onClick: function () { bowireControlStep(element, 1); render(); } }, '+'),
+    ]);
+}
+
+function bowireControlRenderToggle(element) {
+    var on = !!bowireControl.values[element.id];
+    return el('button', {
+        id: bowireControlElementKey(element, on ? 'on' : 'off'),
+        type: 'button', className: 'bowire-control-toggle' + (on ? ' bowire-control-toggle-on' : ''),
+        'aria-pressed': on ? 'true' : 'false',
+        onClick: function () {
+            bowireControl.values[element.id] = !on;
+            bowireControlInput(element.id, !on);
+            render();
+        },
+    }, element.label || element.id);
+}
+
+function bowireControlRenderButton(element) {
+    function letGo() { if (bowireControl.held[element.id]) bowireControlLetGo(element); }
+    return el('button', {
+        id: bowireControlElementKey(element),
+        type: 'button', className: 'bowire-control-button',
+        onPointerdown: function () {
+            bowireControl.held[element.id] = true;
+            bowireControlInput(element.id, true);
+        },
+        onPointerup: letGo,
+        onPointercancel: letGo,
+        onPointerleave: letGo,
+    }, element.label || element.id);
+}
+
+function bowireControlRenderElement(element) {
+    var body;
+    if (bowireControlIsStick(element.kind)) body = bowireControlRenderPad(element);
+    else if (element.kind === 'lever') body = bowireControlRenderLever(element);
+    else if (element.kind === 'stepper') body = bowireControlRenderStepper(element);
+    else if (element.kind === 'toggle') body = bowireControlRenderToggle(element);
+    else body = bowireControlRenderButton(element);
+    // A toggle and a button carry their name on their face.
+    var caption = element.kind === 'toggle' || element.kind === 'button'
+        ? null
+        : el('span', { className: 'bowire-control-caption' }, element.label || element.id);
+    return el('div', {
+        className: 'bowire-control-element bowire-control-element-' + element.kind
+            + (element.orientation === 'vertical' ? ' bowire-control-element-vertical' : ''),
+    }, [body, caption]);
+}
+
+function bowireControlRenderDeck() {
+    var s = bowireControl;
+    return el('div', { className: 'bowire-control-deck' + (s.armed ? ' bowire-control-live' : '') },
+        s.elements.map(bowireControlRenderElement));
+}

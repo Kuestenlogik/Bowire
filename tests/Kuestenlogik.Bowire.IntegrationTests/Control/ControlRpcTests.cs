@@ -43,8 +43,8 @@ public sealed class ControlRpcTests : IAsyncLifetime
     {
         public List<BowireControlPreset> Presets { get; } =
         [
-            new("drone", "Drone", [Axis("roll", 0)]),
-            new("gimbal", "Gimbal", [Axis("yaw", 4)]),
+            new("drone", "Drone", [Axis("roll", 0)], [new BowireControlElement("right", "stick_spring", "Right stick")]),
+            new("gimbal", "Gimbal", [Axis("yaw", 4)], []),
         ];
 
         public string Id => "fake";
@@ -83,7 +83,9 @@ public sealed class ControlRpcTests : IAsyncLifetime
         return await _host.Http.PutAsync(new Uri("/bowire/api/v1/control/bindings", UriKind.Relative), content, TestContext.Current.CancellationToken);
     }
 
-    private string Document(long expected, string presetId = "drone") => JsonSerializer.Serialize(new
+    private static readonly object[] RightStick = [new { id = "right", kind = "stick_spring", label = "Right stick" }];
+
+    private string Document(long expected, string presetId = "drone", object[]? elements = null) => JsonSerializer.Serialize(new
     {
         workspaceId = "ws-1",
         storageRoot = _root,
@@ -91,9 +93,10 @@ public sealed class ControlRpcTests : IAsyncLifetime
         document = new
         {
             presetId,
+            elements = elements ?? RightStick,
             bindings = new[]
             {
-                new { id = "roll", input = "stick.x", service = "HidJoystick", method = "ReportAxis",
+                new { id = "roll", input = "right.x", service = "HidJoystick", method = "ReportAxis",
                       template = """{"Axis":{"KeyAxisIndex":0,"Value":0}}""", valuePath = "Axis.Value",
                       min = -1.0, max = 1.0, neutral = 0.0, deadMan = true, targetKeyPath = "Axis.KeyAxisIndex" },
             },
@@ -111,6 +114,8 @@ public sealed class ControlRpcTests : IAsyncLifetime
         var roll = Assert.Single(presets[0].GetProperty("bindings").EnumerateArray());
         Assert.Equal("Axis.Value", roll.GetProperty("valuePath").GetString());
         Assert.True(roll.GetProperty("deadMan").GetBoolean());
+        var right = Assert.Single(presets[0].GetProperty("elements").EnumerateArray());
+        Assert.Equal("stick_spring", right.GetProperty("kind").GetString());
     }
 
     [Fact]
@@ -122,7 +127,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
         Assert.False(string.IsNullOrEmpty(token));
 
         // Added before the cursor: an offset would now show "drone" again.
-        _plugin.Presets.Insert(0, new BowireControlPreset("arm", "Arm", [Axis("lift", 8)]));
+        _plugin.Presets.Insert(0, new BowireControlPreset("arm", "Arm", [Axis("lift", 8)], []));
 
         var second = await GetJson("/api/v1/control/presets?pageSize=1&pageToken=" + Uri.EscapeDataString(token!));
         Assert.Equal("gimbal", Assert.Single(second.GetProperty("presets").EnumerateArray()).GetProperty("id").GetString());
@@ -145,6 +150,48 @@ public sealed class ControlRpcTests : IAsyncLifetime
         Assert.Equal(1, doc.GetProperty("revision").GetInt64());
         var roll = Assert.Single(doc.GetProperty("bindings").EnumerateArray());
         Assert.Equal("""{"Axis":{"KeyAxisIndex":0,"Value":0}}""", roll.GetProperty("template").GetString());
+    }
+
+    [Fact]
+    public async Task SaveBindings_KeepsTheElements()
+    {
+        using (var saved = await Save(Document(0, elements: [
+            new { id = "left", kind = "stick_spring", label = "Lift and yaw" },
+            new { id = "zoom", kind = "stepper", label = "Zoom", orientation = "vertical" },
+            new { id = "lift", kind = "lever", label = "Lift", orientation = "vertical", centered = true, springs = true },
+        ]))) Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var doc = await GetJson($"/api/v1/control/bindings?workspaceId=ws-1&storageRoot={Uri.EscapeDataString(_root)}");
+        var elements = doc.GetProperty("elements").EnumerateArray().ToList();
+        Assert.Equal(["left", "zoom", "lift"], elements.Select(e => e.GetProperty("id").GetString()));
+        Assert.Equal("vertical", elements[1].GetProperty("orientation").GetString());
+        Assert.True(elements[2].GetProperty("centered").GetBoolean());
+        Assert.True(elements[2].GetProperty("springs").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("knob", "right")]
+    [InlineData("stick_spring", "")]
+    [InlineData("stick_spring", "two words")]
+    public async Task SaveBindings_WithAnElementThatIsNotValid_IsRefused(string kind, string id)
+    {
+        using var refused = await Save(Document(0, elements: [new { id, kind, label = "x" }]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var doc = await GetJson($"/api/v1/control/bindings?workspaceId=ws-1&storageRoot={Uri.EscapeDataString(_root)}");
+        Assert.Equal(0, doc.GetProperty("revision").GetInt64());
+    }
+
+    [Fact]
+    public async Task SaveBindings_WithTwoElementsOfOneName_IsRefused()
+    {
+        using var refused = await Save(Document(0, elements: [
+            new { id = "left", kind = "stick_spring", label = "a" },
+            new { id = "left", kind = "lever", label = "b" },
+        ]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("left", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
     [Fact]

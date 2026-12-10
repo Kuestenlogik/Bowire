@@ -1,0 +1,264 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+// #1185 — the panel's configuration: the elements on the deck and the
+// bindings that read them. Edits stay on screen until 'Save bindings'; while
+// a drive is open the tables are locked, because the server holds the
+// bindings it was opened with.
+
+var BOWIRE_CONTROL_ELEMENT_KINDS = ['stick_spring', 'stick_hold', 'lever', 'stepper', 'toggle', 'button'];
+
+// What a new binding starts with, by the kind of element it reads.
+var BOWIRE_CONTROL_BINDING_DEFAULTS = {
+    stick_spring: { min: -1, max: 1, deadMan: true, deadZone: BOWIRE_CONTROL_DEFAULT_DEAD_ZONE },
+    stick_hold: { min: -1, max: 1, deadMan: false, deadZone: BOWIRE_CONTROL_DEFAULT_DEAD_ZONE },
+    lever: { min: 0, max: 1, deadMan: false, deadZone: 0 },
+    stepper: { min: 0, max: 10, deadMan: false, deadZone: 0 },
+    toggle: { min: 0, max: 1, deadMan: false, deadZone: 0 },
+    button: { min: 0, max: 1, deadMan: true, deadZone: 0 },
+};
+
+/** 'stick_spring' -> 'stickSpring', for translation keys. */
+function bowireControlCamel(value) {
+    return String(value).replace(/_([a-z])/g, function (_, c) { return c.toUpperCase(); });
+}
+
+function bowireControlFreeId(base, taken) {
+    var n = 1;
+    while (taken(base + n)) n++;
+    return base + n;
+}
+
+/**
+ * Add an element of a kind. The first two sticks are 'left' and 'right', the
+ * usual two-stick layout; every other element is '<kind><n>'.
+ */
+function bowireControlAddElement(kind) {
+    var s = bowireControl;
+    var has = function (id) { return s.elements.some(function (e) { return e.id === id; }); };
+    var id;
+    if (bowireControlIsStick(kind) && !has('left')) id = 'left';
+    else if (bowireControlIsStick(kind) && !has('right')) id = 'right';
+    else id = bowireControlFreeId(bowireControlIsStick(kind) ? 'stick' : kind, has);
+    s.elements.push({ id: id, kind: kind, label: id, orientation: kind === 'lever' ? 'vertical' : 'horizontal' });
+    s.gen++;
+    return id;
+}
+
+/** Remove an element and the bindings that read it. */
+function bowireControlRemoveElement(id) {
+    var s = bowireControl;
+    var element = s.elements.find(function (e) { return e.id === id; });
+    if (!element) return;
+    var inputs = bowireControlElementInputs(element);
+    s.bindings = s.bindings.filter(function (b) { return inputs.indexOf(b.input) < 0; });
+    s.elements = s.elements.filter(function (e) { return e.id !== id; });
+    delete s.values[id];
+    delete s.held[id];
+    s.gen++;
+}
+
+/** Rename an element; its bindings follow. False when the name is taken or not a name. */
+function bowireControlRenameElement(oldId, newId) {
+    var s = bowireControl;
+    if (!/^[A-Za-z0-9_-]+$/.test(newId)) return false;
+    if (newId === oldId) return true;
+    if (s.elements.some(function (e) { return e.id === newId; })) return false;
+    var element = s.elements.find(function (e) { return e.id === oldId; });
+    if (!element) return false;
+    s.bindings.forEach(function (b) {
+        var parts = String(b.input || '').split('.');
+        if (parts[0] === oldId) b.input = [newId].concat(parts.slice(1)).join('.');
+    });
+    if (element.label === oldId) element.label = newId;
+    element.id = newId;
+    s.gen++;
+    return true;
+}
+
+/** Every input the elements offer, for the bindings' input choice. */
+function bowireControlInputChoices() {
+    var list = [];
+    bowireControl.elements.forEach(function (e) {
+        bowireControlElementInputs(e).forEach(function (input) { list.push(input); });
+    });
+    return list;
+}
+
+/** A new binding on an input, with the defaults of its element's kind. */
+function bowireControlAddBinding(input) {
+    var s = bowireControl;
+    var element = bowireControlElementOf(input);
+    if (!element) return null;
+    var d = BOWIRE_CONTROL_BINDING_DEFAULTS[element.kind] || BOWIRE_CONTROL_BINDING_DEFAULTS.lever;
+    if (element.kind === 'lever') {
+        // A centred lever reads like a stick axis; a springing one is watched by the dead man.
+        d = { min: element.centered ? -1 : 0, max: 1, deadMan: !!element.springs,
+            deadZone: element.centered ? BOWIRE_CONTROL_DEFAULT_DEAD_ZONE : 0 };
+    }
+    var id = bowireControlFreeId(input.replace('.', '-') + '-', function (candidate) {
+        return s.bindings.some(function (b) { return b.id === candidate; });
+    });
+    s.bindings.push({
+        id: id, input: input, service: '', method: '', template: '{}', valuePath: 'value',
+        min: d.min, max: d.max, neutral: 0, deadMan: d.deadMan, deadZone: d.deadZone, invert: false,
+    });
+    s.gen++;
+    return id;
+}
+
+function bowireControlRemoveBinding(id) {
+    var s = bowireControl;
+    s.bindings = s.bindings.filter(function (b) { return b.id !== id; });
+    s.gen++;
+}
+
+function bowireControlFieldId(table, index, field) {
+    return 'bowire-control-' + table + '-' + bowireControl.gen + '-' + index + '-' + field;
+}
+
+function bowireControlLocked() {
+    return bowireControl.drive ? 'disabled' : null;
+}
+
+function bowireControlSelect(id, label, value, options, onChange) {
+    return el('select', {
+        id: id, className: 'bowire-settings-select', 'aria-label': label, disabled: bowireControlLocked(),
+        onChange: function (ev) { onChange(ev.target.value); render(); },
+    }, options.map(function (o) {
+        return el('option', { value: o.value, selected: o.value === value ? 'selected' : null }, o.label);
+    }));
+}
+
+function bowireControlFieldCell(binding, index, field, kind) {
+    var attrs = { id: bowireControlFieldId('b', index, field), 'aria-label': binding.id + ' ' + field, disabled: bowireControlLocked() };
+    if (kind === 'check') {
+        attrs.type = 'checkbox';
+        attrs.checked = binding[field] ? 'checked' : null;
+        attrs.onChange = function (ev) { binding[field] = !!ev.target.checked; };
+    } else if (kind === 'number') {
+        attrs.type = 'number';
+        attrs.step = field === 'deadZone' ? '0.01' : 'any';
+        attrs.value = String(binding[field] ?? 0);
+        attrs.className = 'bowire-settings-input bowire-control-number';
+        attrs.onChange = function (ev) { binding[field] = Number(ev.target.value); };
+    } else {
+        attrs.type = 'text';
+        attrs.value = binding[field] || '';
+        attrs.className = 'bowire-settings-input bowire-control-text bowire-control-text-' + field;
+        attrs.onChange = function (ev) { binding[field] = ev.target.value; if (field === 'id') render(); };
+    }
+    return el('td', {}, el('input', attrs));
+}
+
+function bowireControlRemoveCell(id, label, onRemove) {
+    return el('td', {}, el('button', {
+        id: id, type: 'button', className: 'bowire-control-remove', disabled: bowireControlLocked(),
+        title: label, 'aria-label': label,
+        onClick: function () { onRemove(); render(); },
+    }, '×'));
+}
+
+/** A lever's 'both ways from the middle' and 'springs back' switches; other kinds leave the cell empty. */
+function bowireControlElementCheck(element, index, field) {
+    if (element.kind !== 'lever') return el('td', {});
+    return el('td', {}, el('input', {
+        id: bowireControlFieldId('e', index, field), type: 'checkbox', disabled: bowireControlLocked(),
+        checked: element[field] ? 'checked' : null, 'aria-label': element.id + ' ' + field,
+        onChange: function (ev) { element[field] = !!ev.target.checked; bowireControl.gen++; render(); },
+    }));
+}
+
+function bowireControlRenderElements() {
+    var s = bowireControl;
+    var kinds = BOWIRE_CONTROL_ELEMENT_KINDS.map(function (k) { return { value: k, label: t('control.kind.' + bowireControlCamel(k)) }; });
+    var orientations = ['horizontal', 'vertical'].map(function (o) { return { value: o, label: t('control.orientation.' + o) }; });
+    var head = el('tr', {}, ['name', 'kind', 'label', 'orientation', 'centered', 'springs', 'remove'].map(function (k) {
+        return el('th', {}, k === 'remove' ? '' : t('control.col.' + k));
+    }));
+    var rows = s.elements.map(function (e, i) {
+        var laidOut = e.kind === 'lever' || e.kind === 'stepper';
+        return el('tr', {}, [
+            el('td', {}, el('input', {
+                id: bowireControlFieldId('e', i, 'id'), type: 'text', value: e.id, disabled: bowireControlLocked(),
+                className: 'bowire-settings-input bowire-control-text', 'aria-label': e.id + ' name',
+                onChange: function (ev) {
+                    if (!bowireControlRenameElement(e.id, ev.target.value.trim())) s.error = t('control.badName', { name: ev.target.value });
+                    else s.error = '';
+                    render();
+                },
+            })),
+            el('td', {}, bowireControlSelect(bowireControlFieldId('e', i, 'kind'), e.id + ' kind', e.kind, kinds, function (v) {
+                e.kind = v;
+                s.gen++;
+            })),
+            el('td', {}, el('input', {
+                id: bowireControlFieldId('e', i, 'label'), type: 'text', value: e.label || '', disabled: bowireControlLocked(),
+                className: 'bowire-settings-input bowire-control-text', 'aria-label': e.id + ' label',
+                onChange: function (ev) { e.label = ev.target.value; render(); },
+            })),
+            el('td', {}, laidOut
+                ? bowireControlSelect(bowireControlFieldId('e', i, 'orientation'), e.id + ' orientation', e.orientation || 'horizontal',
+                    orientations, function (v) { e.orientation = v; })
+                : null),
+            bowireControlElementCheck(e, i, 'centered'),
+            bowireControlElementCheck(e, i, 'springs'),
+            bowireControlRemoveCell(bowireControlFieldId('e', i, 'remove'), t('control.removeElement', { name: e.id }),
+                function () { bowireControlRemoveElement(e.id); }),
+        ]);
+    });
+    var add = el('div', { className: 'bowire-control-add' }, ['stick_spring', 'lever', 'stepper', 'toggle', 'button'].map(function (kind) {
+        return el('button', {
+            id: 'bowire-control-add-' + kind, type: 'button', className: 'bowire-settings-action-btn', disabled: bowireControlLocked(),
+            onClick: function () { bowireControlAddElement(kind); render(); },
+        }, t('control.add.' + bowireControlCamel(kind)));
+    }));
+    return el('section', { className: 'bowire-control-section' }, [
+        el('h3', { className: 'bowire-control-heading' }, t('control.elements')),
+        s.elements.length
+            ? el('div', { className: 'bowire-control-table-wrap' }, el('table', { className: 'bowire-control-bindings' }, [head].concat(rows)))
+            : el('div', { className: 'bowire-control-hint' }, t('control.noElements')),
+        add,
+    ]);
+}
+
+function bowireControlRenderBindings() {
+    var s = bowireControl;
+    var inputs = bowireControlInputChoices().map(function (i) { return { value: i, label: i }; });
+    var head = el('tr', {}, ['binding', 'input', 'service', 'method', 'template', 'valuePath', 'min', 'max', 'neutral',
+        'deadZone', 'invert', 'deadMan', 'sent', 'refusal', 'remove']
+        .map(function (k) { return el('th', {}, k === 'remove' ? '' : t('control.col.' + k)); }));
+    var rows = s.bindings.map(function (b, i) {
+        var known = inputs.some(function (o) { return o.value === b.input; });
+        return el('tr', {}, [
+            bowireControlFieldCell(b, i, 'id', 'text'),
+            el('td', {}, bowireControlSelect(bowireControlFieldId('b', i, 'input'), b.id + ' input', b.input,
+                known ? inputs : [{ value: b.input, label: t('control.unknownInput', { input: b.input }) }].concat(inputs), function (v) { b.input = v; })),
+            bowireControlFieldCell(b, i, 'service', 'text'),
+            bowireControlFieldCell(b, i, 'method', 'text'),
+            bowireControlFieldCell(b, i, 'template', 'text'),
+            bowireControlFieldCell(b, i, 'valuePath', 'text'),
+            bowireControlFieldCell(b, i, 'min', 'number'),
+            bowireControlFieldCell(b, i, 'max', 'number'),
+            bowireControlFieldCell(b, i, 'neutral', 'number'),
+            bowireControlFieldCell(b, i, 'deadZone', 'number'),
+            bowireControlFieldCell(b, i, 'invert', 'check'),
+            bowireControlFieldCell(b, i, 'deadMan', 'check'),
+            el('td', { id: 'bowire-control-sent-' + b.id }, String(s.sent[b.id] || 0)),
+            el('td', { className: 'bowire-control-refusal' }, s.refusals[b.id] || ''),
+            bowireControlRemoveCell(bowireControlFieldId('b', i, 'remove'), t('control.remove') + ' ' + b.id,
+                function () { bowireControlRemoveBinding(b.id); }),
+        ]);
+    });
+    return el('section', { className: 'bowire-control-section' }, [
+        el('h3', { className: 'bowire-control-heading' }, t('control.bindings')),
+        s.bindings.length
+            ? el('div', { className: 'bowire-control-table-wrap' }, el('table', { className: 'bowire-control-bindings' }, [head].concat(rows)))
+            : null,
+        el('div', { className: 'bowire-control-add' }, el('button', {
+            id: 'bowire-control-add-binding', type: 'button', className: 'bowire-settings-action-btn',
+            disabled: bowireControlLocked() || (inputs.length ? null : 'disabled'),
+            onClick: function () { bowireControlAddBinding(inputs[0].value); render(); },
+        }, t('control.addBinding'))),
+    ]);
+}

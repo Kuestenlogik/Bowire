@@ -49,6 +49,7 @@ public static class ControlRpc
         {
             var message = new ControlPreset { PluginId = pluginId, Id = preset.Id, DisplayName = preset.DisplayName };
             message.Bindings.AddRange(preset.Bindings.Select(ToMessage));
+            message.Elements.AddRange(preset.Elements.Select(ToMessage));
             response.Presets.Add(message);
         }
         if (all.Count > size)
@@ -67,12 +68,35 @@ public static class ControlRpc
     }
 
     /// <summary>Save the workspace's bindings when <c>expected_revision</c> is the stored one.</summary>
+    /// <exception cref="RpcException">INVALID_ARGUMENT for an element without a valid name or kind, or a name used twice.</exception>
     public static BindingDocument SaveBindings(SaveBindingsRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return ControlBindingStore.Save(request.WorkspaceId, request.StorageRoot,
-            request.Document ?? new BindingDocument(), request.ExpectedRevision);
+        var document = request.Document ?? new BindingDocument();
+        ValidateElements(document.Elements);
+        return ControlBindingStore.Save(request.WorkspaceId, request.StorageRoot, document, request.ExpectedRevision);
     }
+
+    private static void ValidateElements(IEnumerable<ControlElement> elements)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var e in elements)
+        {
+            if (e.Id.Length == 0 || !e.Id.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-'))
+                throw ControlStatus.InvalidInput($"The element name '{e.Id}' may use only letters, digits, '_' and '-'.", ("element", e.Id));
+            if (!seen.Add(e.Id))
+                throw ControlStatus.InvalidInput($"Two elements are named '{e.Id}'.", ("element", e.Id));
+            if (!BowireControlElementKinds.All.Contains(e.Kind, StringComparer.Ordinal))
+                throw ControlStatus.InvalidInput(
+                    $"The element '{e.Id}' has the kind '{e.Kind}'; it is one of {string.Join(", ", BowireControlElementKinds.All)}.",
+                    ("element", e.Id), ("kind", e.Kind));
+        }
+    }
+
+    internal static ControlElement ToMessage(BowireControlElement e) => new()
+    {
+        Id = e.Id, Kind = e.Kind, Label = e.Label, Orientation = e.Orientation ?? "", Centered = e.Centered, Springs = e.Springs,
+    };
 
     internal static ControlBinding ToMessage(BowireControlBinding b) => new()
     {

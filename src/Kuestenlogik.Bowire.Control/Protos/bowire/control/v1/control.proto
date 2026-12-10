@@ -52,7 +52,7 @@ service Control {
 // One input bound to one method call.
 message ControlBinding {
   string id = 1;
-  // stick.x, stick.y, axis.1..axis.4, slider.1..slider.4, button.1..button.4.
+  // The element it reads: "<element>.x" or "<element>.y" for a stick, "<element>" otherwise.
   string input = 2;
   string service = 3;
   string method = 4;
@@ -67,6 +67,24 @@ message ControlBinding {
   bool dead_man = 10;
   // Dotted path of the field that tells targets apart, e.g. "Axis.KeyAxisIndex"; empty when the method is the target.
   string target_key_path = 11;
+  // The panel's own: a stick's dead zone (0..1) and whether the input is inverted. The server ignores both.
+  double dead_zone = 12;
+  bool invert = 13;
+}
+
+// A control on the panel; bindings name it as their input.
+message ControlElement {
+  // Letters, digits, '_' and '-'; unique on the panel.
+  string id = 1;
+  // stick_spring, stick_hold, lever, stepper, toggle or button.
+  string kind = 2;
+  string label = 3;
+  // "horizontal" (the default) or "vertical", for a lever or a stepper.
+  string orientation = 4;
+  // A lever that runs both ways from the middle (-1..1) instead of one way (0..1).
+  bool centered = 5;
+  // A lever that goes back to rest when let go, like a springing stick.
+  bool springs = 6;
 }
 
 message ControlPreset {
@@ -75,6 +93,7 @@ message ControlPreset {
   string id = 2;
   string display_name = 3;
   repeated ControlBinding bindings = 4;
+  repeated ControlElement elements = 5;
 }
 
 message ListPresetsRequest {
@@ -98,6 +117,7 @@ message BindingDocument {
   string preset_id = 2;
   // Increases with every save; 0 when nothing is saved.
   int64 revision = 3;
+  repeated ControlElement elements = 4;
 }
 
 message SaveBindingsRequest {

@@ -23,7 +23,7 @@ public sealed class ControlContractTests
             Id: "throttle", Input: "stick.y", Service: "HidJoystick", Method: "ReportAxis",
             Template: """{"Axis":{"KeyAxisIndex":1,"Value":0}}""", ValuePath: "Axis.Value",
             Min: -1, Max: 1, Neutral: 0, DeadMan: true, TargetKeyPath: "Axis.KeyAxisIndex");
-        var preset = new BowireControlPreset("drone", "Drone", [binding]);
+        var preset = new BowireControlPreset("drone", "Drone", [binding], []);
 
         var json = JsonSerializer.Serialize(preset, JsonSerializerOptions.Web);
         var back = JsonSerializer.Deserialize<BowireControlPreset>(json, JsonSerializerOptions.Web)!;
