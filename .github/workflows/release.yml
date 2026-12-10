@@ -276,12 +276,19 @@ jobs:
       # DEB + RPM via nfpm (x64 + arm64)
       # ----------------------------------------------------------
 
-      - name: Install nfpm (latest)
+      # Pinned, with its checksum: an unauthenticated "latest" lookup against
+      # the GitHub API was refused (403, rate limit) and failed the v2.15.0 run,
+      # and a floating tool version changes the packages unnoticed.
+      - name: Install nfpm
+        env:
+          NFPM_VERSION: 2.49.1
+          NFPM_SHA256: 381db5efc5b65219f14b91aae0493577191ac399d1108abd5d1387a6ff900dd6
         run: |
-          NFPM_URL=$(curl -fsSL https://api.github.com/repos/goreleaser/nfpm/releases/latest \
-              | jq -r '.assets[] | select(.name | endswith("Linux_x86_64.tar.gz")) | .browser_download_url')
-          echo "Downloading nfpm from $NFPM_URL"
-          curl -fsSL "$NFPM_URL" | sudo tar -xz -C /usr/local/bin nfpm
+          tarball="nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/$tarball"
+          echo "$NFPM_SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          sudo tar -xzf "$RUNNER_TEMP/$tarball" -C /usr/local/bin nfpm
           nfpm --version
 
       # nfpm's built-in env substitution only covers a fixed set of
