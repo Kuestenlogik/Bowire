@@ -29,6 +29,7 @@ internal static class InvokeStatus
         BowireInvocationFailure.ChannelUnsupported => (Code.Unimplemented, "CHANNEL_UNSUPPORTED"),
         BowireInvocationFailure.Canceled => (Code.Cancelled, "CANCELED"),
         BowireInvocationFailure.Refused => (Code.FailedPrecondition, "REFUSED"),
+        BowireInvocationFailure.DeadlineExceeded => (Code.DeadlineExceeded, "DEADLINE_EXCEEDED"),
         _ => (Code.Unavailable, "UPSTREAM_ERROR"),
     };
 

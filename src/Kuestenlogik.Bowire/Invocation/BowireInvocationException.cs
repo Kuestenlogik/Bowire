@@ -36,6 +36,9 @@ public enum BowireInvocationFailure
     /// details name what would allow it.
     /// </summary>
     Refused,
+
+    /// <summary>The call's deadline expired before it finished (#1169).</summary>
+    DeadlineExceeded,
 }
 
 /// <summary>

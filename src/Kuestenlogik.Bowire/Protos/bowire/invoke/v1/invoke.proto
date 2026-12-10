@@ -8,6 +8,7 @@ package bowire.invoke.v1;
 option csharp_namespace = "Kuestenlogik.Bowire.Invoke.V1";
 
 import "google/api/annotations.proto";
+import "google/protobuf/duration.proto";
 import "google/protobuf/struct.proto";
 
 // Every user-initiated call Bowire makes to a protocol plugin: a unary invoke,
@@ -16,7 +17,7 @@ import "google/protobuf/struct.proto";
 // pipeline behind them). Errors are gRPC statuses with a google.rpc.ErrorInfo
 // detail in the domain "bowire.dev"; its reason says what went wrong
 // (INVALID_INPUT, TARGET_NOT_ALLOWED, NO_PLUGIN, REST_PLUGIN_REQUIRED,
-// NO_PREVIEW, CHANNEL_UNSUPPORTED, UPSTREAM_ERROR, CANCELED).
+// NO_PREVIEW, CHANNEL_UNSUPPORTED, UPSTREAM_ERROR, CANCELED, DEADLINE_EXCEEDED).
 service Invoke {
   // One call. A non-OK status from the upstream is not an rpc error: it comes
   // back in InvokeResponse.status, and the rpc succeeds.
@@ -69,6 +70,13 @@ message InvokeRequest {
   bytes body_binary = 8;
   string body_binary_content_type = 9;
   string body_binary_name = 10;
+  // How long the call may take, counted from when Bowire takes it; unset for
+  // no deadline. When it expires the call ends with DEADLINE_EXCEEDED (HTTP
+  // 504). The plugin's call is cancelled then, and a plugin whose transport
+  // carries a deadline is given it (gRPC sends it as grpc-timeout). On a
+  // channel's open call it covers the channel's whole life. Ignored by
+  // PrepareInvoke. Must be positive.
+  google.protobuf.Duration deadline = 11;
 }
 
 message TranscodedMethod {

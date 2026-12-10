@@ -30,6 +30,19 @@ public sealed class BowireInvocationPipelineTests
         public int ThrowAfterFrames { get; init; } = -1;
         public bool ChannelSupported { get; init; } = true;
 
+        /// <summary>The call waits for its token: only a deadline or the caller ends it.</summary>
+        public bool BlockUntilCanceled { get; init; }
+
+        /// <summary>
+        /// With <see cref="BlockUntilCanceled"/>: answer this status instead of
+        /// throwing, as the gRPC plugin reports the status its client ended with;
+        /// a stream then ends quietly.
+        /// </summary>
+        public string? StatusOnCancel { get; init; }
+
+        /// <summary>The token the plugin's channel was opened with; it lives as long as the channel.</summary>
+        public CancellationToken OpenToken { get; private set; }
+
         public Task<List<BowireServiceInfo>> DiscoverAsync(string serverUrl, bool showInternalServices, CancellationToken ct = default)
             => Task.FromResult(new List<BowireServiceInfo>());
 
@@ -38,10 +51,23 @@ public sealed class BowireInvocationPipelineTests
         {
             Calls.Add((serverUrl, service, method, metadata));
             if (Throw is not null) throw Throw;
+            if (BlockUntilCanceled) return WaitForCancelAsync(ct);
             return Task.FromResult(new InvokeResult("""{"ok":true}""", 3, "OK", new Dictionary<string, string>()));
         }
 
-#pragma warning disable CS1998 // Frames come from memory.
+        private async Task<InvokeResult> WaitForCancelAsync(CancellationToken ct)
+        {
+            try
+            {
+                await Task.Delay(Timeout.Infinite, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (StatusOnCancel is not null)
+            {
+                return new InvokeResult(null, 0, StatusOnCancel, new Dictionary<string, string>());
+            }
+            throw new InvalidOperationException("An infinite wait ends only by cancellation.");
+        }
+
         public async IAsyncEnumerable<string> InvokeStreamAsync(string serverUrl, string service, string method,
             List<string> jsonMessages, bool showInternalServices, Dictionary<string, string>? metadata = null,
             [EnumeratorCancellation] CancellationToken ct = default)
@@ -53,13 +79,22 @@ public sealed class BowireInvocationPipelineTests
                 yield return Frames[i];
             }
             if (ThrowAfterFrames == Frames.Count) throw Throw ?? new InvalidOperationException("stream boom");
+            if (!BlockUntilCanceled) yield break;
+            try
+            {
+                await Task.Delay(Timeout.Infinite, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (StatusOnCancel is not null)
+            {
+                // A plugin that ends its stream quietly when cancelled.
+            }
         }
-#pragma warning restore CS1998
 
         public Task<IBowireChannel?> OpenChannelAsync(string serverUrl, string service, string method,
             bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
         {
             Calls.Add((serverUrl, service, method, metadata));
+            OpenToken = ct;
             if (Throw is not null) throw Throw;
             return Task.FromResult<IBowireChannel?>(ChannelSupported ? new NullChannel() : null);
         }
@@ -366,4 +401,176 @@ public sealed class BowireInvocationPipelineTests
     [Fact]
     public void Refused_IsFailedPrecondition_WithItsOwnReason()
         => Assert.Equal((Google.Rpc.Code.FailedPrecondition, "REFUSED"), InvokeStatus.For(BowireInvocationFailure.Refused));
+
+    // ---- #1169: the call's deadline ----
+    //
+    // The blocking plugin ends only by cancellation, so no outcome here
+    // depends on how fast the machine is: the deadline (or the caller) is
+    // what ends the call, and the tests assert the status, not the timing.
+
+    private static readonly TimeSpan s_short = TimeSpan.FromMilliseconds(20);
+    private static readonly TimeSpan s_long = TimeSpan.FromHours(1);
+
+    [Fact]
+    public async Task Invoke_DeadlineExpires_ThrowsDeadlineExceeded()
+    {
+        var pipeline = Pipeline(null, new RecordingProtocol("grpc") { BlockUntilCanceled = true });
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(
+            () => pipeline.InvokeAsync(Call() with { Deadline = s_short }, TestContext.Current.CancellationToken));
+
+        Assert.Equal(BowireInvocationFailure.DeadlineExceeded, ex.Failure);
+        Assert.Contains("deadline", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("0.02s", ex.Details["deadline"]);
+        Assert.Equal("grpc", ex.Details["protocol"]);
+    }
+
+    [Fact]
+    public async Task Invoke_PluginAnswersAfterTheDeadline_ThrowsDeadlineExceeded()
+    {
+        // The gRPC plugin turns its client's DEADLINE_EXCEEDED into a status
+        // in the result; past the deadline that is still the call's end.
+        var pipeline = Pipeline(null,
+            new RecordingProtocol("grpc") { BlockUntilCanceled = true, StatusOnCancel = "DeadlineExceeded" });
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(
+            () => pipeline.InvokeAsync(Call() with { Deadline = s_short }, TestContext.Current.CancellationToken));
+
+        Assert.Equal(BowireInvocationFailure.DeadlineExceeded, ex.Failure);
+    }
+
+    [Fact]
+    public async Task Invoke_CallerCancelsBeforeTheDeadline_ThrowsCanceled()
+    {
+        var pipeline = Pipeline(null, new RecordingProtocol("grpc") { BlockUntilCanceled = true });
+        using var caller = new CancellationTokenSource();
+        var call = pipeline.InvokeAsync(Call() with { Deadline = s_long }, caller.Token);
+
+        await caller.CancelAsync();
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(() => call);
+
+        Assert.Equal(BowireInvocationFailure.Canceled, ex.Failure);
+    }
+
+    [Fact]
+    public async Task Invoke_PluginFailsWithinTheDeadline_ThrowsUpstreamError()
+    {
+        var pipeline = Pipeline(null, new RecordingProtocol("grpc") { Throw = new InvalidOperationException("boom") });
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(
+            () => pipeline.InvokeAsync(Call() with { Deadline = s_long }, TestContext.Current.CancellationToken));
+
+        Assert.Equal(BowireInvocationFailure.UpstreamError, ex.Failure);
+    }
+
+    [Fact]
+    public async Task Invoke_Deadline_ReachesPluginAsAnInstant()
+    {
+        var grpc = new RecordingProtocol("grpc");
+        var pipeline = Pipeline(null, grpc);
+        var before = DateTime.UtcNow;
+
+        await pipeline.InvokeAsync(Call() with { Deadline = s_long }, TestContext.Current.CancellationToken);
+
+        var at = BowireMetadataKeys.ReadDeadline(Assert.Single(grpc.Calls).Metadata);
+        Assert.NotNull(at);
+        Assert.Equal(DateTimeKind.Utc, at.Value.Kind);
+        Assert.InRange(at.Value, before + s_long, DateTime.UtcNow + s_long);
+    }
+
+    [Fact]
+    public async Task Invoke_NoDeadline_StampsNone()
+    {
+        var grpc = new RecordingProtocol("grpc");
+        var pipeline = Pipeline(null, grpc);
+
+        await pipeline.InvokeAsync(Call(), TestContext.Current.CancellationToken);
+
+        Assert.Null(BowireMetadataKeys.ReadDeadline(Assert.Single(grpc.Calls).Metadata));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public async Task Invoke_DeadlineNotPositive_ThrowsInvalidInput_BeforeThePlugin(int ms)
+    {
+        var grpc = new RecordingProtocol("grpc");
+        var pipeline = Pipeline(null, grpc);
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(
+            () => pipeline.InvokeAsync(Call() with { Deadline = TimeSpan.FromMilliseconds(ms) }, TestContext.Current.CancellationToken));
+
+        Assert.Equal(BowireInvocationFailure.InvalidInput, ex.Failure);
+        Assert.Empty(grpc.Calls);
+    }
+
+    [Fact]
+    public async Task Stream_DeadlineExpires_YieldsFramesThenThrowsDeadlineExceeded()
+    {
+        var pipeline = Pipeline(null, new RecordingProtocol("grpc") { Frames = ["{}", "{}"], BlockUntilCanceled = true });
+        var seen = 0;
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(async () =>
+        {
+            await foreach (var _ in pipeline.StreamAsync(Call() with { Deadline = s_short }, null, TestContext.Current.CancellationToken))
+                seen++;
+        });
+
+        Assert.Equal(2, seen);
+        Assert.Equal(BowireInvocationFailure.DeadlineExceeded, ex.Failure);
+    }
+
+    [Fact]
+    public async Task Stream_PluginEndsQuietlyAtTheDeadline_ThrowsDeadlineExceeded()
+    {
+        // A stream that stops without an error when cancelled has not
+        // finished: the deadline ended it, and the caller is told so.
+        var pipeline = Pipeline(null,
+            new RecordingProtocol("grpc") { Frames = ["{}"], BlockUntilCanceled = true, StatusOnCancel = "" });
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(async () =>
+        {
+            await foreach (var _ in pipeline.StreamAsync(Call() with { Deadline = s_short }, null, TestContext.Current.CancellationToken)) { }
+        });
+
+        Assert.Equal(BowireInvocationFailure.DeadlineExceeded, ex.Failure);
+    }
+
+    [Fact]
+    public async Task Stream_Deadline_ReachesPluginAsAnInstant()
+    {
+        var grpc = new RecordingProtocol("grpc") { Frames = ["{}"] };
+        var pipeline = Pipeline(null, grpc);
+
+        await foreach (var _ in pipeline.StreamAsync(Call() with { Deadline = s_long }, null, TestContext.Current.CancellationToken)) { }
+
+        Assert.NotNull(BowireMetadataKeys.ReadDeadline(Assert.Single(grpc.Calls).Metadata));
+    }
+
+    [Fact]
+    public async Task OpenChannel_Deadline_ReachesPlugin_AndEndsTheChannelsToken()
+    {
+        var grpc = new RecordingProtocol("grpc");
+        var pipeline = Pipeline(null, grpc);
+
+        await using var opened = await pipeline.OpenChannelAsync(
+            Call() with { Deadline = s_short }, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(BowireMetadataKeys.ReadDeadline(Assert.Single(grpc.Calls).Metadata));
+        // The channel lives past the open: the token it was opened with is the deadline's.
+        Assert.True(grpc.OpenToken.CanBeCanceled);
+        var expired = new TaskCompletionSource();
+        using (grpc.OpenToken.Register(() => expired.TrySetResult()))
+            await expired.Task.WaitAsync(TestContext.Current.CancellationToken);
+        Assert.True(opened.DeadlineExpired);
+    }
+
+    [Fact]
+    public void Status_DeadlineExceeded_MapsToDeadlineExceeded()
+    {
+        var (code, reason) = InvokeStatus.For(BowireInvocationFailure.DeadlineExceeded);
+
+        Assert.Equal(Google.Rpc.Code.DeadlineExceeded, code);
+        Assert.Equal("DEADLINE_EXCEEDED", reason);
+    }
 }

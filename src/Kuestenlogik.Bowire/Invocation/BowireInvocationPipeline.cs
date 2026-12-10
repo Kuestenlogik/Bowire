@@ -27,7 +27,9 @@ namespace Kuestenlogik.Bowire.Invocation;
 /// it arrives on.
 /// </summary>
 /// <remarks>
-/// The steps, in order: target policy; <c>hint@url</c>; query-string auth; the
+/// The steps, in order: the deadline (#1169: a token that ends at it, the
+/// instant stamped for the plugin, <c>DEADLINE_EXCEEDED</c> when it expires);
+/// target policy; <c>hint@url</c>; query-string auth; the
 /// binary body (not for channels); the trace stamp (invoke and stream); the
 /// transcoded branch (invoke only); the protocol pick (#751); the method name
 /// (#664) and the proxy notice; dispatch, frame probing, interpretations and the
@@ -109,15 +111,16 @@ public sealed partial class BowireInvocationPipeline
     public async Task<BowireInvocationResult> InvokeAsync(BowireInvocation call, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(call);
+        using var deadline = BowireCallDeadline.Start(call.Deadline, Clock, ct);
         var target = Resolve(call, withBinaryBody: true);
-        var (metadata, traceParent) = BowireTraceRecorder.Stamp(_services, target.Metadata);
+        var (metadata, traceParent) = BowireTraceRecorder.Stamp(_services, deadline.Stamp(target.Metadata));
         target = target with { Metadata = metadata };
         var startedAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
         if (call.TranscodedMethod is { } transcoded
             && !string.IsNullOrEmpty(transcoded.HttpMethod) && !string.IsNullOrEmpty(transcoded.HttpPath))
         {
-            return await InvokeTranscodedAsync(call, target, transcoded, traceParent, startedAtMs, ct).ConfigureAwait(false);
+            return await InvokeTranscodedAsync(call, target, transcoded, traceParent, startedAtMs, deadline).ConfigureAwait(false);
         }
 
         var protocol = PickProtocol(target.ProtocolId);
@@ -134,7 +137,15 @@ public sealed partial class BowireInvocationPipeline
         {
             var result = await protocol.InvokeAsync(
                 target.ServerUrl, call.Service, method, Messages(call), _options.ShowInternalServices,
-                target.Metadata, ct).ConfigureAwait(false);
+                target.Metadata, deadline.Token).ConfigureAwait(false);
+            // Past the deadline the call has ended, whatever the plugin made of
+            // it (gRPC answers its client's DEADLINE_EXCEEDED as a status).
+            if (deadline.Expired)
+            {
+                outcome = "deadline";
+                activity?.SetStatus(ActivityStatusCode.Error, "deadline exceeded");
+                throw deadline.Exceeded(call.Service, method, Details(protocol.Id, call.Service, method, target.ServerUrl));
+            }
 
             FrameProbingMiddleware.Observe(_services.GetService<IFrameProber>(), call.Service, method, result.Response);
             var interpretations = Interpret(call.Service, method, result.Response);
@@ -148,9 +159,9 @@ public sealed partial class BowireInvocationPipeline
         catch (Exception ex) when (ex is not BowireInvocationException)
 #pragma warning restore CA1031
         {
-            outcome = ex is OperationCanceledException ? "canceled" : "error";
+            outcome = Outcome(ex, deadline);
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-            throw Upstream(ex, protocol.Id, call.Service, method, target.Shown, "Invoke");
+            throw Failure(ex, deadline, protocol.Id, call.Service, method, target.Shown, "Invoke");
         }
         finally
         {
@@ -190,11 +201,12 @@ public sealed partial class BowireInvocationPipeline
         BowireInvocation call, Action<string?>? onTraceId, [EnumeratorCancellation] CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(call);
+        using var deadline = BowireCallDeadline.Start(call.Deadline, Clock, ct);
         var target = Resolve(call, withBinaryBody: true);
         var protocol = PickProtocol(target.ProtocolId);
         var method = protocol.ResolveMethodName(call.Service, call.Method);
 
-        var (metadata, traceParent) = BowireTraceRecorder.Stamp(_services, target.Metadata);
+        var (metadata, traceParent) = BowireTraceRecorder.Stamp(_services, deadline.Stamp(target.Metadata));
         var streamTraceId = BowireTraceRecorder.Call(_services, traceParent, null,
             protocol.Id, call.Service, method, target.Shown, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
             null, "Streaming", null);
@@ -210,11 +222,11 @@ public sealed partial class BowireInvocationPipeline
 
         var frames = protocol is IBowireStreamingWithWireBytes wire
             ? wire.InvokeStreamWithFramesAsync(target.ServerUrl, call.Service, method, Messages(call),
-                _options.ShowInternalServices, metadata, ct)
+                _options.ShowInternalServices, metadata, deadline.Token)
             : JsonOnly(protocol.InvokeStreamAsync(target.ServerUrl, call.Service, method, Messages(call),
-                _options.ShowInternalServices, metadata, ct));
+                _options.ShowInternalServices, metadata, deadline.Token));
 
-        var enumerator = frames.GetAsyncEnumerator(ct);
+        var enumerator = frames.GetAsyncEnumerator(deadline.Token);
         try
         {
             while (true)
@@ -230,8 +242,8 @@ public sealed partial class BowireInvocationPipeline
                 catch (Exception ex) when (ex is not BowireInvocationException)
 #pragma warning restore CA1031
                 {
-                    outcome = ex is OperationCanceledException ? "canceled" : "error";
-                    throw Upstream(ex, protocol.Id, call.Service, method, target.Shown, "Streaming invoke");
+                    outcome = Outcome(ex, deadline);
+                    throw Failure(ex, deadline, protocol.Id, call.Service, method, target.Shown, "Streaming invoke");
                 }
 
                 FrameProbingMiddleware.Observe(prober, call.Service, method, frame.Json);
@@ -246,6 +258,14 @@ public sealed partial class BowireInvocationPipeline
                     frame.Error ?? BowireStreamErrorEnvelope.TryRead(frame.Json),
                     BowireTraceRecorder.Frame(_services, annotations, protocol.Id, call.Service, method,
                         target.Shown, frame.Json));
+            }
+
+            // A plugin that ends its stream quietly when its token fires has
+            // not finished: the deadline ended it.
+            if (deadline.Expired)
+            {
+                outcome = "deadline";
+                throw deadline.Exceeded(call.Service, method, Details(protocol.Id, call.Service, method, target.ServerUrl));
             }
         }
         finally
@@ -263,32 +283,65 @@ public sealed partial class BowireInvocationPipeline
             throw new BowireInvocationException(BowireInvocationFailure.InvalidInput,
                 "A channel needs a service and a method.");
 
-        var target = Resolve(call, withBinaryBody: false);
-        var protocol = PickProtocol(target.ProtocolId);
-        var method = protocol.ResolveMethodName(call.Service, call.Method);
-        BowireProxyNotice.Report(protocol, target.ServerUrl, _services);
-
-        IBowireChannel? channel;
+        // The deadline covers the channel's whole life, so it outlives this
+        // method: the opened channel owns it from here, and with no deadline
+        // the channel lives as long as ct.
+        var deadline = BowireCallDeadline.Start(call.Deadline, Clock, ct);
         try
         {
-            channel = await protocol.OpenChannelAsync(
-                target.ServerUrl, call.Service, method, _options.ShowInternalServices,
-                WithMethodType(target.Metadata, call.MethodType), ct).ConfigureAwait(false);
-        }
-        // Plugin OpenChannelAsync: third-party transports.
-#pragma warning disable CA1031 // Do not catch general exception types
-        catch (Exception ex) when (ex is not BowireInvocationException)
-#pragma warning restore CA1031
-        {
-            throw Upstream(ex, protocol.Id, call.Service, method, target.Shown, "Channel open");
-        }
+            var target = Resolve(call, withBinaryBody: false);
+            var protocol = PickProtocol(target.ProtocolId);
+            var method = protocol.ResolveMethodName(call.Service, call.Method);
+            BowireProxyNotice.Report(protocol, target.ServerUrl, _services);
 
-        return channel is null
-            ? throw new BowireInvocationException(BowireInvocationFailure.ChannelUnsupported,
-                $"Protocol '{protocol.Id}' doesn't open a channel for {call.Service}/{method}. Invoke it as a unary call, "
-                + "or pick a streaming method on a streaming-capable protocol.",
-                Details(protocol.Id, call.Service, method, target.Shown))
-            : new BowireOpenedChannel(channel, protocol.Id, call.Service, method);
+            IBowireChannel? channel;
+            try
+            {
+                channel = await protocol.OpenChannelAsync(
+                    target.ServerUrl, call.Service, method, _options.ShowInternalServices,
+                    WithMethodType(deadline.Stamp(target.Metadata), call.MethodType), deadline.Token).ConfigureAwait(false);
+            }
+            // Plugin OpenChannelAsync: third-party transports.
+#pragma warning disable CA1031 // Do not catch general exception types
+            catch (Exception ex) when (ex is not BowireInvocationException)
+#pragma warning restore CA1031
+            {
+                throw Failure(ex, deadline, protocol.Id, call.Service, method, target.Shown, "Channel open");
+            }
+
+            if (channel is null)
+            {
+                throw new BowireInvocationException(BowireInvocationFailure.ChannelUnsupported,
+                    $"Protocol '{protocol.Id}' doesn't open a channel for {call.Service}/{method}. Invoke it as a unary call, "
+                    + "or pick a streaming method on a streaming-capable protocol.",
+                    Details(protocol.Id, call.Service, method, target.Shown));
+            }
+
+            var opened = new BowireOpenedChannel(channel, protocol.Id, call.Service, method)
+            {
+                ServerUrl = target.Shown,
+                Deadline = deadline,
+            };
+            deadline = null;
+            return opened;
+        }
+        finally
+        {
+            deadline?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// #1169 — the failure a channel whose deadline has expired ends with,
+    /// or null while it has not expired (or the channel has none).
+    /// </summary>
+    internal static BowireInvocationException? DeadlineExceeded(BowireOpenedChannel channel, Exception? inner = null)
+    {
+        ArgumentNullException.ThrowIfNull(channel);
+        return channel.Deadline is { Expired: true } deadline
+            ? deadline.Exceeded(channel.Service, channel.Method,
+                Details(channel.ProtocolId, channel.Service, channel.Method, channel.ServerUrl), inner)
+            : null;
     }
 
     /// <summary>A frame a channel answered, probed and interpreted like a stream frame.</summary>
@@ -384,7 +437,7 @@ public sealed partial class BowireInvocationPipeline
 
     private async Task<BowireInvocationResult> InvokeTranscodedAsync(
         BowireInvocation call, Target target, TranscodedMethodInfo transcoded, string? traceParent, long startedAtMs,
-        CancellationToken ct)
+        BowireCallDeadline deadline)
     {
         var invoker = _registry.FindHttpInvoker()
             ?? throw new BowireInvocationException(BowireInvocationFailure.RestPluginRequired,
@@ -394,7 +447,9 @@ public sealed partial class BowireInvocationPipeline
         {
             var result = await invoker.InvokeHttpAsync(
                 target.ServerUrl, transcoded.ToBowireMethodInfo(call.Service, call.Method),
-                Messages(call), target.Metadata, ct).ConfigureAwait(false);
+                Messages(call), target.Metadata, deadline.Token).ConfigureAwait(false);
+            if (deadline.Expired)
+                throw deadline.Exceeded(call.Service, call.Method, Details("rest", call.Service, call.Method, target.ServerUrl));
             var traceId = BowireTraceRecorder.Call(_services, traceParent, result.Metadata, "rest",
                 call.Service, call.Method, target.Shown, startedAtMs, result.DurationMs, result.Status, result.Response);
             return new BowireInvocationResult(result, "rest", traceId, null, AnnotationKey.Wildcard);
@@ -404,9 +459,27 @@ public sealed partial class BowireInvocationPipeline
         catch (Exception ex) when (ex is not BowireInvocationException)
 #pragma warning restore CA1031
         {
-            throw Upstream(ex, "rest", call.Service, call.Method, target.Shown, "Transcoded HTTP invoke");
+            throw Failure(ex, deadline, "rest", call.Service, call.Method, target.Shown, "Transcoded HTTP invoke");
         }
     }
+
+    /// <summary>The clock deadlines run on: the host's <see cref="TimeProvider"/>, else the system's.</summary>
+    private TimeProvider Clock => _services.GetService<TimeProvider>() ?? TimeProvider.System;
+
+    /// <summary>The telemetry outcome of a call the plugin ended with <paramref name="ex"/>.</summary>
+    private static string Outcome(Exception ex, BowireCallDeadline deadline)
+        => deadline.Expired ? "deadline" : ex is OperationCanceledException ? "canceled" : "error";
+
+    /// <summary>
+    /// #1169 — a plugin failure past the deadline is the deadline's (the
+    /// plugin saw its token fire, or its transport's own deadline); otherwise
+    /// the caller's cancellation or an upstream error.
+    /// </summary>
+    private BowireInvocationException Failure(
+        Exception ex, BowireCallDeadline deadline, string protocolId, string service, string method, string serverUrl, string what)
+        => deadline.Expired
+            ? deadline.Exceeded(service, method, Details(protocolId, service, method, serverUrl), ex)
+            : Upstream(ex, protocolId, service, method, serverUrl, what);
 
     private BowireInvocationException Upstream(
         Exception ex, string protocolId, string service, string method, string serverUrl, string what)

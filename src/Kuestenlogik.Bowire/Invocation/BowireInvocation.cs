@@ -46,6 +46,13 @@ public sealed record BowireInvocation(
 
     /// <summary>Channels only: the method type the workbench picked (e.g. <c>Duplex</c>), handed to the plugin as metadata.</summary>
     public string? MethodType { get; init; }
+
+    /// <summary>
+    /// #1169 — how long the call may take, counted from when the pipeline
+    /// takes it; null for no deadline. A channel's deadline covers its whole
+    /// life. Must be positive. Not for prepare.
+    /// </summary>
+    public TimeSpan? Deadline { get; init; }
 }
 
 /// <summary>
@@ -121,6 +128,31 @@ public sealed record BowireInvocationFrame(
 public sealed record BowireOpenedChannel(IBowireChannel Channel, string ProtocolId, string Service, string Method)
     : IAsyncDisposable
 {
+    /// <summary>The target the channel was opened to.</summary>
+    internal string ServerUrl { get; init; } = "";
+
+    /// <summary>#1169 — the channel's deadline, owned by the channel; null for none.</summary>
+    internal BowireCallDeadline? Deadline { get; init; }
+
+    /// <summary>
+    /// The token the channel runs under: the deadline's (linked to the token
+    /// it was opened with), or <paramref name="opened"/> without a deadline.
+    /// </summary>
+    internal CancellationToken Token(CancellationToken opened) => Deadline?.Token ?? opened;
+
+    /// <summary>Whether the channel's deadline has expired.</summary>
+    internal bool DeadlineExpired => Deadline?.Expired ?? false;
+
     /// <inheritdoc />
-    public ValueTask DisposeAsync() => Channel.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await Channel.DisposeAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            Deadline?.Dispose();
+        }
+    }
 }

@@ -93,6 +93,21 @@ public static class BowireMetadataKeys
     public const string MethodType = "__bowireMethodType__";
 
     /// <summary>
+    /// The instant the call's deadline expires, as an ISO 8601 UTC timestamp
+    /// (#1169). Read it with <see cref="ReadDeadline"/>.
+    /// </summary>
+    /// <remarks>
+    /// The invocation pipeline sets it when the caller gave a deadline and
+    /// cancels the call's token at the same instant, so every plugin honours
+    /// the deadline by honouring its token. A plugin whose transport carries a
+    /// deadline of its own (gRPC sets it on the call, which sends
+    /// <c>grpc-timeout</c>) reads it here: <c>InvokeAsync</c> has no deadline
+    /// parameter. An instant rather than a duration, so the time a plugin
+    /// spends before it dials does not extend the call.
+    /// </remarks>
+    public const string Deadline = "__bowireDeadline__";
+
+    /// <summary>
     /// The prefix every Bowire-internal metadata key starts with.
     /// </summary>
     public const string InternalPrefix = "__bowire";
@@ -110,6 +125,20 @@ public static class BowireMetadataKeys
     /// </remarks>
     public static bool IsInternal(string key) =>
         key.StartsWith(InternalPrefix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The call's deadline from <paramref name="metadata"/> (see
+    /// <see cref="Deadline"/>) as a UTC <see cref="DateTime"/>, the form
+    /// <c>Grpc.Core.CallOptions</c> takes; null when the call has none.
+    /// </summary>
+    public static DateTime? ReadDeadline(IReadOnlyDictionary<string, string>? metadata)
+        => metadata is not null
+            && metadata.TryGetValue(Deadline, out var value)
+            && DateTime.TryParse(value, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal,
+                out var at)
+                ? DateTime.SpecifyKind(at, DateTimeKind.Utc)
+                : null;
 
     /// <summary>
     /// <paramref name="metadata"/> without the Bowire-internal markers: what

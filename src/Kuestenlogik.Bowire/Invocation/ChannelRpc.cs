@@ -76,15 +76,28 @@ internal static class ChannelRpc
                 },
             }).ConfigureAwait(false);
 
-            var responses = PumpResponses(opened, pipeline, Write, cts.Token);
-            var sends = PumpInput(messages, channel, Write, cts.Token);
+            // #1169 — the pumps run under the channel's deadline, when it has one.
+            var token = opened.Token(cts.Token);
+            var responses = PumpResponses(opened, pipeline, Write, token);
+            var sends = PumpInput(messages, channel, Write, token);
             try
             {
-                // Input that fails first ends the call; input that ends is a
-                // close, after which the responses run out.
-                if (await Task.WhenAny(responses, sends).ConfigureAwait(false) == sends)
-                    await sends.ConfigureAwait(false);
-                await responses.ConfigureAwait(false);
+                try
+                {
+                    // Input that fails first ends the call; input that ends is a
+                    // close, after which the responses run out.
+                    if (await Task.WhenAny(responses, sends).ConfigureAwait(false) == sends)
+                        await sends.ConfigureAwait(false);
+                    await responses.ConfigureAwait(false);
+                }
+                // Past the deadline, however the pumps stopped, the deadline ended them.
+                catch (Exception ex) when (BowireInvocationPipeline.DeadlineExceeded(opened, ex) is { } exceeded)
+                {
+                    throw exceeded;
+                }
+                // A plugin channel that ends its responses quietly when its
+                // token fires has not finished either.
+                if (BowireInvocationPipeline.DeadlineExceeded(opened) is { } expired) throw expired;
 
                 await Write(new ChannelServerMessage
                 {
