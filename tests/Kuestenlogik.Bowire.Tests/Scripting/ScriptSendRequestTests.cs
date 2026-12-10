@@ -17,12 +17,13 @@ public sealed class ScriptSendRequestTests
 {
     private static readonly CancellationToken Ct = TestContext.Current.CancellationToken;
 
-    private static (BowireScriptSession Session, TokenProtocol Plugin) Session()
+    private static (BowireScriptSession Session, TokenProtocol Plugin) Session(TimeProvider? clock = null)
     {
         var registry = new BowireProtocolRegistry();
         var plugin = new TokenProtocol();
         registry.Register(plugin);
-        var session = new BowireScriptSession(new BowireScriptLimits(), new JintScriptRunner())
+        var runner = clock is null ? new JintScriptRunner() : new JintScriptRunner(clock);
+        var session = new BowireScriptSession(new BowireScriptLimits(), runner)
         {
             SendRequest = BowireScriptSender.Through(registry),
         };
@@ -46,28 +47,55 @@ public sealed class ScriptSendRequestTests
         Assert.Equal(("http://auth.local", "Auth", "Login", """{"user":"ada"}"""), plugin.Last);
     }
 
+    // Three logins in a row: the runner checks the time a script has used
+    // before it sends each request, so the later checks see what the slices
+    // before them were charged.
+    private const string ThreeLogins =
+        "var token = '';"
+        + " for (var i = 0; i < 3; i++) { var res = await ctx.sendRequest({ protocol: 'token', serverUrl: 'http://auth.local', service: 'Auth', method: 'Login', body: { user: 'ada' } }); token = res.json().token; }"
+        + " ctx.request.headers.set('Authorization', 'Bearer ' + token);";
+
     [Fact]
-    public async Task A_Script_Is_Charged_Only_For_Its_Own_Work()
+    public async Task A_Script_Is_Not_Charged_While_It_Waits_For_A_Request()
     {
-        // #1164 — the runner's start-up (parsing its runtime, compiling the
-        // engine's code) is not the script's time: a login script fits in a
-        // budget far below that start-up, also as the first script of a
-        // process, where it took 200-300 ms of the budget before.
-        var registry = new BowireProtocolRegistry();
-        registry.Register(new TokenProtocol());
-        var session = new BowireScriptSession(new BowireScriptLimits { Timeout = TimeSpan.FromMilliseconds(50) }, new JintScriptRunner())
+        // #1164, #1171 — a script's time is its own work, read on the
+        // runner's clock around each slice it runs. Each request here takes
+        // an hour on that clock, far beyond the 5 s budget, and the script
+        // still finishes: the wait is not on its clock. Only the test moves
+        // this clock, so no load on the machine can move the result.
+        var clock = new ScriptClock();
+        var (session, _) = Session(clock);
+        var through = session.SendRequest!;
+        session.SendRequest = (request, ct) =>
         {
-            SendRequest = BowireScriptSender.Through(registry),
+            clock.Advance(TimeSpan.FromHours(1));
+            return through(request, ct);
         };
         var request = new BowireScriptRequest { Url = "http://api.local/orders", Method = "GET" };
 
-        var failure = await session.RunPreAsync(
-            "var res = await ctx.sendRequest({ protocol: 'token', serverUrl: 'http://auth.local', service: 'Auth', method: 'Login', body: { user: 'ada' } });"
-            + " ctx.request.headers.set('Authorization', 'Bearer ' + res.json().token);",
+        var failure = await session.RunPreAsync(ThreeLogins,
             "rest", "Orders", "List", request, new Dictionary<string, string>(), new List<string>(), Ct);
 
         Assert.Null(failure);
         Assert.Equal("Bearer t-ada", request.Headers["Authorization"]);
+    }
+
+    [Fact]
+    public async Task A_Scripts_Own_Slices_Add_Up_Against_Its_Budget()
+    {
+        // The counterpart: what the script runs between its requests is
+        // charged, slice by slice. Each slice takes 3 s on the runner's
+        // clock: the first fits the 5 s budget and sends a request; with the
+        // second the script has used 6 s and is stopped before its next one.
+        var clock = new ScriptClock { Step = TimeSpan.FromSeconds(3) };
+        var (session, plugin) = Session(clock);
+        var request = new BowireScriptRequest { Url = "http://api.local/orders", Method = "GET" };
+
+        var failure = await session.RunPreAsync(ThreeLogins,
+            "rest", "Orders", "List", request, new Dictionary<string, string>(), new List<string>(), Ct);
+
+        Assert.Equal("pre-request script: the script ran longer than 5 s and was stopped", failure);
+        Assert.Equal(1, plugin.Calls);
     }
 
     [Fact]
@@ -113,9 +141,22 @@ public sealed class ScriptSendRequestTests
         Assert.Equal("pre-request script: ctx.sendRequest failed: ctx.sendRequest is not available in this host", failure);
     }
 
+    // The runner's clock, moved only by the test: by Advance, and by Step on
+    // every read, so each slice the runner times takes exactly Step.
+    private sealed class ScriptClock : TimeProvider
+    {
+        private long _ticks;
+        public TimeSpan Step { get; init; }
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+        public override long GetTimestamp() => Interlocked.Add(ref _ticks, Step.Ticks);
+        public void Advance(TimeSpan by) => Interlocked.Add(ref _ticks, by.Ticks);
+    }
+
     // Answers Auth/Login with a token named after the user it was sent.
     private sealed class TokenProtocol : IBowireProtocol
     {
+        private int _calls;
+        public int Calls => Volatile.Read(ref _calls);
         public (string Url, string Service, string Method, string Body) Last { get; private set; }
         public string Id => "token";
         public string Name => "Token";
@@ -127,6 +168,7 @@ public sealed class ScriptSendRequestTests
         public Task<InvokeResult> InvokeAsync(string serverUrl, string service, string method,
             List<string> jsonMessages, bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
         {
+            Interlocked.Increment(ref _calls);
             Last = (serverUrl, service, method, jsonMessages[0]);
             var user = System.Text.Json.JsonDocument.Parse(jsonMessages[0]).RootElement.GetProperty("user").GetString();
             return Task.FromResult(new InvokeResult($$"""{"token":"t-{{user}}"}""", 2, "OK", new Dictionary<string, string>()));

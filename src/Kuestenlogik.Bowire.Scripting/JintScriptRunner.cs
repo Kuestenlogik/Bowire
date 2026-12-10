@@ -26,6 +26,22 @@ namespace Kuestenlogik.Bowire.Scripting;
 /// </remarks>
 public sealed class JintScriptRunner : IBowireScriptRunner
 {
+    private readonly TimeProvider _clock;
+
+    /// <summary>A runner that times scripts on the system clock.</summary>
+    public JintScriptRunner() : this(TimeProvider.System) { }
+
+    /// <summary>
+    /// A runner that times scripts on <paramref name="clock"/>: a script's
+    /// time is what this clock shows around the slices the script itself
+    /// runs, summed (#1171).
+    /// </summary>
+    public JintScriptRunner(TimeProvider clock)
+    {
+        ArgumentNullException.ThrowIfNull(clock);
+        _clock = clock;
+    }
+
     private static readonly Lazy<Prepared<Acornima.Ast.Script>> s_runtime = new(() =>
     {
         using var stream = typeof(JintScriptRunner).Assembly.GetManifestResourceStream("Kuestenlogik.Bowire.Scripting.scripts.js")
@@ -51,7 +67,7 @@ public sealed class JintScriptRunner : IBowireScriptRunner
                 + " ctx.request.headers.set('X-Warm', String(res.status) + res.json().ok);",
             Request = new BowireScriptRequest { Url = "http://warm-up.invalid/", Method = "GET" },
         };
-        Run(call, "pre",
+        Run(call, "pre", TimeProvider.System,
             (_, _) => Task.FromResult(new BowireScriptSendResponse { Status = "OK", Body = """{"ok":true}""" }),
             CancellationToken.None, limited: false);
         return true;
@@ -65,32 +81,32 @@ public sealed class JintScriptRunner : IBowireScriptRunner
     private const string Bridge = "(function (inputJson) { window.__bowireScripts.runJsonInto(inputJson); })";
 
     /// <inheritdoc/>
-    public BowireScriptResult RunPreRequest(BowireScriptCall script) => Run(script, "pre", send: null, CancellationToken.None);
+    public BowireScriptResult RunPreRequest(BowireScriptCall script) => Run(script, "pre", _clock, send: null, CancellationToken.None);
 
     /// <inheritdoc/>
-    public BowireScriptResult RunPostResponse(BowireScriptCall script) => Run(script, "post", send: null, CancellationToken.None);
+    public BowireScriptResult RunPostResponse(BowireScriptCall script) => Run(script, "post", _clock, send: null, CancellationToken.None);
 
     /// <inheritdoc/>
     public ValueTask<BowireScriptResult> RunPreRequestAsync(BowireScriptCall script, CancellationToken ct = default)
-        => RunOnOwnThread(script, "pre", ct);
+        => RunOnOwnThread(script, "pre", _clock, ct);
 
     /// <inheritdoc/>
     public ValueTask<BowireScriptResult> RunPostResponseAsync(BowireScriptCall script, CancellationToken ct = default)
-        => RunOnOwnThread(script, "post", ct);
+        => RunOnOwnThread(script, "post", _clock, ct);
 
     // Jint settles a promise only on the thread its engine runs on, so an
     // awaiting script runs on a thread of its own, and waiting for a
     // ctx.sendRequest blocks that thread, never the caller.
-    private static ValueTask<BowireScriptResult> RunOnOwnThread(BowireScriptCall script, string phase, CancellationToken ct)
+    private static ValueTask<BowireScriptResult> RunOnOwnThread(BowireScriptCall script, string phase, TimeProvider clock, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(script);
         if (string.IsNullOrWhiteSpace(script.Source)) return ValueTask.FromResult(new BowireScriptResult(true, null, false, []));
         return new ValueTask<BowireScriptResult>(Task.Factory.StartNew(
-            () => Run(script, phase, script.SendRequest, ct),
+            () => Run(script, phase, clock, script.SendRequest, ct),
             ct, TaskCreationOptions.LongRunning, TaskScheduler.Default));
     }
 
-    private static BowireScriptResult Run(BowireScriptCall call, string phase,
+    private static BowireScriptResult Run(BowireScriptCall call, string phase, TimeProvider clock,
         Func<BowireScriptSendRequest, CancellationToken, Task<BowireScriptSendResponse>>? send, CancellationToken ct,
         bool limited = true)
     {
@@ -119,7 +135,8 @@ public sealed class JintScriptRunner : IBowireScriptRunner
         // is reset for each slice, and the slices are summed here, so a
         // script waiting for a request is not counted while it waits. Setting
         // up the runtime in the engine is the host's work and is not counted
-        // either (#1164).
+        // either (#1164). The slices are read on the runner's clock (#1171);
+        // the engine's own interval stops a single slice on the wall clock.
         var used = TimeSpan.Zero;
         var sent = 0;
         string resultJson;
@@ -129,11 +146,11 @@ public sealed class JintScriptRunner : IBowireScriptRunner
             var bridge = engine.Evaluate(Bridge);
             var input = InputJson(call, phase);
 
-            var started = System.Diagnostics.Stopwatch.GetTimestamp();
+            var started = clock.GetTimestamp();
             engine.Constraints.Reset();
             engine.Invoke(bridge, input);
             engine.Advanced.ProcessTasks();
-            used += System.Diagnostics.Stopwatch.GetElapsedTime(started);
+            used += clock.GetElapsedTime(started);
 
             while (true)
             {
@@ -156,10 +173,10 @@ public sealed class JintScriptRunner : IBowireScriptRunner
                     resolve(AnswerJson(answer));
                 }
 
-                started = System.Diagnostics.Stopwatch.GetTimestamp();
+                started = clock.GetTimestamp();
                 engine.Constraints.Reset();
                 engine.Advanced.ProcessTasks();
-                used += System.Diagnostics.Stopwatch.GetElapsedTime(started);
+                used += clock.GetElapsedTime(started);
             }
         }
         catch (TimeoutException)
