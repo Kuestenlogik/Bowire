@@ -49,7 +49,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.15 — Live identity providers, macOS, reach *(due 2027-07-12)*
 
-**0/6 done** · 6 backlog
+**0/7 done** · 7 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -59,6 +59,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1178](https://github.com/Kuestenlogik/Bowire/issues/1178) | Bowire | [NATS JetStream tests time out under heavy load on a non-English Windows time zone](#issue-kuestenlogik-bowire-1178) | ⬜ Backlog |  |
 | [1179](https://github.com/Kuestenlogik/Bowire/issues/1179) | Bowire | [RecordingWatcherTests.OnInvalidJson_KeepsPreviousInMemory waits with fixed delays and fails under full-suite load](#issue-kuestenlogik-bowire-1179) | ⬜ Backlog |  |
 | [1180](https://github.com/Kuestenlogik/Bowire/issues/1180) | Bowire | [TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load](#issue-kuestenlogik-bowire-1180) | ⬜ Backlog |  |
+| [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -343,6 +344,10 @@ Failed once in a full-solution run on 2026-12-10 (`Assert.True(errors >= 1)`); a
 #### <a id="issue-kuestenlogik-bowire-1180"></a>⬜ Backlog · [#1180](https://github.com/Kuestenlogik/Bowire/issues/1180) TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load
 
 Failed once in a full-solution run on 2026-12-10: expected `Vulnerable`, got `Skipped`; alone it passes 3/3. The probe runs with `DurationSeconds = 1` against an infinite SSE stream on a local test host. Under load it seemingly does not see enough of the stream within that second and reports Skipped. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1180)
+
+#### <a id="issue-kuestenlogik-bowire-1181"></a>⬜ Backlog · [#1181](https://github.com/Kuestenlogik/Bowire/issues/1181) Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins
+
+Two findings from the 2.14 release gate (2026-12-10): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1181)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
