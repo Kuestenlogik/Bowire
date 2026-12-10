@@ -139,7 +139,7 @@ public sealed partial class BowireInvocationPipeline
             FrameProbingMiddleware.Observe(_services.GetService<IFrameProber>(), call.Service, method, result.Response);
             var interpretations = Interpret(call.Service, method, result.Response);
             var traceId = BowireTraceRecorder.Call(_services, traceParent, result.Metadata,
-                protocol.Id, call.Service, method, target.ServerUrl, startedAtMs, result.DurationMs,
+                protocol.Id, call.Service, method, target.Shown, startedAtMs, result.DurationMs,
                 result.Status, result.Response);
             return new BowireInvocationResult(result, protocol.Id, traceId, interpretations, AnnotationKey.Wildcard);
         }
@@ -150,7 +150,7 @@ public sealed partial class BowireInvocationPipeline
         {
             outcome = ex is OperationCanceledException ? "canceled" : "error";
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-            throw Upstream(ex, protocol.Id, call.Service, method, target.ServerUrl, "Invoke");
+            throw Upstream(ex, protocol.Id, call.Service, method, target.Shown, "Invoke");
         }
         finally
         {
@@ -171,14 +171,14 @@ public sealed partial class BowireInvocationPipeline
         if (protocol is not IBowireRequestPreview preview)
             throw new BowireInvocationException(BowireInvocationFailure.NoPreview,
                 $"The '{protocol.Id}' plugin builds no request for a snippet; the workbench builds those itself.",
-                Details(protocol.Id, call.Service, call.Method, target.ServerUrl));
+                Details(protocol.Id, call.Service, call.Method, target.Shown));
 
         var method = protocol.ResolveMethodName(call.Service, call.Method);
         var prepared = await preview.PrepareRequestAsync(
             target.ServerUrl, call.Service, method, Messages(call), target.Metadata, ct).ConfigureAwait(false);
         return prepared ?? throw new BowireInvocationException(BowireInvocationFailure.NoPreview,
-            $"The '{protocol.Id}' plugin could not build the request for {call.Service}/{method} at {target.ServerUrl}.",
-            Details(protocol.Id, call.Service, method, target.ServerUrl));
+            $"The '{protocol.Id}' plugin could not build the request for {call.Service}/{method} at {target.Shown}.",
+            Details(protocol.Id, call.Service, method, target.Shown));
     }
 
     /// <summary>
@@ -196,7 +196,7 @@ public sealed partial class BowireInvocationPipeline
 
         var (metadata, traceParent) = BowireTraceRecorder.Stamp(_services, target.Metadata);
         var streamTraceId = BowireTraceRecorder.Call(_services, traceParent, null,
-            protocol.Id, call.Service, method, target.ServerUrl, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            protocol.Id, call.Service, method, target.Shown, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
             null, "Streaming", null);
         onTraceId?.Invoke(streamTraceId);
         BowireProxyNotice.Report(protocol, target.ServerUrl, _services);
@@ -231,7 +231,7 @@ public sealed partial class BowireInvocationPipeline
 #pragma warning restore CA1031
                 {
                     outcome = ex is OperationCanceledException ? "canceled" : "error";
-                    throw Upstream(ex, protocol.Id, call.Service, method, target.ServerUrl, "Streaming invoke");
+                    throw Upstream(ex, protocol.Id, call.Service, method, target.Shown, "Streaming invoke");
                 }
 
                 FrameProbingMiddleware.Observe(prober, call.Service, method, frame.Json);
@@ -245,7 +245,7 @@ public sealed partial class BowireInvocationPipeline
                     // #712 - a sibling of the data, never inside it.
                     frame.Error ?? BowireStreamErrorEnvelope.TryRead(frame.Json),
                     BowireTraceRecorder.Frame(_services, annotations, protocol.Id, call.Service, method,
-                        target.ServerUrl, frame.Json));
+                        target.Shown, frame.Json));
             }
         }
         finally
@@ -280,14 +280,14 @@ public sealed partial class BowireInvocationPipeline
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            throw Upstream(ex, protocol.Id, call.Service, method, target.ServerUrl, "Channel open");
+            throw Upstream(ex, protocol.Id, call.Service, method, target.Shown, "Channel open");
         }
 
         return channel is null
             ? throw new BowireInvocationException(BowireInvocationFailure.ChannelUnsupported,
                 $"Protocol '{protocol.Id}' doesn't open a channel for {call.Service}/{method}. Invoke it as a unary call, "
                 + "or pick a streaming method on a streaming-capable protocol.",
-                Details(protocol.Id, call.Service, method, target.ServerUrl))
+                Details(protocol.Id, call.Service, method, target.Shown))
             : new BowireOpenedChannel(channel, protocol.Id, call.Service, method);
     }
 
@@ -302,7 +302,14 @@ public sealed partial class BowireInvocationPipeline
 
     // ---- the steps ----
 
-    private sealed record Target(string ServerUrl, string? ProtocolId, Dictionary<string, string>? Metadata);
+    /// <param name="ServerUrl">The URL the plugin dials, query-string auth included.</param>
+    /// <param name="Shown">
+    /// The URL as errors, logs and traces show it: without the query-string
+    /// auth the pipeline put in (#1172). The key goes to the target only.
+    /// </param>
+    /// <param name="ProtocolId">The plugin named by the call or its URL hint.</param>
+    /// <param name="Metadata">The call's metadata, transport hints included.</param>
+    private sealed record Target(string ServerUrl, string Shown, string? ProtocolId, Dictionary<string, string>? Metadata);
 
     /// <summary>Target policy, <c>hint@url</c>, query-string auth and (when asked) the binary body.</summary>
     private Target Resolve(BowireInvocation call, bool withBinaryBody)
@@ -339,6 +346,7 @@ public sealed partial class BowireInvocationPipeline
             metadata = resolved.WithTransport(metadata);
         }
 
+        var shown = serverUrl;
         (serverUrl, metadata) = BowireEndpointHelpers.ApplyQueryAuthHints(serverUrl, metadata);
 
         if (withBinaryBody && !call.BodyBinary.IsEmpty)
@@ -349,7 +357,7 @@ public sealed partial class BowireInvocationPipeline
             if (!string.IsNullOrEmpty(call.BodyBinaryName)) metadata["X-Bowire-Body-Binary-Name"] = call.BodyBinaryName;
         }
 
-        return new Target(serverUrl, protocolId, metadata);
+        return new Target(serverUrl, shown, protocolId, metadata);
     }
 
     /// <summary>
@@ -388,7 +396,7 @@ public sealed partial class BowireInvocationPipeline
                 target.ServerUrl, transcoded.ToBowireMethodInfo(call.Service, call.Method),
                 Messages(call), target.Metadata, ct).ConfigureAwait(false);
             var traceId = BowireTraceRecorder.Call(_services, traceParent, result.Metadata, "rest",
-                call.Service, call.Method, target.ServerUrl, startedAtMs, result.DurationMs, result.Status, result.Response);
+                call.Service, call.Method, target.Shown, startedAtMs, result.DurationMs, result.Status, result.Response);
             return new BowireInvocationResult(result, "rest", traceId, null, AnnotationKey.Wildcard);
         }
         // REST plugin surface: HTTP transport, path and JSON failures.
@@ -396,7 +404,7 @@ public sealed partial class BowireInvocationPipeline
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            throw Upstream(ex, "rest", call.Service, call.Method, target.ServerUrl, "Transcoded HTTP invoke");
+            throw Upstream(ex, "rest", call.Service, call.Method, target.Shown, "Transcoded HTTP invoke");
         }
     }
 

@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Runtime.CompilerServices;
+using Kuestenlogik.Bowire.Endpoints;
 using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Net;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Kuestenlogik.Bowire.Tests.Invocation;
 
@@ -263,5 +265,59 @@ public sealed class BowireInvocationPipelineTests
 
         Assert.Equal("Duplex", Assert.Single(grpc.Calls).Metadata![BowireMetadataKeys.MethodType]);
         Assert.Equal("grpc", opened.ProtocolId);
+    }
+
+    private sealed class CapturingLogs : ILoggerProvider, ILogger
+    {
+        public List<string> Lines { get; } = [];
+        public ILogger CreateLogger(string categoryName) => this;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            lock (Lines) Lines.Add(formatter(state, exception));
+        }
+        public void Dispose() { }
+    }
+
+    private static Dictionary<string, string> QueryKey() => new(StringComparer.Ordinal)
+    {
+        [BowireEndpointHelpers.QueryAuthPrefix + "api_key"] = "s3cr3t-key",
+    };
+
+    // #1172 — the query-auth key is sent to the target but never shown back.
+    [Fact]
+    public async Task Invoke_QueryAuthKey_ReachesThePlugin_ButNotTheErrorOrTheLog()
+    {
+        using var logs = new CapturingLogs();
+        await using var services = new ServiceCollection().AddLogging(b => b.AddProvider(logs)).BuildServiceProvider();
+        var registry = new BowireProtocolRegistry();
+        var grpc = new RecordingProtocol("grpc") { Throw = new InvalidOperationException("boom") };
+        registry.Register(grpc);
+        var pipeline = new BowireInvocationPipeline(registry, new BowireOptions(), BowireTargetPolicy.Unrestricted, services);
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(
+            () => pipeline.InvokeAsync(Call() with { Metadata = QueryKey() }, TestContext.Current.CancellationToken));
+
+        Assert.Contains("s3cr3t-key", Assert.Single(grpc.Calls).Url, StringComparison.Ordinal);
+        Assert.DoesNotContain("s3cr3t-key", ex.Details["serverUrl"], StringComparison.Ordinal);
+        Assert.DoesNotContain("s3cr3t-key", ex.Message, StringComparison.Ordinal);
+        lock (logs.Lines)
+        {
+            Assert.NotEmpty(logs.Lines);
+            Assert.All(logs.Lines, line => Assert.DoesNotContain("s3cr3t-key", line, StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task OpenChannel_QueryAuthKey_IsNotInTheRefusal()
+    {
+        var pipeline = Pipeline(null, new RecordingProtocol("grpc") { ChannelSupported = false });
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(
+            () => pipeline.OpenChannelAsync(Call() with { Metadata = QueryKey() }, TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain("s3cr3t-key", ex.Details["serverUrl"], StringComparison.Ordinal);
     }
 }
