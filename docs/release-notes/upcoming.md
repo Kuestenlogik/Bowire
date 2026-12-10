@@ -6,6 +6,8 @@ version: 2.14.0
 
 2.14 is the release for event-driven APIs without a reflection endpoint. Socket.IO events come from configuration, traffic and AsyncAPI, and what Bowire learned from traffic stays with the workspace. An AsyncAPI message's payload schema becomes the form of its send and receive operations. The trace context travels over NATS and AMQP as it does over MQTT, and the public API is documented throughout.
 
+Every call now goes through gRPC: the workbench, MCP and the CLI call plugins through `bowire.invoke.v1`, reachable as native gRPC, as REST at `/api/v1/invoke` and over a WebSocket for channels. **The old `/api/invoke` and `/api/channel` routes are gone**; scripts, SDKs and widgets that called them move to the new routes (see Breaking changes).
+
 ## Highlights
 
 <!-- Add a section per landed feature as the work merges. Pattern —
