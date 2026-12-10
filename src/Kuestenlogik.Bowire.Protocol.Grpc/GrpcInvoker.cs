@@ -1051,7 +1051,12 @@ internal sealed class GrpcInvoker : IDisposable
                 deserializer: static data => data));
     }
 
-    private static CallOptions BuildCallOptions(
+    /// <summary>
+    /// The call's options: the metadata's wire headers, and #1169 the call's
+    /// deadline from the pipeline (<see cref="BowireMetadataKeys.Deadline"/>),
+    /// which the client sends as <c>grpc-timeout</c>.
+    /// </summary>
+    internal static CallOptions BuildCallOptions(
         Dictionary<string, string>? metadata, CancellationToken ct)
     {
         var headers = new Metadata();
@@ -1060,7 +1065,7 @@ internal sealed class GrpcInvoker : IDisposable
             foreach (var (key, value) in BowireMetadataKeys.WireHeaders(metadata))
                 headers.Add(key, value);
         }
-        return new CallOptions(headers: headers, cancellationToken: ct);
+        return new CallOptions(headers: headers, deadline: BowireMetadataKeys.ReadDeadline(metadata), cancellationToken: ct);
     }
 
     public void Dispose()

@@ -277,8 +277,9 @@ gRPC metadata (headers) can be added to any call via the Headers panel. Common u
 
 - `authorization: Bearer <token>` -- authentication
 - `x-request-id: <uuid>` -- request tracing
-- `grpc-timeout: 30S` -- call deadline
 - `X-Bowire-Grpc-Transport: web` -- opt into gRPC-Web for this call (see [gRPC-Web transport](#grpc-web-transport))
+
+The call's deadline is not a header: the request builder's **Deadline** tab (milliseconds, `0` for none), `bowire call --deadline-ms` and the MCP tool's `deadlineMs` set it, and the plugin sets it on the gRPC call, which sends it as `grpc-timeout`. When it expires the call ends with `DEADLINE_EXCEEDED`.
 
 ## Standalone Mode
 

@@ -117,16 +117,8 @@ internal sealed class GrpcBowireChannel : IBowireChannel
         }, _cts.Token);
     }
 
-    private CallOptions BuildCallOptions(CancellationToken ct)
-    {
-        var headers = new Metadata();
-        if (_metadata is not null)
-        {
-            foreach (var (key, value) in BowireMetadataKeys.WireHeaders(_metadata))
-                headers.Add(key, value);
-        }
-        return new CallOptions(headers: headers, cancellationToken: ct);
-    }
+    // Headers and the deadline (#1169) the same way as a unary or streaming call.
+    private CallOptions BuildCallOptions(CancellationToken ct) => GrpcInvoker.BuildCallOptions(_metadata, ct);
 
     /// <summary>
     /// Resolve the gRPC method descriptors via reflection, open the channel,

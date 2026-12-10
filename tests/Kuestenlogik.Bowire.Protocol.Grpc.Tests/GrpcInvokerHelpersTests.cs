@@ -17,6 +17,34 @@ namespace Kuestenlogik.Bowire.Protocol.Grpc.Tests;
 /// </summary>
 public sealed class GrpcInvokerHelpersTests
 {
+    // ---- #1169: the call's deadline ----
+
+    [Fact]
+    public void BuildCallOptions_TheCallsDeadline_IsTheGrpcDeadline_AndNotAHeader()
+    {
+        // The pipeline stamps the instant; the gRPC call takes it as its
+        // deadline (sent as grpc-timeout), never as a header named after it.
+        var at = new DateTime(2030, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        var metadata = new Dictionary<string, string>
+        {
+            [BowireMetadataKeys.Deadline] = at.ToString("O", CultureInfo.InvariantCulture),
+            ["x-key"] = "v",
+        };
+
+        var options = GrpcInvoker.BuildCallOptions(metadata, TestContext.Current.CancellationToken);
+
+        Assert.Equal(at, options.Deadline);
+        Assert.Equal(DateTimeKind.Utc, options.Deadline!.Value.Kind);
+        Assert.Equal("v", Assert.Single(options.Headers!).Value);
+    }
+
+    [Fact]
+    public void BuildCallOptions_NoDeadline_LeavesTheCallWithout()
+    {
+        var options = GrpcInvoker.BuildCallOptions(null, TestContext.Current.CancellationToken);
+
+        Assert.Null(options.Deadline);
+    }
     [Fact]
     public void JsonToProtobuf_All_Scalar_Types_Roundtrip_Through_FormatResponse()
     {
