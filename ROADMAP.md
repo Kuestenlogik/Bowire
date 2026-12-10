@@ -10,13 +10,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ## Overview
 
-### v2.15 — Live identity providers, macOS, reach *(due 2027-07-12)*
+### v2.15 — A control panel drives a target live *(due 2027-07-12)*
 
-**6/13 done** · 7 backlog
+**6/12 done** · 6 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [1175](https://github.com/Kuestenlogik/Bowire/issues/1175) | Bowire | [A script can run close to twice its time budget and still succeed](#issue-kuestenlogik-bowire-1175) | ⬜ Backlog |  |
 | [1176](https://github.com/Kuestenlogik/Bowire/issues/1176) | Bowire | [Scripts: ctx.deadline.setSeconds has no effect on the call](#issue-kuestenlogik-bowire-1176) | ⬜ Backlog |  |
 | [1177](https://github.com/Kuestenlogik/Bowire/issues/1177) | Bowire | [gRPC plugin: the Connect transport sends no Connect-Timeout-Ms](#issue-kuestenlogik-bowire-1177) | ⬜ Backlog |  |
 | [1178](https://github.com/Kuestenlogik/Bowire/issues/1178) | Bowire | [NATS JetStream tests time out under heavy load on a non-English Windows time zone](#issue-kuestenlogik-bowire-1178) | ⬜ Backlog |  |
@@ -29,6 +28,22 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1187](https://github.com/Kuestenlogik/Bowire/issues/1187) | Bowire | [Control panel: pick the bound method from discovery and build the template from its schema](#issue-kuestenlogik-bowire-1187) | ✅ Done |  |
 | [1188](https://github.com/Kuestenlogik/Bowire/issues/1188) | Bowire | [Control panel: instruments that show what the target reports](#issue-kuestenlogik-bowire-1188) | ✅ Done |  |
 | [1189](https://github.com/Kuestenlogik/Bowire/issues/1189) | Bowire | [Control panel: a physical gamepad or joystick drives the same elements](#issue-kuestenlogik-bowire-1189) | ✅ Done |  |
+
+### v2.16 — Live identity providers, macOS, reach *(due 2027-07-11)*
+
+**0/9 done** · 9 backlog
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [639](https://github.com/Kuestenlogik/Bowire/issues/639) | Bowire | [SCIM: live Okta and Entra ID provisioning round-trips](#issue-kuestenlogik-bowire-639) | ⬜ Backlog | `area:workbench` |
+| [667](https://github.com/Kuestenlogik/Bowire/issues/667) | Bowire | [Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench](#issue-kuestenlogik-bowire-667) | ⬜ Backlog | `area:multi` |
+| [670](https://github.com/Kuestenlogik/Bowire/issues/670) | Bowire | [Get listed where developers and models actually look](#issue-kuestenlogik-bowire-670) | ⬜ Backlog | `area:site` |
+| [1047](https://github.com/Kuestenlogik/Bowire/issues/1047) | Bowire | [Winget: notice when a submitted PR is refused by validation](#issue-kuestenlogik-bowire-1047) | ⬜ Backlog |  |
+| [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
+| [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
+| [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
+| [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
+| [1175](https://github.com/Kuestenlogik/Bowire/issues/1175) | Bowire | [A script can run close to twice its time budget and still succeed](#issue-kuestenlogik-bowire-1175) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -159,11 +174,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ## Details
 
-### v2.15 — Live identity providers, macOS, reach *(due 2027-07-12)*
-
-#### <a id="issue-kuestenlogik-bowire-1175"></a>⬜ Backlog · [#1175](https://github.com/Kuestenlogik/Bowire/issues/1175) A script can run close to twice its time budget and still succeed
-
-Found while fixing #1171. `JintScriptRunner` checks the sum of a script's own slices only before each `ctx.sendRequest`, not after the last slice. Jint's own time limit applies per slice and restarts each time. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1175)
+### v2.15 — A control panel drives a target live *(due 2027-07-12)*
 
 #### <a id="issue-kuestenlogik-bowire-1176"></a>⬜ Backlog · [#1176](https://github.com/Kuestenlogik/Bowire/issues/1176) Scripts: ctx.deadline.setSeconds has no effect on the call
 
@@ -212,6 +223,52 @@ Follow-up of #1185. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1188)
 #### <a id="issue-kuestenlogik-bowire-1189"></a>✅ Done · [#1189](https://github.com/Kuestenlogik/Bowire/issues/1189) Control panel: a physical gamepad or joystick drives the same elements
 
 Follow-up of #1185. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1189)
+
+### v2.16 — Live identity providers, macOS, reach *(due 2027-07-11)*
+
+#### <a id="issue-kuestenlogik-bowire-639"></a>⬜ Backlog · [#639](https://github.com/Kuestenlogik/Bowire/issues/639) SCIM: live Okta and Entra ID provisioning round-trips
+
+> `area:workbench`
+
+Split from #96 so the SCIM surface can ship on its own merits. [[more]](https://github.com/Kuestenlogik/Bowire/issues/639)
+
+#### <a id="issue-kuestenlogik-bowire-667"></a>⬜ Backlog · [#667](https://github.com/Kuestenlogik/Bowire/issues/667) Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench
+
+> `area:multi`
+
+Mockoon has [playground.mockoon.com](https://mockoon.com/playground/) — a public, zero-install mock API (11 CRUD collections, 100 fake records each, plus `/echo`, `/time`, `/error`, `/lorem` utilities). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/667)
+
+#### <a id="issue-kuestenlogik-bowire-670"></a>⬜ Backlog · [#670](https://github.com/Kuestenlogik/Bowire/issues/670) Get listed where developers and models actually look
+
+> `area:site`
+
+Six credible competitors turned up during the competitive survey **via openalternative.co**. Bowire was not there. That is the whole diagnosis: when a developer — or a language model — asks for "open source Postman alternative", the answer is assembled from these directories, not from bowire.io. [[more]](https://github.com/Kuestenlogik/Bowire/issues/670)
+
+#### <a id="issue-kuestenlogik-bowire-1047"></a>⬜ Backlog · [#1047](https://github.com/Kuestenlogik/Bowire/issues/1047) Winget: notice when a submitted PR is refused by validation
+
+The winget workflow ends when `wingetcreate submit` has opened the PR against microsoft/winget-pkgs, and reports green. Whether Microsoft's validation accepts that PR is never looked at. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1047)
+
+#### <a id="issue-kuestenlogik-bowire-1056"></a>⬜ Backlog · [#1056](https://github.com/Kuestenlogik/Bowire/issues/1056) Importer fixtures from collections built and exported by hand in Insomnia and Bruno
+
+> `area:workbench`
+
+Follow-up of #940, split out because it needs the apps installed and clicked through by a person. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1056)
+
+#### <a id="issue-kuestenlogik-bowire-1074"></a>⬜ Backlog · [#1074](https://github.com/Kuestenlogik/Bowire/issues/1074) Tray item on macOS: a menu-bar item for the running workbench
+
+Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`, `bowirew.exe`). `Bowire.app` (#685) starts the workbench with no window of its own, so nothing shows that it runs and nothing offers to stop it but Activity Monitor. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1074)
+
+#### <a id="issue-kuestenlogik-bowire-1122"></a>⬜ Backlog · [#1122](https://github.com/Kuestenlogik/Bowire/issues/1122) Security scan: match the MQTT broker version from $SYS against the CVE database
+
+Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto 2.1 through 2.1.2, `protocol websockets` listener). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1122)
+
+#### <a id="issue-kuestenlogik-bowire-1123"></a>⬜ Backlog · [#1123](https://github.com/Kuestenlogik/Bowire/issues/1123) Scheduled benchmarks: declared response metrics and a price profile
+
+Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
+
+#### <a id="issue-kuestenlogik-bowire-1175"></a>⬜ Backlog · [#1175](https://github.com/Kuestenlogik/Bowire/issues/1175) A script can run close to twice its time budget and still succeed
+
+Found while fixing #1171. `JintScriptRunner` checks the sum of a script's own slices only before each `ctx.sendRequest`, not after the last slice. Jint's own time limit applies per slice and restarts each time. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1175)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
