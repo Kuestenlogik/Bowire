@@ -74,6 +74,15 @@ public sealed class NatsServerFixture : IAsyncLifetime
         // to whatever had taken it.
         psi.ArgumentList.Add("-p"); psi.ArgumentList.Add("-1");
         psi.ArgumentList.Add("-sd"); psi.ArgumentList.Add(jsDir);
+        // #1170 — log timestamps in UTC. With local ones, the first log line
+        // makes Go load the local time zone, and on a Windows whose zone names
+        // are not English (a German one, for instance) Go finds the zone's
+        // English name by reading the display names of all ~140 zones in the
+        // registry (time.toEnglishName). Under a full-suite load that walk
+        // outlasted the fixture's limit: the server sat in it before its first
+        // line, with an empty log and not yet listening. In UTC the log never
+        // touches the local zone.
+        psi.ArgumentList.Add("--logtime_utc");
 
         var port = await StartAndAwaitListeningAsync(psi, NatsTestConnection.DeadAfter).ConfigureAwait(false);
         ServerUrl = $"nats://127.0.0.1:{port}";
