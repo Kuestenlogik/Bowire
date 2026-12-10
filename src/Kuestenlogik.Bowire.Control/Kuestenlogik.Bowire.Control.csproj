@@ -19,6 +19,7 @@
   <ItemGroup>
     <PackageReference Include="Grpc.AspNetCore" />
     <PackageReference Include="Google.Api.CommonProtos" />
+    <PackageReference Include="Grpc.StatusProto" />
     <PackageReference Include="Microsoft.AspNetCore.Grpc.JsonTranscoding" />
   </ItemGroup>
   <ItemGroup>

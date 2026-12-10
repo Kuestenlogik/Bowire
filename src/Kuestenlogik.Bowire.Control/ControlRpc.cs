@@ -1,0 +1,146 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Text;
+using Grpc.Core;
+using Kuestenlogik.Bowire.Control.V1;
+using Kuestenlogik.Bowire.Endpoints;
+using Kuestenlogik.Bowire.Plugins;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Kuestenlogik.Bowire.Control;
+
+/// <summary>
+/// The unary control rpcs (#1185): every plugin's presets, paged, and the
+/// workspace's binding document.
+/// </summary>
+public static class ControlRpc
+{
+    private const int DefaultPageSize = 50;
+    private const int MaxPageSize = 200;
+    private const char KeySeparator = '\u001f';
+
+    /// <summary>Presets of every plugin that ships some, ordered by (plugin id, preset id).</summary>
+    /// <exception cref="RpcException">INVALID_ARGUMENT for a page token this server did not issue.</exception>
+    public static ListPresetsResponse ListPresets(IEnumerable<IBowireProtocol> protocols, ListPresetsRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(protocols);
+        ArgumentNullException.ThrowIfNull(request);
+        var size = request.PageSize <= 0 ? DefaultPageSize : Math.Min(request.PageSize, MaxPageSize);
+        (string PluginId, string Id)? after = string.IsNullOrEmpty(request.PageToken) ? null : DecodeToken(request.PageToken);
+
+        var all = protocols
+            .OfType<IBowireControlPresets>()
+            .SelectMany(p => p.GetControlPresets().Select(preset => (PluginId: ((IBowireProtocol)p).Id, Preset: preset)))
+            .OrderBy(e => e.PluginId, StringComparer.Ordinal)
+            .ThenBy(e => e.Preset.Id, StringComparer.Ordinal)
+            .Where(e => after is null || Compare(e.PluginId, e.Preset.Id, after.Value) > 0)
+            .Take(size + 1)
+            .ToList();
+
+        var response = new ListPresetsResponse();
+        foreach (var (pluginId, preset) in all.Take(size))
+        {
+            var message = new ControlPreset { PluginId = pluginId, Id = preset.Id, DisplayName = preset.DisplayName };
+            message.Bindings.AddRange(preset.Bindings.Select(ToMessage));
+            response.Presets.Add(message);
+        }
+        if (all.Count > size)
+        {
+            var last = response.Presets[^1];
+            response.NextPageToken = EncodeToken(last.PluginId, last.Id);
+        }
+        return response;
+    }
+
+    /// <summary>The workspace's saved bindings.</summary>
+    public static BindingDocument GetBindings(GetBindingsRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return ControlBindingStore.Load(request.WorkspaceId, request.StorageRoot);
+    }
+
+    /// <summary>Save the workspace's bindings when <c>expected_revision</c> is the stored one.</summary>
+    public static BindingDocument SaveBindings(SaveBindingsRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return ControlBindingStore.Save(request.WorkspaceId, request.StorageRoot,
+            request.Document ?? new BindingDocument(), request.ExpectedRevision);
+    }
+
+    internal static ControlBinding ToMessage(BowireControlBinding b) => new()
+    {
+        Id = b.Id, Input = b.Input, Service = b.Service, Method = b.Method, Template = b.Template,
+        ValuePath = b.ValuePath, Min = b.Min, Max = b.Max, Neutral = b.Neutral, DeadMan = b.DeadMan,
+        TargetKeyPath = b.TargetKeyPath ?? "",
+    };
+
+    internal static BowireControlBinding FromMessage(ControlBinding b) => new(
+        b.Id, b.Input, b.Service, b.Method, b.Template, b.ValuePath, b.Min, b.Max, b.Neutral, b.DeadMan,
+        string.IsNullOrEmpty(b.TargetKeyPath) ? null : b.TargetKeyPath);
+
+    private static int Compare(string pluginId, string id, (string PluginId, string Id) key)
+    {
+        var byPlugin = string.CompareOrdinal(pluginId, key.PluginId);
+        return byPlugin != 0 ? byPlugin : string.CompareOrdinal(id, key.Id);
+    }
+
+    private static string EncodeToken(string pluginId, string id)
+        => Convert.ToBase64String(Encoding.UTF8.GetBytes(pluginId + KeySeparator + id)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    private static (string PluginId, string Id) DecodeToken(string token)
+    {
+        try
+        {
+            var base64 = token.Replace('-', '+').Replace('_', '/');
+            base64 = base64.PadRight(base64.Length + (4 - base64.Length % 4) % 4, '=');
+            var parts = Encoding.UTF8.GetString(Convert.FromBase64String(base64)).Split(KeySeparator);
+            if (parts.Length == 2) return (parts[0], parts[1]);
+        }
+        catch (FormatException)
+        {
+        }
+        throw ControlStatus.InvalidInput("page_token is not a token this server issued.", ("field", "page_token"));
+    }
+}
+
+/// <summary>The gRPC face of <see cref="ControlRpc"/>; the Drive stream is added by the drive session.</summary>
+internal sealed partial class ControlGrpcService(IServiceProvider services) : V1.Control.ControlBase
+{
+    private IEnumerable<IBowireProtocol> Protocols
+        => (services.GetService<BowireHostRegistry>()?.Registry ?? BowireEndpointHelpers.GetRegistry()).Protocols;
+
+    public override Task<ListPresetsResponse> ListPresets(ListPresetsRequest request, ServerCallContext context)
+        => Task.FromResult(ControlRpc.ListPresets(Protocols, request));
+
+    public override Task<BindingDocument> GetBindings(GetBindingsRequest request, ServerCallContext context)
+        => Task.FromResult(ControlRpc.GetBindings(request));
+
+    public override Task<BindingDocument> SaveBindings(SaveBindingsRequest request, ServerCallContext context)
+        => Task.FromResult(ControlRpc.SaveBindings(request));
+}
+
+/// <summary>Registers gRPC with JSON transcoding for the Control service.</summary>
+public sealed class BowireControlServiceContribution : IBowireServiceContribution
+{
+    /// <inheritdoc />
+    public void ConfigureServices(IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddGrpc().AddJsonTranscoding();
+    }
+}
+
+/// <summary>Maps the Control service inside the workbench's route group, behind its auth gate.</summary>
+public sealed class BowireControlEndpointContribution : IBowireEndpointContribution
+{
+    /// <inheritdoc />
+    public void MapEndpoints(IEndpointRouteBuilder endpoints, string basePath)
+    {
+        ArgumentNullException.ThrowIfNull(endpoints);
+        var group = string.IsNullOrEmpty(basePath) ? endpoints : endpoints.MapGroup(basePath);
+        group.MapGrpcService<ControlGrpcService>();
+    }
+}
