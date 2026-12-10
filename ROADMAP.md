@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.16 — Live identity providers, macOS, reach *(due 2027-07-11)*
 
-**0/16 done** · 16 backlog
+**0/17 done** · 17 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -32,6 +32,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
 | [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
 | [1190](https://github.com/Kuestenlogik/Bowire/issues/1190) | Bowire | [Control panel: fly a route — map waypoints, guidance over the drive](#issue-kuestenlogik-bowire-1190) | ⬜ Backlog |  |
+| [1191](https://github.com/Kuestenlogik/Bowire/issues/1191) | Bowire | [Control panel: smaller findings from the 2.15 review](#issue-kuestenlogik-bowire-1191) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -234,6 +235,10 @@ At v2.14.0 the step "Wait for nuget.org to index the release" gated only on `kue
 #### <a id="issue-kuestenlogik-bowire-1190"></a>⬜ Backlog · [#1190](https://github.com/Kuestenlogik/Bowire/issues/1190) Control panel: fly a route — map waypoints, guidance over the drive
 
 Draw a route on the map in the control panel and have the vehicle fly it. Where the target offers a mission interface, the route goes to it. Where the target only takes stick input, Bowire steers along the route itself. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1190)
+
+#### <a id="issue-kuestenlogik-bowire-1191"></a>⬜ Backlog · [#1191](https://github.com/Kuestenlogik/Bowire/issues/1191) Control panel: smaller findings from the 2.15 review
+
+Findings from the whole-branch review of the control panel (#1185–#1189) that were graded minor and left for later. Each needs a test that fails first. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1191)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
