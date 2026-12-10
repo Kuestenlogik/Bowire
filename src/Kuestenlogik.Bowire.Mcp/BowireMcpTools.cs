@@ -349,6 +349,7 @@ public sealed class BowireMcpTools
         [Description("Optional headers / gRPC metadata as a flat string-to-string map.")] Dictionary<string, string>? metadata = null,
         [Description("Workspace id whose method scripts to run; omit to run none.")] string? workspaceId = null,
         [Description("Run the workspace's scripts (default true).")] bool scripts = true,
+        [Description("Optional deadline in milliseconds; when it expires the call ends with DEADLINE_EXCEEDED. Omit for none.")] int? deadlineMs = null,
         CancellationToken ct = default)
     {
         if (!IsUrlAllowed(url)) return AllowlistDeniedMessage(url);
@@ -395,7 +396,11 @@ public sealed class BowireMcpTools
         try
         {
             result = (await BowireInvocationPipeline.ForLocal(_registry, _services).InvokeAsync(
-                new BowireInvocation(url, plugin.Id, service, method, [body], metadata), ct).ConfigureAwait(false)).Result;
+                new BowireInvocation(url, plugin.Id, service, method, [body], metadata)
+                {
+                    // #1169 — the pipeline refuses one that is not positive.
+                    Deadline = deadlineMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null,
+                }, ct).ConfigureAwait(false)).Result;
         }
         catch (BowireInvocationException ex) when (ex.Failure != BowireInvocationFailure.Canceled)
         {

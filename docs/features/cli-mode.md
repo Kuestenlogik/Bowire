@@ -362,6 +362,7 @@ cannot quietly stop being runnable.
 | `--var, --env <K=V>` | `call`, `send http` | Variable for the `{{name}}` / `${name}` resolver (repeatable) |
 | `--env-file <path>` | `call`, `send http` | dotenv-style KEY=VALUE file for the resolver (repeatable; `--var` wins) |
 | `--compact` | `call`, `send http` | One-line JSON output for piping |
+| `--deadline-ms <n>` | `call` | The call's deadline in milliseconds; when it expires the call fails with `DEADLINE_EXCEEDED`. gRPC sends it to the server as `grpc-timeout`. Default: none, or `Bowire:Cli:DeadlineMs` |
 | `-i, --include` | `send http` | Print the status line and the response headers before the body |
 | `-o, --output <file>` | `send http` | Write the body as bytes to the file; `-` for stdout |
 | `--offline` | `send http` | Print the request, variables resolved, and send nothing |

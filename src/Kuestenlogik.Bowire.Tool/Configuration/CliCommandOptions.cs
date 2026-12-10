@@ -127,6 +127,13 @@ internal sealed class CliCommandOptions
     /// <summary>#1059: run the call without any script (<c>--no-scripts</c>).</summary>
     public bool NoScripts { get; set; }
 
+    /// <summary>
+    /// #1169: the call's deadline in milliseconds (<c>--deadline-ms</c>, else
+    /// <c>Bowire:Cli:DeadlineMs</c>); null for none. When it expires the call
+    /// ends with DEADLINE_EXCEEDED.
+    /// </summary>
+    public int? DeadlineMs { get; set; }
+
     /// <summary>#1059: the configuration the script sandbox's limits are read from.</summary>
     public Microsoft.Extensions.Configuration.IConfiguration? Configuration { get; set; }
 }

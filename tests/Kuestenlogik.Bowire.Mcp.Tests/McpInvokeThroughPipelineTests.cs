@@ -32,15 +32,19 @@ public sealed class McpInvokeThroughPipelineTests : IAsyncDisposable
         public List<Dictionary<string, string>?> Metadata { get; } = [];
         public bool Throw { get; init; }
 
+        /// <summary>The call answers only when its token fires: a deadline is what ends it.</summary>
+        public bool BlockUntilCanceled { get; init; }
+
         public Task<List<BowireServiceInfo>> DiscoverAsync(string serverUrl, bool showInternalServices, CancellationToken ct = default)
             => Task.FromResult(new List<BowireServiceInfo>());
 
-        public Task<InvokeResult> InvokeAsync(string serverUrl, string service, string method, List<string> jsonMessages,
+        public async Task<InvokeResult> InvokeAsync(string serverUrl, string service, string method, List<string> jsonMessages,
             bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
         {
             Metadata.Add(metadata);
             if (Throw) throw new InvalidOperationException("boom");
-            return Task.FromResult(new InvokeResult("{}", 1, "OK", new Dictionary<string, string>()));
+            if (BlockUntilCanceled) await Task.Delay(Timeout.Infinite, ct).ConfigureAwait(false);
+            return new InvokeResult("{}", 1, "OK", new Dictionary<string, string>());
         }
 
 #pragma warning disable CS1998
@@ -154,5 +158,39 @@ public sealed class McpInvokeThroughPipelineTests : IAsyncDisposable
 
         using var json = System.Text.Json.JsonDocument.Parse(result);
         Assert.Equal("UPSTREAM_ERROR", json.RootElement.GetProperty("reason").GetString());
+    }
+
+    // ---- #1169: deadlineMs ----
+
+    [Fact]
+    public async Task McpInvoke_DeadlineMs_ReachesThePluginAsTheCallsDeadline()
+    {
+        var grpc = new Recorder("grpc");
+
+        await Tools(grpc).Invoke("http://localhost:5000", "S", "M", deadlineMs: 60_000, ct: TestContext.Current.CancellationToken);
+
+        Assert.NotNull(BowireMetadataKeys.ReadDeadline(Assert.Single(grpc.Metadata)));
+    }
+
+    [Fact]
+    public async Task McpInvoke_DeadlineExpires_ReportsDeadlineExceeded()
+    {
+        var result = await Tools(new Recorder("grpc") { BlockUntilCanceled = true }).Invoke(
+            "http://localhost:5000", "S", "M", deadlineMs: 20, ct: TestContext.Current.CancellationToken);
+
+        using var json = System.Text.Json.JsonDocument.Parse(result);
+        Assert.Equal("DEADLINE_EXCEEDED", json.RootElement.GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task McpInvoke_DeadlineMsNotPositive_IsRefusedBeforeThePlugin()
+    {
+        var grpc = new Recorder("grpc");
+
+        var result = await Tools(grpc).Invoke("http://localhost:5000", "S", "M", deadlineMs: 0, ct: TestContext.Current.CancellationToken);
+
+        using var json = System.Text.Json.JsonDocument.Parse(result);
+        Assert.Equal("INVALID_INPUT", json.RootElement.GetProperty("reason").GetString());
+        Assert.Empty(grpc.Metadata);
     }
 }

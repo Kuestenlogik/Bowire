@@ -4548,6 +4548,7 @@
   "cli.bowire-cli.call.pre-script": "Eine Datei mit einem Pre-Request-Skript, das statt dem des Workspaces läuft.",
   "cli.bowire-cli.call.post-script": "Eine Datei mit einem Post-Response-Skript, das statt dem des Workspaces läuft.",
   "cli.bowire-cli.call.no-scripts": "Den Aufruf ohne jedes Skript ausführen.",
+  "cli.bowire-cli.call.deadline-ms": "Frist des Aufrufs in Millisekunden; ist sie abgelaufen, endet der Aufruf mit DEADLINE_EXCEEDED. Standard: keine (Bowire:Cli:DeadlineMs).",
   "cli.bowire-cli.recording": "Pfad zu einer Bowire-Aufzeichnung (JSON).",
   "cli.bowire-cli.schema": "Pfad zu einem OpenAPI-3-Dokument für reine Schema-Mocks.",
   "cli.bowire-cli.grpc-schema": "Pfad zu einem Protobuf-FileDescriptorSet (.pb).",

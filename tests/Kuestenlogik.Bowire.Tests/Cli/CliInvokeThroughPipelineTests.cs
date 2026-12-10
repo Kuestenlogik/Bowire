@@ -24,15 +24,19 @@ public sealed class CliInvokeThroughPipelineTests
         public List<Dictionary<string, string>?> Metadata { get; } = [];
         public bool Throw { get; init; }
 
+        /// <summary>The call answers only when its token fires: a deadline is what ends it.</summary>
+        public bool BlockUntilCanceled { get; init; }
+
         public Task<List<BowireServiceInfo>> DiscoverAsync(string serverUrl, bool showInternalServices, CancellationToken ct = default)
             => Task.FromResult(new List<BowireServiceInfo>());
 
-        public Task<InvokeResult> InvokeAsync(string serverUrl, string service, string method, List<string> jsonMessages,
+        public async Task<InvokeResult> InvokeAsync(string serverUrl, string service, string method, List<string> jsonMessages,
             bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
         {
             Metadata.Add(metadata);
             if (Throw) throw new InvalidOperationException("boom");
-            return Task.FromResult(new InvokeResult("{}", 1, "OK", new Dictionary<string, string>()));
+            if (BlockUntilCanceled) await Task.Delay(Timeout.Infinite, ct).ConfigureAwait(false);
+            return new InvokeResult("{}", 1, "OK", new Dictionary<string, string>());
         }
 
 #pragma warning disable CS1998
@@ -63,7 +67,7 @@ public sealed class CliInvokeThroughPipelineTests
         var recorder = new Recorder();
 
         var (result, failure) = await CliHandler.InvokeThroughPipelineAsync(
-            Registry(recorder), recorder, "http://localhost:5000", "S", "M", ["{}"], null, null, TestContext.Current.CancellationToken);
+            Registry(recorder), recorder, "http://localhost:5000", "S", "M", ["{}"], null, null, null, TestContext.Current.CancellationToken);
 
         Assert.Null(failure);
         Assert.Equal("OK", result!.Status);
@@ -76,11 +80,38 @@ public sealed class CliInvokeThroughPipelineTests
         var recorder = new Recorder { Throw = true };
 
         var (result, failure) = await CliHandler.InvokeThroughPipelineAsync(
-            Registry(recorder), recorder, "http://localhost:5000", "S", "M", ["{}"], null, null, TestContext.Current.CancellationToken);
+            Registry(recorder), recorder, "http://localhost:5000", "S", "M", ["{}"], null, null, null, TestContext.Current.CancellationToken);
 
         Assert.Null(result);
         Assert.Equal(global::Kuestenlogik.Bowire.Invocation.BowireInvocationFailure.UpstreamError, failure!.Failure);
         Assert.Contains("boom", failure.Message, StringComparison.Ordinal);
+    }
+
+    // ---- #1169: --deadline-ms ----
+
+    [Fact]
+    public async Task Cli_Invoke_Deadline_ReachesThePlugin()
+    {
+        var recorder = new Recorder();
+
+        await CliHandler.InvokeThroughPipelineAsync(
+            Registry(recorder), recorder, "http://localhost:5000", "S", "M", ["{}"], null, null,
+            TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+
+        Assert.NotNull(BowireMetadataKeys.ReadDeadline(Assert.Single(recorder.Metadata)));
+    }
+
+    [Fact]
+    public async Task Cli_Invoke_DeadlineExpires_ReturnsDeadlineExceeded()
+    {
+        var recorder = new Recorder { BlockUntilCanceled = true };
+
+        var (result, failure) = await CliHandler.InvokeThroughPipelineAsync(
+            Registry(recorder), recorder, "http://localhost:5000", "S", "M", ["{}"], null, null,
+            TimeSpan.FromMilliseconds(20), TestContext.Current.CancellationToken);
+
+        Assert.Null(result);
+        Assert.Equal(global::Kuestenlogik.Bowire.Invocation.BowireInvocationFailure.DeadlineExceeded, failure!.Failure);
     }
 
     [Fact]
@@ -110,7 +141,7 @@ public sealed class CliInvokeThroughPipelineTests
         var recorder = new Recorder();
 
         await CliHandler.InvokeThroughPipelineAsync(
-            Registry(recorder), recorder, "http://localhost:5000", "S", "M", ["{}"], null, StampingOff(), TestContext.Current.CancellationToken);
+            Registry(recorder), recorder, "http://localhost:5000", "S", "M", ["{}"], null, StampingOff(), null, TestContext.Current.CancellationToken);
 
         Assert.Null(Assert.Single(recorder.Metadata));
     }

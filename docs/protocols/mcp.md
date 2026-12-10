@@ -426,7 +426,7 @@ Both transports expose the same toolset. Top-level tools include:
 | Tool | Purpose |
 |------|---------|
 | `bowire.discover` | List services + methods at a target URL via the appropriate protocol plugin. |
-| `bowire.invoke` | Call a unary method with a JSON payload; with `workspaceId` it runs the method's [scripts](../features/scripts.md#in-bowire-call-and-over-mcp) from that workspace. |
+| `bowire.invoke` | Call a unary method with a JSON payload; with `workspaceId` it runs the method's [scripts](../features/scripts.md#in-bowire-call-and-over-mcp) from that workspace. `deadlineMs` sets the call's deadline; when it expires the answer's `reason` is `DEADLINE_EXCEEDED`. |
 | `bowire.subscribe` | Sample a streaming method for a bounded window and return collected frames. |
 | `bowire.env.list` / `bowire.env.get` | Read environments stored under `~/.bowire/environments.json`. |
 | `bowire.network.get` | The network settings in force — proxy mode and URL, bypass list, CA bundle, which layer set each value, problems, and which protocols follow the proxy. Passwords appear only as their reference. See [Proxy and certificates](../setup/proxy-and-certificates.md). |

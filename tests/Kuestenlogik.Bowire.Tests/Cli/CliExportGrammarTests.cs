@@ -122,6 +122,32 @@ public sealed class CliExportGrammarTests
     }
 
     [Fact]
+    public void Deadline_ms_binds_the_calls_deadline()
+    {
+        // #1169 — the call's deadline in milliseconds, as MCP's deadlineMs.
+        var call = BowireCli.BuildCallCommand(EmptyConfig());
+        var option = (Option<int?>)call.Options.Single(o => o.Name == "--deadline-ms");
+
+        var parsed = call.Parse(["--deadline-ms", "1500", "fleet.Fleet/Get"]);
+
+        Assert.Empty(parsed.Errors);
+        Assert.Equal(1500, parsed.GetValue(option));
+        Assert.Null(call.Parse(["fleet.Fleet/Get"]).GetValue(option));
+    }
+
+    [Fact]
+    public void Deadline_ms_defaults_from_configuration()
+    {
+        var cfg = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Bowire:Cli:DeadlineMs"] = "2500" })
+            .Build();
+        var call = BowireCli.BuildCallCommand(cfg);
+        var option = (Option<int?>)call.Options.Single(o => o.Name == "--deadline-ms");
+
+        Assert.Equal(2500, call.Parse(["fleet.Fleet/Get"]).GetValue(option));
+    }
+
+    [Fact]
     public void Hint_form_urls_survive_the_parser_untouched()
     {
         // The generator prefers `protocol@url` over --protocol. That form

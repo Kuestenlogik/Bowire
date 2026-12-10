@@ -1067,9 +1067,15 @@ internal static class BowireCli
         {
             Description = BowireLocale.T("cli.bowire-cli.call.no-scripts"),
         };
+        // #1169 - the call's deadline; none unless given here or in configuration.
+        var deadlineMs = new Option<int?>("--deadline-ms")
+        {
+            Description = BowireLocale.T("cli.bowire-cli.call.deadline-ms"),
+            DefaultValueFactory = _ => cfg.GetValue<int?>("Bowire:Cli:DeadlineMs"),
+        };
         var cmd = new Command("call",
             BowireLocale.T("cli.bowire-cli.call.command"));
-        cmd.Add(callWorkspace); cmd.Add(preScript); cmd.Add(postScript); cmd.Add(noScripts);
+        cmd.Add(callWorkspace); cmd.Add(preScript); cmd.Add(postScript); cmd.Add(noScripts); cmd.Add(deadlineMs);
         cmd.Add(target); cmd.Add(url); cmd.Add(plaintext); cmd.Add(verbose);
         cmd.Add(compact); cmd.Add(data); cmd.Add(headers);
         cmd.Add(protocol); cmd.Add(stream); cmd.Add(vars); cmd.Add(varFiles);
@@ -1108,6 +1114,7 @@ internal static class BowireCli
                 cli.PreScriptPath = pr.GetValue(preScript);
                 cli.PostScriptPath = pr.GetValue(postScript);
                 cli.NoScripts = pr.GetValue(noScripts);
+                cli.DeadlineMs = pr.GetValue(deadlineMs);
                 cli.Configuration = cfg;
                 var called = await CliHandler.CallAsync(cli,
                     pr.InvocationConfiguration.Output, pr.InvocationConfiguration.Error, ct).ConfigureAwait(false);
