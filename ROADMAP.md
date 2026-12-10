@@ -168,7 +168,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1170](https://github.com/Kuestenlogik/Bowire/issues/1170) | Bowire | [NatsServerFixture still misses nats-server's listening line under full-suite load](#issue-kuestenlogik-bowire-1170) | ⬜ Backlog |  |
 | [1171](https://github.com/Kuestenlogik/Bowire/issues/1171) | Bowire | [ScriptSendRequestTests.A_Script_Is_Charged_Only_For_Its_Own_Work fails under full-suite load](#issue-kuestenlogik-bowire-1171) | ⬜ Backlog |  |
 | [1172](https://github.com/Kuestenlogik/Bowire/issues/1172) | Bowire | [Query-auth keys can show up in error metadata and logs](#issue-kuestenlogik-bowire-1172) | ⬜ Backlog |  |
-| [1173](https://github.com/Kuestenlogik/Bowire/issues/1173) | Bowire | [Discover shows an old Compose tab after visiting Compose](#issue-kuestenlogik-bowire-1173) | ⬜ Backlog |  |
 
 ## Details
 
@@ -593,10 +592,6 @@ Related to #1164. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1171)
 #### <a id="issue-kuestenlogik-bowire-1172"></a>⬜ Backlog · [#1172](https://github.com/Kuestenlogik/Bowire/issues/1172) Query-auth keys can show up in error metadata and logs
 
 Follow-up of #1167's review. A server URL carrying an API key as a query parameter (query auth) reaches `ErrorInfo.metadata.serverUrl` and log lines unredacted. This predates #1167 (the old problem documents did the same). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1172)
-
-#### <a id="issue-kuestenlogik-bowire-1173"></a>⬜ Backlog · [#1173](https://github.com/Kuestenlogik/Bowire/issues/1173) Discover shows an old Compose tab after visiting Compose
-
-Opening a method from Discover can show an old Compose tab instead of the method's form. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1173)
 
 ---
 
