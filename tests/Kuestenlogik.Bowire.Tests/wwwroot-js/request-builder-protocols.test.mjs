@@ -542,6 +542,18 @@ test('grpc execute: the Deadline tab value goes out as the call deadline', async
     assert.equal(sb._invoked[0].protocol, 'grpc');
 });
 
+// A new gRPC request carries no deadline until the user sets one: a fixed
+// default would end every slow call after it without anyone asking for it.
+test('grpc defaults: a new request has no deadline', async () => {
+    const sb = loadProtocols();
+
+    const defaults = sb._getLayouts().grpc.defaults();
+    assert.equal(defaults.deadlineMs, 0);
+
+    await sb._getLayouts().grpc.execute(grpcFrame({ deadlineMs: defaults.deadlineMs }));
+    assert.equal(sb._invoked[0].deadline, null);
+});
+
 test('grpc execute: a deadline of 0 sends none', async () => {
     const sb = loadProtocols();
 

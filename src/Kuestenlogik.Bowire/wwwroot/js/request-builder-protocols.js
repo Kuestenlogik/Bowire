@@ -157,7 +157,7 @@
         var input = el('input', {
             type: 'number', min: '0', step: '500',
             className: 'bowire-request-builder-deadline-input',
-            value: String(ps.deadlineMs != null ? ps.deadlineMs : 30000),
+            value: String(ps.deadlineMs != null ? ps.deadlineMs : 0),
             onInput: function (e) {
                 var n = parseInt(e.target.value, 10);
                 ps.deadlineMs = isNaN(n) ? 0 : n;

@@ -2951,7 +2951,7 @@
                 method:  '',     // e.g. 'GetUser'
                 message: '{}',   // proto-typed JSON message
                 metadata: [],    // KV rows for gRPC metadata
-                deadlineMs: 30000
+                deadlineMs: 0     // no deadline until the user sets one (#1169)
             };
         },
         secondControl: function (fr) { return _renderGrpcMethodPicker(fr); },
