@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.15 — Live identity providers, macOS, reach *(due 2027-07-12)*
 
-**1/8 done** · 7 backlog
+**1/9 done** · 8 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -23,6 +23,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1180](https://github.com/Kuestenlogik/Bowire/issues/1180) | Bowire | [TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load](#issue-kuestenlogik-bowire-1180) | ⬜ Backlog |  |
 | [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
 | [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
+| [1185](https://github.com/Kuestenlogik/Bowire/issues/1185) | Bowire | [Control panel: an on-screen stick bound to method calls, with a dead man](#issue-kuestenlogik-bowire-1185) | ⬜ Backlog |  |
 | [1179](https://github.com/Kuestenlogik/Bowire/issues/1179) | Bowire | [RecordingWatcherTests.OnInvalidJson_KeepsPreviousInMemory waits with fixed delays and fails under full-suite load](#issue-kuestenlogik-bowire-1179) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
@@ -146,6 +147,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
+| [10](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10) | Protocol.OnboardApi | [Slice 1 review: smaller hardening points](#issue-kuestenlogik-bowire-protocol-onboardapi-10) | ⬜ Backlog |  |
+| [166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) | Protocol.Akka | [Flaky: WithBowireTests.Code_changes_what_the_configuration_says](#issue-kuestenlogik-bowire-protocol-akka-166) | ⬜ Backlog |  |
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
 
@@ -180,6 +183,10 @@ Two findings from the 2.14 release gate (2026-12-10): [[more]](https://github.co
 #### <a id="issue-kuestenlogik-bowire-1184"></a>⬜ Backlog · [#1184](https://github.com/Kuestenlogik/Bowire/issues/1184) release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade
 
 At v2.14.0 the step "Wait for nuget.org to index the release" gated only on `kuestenlogik.bowire`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1184)
+
+#### <a id="issue-kuestenlogik-bowire-1185"></a>⬜ Backlog · [#1185](https://github.com/Kuestenlogik/Bowire/issues/1185) Control panel: an on-screen stick bound to method calls, with a dead man
+
+Slice 2 of docs/superpowers/specs/2026-12-09-onboardapi-control-and-bridge-design.md, plan docs/superpowers/plans/2026-12-10-slice2-control-panel.md. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1185)
 
 #### <a id="issue-kuestenlogik-bowire-1179"></a>✅ Done · [#1179](https://github.com/Kuestenlogik/Bowire/issues/1179) RecordingWatcherTests.OnInvalidJson_KeepsPreviousInMemory waits with fixed delays and fails under full-suite load
 
@@ -474,6 +481,14 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
 
 ### Backlog (not yet scheduled)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-10"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#10](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10) Slice 1 review: smaller hardening points
+
+Smaller points from the slice 1 review, deferred: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-166"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) Flaky: WithBowireTests.Code_changes_what_the_configuration_says
+
+`WithBowireTests.Code_changes_what_the_configuration_says...` in the Hosting tests fails intermittently, also on HEAD before the ctx.host.invoke change (seen 2026-12-09). Find the cause; do not serialise the tests.
 
 #### <a id="issue-kuestenlogik-bowire-1162"></a>⬜ Backlog · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
 
