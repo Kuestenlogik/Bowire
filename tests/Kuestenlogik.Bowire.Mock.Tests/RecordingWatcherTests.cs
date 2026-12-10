@@ -67,10 +67,8 @@ public sealed class RecordingWatcherTests : IDisposable
             logger: null,
             debounce: TimeSpan.FromMilliseconds(50));
 
-        // Rewrite the file with a new response body. Give the watcher a
-        // generous window to observe the change (FileSystemWatcher on
-        // Windows is occasionally slow to fire).
-        await Task.Delay(100, TestContext.Current.CancellationToken);
+        // The watcher raises events from its constructor on: rewrite the
+        // file and wait for the reload itself (#1179).
         await File.WriteAllTextAsync(path, SingleRecordingJson("second"), TestContext.Current.CancellationToken);
 
         var reload = await fired.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -92,24 +90,22 @@ public sealed class RecordingWatcherTests : IDisposable
     {
         var path = WriteRecording("r.json", SingleRecordingJson("ok"));
 
-        var errors = 0;
         var reloads = 0;
+        var failed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var watcher = new RecordingWatcher(
             path,
             select: null,
-            onReload: _ => { reloads++; },
-            logger: new RecordingErrorCountingLogger(() => errors++),
+            onReload: _ => Interlocked.Increment(ref reloads),
+            logger: new RecordingErrorCountingLogger(() => failed.TrySetResult()),
             debounce: TimeSpan.FromMilliseconds(50));
 
-        await Task.Delay(100, TestContext.Current.CancellationToken);
+        // The watcher raises events from its constructor on. The reload
+        // attempt's error log is the handshake, not a fixed wait (#1179).
         await File.WriteAllTextAsync(path, "not json at all", TestContext.Current.CancellationToken);
+        await failed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-        // Wait enough time for the watcher to observe + debounce + reload-attempt.
-        await Task.Delay(500, TestContext.Current.CancellationToken);
-
-        // No successful reload fired; the error path logged.
-        Assert.Equal(0, reloads);
-        Assert.True(errors >= 1);
+        // The attempt failed and logged; no reload replaced the recording.
+        Assert.Equal(0, Volatile.Read(ref reloads));
     }
 }
 
