@@ -47,6 +47,14 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1167](https://github.com/Kuestenlogik/Bowire/issues/1167) | Bowire | [bowire.invoke.v1: calls through gRPC, REST transcoded, channels over WebSocket](#issue-kuestenlogik-bowire-1167) | ✅ Done |  |
 | [1173](https://github.com/Kuestenlogik/Bowire/issues/1173) | Bowire | [Discover shows an old Compose tab after visiting Compose](#issue-kuestenlogik-bowire-1173) | ✅ Done |  |
 
+### v2.15 — Live identity providers, macOS, reach *(due 2027-07-12)*
+
+**0/1 done** · 1 backlog
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [1175](https://github.com/Kuestenlogik/Bowire/issues/1175) | Bowire | [A script can run close to twice its time budget and still succeed](#issue-kuestenlogik-bowire-1175) | ⬜ Backlog |  |
+
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
 **2/27 done** · 25 backlog
@@ -304,6 +312,12 @@ Calls from the workbench, MCP and the CLI went through hand-written HTTP routes 
 #### <a id="issue-kuestenlogik-bowire-1173"></a>✅ Done · [#1173](https://github.com/Kuestenlogik/Bowire/issues/1173) Discover shows an old Compose tab after visiting Compose
 
 Opening a method from Discover can show an old Compose tab instead of the method's form. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1173)
+
+### v2.15 — Live identity providers, macOS, reach *(due 2027-07-12)*
+
+#### <a id="issue-kuestenlogik-bowire-1175"></a>⬜ Backlog · [#1175](https://github.com/Kuestenlogik/Bowire/issues/1175) A script can run close to twice its time budget and still succeed
+
+Found while fixing #1171. `JintScriptRunner` checks the sum of a script's own slices only before each `ctx.sendRequest`, not after the last slice. Jint's own time limit applies per slice and restarts each time. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1175)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
