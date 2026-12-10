@@ -5217,6 +5217,11 @@
             return srcMain;
         }
 
+        // What Compose left in freeformRequest is not a draft of the tab
+        // in front; read as one, the stray-request branch further down
+        // would switch the rail back to Compose.
+        dropComposeRequestMirror();
+
         // ID encodes the current view mode so morphdom fully replaces
         // the main pane when switching between environments editor,
         // freeform builder, landing page, and the normal request/response

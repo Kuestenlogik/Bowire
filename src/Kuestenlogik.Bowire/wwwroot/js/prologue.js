@@ -6339,7 +6339,9 @@
         // discovered method's original shape. The freeform record
         // captures the editable state (URL, body, headers, …) and is
         // re-hydrated by the target-tab restore branch below.
-        if (freeformRequest && activeTabId) {
+        // A request Compose owns is not this tab's draft, so it is not
+        // pinned onto it either.
+        if (freeformRequest && activeTabId && !isComposeTabRequest(freeformRequest)) {
             for (var oi = 0; oi < requestTabs.length; oi++) {
                 if (requestTabs[oi].id === activeTabId) {
                     requestTabs[oi].freeform = freeformRequest;
@@ -6700,6 +6702,25 @@
     // request/response layout. The user picks a protocol, enters
     // a URL + method name + body, and hits Execute.
     let freeformRequest = null;
+
+    /// Whether `fr` is the request of an open Compose tab. Compose mirrors
+    /// its active tab's request into freeformRequest on every render and
+    /// leaves it there when the operator moves to another rail, so a
+    /// request found there can be Compose's rather than a draft of the
+    /// Discover tab in front.
+    function isComposeTabRequest(fr) {
+        if (!fr || typeof composeTabs === 'undefined' || !Array.isArray(composeTabs)) return false;
+        return composeTabs.some(function (tab) { return tab && tab.request === fr; });
+    }
+
+    /// Let go of the Compose mirror before Discover renders. Read as a draft,
+    /// it sends Discover's renderer down the stray-request branch, which
+    /// switches the rail to Compose: the method just opened from Discover
+    /// then shows the old Compose tab instead of its own form. A request no
+    /// Compose tab owns stays — that branch still adopts a real stray.
+    function dropComposeRequestMirror() {
+        if (isComposeTabRequest(freeformRequest)) freeformRequest = null;
+    }
     // Shape: { protocol: 'grpc'|'rest'|..., serverUrl: '', service: '',
     //          method: '', body: '{}', metadata: {}, methodType: 'Unary',
     //          mockResponse: '', mockStatus: 'OK' }
