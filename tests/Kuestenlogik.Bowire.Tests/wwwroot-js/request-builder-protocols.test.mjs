@@ -59,6 +59,11 @@ const _prelude = `
     // responseData / responseError.
     var _tabState = {};
     function activeState() { return _tabState; }
+    // invoke-client.js: the calls the layouts send, recorded; the deadline
+    // as a marker, so a test sees the builder's value went through it.
+    var _invoked = [];
+    async function bowireInvokeOrProblem(call) { _invoked.push(call); return { response: '{}', status: 'OK', durationMs: 1 }; }
+    function bowireDeadline(ms) { return ms > 0 ? 'deadline:' + ms : null; }
 `;
 const _postlude = `
     return {
@@ -71,7 +76,8 @@ const _postlude = `
         _graphQLMaxUploadBytes: RB_GRAPHQL_MAX_UPLOAD_BYTES,
         _graphQLHasErrors: _graphQLHasErrors,
         _connState: function () { return rbConnState; },
-        _protoState: function (fr) { return rbProtoState(fr); }
+        _protoState: function (fr) { return rbProtoState(fr); },
+        _invoked: _invoked
     };
 `;
 const _loadProtocols = compileFragment(
@@ -512,4 +518,34 @@ test('_graphQLUploadPayload: exactly at the limit still goes', async () => {
     const atLimit = hugeFile('edge.png', sb._graphQLMaxUploadBytes);
     const out = await sb._graphQLUploadPayload({ files: [{ path: 'variables.file', _ref: atLimit }] });
     assert.equal(out.length, 1);
+});
+
+// ---- #1169: the gRPC layout's deadline reaches the call ----
+
+function grpcFrame(over) {
+    return {
+        serverUrl: 'http://localhost:5001',
+        _requestBuilder: {
+            protocol: 'grpc', params: [], headers: [],
+            byProtocol: { grpc: Object.assign({ service: 'pkg.Svc', method: 'Do', message: '{}', metadata: [], deadlineMs: 30000 }, over || {}) }
+        }
+    };
+}
+
+test('grpc execute: the Deadline tab value goes out as the call deadline', async () => {
+    const sb = loadProtocols();
+
+    await sb._getLayouts().grpc.execute(grpcFrame({ deadlineMs: 1500 }));
+
+    assert.equal(sb._invoked.length, 1);
+    assert.equal(sb._invoked[0].deadline, 'deadline:1500');
+    assert.equal(sb._invoked[0].protocol, 'grpc');
+});
+
+test('grpc execute: a deadline of 0 sends none', async () => {
+    const sb = loadProtocols();
+
+    await sb._getLayouts().grpc.execute(grpcFrame({ deadlineMs: 0 }));
+
+    assert.equal(sb._invoked[0].deadline, null);
 });

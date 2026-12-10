@@ -8,7 +8,8 @@
     // `call` uses the proto JSON names of bowire.invoke.v1.InvokeRequest:
     // serverUrl, protocol, service, method, messages, metadata,
     // transcodedMethod, bodyBinary (base64), bodyBinaryContentType,
-    // bodyBinaryName. Host names: config (prefix), fetch, WebSocket, location.
+    // bodyBinaryName, deadline (see bowireDeadline). Host names: config
+    // (prefix), fetch, WebSocket, location.
 
     /** A failed bowire.invoke.v1 call: the gRPC status code, the ErrorInfo reason and metadata. */
     class BowireCallError extends Error {
@@ -97,6 +98,17 @@
         }
         if (!body.serverUrl && opts && opts.serverUrl) body.serverUrl = opts.serverUrl;
         return body;
+    }
+
+    /**
+     * #1169 — a deadline in milliseconds as InvokeRequest.deadline, a
+     * google.protobuf.Duration in proto JSON ("1.5s"); null (no deadline) for
+     * anything but a positive number.
+     */
+    function bowireDeadline(ms) {
+        var n = typeof ms === 'number' ? ms : parseFloat(ms);
+        if (!isFinite(n) || n <= 0) return null;
+        return (Math.max(1, Math.round(n)) / 1000) + 's';
     }
 
     function _invokeBody(call, opts) {

@@ -19,6 +19,7 @@ const _load = compileFragment(
         bowireStartStream: bowireStartStream,
         bowireCallProblem: bowireCallProblem,
         bowireInvokeOrProblem: bowireInvokeOrProblem,
+        bowireDeadline: bowireDeadline,
         BowireCallError: BowireCallError
     };
 `);
@@ -83,6 +84,46 @@ test('invoke parses camelCase response', async () => {
     assert.equal(api.calls[0].url, '/bowire/api/v1/invoke?workspaceId=w1');
     assert.equal(api.calls[0].init.method, 'POST');
     assert.deepEqual(JSON.parse(api.calls[0].init.body), call);
+});
+
+// #1169 — InvokeRequest.deadline is a google.protobuf.Duration: proto JSON
+// writes it as seconds with a fraction and an 's'.
+test('bowireDeadline writes milliseconds as a proto JSON duration', () => {
+    const api = load(() => response(200, '{}'));
+
+    assert.equal(api.bowireDeadline(30000), '30s');
+    assert.equal(api.bowireDeadline(1500), '1.5s');
+    assert.equal(api.bowireDeadline(1), '0.001s');
+});
+
+test('bowireDeadline: no positive number of milliseconds is no deadline', () => {
+    const api = load(() => response(200, '{}'));
+
+    for (const ms of [0, -1, NaN, null, undefined, '']) assert.equal(api.bowireDeadline(ms), null, String(ms));
+});
+
+test('invoke sends the deadline in the request body', async () => {
+    const api = load(() => response(200, JSON.stringify({ status: 'OK' })));
+
+    await api.bowireInvoke(Object.assign({}, call, { deadline: api.bowireDeadline(2000) }));
+
+    assert.equal(JSON.parse(api.calls[0].init.body).deadline, '2s');
+});
+
+test('invoke maps DEADLINE_EXCEEDED (504) to BowireCallError with its reason', async () => {
+    const api = load(() => response(504, JSON.stringify({
+        code: 4,
+        message: 'Deadline exceeded: pkg.Svc.Do did not finish within 2s.',
+        details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'DEADLINE_EXCEEDED', domain: 'bowire.dev', metadata: { deadline: '2s' } }],
+    })));
+
+    await assert.rejects(api.bowireInvoke(call), (err) => {
+        assert.equal(err.code, 4);
+        assert.equal(err.reason, 'DEADLINE_EXCEEDED');
+        assert.equal(err.httpStatus, 504);
+        assert.equal(err.details.deadline, '2s');
+        return true;
+    });
 });
 
 test('invoke maps error JSON to BowireCallError with reason', async () => {

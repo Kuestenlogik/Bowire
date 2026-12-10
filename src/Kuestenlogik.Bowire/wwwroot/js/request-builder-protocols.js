@@ -217,7 +217,9 @@
                 method: ps.method,
                 messages: [body],
                 metadata: Object.keys(metadata).length > 0 ? metadata : null,
-                protocol: 'grpc'
+                protocol: 'grpc',
+                // #1169 — the Deadline tab; 0 is none.
+                deadline: bowireDeadline(ps.deadlineMs)
             });
             historyOutcome.durationMs = result && result.durationMs != null
                 ? result.durationMs : Math.round(performance.now() - historyStartMs);
