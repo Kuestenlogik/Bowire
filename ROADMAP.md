@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.15 — Live identity providers, macOS, reach *(due 2027-07-12)*
 
-**1/9 done** · 8 backlog
+**1/13 done** · 12 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -24,6 +24,10 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
 | [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
 | [1185](https://github.com/Kuestenlogik/Bowire/issues/1185) | Bowire | [Control panel: an on-screen stick bound to method calls, with a dead man](#issue-kuestenlogik-bowire-1185) | ⬜ Backlog |  |
+| [1186](https://github.com/Kuestenlogik/Bowire/issues/1186) | Bowire | [Control panel: several named cockpits per workspace, one of them the default](#issue-kuestenlogik-bowire-1186) | ⬜ Backlog |  |
+| [1187](https://github.com/Kuestenlogik/Bowire/issues/1187) | Bowire | [Control panel: pick the bound method from discovery and build the template from its schema](#issue-kuestenlogik-bowire-1187) | ⬜ Backlog |  |
+| [1188](https://github.com/Kuestenlogik/Bowire/issues/1188) | Bowire | [Control panel: instruments that show what the target reports](#issue-kuestenlogik-bowire-1188) | ⬜ Backlog |  |
+| [1189](https://github.com/Kuestenlogik/Bowire/issues/1189) | Bowire | [Control panel: a physical gamepad or joystick drives the same elements](#issue-kuestenlogik-bowire-1189) | ⬜ Backlog |  |
 | [1179](https://github.com/Kuestenlogik/Bowire/issues/1179) | Bowire | [RecordingWatcherTests.OnInvalidJson_KeepsPreviousInMemory waits with fixed delays and fails under full-suite load](#issue-kuestenlogik-bowire-1179) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
@@ -187,6 +191,22 @@ At v2.14.0 the step "Wait for nuget.org to index the release" gated only on `kue
 #### <a id="issue-kuestenlogik-bowire-1185"></a>⬜ Backlog · [#1185](https://github.com/Kuestenlogik/Bowire/issues/1185) Control panel: an on-screen stick bound to method calls, with a dead man
 
 Slice 2 of docs/superpowers/specs/2026-12-09-onboardapi-control-and-bridge-design.md, plan docs/superpowers/plans/2026-12-10-slice2-control-panel.md. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1185)
+
+#### <a id="issue-kuestenlogik-bowire-1186"></a>⬜ Backlog · [#1186](https://github.com/Kuestenlogik/Bowire/issues/1186) Control panel: several named cockpits per workspace, one of them the default
+
+Follow-up of #1185. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1186)
+
+#### <a id="issue-kuestenlogik-bowire-1187"></a>⬜ Backlog · [#1187](https://github.com/Kuestenlogik/Bowire/issues/1187) Control panel: pick the bound method from discovery and build the template from its schema
+
+Follow-up of #1185. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1187)
+
+#### <a id="issue-kuestenlogik-bowire-1188"></a>⬜ Backlog · [#1188](https://github.com/Kuestenlogik/Bowire/issues/1188) Control panel: instruments that show what the target reports
+
+Follow-up of #1185. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1188)
+
+#### <a id="issue-kuestenlogik-bowire-1189"></a>⬜ Backlog · [#1189](https://github.com/Kuestenlogik/Bowire/issues/1189) Control panel: a physical gamepad or joystick drives the same elements
+
+Follow-up of #1185. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1189)
 
 #### <a id="issue-kuestenlogik-bowire-1179"></a>✅ Done · [#1179](https://github.com/Kuestenlogik/Bowire/issues/1179) RecordingWatcherTests.OnInvalidJson_KeepsPreviousInMemory waits with fixed delays and fails under full-suite load
 
