@@ -11,8 +11,8 @@ using Kuestenlogik.Bowire.Plugins;
 namespace Kuestenlogik.Bowire.IntegrationTests.Control;
 
 /// <summary>
-/// #1185: presets and the binding document through bowire.control.v1's JSON
-/// transcoding, as the workbench reaches them.
+/// #1185, #1186: presets, cockpits and the default through bowire.control.v1's
+/// JSON transcoding, as the workbench reaches them.
 /// </summary>
 public sealed class ControlRpcTests : IAsyncLifetime
 {
@@ -77,21 +77,28 @@ public sealed class ControlRpcTests : IAsyncLifetime
         return JsonDocument.Parse(body).RootElement.Clone();
     }
 
-    private async Task<HttpResponseMessage> Save(string json)
+    private string Scope => $"workspaceId=ws-1&storageRoot={Uri.EscapeDataString(_root)}";
+
+    private async Task<HttpResponseMessage> Send(HttpMethod method, string path, string? json = null)
     {
-        using var content = new StringContent(json, Encoding.UTF8, "application/json");
-        return await _host.Http.PutAsync(new Uri("/bowire/api/v1/control/bindings", UriKind.Relative), content, TestContext.Current.CancellationToken);
+        using var request = new HttpRequestMessage(method, new Uri("/bowire" + path, UriKind.Relative));
+        if (json is not null) request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+        return await _host.Http.SendAsync(request, TestContext.Current.CancellationToken);
     }
+
+    private Task<HttpResponseMessage> Save(string json, string name = "Drone")
+        => Send(HttpMethod.Put, "/api/v1/control/cockpits/" + Uri.EscapeDataString(name), json);
 
     private static readonly object[] RightStick = [new { id = "right", kind = "stick_spring", label = "Right stick" }];
 
-    private string Document(long expected, string presetId = "drone", object[]? elements = null) => JsonSerializer.Serialize(new
+    private string Document(long expected, string presetId = "fake/drone", object[]? elements = null, string name = "Drone") => JsonSerializer.Serialize(new
     {
         workspaceId = "ws-1",
         storageRoot = _root,
         expectedRevision = expected.ToString(System.Globalization.CultureInfo.InvariantCulture),
-        document = new
+        cockpit = new
         {
+            name,
             presetId,
             elements = elements ?? RightStick,
             bindings = new[]
@@ -102,6 +109,17 @@ public sealed class ControlRpcTests : IAsyncLifetime
             },
         },
     });
+
+    private async Task SaveOk(string name, long expected = 0)
+    {
+        using var saved = await Save(Document(expected, name: name), name);
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+    }
+
+    private Task<JsonElement> Cockpit(string name) => GetJson($"/api/v1/control/cockpits/{Uri.EscapeDataString(name)}?{Scope}");
+
+    private Task<HttpResponseMessage> SetDefault(object value)
+        => Send(HttpMethod.Put, "/api/v1/control/default", JsonSerializer.Serialize(new { workspaceId = "ws-1", storageRoot = _root, @default = value }));
 
     [Fact]
     public async Task GetPresets_ReturnsAFakePluginsPresets()
@@ -140,20 +158,19 @@ public sealed class ControlRpcTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SaveBindings_ThenGet_RoundTrips()
+    public async Task SaveCockpit_ThenGet_RoundTrips()
     {
-        using var saved = await Save(Document(0));
-        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        await SaveOk("Drone");
 
-        var doc = await GetJson($"/api/v1/control/bindings?workspaceId=ws-1&storageRoot={Uri.EscapeDataString(_root)}");
-        Assert.Equal("drone", doc.GetProperty("presetId").GetString());
+        var doc = await Cockpit("Drone");
+        Assert.Equal("fake/drone", doc.GetProperty("presetId").GetString());
         Assert.Equal(1, doc.GetProperty("revision").GetInt64());
         var roll = Assert.Single(doc.GetProperty("bindings").EnumerateArray());
         Assert.Equal("""{"Axis":{"KeyAxisIndex":0,"Value":0}}""", roll.GetProperty("template").GetString());
     }
 
     [Fact]
-    public async Task SaveBindings_KeepsTheElements()
+    public async Task SaveCockpit_KeepsTheElements()
     {
         using (var saved = await Save(Document(0, elements: [
             new { id = "left", kind = "stick_spring", label = "Lift and yaw" },
@@ -161,8 +178,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
             new { id = "lift", kind = "lever", label = "Lift", orientation = "vertical", centered = true, springs = true },
         ]))) Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
 
-        var doc = await GetJson($"/api/v1/control/bindings?workspaceId=ws-1&storageRoot={Uri.EscapeDataString(_root)}");
-        var elements = doc.GetProperty("elements").EnumerateArray().ToList();
+        var elements = (await Cockpit("Drone")).GetProperty("elements").EnumerateArray().ToList();
         Assert.Equal(["left", "zoom", "lift"], elements.Select(e => e.GetProperty("id").GetString()));
         Assert.Equal("vertical", elements[1].GetProperty("orientation").GetString());
         Assert.True(elements[2].GetProperty("centered").GetBoolean());
@@ -173,17 +189,17 @@ public sealed class ControlRpcTests : IAsyncLifetime
     [InlineData("knob", "right")]
     [InlineData("stick_spring", "")]
     [InlineData("stick_spring", "two words")]
-    public async Task SaveBindings_WithAnElementThatIsNotValid_IsRefused(string kind, string id)
+    public async Task SaveCockpit_WithAnElementThatIsNotValid_IsRefused(string kind, string id)
     {
         using var refused = await Save(Document(0, elements: [new { id, kind, label = "x" }]));
 
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
-        var doc = await GetJson($"/api/v1/control/bindings?workspaceId=ws-1&storageRoot={Uri.EscapeDataString(_root)}");
-        Assert.Equal(0, doc.GetProperty("revision").GetInt64());
+        using var missing = await Send(HttpMethod.Get, $"/api/v1/control/cockpits/Drone?{Scope}");
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
 
     [Fact]
-    public async Task SaveBindings_WithTwoElementsOfOneName_IsRefused()
+    public async Task SaveCockpit_WithTwoElementsOfOneName_IsRefused()
     {
         using var refused = await Save(Document(0, elements: [
             new { id = "left", kind = "stick_spring", label = "a" },
@@ -194,33 +210,124 @@ public sealed class ControlRpcTests : IAsyncLifetime
         Assert.Contains("left", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task SaveBindings_WithAStaleRevision_IsRefused()
+    [Theory]
+    [InlineData("a.b")]
+    [InlineData("a!b")]
+    [InlineData("12345678901234567890123456789012345678901234567890123456789012345")]
+    public async Task SaveCockpit_WithANameThatIsNotOne_IsRefused(string name)
     {
-        using (var first = await Save(Document(0))) Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        using var refused = await Save(Document(0, name: name), name);
 
-        using var stale = await Save(Document(0, "gimbal"));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+    }
+
+    [Fact]
+    public async Task SaveCockpit_WithAStaleRevision_IsRefused()
+    {
+        await SaveOk("Drone");
+
+        using var stale = await Save(Document(0, "fake/gimbal"));
 
         Assert.Equal(HttpStatusCode.BadRequest, stale.StatusCode);
         Assert.Contains("REVISION_CONFLICT", await stale.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
-        var doc = await GetJson($"/api/v1/control/bindings?workspaceId=ws-1&storageRoot={Uri.EscapeDataString(_root)}");
-        Assert.Equal("drone", doc.GetProperty("presetId").GetString());
+        Assert.Equal("fake/drone", (await Cockpit("Drone")).GetProperty("presetId").GetString());
     }
 
     [Fact]
-    public async Task Bindings_AreStoredInTheTestsOwnRoot()
+    public async Task SaveCockpit_ANewOneNamedLikeAnotherButForCase_IsRefused()
     {
-        using (var saved = await Save(Document(0))) Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        await SaveOk("Drone");
 
-        Assert.True(File.Exists(Path.Combine(_root, "control", "bindings.json")));
+        using var taken = await Save(Document(0, name: "drone"), "drone");
+
+        Assert.Equal(HttpStatusCode.BadRequest, taken.StatusCode);
+        Assert.Contains("exists already", await taken.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task GetBindings_WhenNoneAreSaved_IsAnEmptyDocumentAtRevisionZero()
+    public async Task Cockpits_AreStoredInTheTestsOwnRoot()
     {
-        var doc = await GetJson($"/api/v1/control/bindings?workspaceId=ws-1&storageRoot={Uri.EscapeDataString(_root)}");
+        await SaveOk("Drone");
 
-        Assert.False(doc.TryGetProperty("bindings", out var list) && list.GetArrayLength() > 0);
-        Assert.False(doc.TryGetProperty("revision", out var revision) && revision.GetInt64() != 0);
+        Assert.True(File.Exists(Path.Combine(_root, "control", "cockpits", "cockpit-Drone.json")));
+    }
+
+    [Fact]
+    public async Task GetCockpit_ThatDoesNotExist_IsNotFound()
+    {
+        using var missing = await Send(HttpMethod.Get, $"/api/v1/control/cockpits/Nothing?{Scope}");
+
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task ListCockpits_PagesByName_AndOneAddedMeanwhileIsNotSeenTwice()
+    {
+        await SaveOk("Bravo");
+        await SaveOk("charlie");
+
+        var first = await GetJson($"/api/v1/control/cockpits?{Scope}&pageSize=1");
+        Assert.Equal("Bravo", Assert.Single(first.GetProperty("cockpits").EnumerateArray()).GetProperty("name").GetString());
+        var token = first.GetProperty("nextPageToken").GetString();
+
+        // Added before the cursor: an offset would now show "Bravo" again.
+        await SaveOk("alpha");
+
+        var second = await GetJson($"/api/v1/control/cockpits?{Scope}&pageSize=1&pageToken={Uri.EscapeDataString(token!)}");
+        Assert.Equal("charlie", Assert.Single(second.GetProperty("cockpits").EnumerateArray()).GetProperty("name").GetString());
+        Assert.Equal("", second.TryGetProperty("nextPageToken", out var next) ? next.GetString() : "");
+    }
+
+    [Fact]
+    public async Task DeleteCockpit_ThatIsTheDefault_LeavesNoDefault()
+    {
+        await SaveOk("Drone");
+        using (var set = await SetDefault(new { cockpit = "Drone" })) Assert.Equal(HttpStatusCode.OK, set.StatusCode);
+        Assert.Equal("Drone", (await GetJson($"/api/v1/control/default?{Scope}")).GetProperty("cockpit").GetString());
+
+        using var deleted = await Send(HttpMethod.Delete, $"/api/v1/control/cockpits/Drone?{Scope}&expectedRevision=1");
+
+        Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
+        var after = await GetJson($"/api/v1/control/default?{Scope}");
+        Assert.False(after.TryGetProperty("cockpit", out var cockpit) && cockpit.GetString() is { Length: > 0 });
+        using var gone = await Send(HttpMethod.Get, $"/api/v1/control/cockpits/Drone?{Scope}");
+        Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteCockpit_WithAStaleRevision_IsRefused()
+    {
+        await SaveOk("Drone");
+
+        using var stale = await Send(HttpMethod.Delete, $"/api/v1/control/cockpits/Drone?{Scope}&expectedRevision=7");
+
+        Assert.Equal(HttpStatusCode.BadRequest, stale.StatusCode);
+        Assert.Equal(1, (await Cockpit("Drone")).GetProperty("revision").GetInt64());
+    }
+
+    [Fact]
+    public async Task SetDefault_APreset_IsKept()
+    {
+        using (var set = await SetDefault(new { preset = "fake/drone" })) Assert.Equal(HttpStatusCode.OK, set.StatusCode);
+
+        Assert.Equal("fake/drone", (await GetJson($"/api/v1/control/default?{Scope}")).GetProperty("preset").GetString());
+    }
+
+    [Fact]
+    public async Task SetDefault_ACockpitThatDoesNotExist_IsNotFound()
+    {
+        using var missing = await SetDefault(new { cockpit = "Nothing" });
+
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task SetDefault_BothACockpitAndAPreset_IsRefused()
+    {
+        await SaveOk("Drone");
+
+        using var both = await SetDefault(new { cockpit = "Drone", preset = "fake/drone" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, both.StatusCode);
     }
 }

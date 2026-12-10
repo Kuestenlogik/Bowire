@@ -28723,3 +28723,10 @@ not as the
 .bowire-control-add { display: flex; flex-wrap: wrap; gap: 8px; }
 .bowire-control-remove { border: none; background: none; color: var(--bowire-text-secondary); cursor: pointer; font-size: 16px; }
 .bowire-control-remove:hover { color: var(--bowire-error); }
+
+.bowire-control-default {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--bowire-text-secondary);
+}

@@ -28,6 +28,10 @@ const load = compileFragment(
         renderElement: bowireControlRenderElement,
         renderMain: renderControlMain,
         save: bowireControlSave,
+        load: bowireControlLoad,
+        rename: bowireControlRename,
+        remove: bowireControlDelete,
+        setDefault: bowireControlSetDefault,
         usePreset: bowireControlUsePreset,
         pick: bowireControlPick,
         choices: bowireControlChoices,
@@ -41,7 +45,8 @@ const load = compileFragment(
     };
 `);
 
-function rig() {
+// routes: (method, path) => body or undefined (then a 200 with a cockpit at revision 8).
+function rig(routes) {
     const calls = { inputs: [], releases: 0, fetches: [] };
     const drive = {
         input: (id, v) => calls.inputs.push([id, v]),
@@ -53,7 +58,10 @@ function rig() {
         render: () => {},
         fetch: async (url, init) => {
             calls.fetches.push({ url, init });
-            return { ok: true, status: 200, json: async () => ({ revision: 8, bindings: [], elements: [] }) };
+            const method = (init && init.method) || 'GET';
+            const routed = routes ? routes(method, url.split('?')[0].replace('/bowire/api/v1/control', '')) : undefined;
+            const body = routed !== undefined ? routed : { revision: 8, bindings: [], elements: [] };
+            return { ok: true, status: 200, json: async () => body };
         },
         config: { prefix: '/bowire' },
         bowireOpenDrive: () => drive,
@@ -297,44 +305,129 @@ test('a preset brings its elements and its plugin is the protocol', () => {
     assert.equal(s.bindings[0].id, 'lift');
 });
 
-test('the choices name where bindings come from: the saved ones, a plugin preset, or empty', async () => {
-    const { api, calls } = rig();
-    const s = api.state();
-    s.presets = [{ pluginId: 'onboardapi', id: 'drone', displayName: 'Drone', elements: [element('left', 'stick_spring')], bindings: [bind('lift', 'left.y')] }];
-    s.revision = 0;
-    assert.deepEqual(api.choices().map(c => c.value), ['', 'onboardapi/drone', '__empty']);
-    s.revision = 3;
-    assert.deepEqual(api.choices().map(c => c.value), ['__saved', 'onboardapi/drone', '__empty']);
+const drone = { pluginId: 'onboardapi', id: 'drone', displayName: 'Drone', elements: [element('left', 'stick_spring')], bindings: [bind('lift', 'left.y')] };
+const mode2 = { name: 'Mode 2', revision: 4, presetId: '', elements: [element('left', 'stick_spring'), element('right', 'stick_spring')], bindings: [bind('roll', 'right.x')] };
 
-    await api.pick('onboardapi/drone');
-    assert.equal(s.source, 'onboardapi/drone');
-    assert.equal(s.elements[0].id, 'left');
-    await api.pick('__empty');
-    assert.equal(s.source, '__empty');
-    assert.deepEqual([s.bindings, s.elements], [[], []]);
-    const before = calls.fetches.length;
-    await api.pick('__saved');
-    assert.ok(calls.fetches.slice(before).some(f => f.url.includes('/control/bindings')), 'the saved bindings are read again');
-    assert.equal(s.source, '__saved');
+function workspace(def) {
+    return (method, path) => {
+        if (path === '/presets') return { presets: [drone] };
+        if (path === '/cockpits' && method === 'GET') return { cockpits: [{ name: 'Gimbal', revision: 1 }, mode2] };
+        if (path === '/default' && method === 'GET') return def;
+        if (path === '/cockpits/Mode%202' && method === 'GET') return mode2;
+        return undefined;
+    };
+}
+
+const writes = (calls) => calls.fetches.filter(f => f.init && f.init.method)
+    .map(f => f.init.method + ' ' + f.url.split('?')[0].replace('/bowire/api/v1/control', ''));
+
+test('the choices are the saved cockpits, the plugin presets, and empty', async () => {
+    const { api } = rig(workspace({}));
+    await api.load();
+    assert.deepEqual(api.choices().map(c => c.value), ['', 'cockpit:Gimbal', 'cockpit:Mode 2', 'onboardapi/drone', '__empty']);
 });
 
-test('saving sends elements and bindings with the revision they were loaded at', async () => {
-    const { api, calls } = rig();
+test('opening the rail opens the default cockpit', async () => {
+    const { api } = rig(workspace({ cockpit: 'Mode 2' }));
+    await api.load();
     const s = api.state();
-    s.revision = 7;
-    s.presetId = 'onboardapi/drone';
-    s.elements = [element('left', 'stick_spring')];
-    s.bindings = [bind('lift', 'left.y')];
+    assert.deepEqual([s.source, s.cockpit, s.name, s.revision], ['cockpit:Mode 2', 'Mode 2', 'Mode 2', 4]);
+    assert.deepEqual(s.elements.map(e => e.id), ['left', 'right']);
+});
+
+test('opening the rail opens the default preset', async () => {
+    const { api } = rig(workspace({ preset: 'onboardapi/drone' }));
+    await api.load();
+    const s = api.state();
+    assert.deepEqual([s.source, s.cockpit], ['onboardapi/drone', '']);
+    assert.equal(s.elements[0].id, 'left');
+});
+
+test('with no default, the rail opens with nothing picked', async () => {
+    const { api } = rig(workspace({}));
+    await api.load();
+    const s = api.state();
+    assert.deepEqual([s.source, s.bindings, s.elements], ['', [], []]);
+});
+
+test('picking a cockpit reads it; picking a preset or empty forgets which cockpit was open', async () => {
+    const { api, calls } = rig(workspace({}));
+    await api.load();
+    const s = api.state();
+    await api.pick('cockpit:Mode 2');
+    assert.ok(calls.fetches.some(f => f.url.startsWith('/bowire/api/v1/control/cockpits/Mode%202')));
+    assert.deepEqual([s.cockpit, s.revision], ['Mode 2', 4]);
+    await api.pick('onboardapi/drone');
+    assert.deepEqual([s.source, s.cockpit, s.revision], ['onboardapi/drone', '', 0]);
+    await api.pick('__empty');
+    assert.deepEqual([s.source, s.bindings, s.elements], ['__empty', [], []]);
+});
+
+test('saving under the open name sends the revision it was loaded at', async () => {
+    const { api, calls } = rig(workspace({ cockpit: 'Mode 2' }));
+    await api.load();
     await api.save();
     const put = calls.fetches.find(f => f.init && f.init.method === 'PUT');
-    assert.equal(put.url, '/bowire/api/v1/control/bindings');
+    assert.equal(put.url, '/bowire/api/v1/control/cockpits/Mode%202');
     const body = JSON.parse(put.init.body);
     assert.equal(body.workspaceId, 'ws-1');
-    assert.equal(body.expectedRevision, 7);
-    assert.equal(body.document.presetId, 'onboardapi/drone');
-    assert.equal(body.document.elements[0].id, 'left');
-    assert.equal(body.document.bindings[0].id, 'lift');
-    assert.equal(s.revision, 8);
+    assert.equal(body.expectedRevision, 4);
+    assert.equal(body.cockpit.name, 'Mode 2');
+    assert.equal(body.cockpit.elements[1].id, 'right');
+    assert.equal(body.cockpit.bindings[0].id, 'roll');
+    assert.equal(api.state().revision, 8);
+});
+
+test('saving under another name is a copy: a new cockpit, the old one stays', async () => {
+    const { api, calls } = rig(workspace({ cockpit: 'Mode 2' }));
+    await api.load();
+    const s = api.state();
+    s.name = 'Mode 2 slow';
+    await api.save();
+    assert.deepEqual(writes(calls), ['PUT /cockpits/Mode%202%20slow']);
+    assert.equal(JSON.parse(calls.fetches.at(-1).init.body).expectedRevision, 0);
+    assert.deepEqual([s.cockpit, s.source], ['Mode 2 slow', 'cockpit:Mode 2 slow']);
+    assert.deepEqual(s.cockpits.map(c => c.name), ['Gimbal', 'Mode 2', 'Mode 2 slow']);
+});
+
+test('renaming the default saves the new name, deletes the old and keeps it the default', async () => {
+    const { api, calls } = rig(workspace({ cockpit: 'Mode 2' }));
+    await api.load();
+    const s = api.state();
+    s.name = 'Drone';
+    await api.rename();
+    assert.deepEqual(writes(calls), ['PUT /cockpits/Drone', 'DELETE /cockpits/Mode%202', 'PUT /default']);
+    assert.ok(calls.fetches.find(f => f.init && f.init.method === 'DELETE').url.includes('expectedRevision=4'));
+    assert.deepEqual(JSON.parse(calls.fetches.at(-1).init.body).default, { cockpit: 'Drone' });
+    assert.deepEqual(s.cockpits.map(c => c.name), ['Drone', 'Gimbal']);
+    assert.deepEqual(s.defaultChoice, { cockpit: 'Drone' });
+});
+
+test('deleting the open cockpit leaves an empty panel and no default when it was one', async () => {
+    const { api, calls } = rig(workspace({ cockpit: 'Mode 2' }));
+    await api.load();
+    const s = api.state();
+    await api.remove();
+    const del = calls.fetches.find(f => f.init && f.init.method === 'DELETE');
+    assert.equal(del.url, '/bowire/api/v1/control/cockpits/Mode%202?workspaceId=ws-1&expectedRevision=4');
+    assert.deepEqual([s.source, s.cockpit, s.elements, s.defaultChoice], ['__empty', '', [], {}]);
+    assert.deepEqual(s.cockpits.map(c => c.name), ['Gimbal']);
+});
+
+test('setting the default names what is open; unsetting clears it', async () => {
+    const { api, calls } = rig(workspace({}));
+    await api.load();
+    const put = () => JSON.parse(calls.fetches.filter(f => f.init && f.init.method === 'PUT').at(-1).init.body);
+    await api.pick('onboardapi/drone');
+    await api.setDefault(true);
+    assert.deepEqual(put().default, { preset: 'onboardapi/drone' });
+    assert.deepEqual(api.state().defaultChoice, { preset: 'onboardapi/drone' });
+    await api.pick('cockpit:Mode 2');
+    await api.setDefault(true);
+    assert.deepEqual(put().default, { cockpit: 'Mode 2' });
+    await api.setDefault(false);
+    assert.deepEqual(put().default, {});
+    assert.deepEqual(api.state().defaultChoice, {});
 });
 
 test('a springing lever goes back to rest when let go; a holding one stays', () => {

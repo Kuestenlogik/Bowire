@@ -26,18 +26,51 @@ service Control {
     };
   }
 
-  // The workspace's saved bindings; an empty document when none are saved.
-  rpc GetBindings(GetBindingsRequest) returns (BindingDocument) {
+  // The workspace's cockpits, ordered by name (case ignored). AIP-158 paging;
+  // the token names the last cockpit seen.
+  rpc ListCockpits(ListCockpitsRequest) returns (ListCockpitsResponse) {
     option (google.api.http) = {
-      get: "/api/v1/control/bindings"
+      get: "/api/v1/control/cockpits"
     };
   }
 
-  // Save the workspace's bindings. Refused with FAILED_PRECONDITION, reason
-  // REVISION_CONFLICT, when expected_revision is not the stored revision.
-  rpc SaveBindings(SaveBindingsRequest) returns (BindingDocument) {
+  // One cockpit. NOT_FOUND when the workspace has none of that name.
+  rpc GetCockpit(GetCockpitRequest) returns (Cockpit) {
     option (google.api.http) = {
-      put: "/api/v1/control/bindings"
+      get: "/api/v1/control/cockpits/{name}"
+    };
+  }
+
+  // Save a cockpit under its name. Refused with FAILED_PRECONDITION, reason
+  // REVISION_CONFLICT, when expected_revision is not the stored revision
+  // (0 for a cockpit that does not exist yet).
+  rpc SaveCockpit(SaveCockpitRequest) returns (Cockpit) {
+    option (google.api.http) = {
+      put: "/api/v1/control/cockpits/{cockpit.name}"
+      body: "*"
+    };
+  }
+
+  // Delete a cockpit; when it was the default, there is no default after.
+  // REVISION_CONFLICT as for SaveCockpit; NOT_FOUND when it does not exist.
+  rpc DeleteCockpit(DeleteCockpitRequest) returns (DeleteCockpitResponse) {
+    option (google.api.http) = {
+      delete: "/api/v1/control/cockpits/{name}"
+    };
+  }
+
+  // What the control panel opens with in this workspace.
+  rpc GetDefault(GetDefaultRequest) returns (ControlDefault) {
+    option (google.api.http) = {
+      get: "/api/v1/control/default"
+    };
+  }
+
+  // Set what the control panel opens with: a cockpit of this workspace, a
+  // plugin preset, or nothing. NOT_FOUND for a cockpit that does not exist.
+  rpc SetDefault(SetDefaultRequest) returns (ControlDefault) {
+    option (google.api.http) = {
+      put: "/api/v1/control/default"
       body: "*"
     };
   }
@@ -106,26 +139,70 @@ message ListPresetsResponse {
   string next_page_token = 2;
 }
 
-message GetBindingsRequest {
-  string workspace_id = 1;
-  string storage_root = 2;
+// A control panel as a user built it: its elements and their bindings.
+message Cockpit {
+  // 1..64 letters, digits, spaces, '_' and '-'; unique in the workspace, case ignored.
+  string name = 1;
+  repeated ControlElement elements = 2;
+  repeated ControlBinding bindings = 3;
+  // The preset it started from, if any: "<plugin_id>/<id>".
+  string preset_id = 4;
+  // Increases with every save; 0 for a cockpit that is not saved.
+  int64 revision = 5;
 }
 
-message BindingDocument {
-  repeated ControlBinding bindings = 1;
-  // The preset the bindings started from, if any.
-  string preset_id = 2;
-  // Increases with every save; 0 when nothing is saved.
-  int64 revision = 3;
-  repeated ControlElement elements = 4;
-}
-
-message SaveBindingsRequest {
+message ListCockpitsRequest {
   string workspace_id = 1;
   string storage_root = 2;
-  BindingDocument document = 3;
-  // The revision the client loaded; 0 for a first save.
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListCockpitsResponse {
+  repeated Cockpit cockpits = 1;
+  string next_page_token = 2;
+}
+
+message GetCockpitRequest {
+  string workspace_id = 1;
+  string storage_root = 2;
+  string name = 3;
+}
+
+message SaveCockpitRequest {
+  string workspace_id = 1;
+  string storage_root = 2;
+  Cockpit cockpit = 3;
+  // The revision the client loaded; 0 for a new cockpit.
   int64 expected_revision = 4;
+}
+
+message DeleteCockpitRequest {
+  string workspace_id = 1;
+  string storage_root = 2;
+  string name = 3;
+  int64 expected_revision = 4;
+}
+
+message DeleteCockpitResponse {}
+
+message GetDefaultRequest {
+  string workspace_id = 1;
+  string storage_root = 2;
+}
+
+message SetDefaultRequest {
+  string workspace_id = 1;
+  string storage_root = 2;
+  ControlDefault default = 3;
+}
+
+// What the control panel opens with. At most one is set.
+message ControlDefault {
+  // A cockpit of the workspace, by name.
+  string cockpit = 1;
+  // A plugin preset: "<plugin_id>/<id>".
+  string preset = 2;
 }
 
 message DriveClientMessage {

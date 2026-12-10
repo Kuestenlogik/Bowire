@@ -60,21 +60,60 @@ public static class ControlRpc
         return response;
     }
 
-    /// <summary>The workspace's saved bindings.</summary>
-    public static BindingDocument GetBindings(GetBindingsRequest request)
+    /// <summary>The workspace's cockpits by name (case ignored); the token names the last one seen.</summary>
+    /// <exception cref="RpcException">INVALID_ARGUMENT for a page token this server did not issue.</exception>
+    public static ListCockpitsResponse ListCockpits(ListCockpitsRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return ControlBindingStore.Load(request.WorkspaceId, request.StorageRoot);
+        var size = request.PageSize <= 0 ? DefaultPageSize : Math.Min(request.PageSize, MaxPageSize);
+        var after = string.IsNullOrEmpty(request.PageToken) ? null : DecodeToken(request.PageToken).Id;
+        var page = ControlCockpitStore.List(request.WorkspaceId, request.StorageRoot)
+            .Where(c => after is null || string.Compare(c.Name, after, StringComparison.OrdinalIgnoreCase) > 0)
+            .Take(size + 1)
+            .ToList();
+        var response = new ListCockpitsResponse();
+        response.Cockpits.AddRange(page.Take(size));
+        if (page.Count > size) response.NextPageToken = EncodeToken("", response.Cockpits[^1].Name);
+        return response;
     }
 
-    /// <summary>Save the workspace's bindings when <c>expected_revision</c> is the stored one.</summary>
-    /// <exception cref="RpcException">INVALID_ARGUMENT for an element without a valid name or kind, or a name used twice.</exception>
-    public static BindingDocument SaveBindings(SaveBindingsRequest request)
+    /// <exception cref="RpcException">NOT_FOUND when the workspace has no cockpit of that name.</exception>
+    public static Cockpit GetCockpit(GetCockpitRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var document = request.Document ?? new BindingDocument();
-        ValidateElements(document.Elements);
-        return ControlBindingStore.Save(request.WorkspaceId, request.StorageRoot, document, request.ExpectedRevision);
+        return ControlCockpitStore.Get(request.WorkspaceId, request.StorageRoot, request.Name);
+    }
+
+    /// <summary>Save a cockpit when <c>expected_revision</c> is the stored one.</summary>
+    /// <exception cref="RpcException">INVALID_ARGUMENT for a bad name or element; FAILED_PRECONDITION REVISION_CONFLICT.</exception>
+    public static Cockpit SaveCockpit(SaveCockpitRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var cockpit = request.Cockpit ?? new Cockpit();
+        ValidateElements(cockpit.Elements);
+        return ControlCockpitStore.Save(request.WorkspaceId, request.StorageRoot, cockpit, request.ExpectedRevision);
+    }
+
+    /// <exception cref="RpcException">NOT_FOUND; FAILED_PRECONDITION REVISION_CONFLICT.</exception>
+    public static DeleteCockpitResponse DeleteCockpit(DeleteCockpitRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ControlCockpitStore.Delete(request.WorkspaceId, request.StorageRoot, request.Name, request.ExpectedRevision);
+        return new DeleteCockpitResponse();
+    }
+
+    /// <summary>What the control panel opens with; empty when nothing is set.</summary>
+    public static ControlDefault GetDefault(GetDefaultRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return ControlCockpitStore.GetDefault(request.WorkspaceId, request.StorageRoot);
+    }
+
+    /// <exception cref="RpcException">INVALID_ARGUMENT for both or a malformed preset; NOT_FOUND for a missing cockpit.</exception>
+    public static ControlDefault SetDefault(SetDefaultRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return ControlCockpitStore.SetDefault(request.WorkspaceId, request.StorageRoot, request.Default ?? new ControlDefault());
     }
 
     private static void ValidateElements(IEnumerable<ControlElement> elements)
@@ -143,11 +182,23 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
     public override Task<ListPresetsResponse> ListPresets(ListPresetsRequest request, ServerCallContext context)
         => Task.FromResult(ControlRpc.ListPresets(Protocols, request));
 
-    public override Task<BindingDocument> GetBindings(GetBindingsRequest request, ServerCallContext context)
-        => Task.FromResult(ControlRpc.GetBindings(request));
+    public override Task<ListCockpitsResponse> ListCockpits(ListCockpitsRequest request, ServerCallContext context)
+        => Task.FromResult(ControlRpc.ListCockpits(request));
 
-    public override Task<BindingDocument> SaveBindings(SaveBindingsRequest request, ServerCallContext context)
-        => Task.FromResult(ControlRpc.SaveBindings(request));
+    public override Task<Cockpit> GetCockpit(GetCockpitRequest request, ServerCallContext context)
+        => Task.FromResult(ControlRpc.GetCockpit(request));
+
+    public override Task<Cockpit> SaveCockpit(SaveCockpitRequest request, ServerCallContext context)
+        => Task.FromResult(ControlRpc.SaveCockpit(request));
+
+    public override Task<DeleteCockpitResponse> DeleteCockpit(DeleteCockpitRequest request, ServerCallContext context)
+        => Task.FromResult(ControlRpc.DeleteCockpit(request));
+
+    public override Task<ControlDefault> GetDefault(GetDefaultRequest request, ServerCallContext context)
+        => Task.FromResult(ControlRpc.GetDefault(request));
+
+    public override Task<ControlDefault> SetDefault(SetDefaultRequest request, ServerCallContext context)
+        => Task.FromResult(ControlRpc.SetDefault(request));
 
     public override async Task Drive(IAsyncStreamReader<DriveClientMessage> requestStream,
         IServerStreamWriter<DriveServerMessage> responseStream, ServerCallContext context)
