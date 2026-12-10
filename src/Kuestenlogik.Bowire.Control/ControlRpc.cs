@@ -5,7 +5,11 @@ using System.Text;
 using Grpc.Core;
 using Kuestenlogik.Bowire.Control.V1;
 using Kuestenlogik.Bowire.Endpoints;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Plugins;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -120,6 +124,25 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
 
     public override Task<BindingDocument> SaveBindings(SaveBindingsRequest request, ServerCallContext context)
         => Task.FromResult(ControlRpc.SaveBindings(request));
+
+    public override async Task Drive(IAsyncStreamReader<DriveClientMessage> requestStream,
+        IServerStreamWriter<DriveServerMessage> responseStream, ServerCallContext context)
+    {
+        var http = context.GetHttpContext();
+        var options = http.RequestServices.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
+        try
+        {
+            await DriveRpc.RunAsync(requestStream.ReadAllAsync(context.CancellationToken),
+                m => responseStream.WriteAsync(m), BowireInvocationPipeline.ForRequest(options, http),
+                BowireEndpointHelpers.ResolveServerUrl(options, http.Request),
+                services.GetRequiredService<DriveSessions>(), services.GetRequiredService<ControlOptions>(),
+                services.GetService<TimeProvider>() ?? TimeProvider.System, context.CancellationToken).ConfigureAwait(false);
+        }
+        catch (BowireInvocationException ex)
+        {
+            throw InvokeStatus.ToRpcException(ex);
+        }
+    }
 }
 
 /// <summary>Registers gRPC with JSON transcoding for the Control service.</summary>
@@ -130,6 +153,11 @@ public sealed class BowireControlServiceContribution : IBowireServiceContributio
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddGrpc().AddJsonTranscoding();
+        services.TryAddSingleton(sp => (sp.GetService<IConfiguration>()?.GetSection(ControlOptions.Section).Get<ControlOptions>()
+            ?? new ControlOptions()).Validate());
+        services.TryAddSingleton<DriveSessions>();
+        services.AddHostedService(sp => sp.GetRequiredService<DriveSessions>());
+        services.AddTransient<IStartupFilter, DriveWebSocketsStartupFilter>();
     }
 }
 
@@ -142,5 +170,6 @@ public sealed class BowireControlEndpointContribution : IBowireEndpointContribut
         ArgumentNullException.ThrowIfNull(endpoints);
         var group = string.IsNullOrEmpty(basePath) ? endpoints : endpoints.MapGroup(basePath);
         group.MapGrpcService<ControlGrpcService>();
+        DriveSocket.Map(endpoints, basePath);
     }
 }

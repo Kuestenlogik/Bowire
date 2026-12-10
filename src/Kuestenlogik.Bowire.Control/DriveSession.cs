@@ -28,6 +28,7 @@ internal sealed class DriveSession : IAsyncDisposable
     private ITimer? _watchdog;
     private Task _deadMan = Task.CompletedTask;
     private bool _armed;
+    private bool _checked;
     private bool _disposed;
     private long _sequence;
 
@@ -55,9 +56,31 @@ internal sealed class DriveSession : IAsyncDisposable
     /// <exception cref="BowireInvocationException">InvalidInput naming the first binding that cannot work.</exception>
     public async Task OpenAsync(CancellationToken ct)
     {
-        foreach (var binding in _bindings) Check(binding);
+        Validate();
         foreach (var key in _bindings.Select(b => (b.Service, b.Method)).Distinct())
             _channels[key] = await _openChannel(key.Service, key.Method, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Checks every binding without opening anything.</summary>
+    /// <exception cref="BowireInvocationException">InvalidInput naming the first binding that cannot work.</exception>
+    public void Validate()
+    {
+        if (_checked) return;
+        foreach (var binding in _bindings) Check(binding);
+        _checked = true;
+    }
+
+    /// <summary>
+    /// What each binding drives: server, service, method and the value at its
+    /// target key path. Two sessions never drive the same target.
+    /// </summary>
+    public IReadOnlyList<string> Targets()
+    {
+        Validate();
+        return [.. _bindings
+            .Select(b => string.Join('\u001f', ServerUrl, b.Service, b.Method,
+                b.TargetKeyPath is { } key ? ControlTemplate.Read(b.Template, key) : ""))
+            .Distinct(StringComparer.Ordinal)];
     }
 
     /// <summary>Start sending; also starts the dead-man watch.</summary>

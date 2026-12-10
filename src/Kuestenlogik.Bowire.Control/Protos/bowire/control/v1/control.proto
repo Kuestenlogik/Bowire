@@ -123,6 +123,8 @@ message DriveOpen {
   // The target server, as the workbench's invocations name it.
   string server_url = 1;
   repeated ControlBinding bindings = 2;
+  // The protocol plugin to send through; empty to let the server pick, as an invoke does.
+  string protocol = 3;
 }
 
 message DriveInput {

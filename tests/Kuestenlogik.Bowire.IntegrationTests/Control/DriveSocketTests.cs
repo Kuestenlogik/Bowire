@@ -1,0 +1,330 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.WebSockets;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Kuestenlogik.Bowire.Control;
+using Kuestenlogik.Bowire.Invocation;
+using Kuestenlogik.Bowire.Models;
+using Kuestenlogik.Bowire.Plugins;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Kuestenlogik.Bowire.IntegrationTests.Control;
+
+/// <summary>
+/// #1185: the Drive stream over its WebSocket form against a plugin whose
+/// channels record what they get. Time is a <see cref="FakeTimeProvider"/>;
+/// every wait is for a message or a recorded event.
+/// </summary>
+public sealed class DriveSocketTests
+{
+    private sealed class Recorder
+    {
+        public ConcurrentQueue<string> Log { get; } = new();
+        public TaskCompletionSource Closed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Completes when the log holds <paramref name="count"/> entries.</summary>
+        public Task Reached(int count)
+        {
+            var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_waiters) _waiters.Add((count, reached));
+            Check();
+            return reached.Task;
+        }
+
+        public void Add(string entry)
+        {
+            Log.Enqueue(entry);
+            Check();
+        }
+
+        private readonly List<(int Count, TaskCompletionSource Done)> _waiters = [];
+
+        private void Check()
+        {
+            lock (_waiters)
+            {
+                foreach (var waiter in _waiters.Where(w => Log.Count >= w.Count).ToList())
+                {
+                    waiter.Done.TrySetResult();
+                    _waiters.Remove(waiter);
+                }
+            }
+        }
+
+        public List<double> Values() => [.. Log
+            .Where(l => l.StartsWith('{'))
+            .Select(l => JsonNode.Parse(l)!["Axis"]!["Value"]!.GetValue<double>())];
+    }
+
+    private sealed class RecordingPlugin(Recorder recorder) : IBowireProtocol
+    {
+        public Exception? RefuseOpen { get; init; }
+        public string Id => "fake";
+        public string Name => "fake";
+        public string IconSvg => "<svg/>";
+
+        public Task<List<BowireServiceInfo>> DiscoverAsync(string serverUrl, bool showInternalServices, CancellationToken ct = default)
+            => Task.FromResult(new List<BowireServiceInfo>());
+
+        public Task<InvokeResult> InvokeAsync(string serverUrl, string service, string method, List<string> jsonMessages,
+            bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
+            => throw new NotSupportedException();
+
+        public IAsyncEnumerable<string> InvokeStreamAsync(string serverUrl, string service, string method,
+            List<string> jsonMessages, bool showInternalServices, Dictionary<string, string>? metadata = null,
+            CancellationToken ct = default)
+            => throw new NotSupportedException();
+
+        public Task<IBowireChannel?> OpenChannelAsync(string serverUrl, string service, string method,
+            bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
+        {
+            if (RefuseOpen is { } refused) throw refused;
+            return Task.FromResult<IBowireChannel?>(new RecordingChannel(recorder));
+        }
+    }
+
+    private sealed class RecordingChannel(Recorder recorder) : IBowireChannel
+    {
+        private int _sent;
+        public string Id => "rec";
+        public bool IsClientStreaming => true;
+        public bool IsServerStreaming => false;
+        public int SentCount => _sent;
+        public bool IsClosed { get; private set; }
+        public long ElapsedMs => 0;
+
+        public Task<bool> SendAsync(string jsonMessage, CancellationToken ct = default)
+        {
+            Interlocked.Increment(ref _sent);
+            recorder.Add(jsonMessage);
+            return Task.FromResult(true);
+        }
+
+        public Task CloseAsync(CancellationToken ct = default)
+        {
+            IsClosed = true;
+            recorder.Add("close");
+            return Task.CompletedTask;
+        }
+
+        public async IAsyncEnumerable<string> ReadResponsesAsync([EnumeratorCancellation] CancellationToken ct = default)
+        {
+            await Task.CompletedTask;
+            yield break;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            recorder.Closed.TrySetResult();
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class Host(WebApplication app, FakeTimeProvider time) : IAsyncDisposable
+    {
+        public WebApplication App => app;
+        public FakeTimeProvider Time => time;
+        public Uri Drive => new UriBuilder(app.Urls.First()) { Scheme = "ws", Path = "/bowire/api/v1/control/drive" }.Uri;
+        public ValueTask DisposeAsync() => app.DisposeAsync();
+    }
+
+    private static async Task<Host> StartAsync(IBowireProtocol plugin)
+    {
+        _ = typeof(BowireControlServiceContribution).Assembly;
+        var time = new FakeTimeProvider();
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, 0));
+        builder.Services.AddBowire();
+        builder.Services.AddSingleton<TimeProvider>(time);
+        var app = builder.Build();
+        app.MapBowire("/bowire");
+        var registry = new BowireProtocolRegistry();
+        registry.Register(plugin);
+        app.Services.GetRequiredService<BowireHostRegistry>().Set(registry);
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        return new Host(app, time);
+    }
+
+    private const string Open = """
+        {"open":{"serverUrl":"http://twin.example","bindings":[{"id":"lift","input":"axis.1","service":"HidJoystick","method":"ReportAxis",
+        "template":"{\"Axis\":{\"KeyAxisIndex\":3,\"Value\":0}}","valuePath":"Axis.Value","min":-1,"max":1,"neutral":0,"deadMan":true,
+        "targetKeyPath":"Axis.KeyAxisIndex"}]}}
+        """;
+
+    private static async Task<ClientWebSocket> Connect(Host host, string? origin = null)
+    {
+        var socket = new ClientWebSocket();
+        if (origin is not null) socket.Options.SetRequestHeader("Origin", origin);
+        await socket.ConnectAsync(host.Drive, TestContext.Current.CancellationToken);
+        return socket;
+    }
+
+    private static Task Send(ClientWebSocket socket, string json)
+        => socket.SendAsync(Encoding.UTF8.GetBytes(json), WebSocketMessageType.Text, true, TestContext.Current.CancellationToken);
+
+    /// <summary>The next text frame, or null with the close status when the server closed.</summary>
+    private static async Task<(JsonElement? Message, int? Close)> Next(ClientWebSocket socket)
+    {
+        var buffer = new byte[64 * 1024];
+        using var text = new MemoryStream();
+        WebSocketReceiveResult result;
+        do
+        {
+            result = await socket.ReceiveAsync(buffer, TestContext.Current.CancellationToken);
+            await text.WriteAsync(buffer.AsMemory(0, result.Count), TestContext.Current.CancellationToken);
+        }
+        while (!result.EndOfMessage);
+        if (result.MessageType == WebSocketMessageType.Close) return (null, (int?)result.CloseStatus);
+        return (JsonDocument.Parse(text.ToArray()).RootElement.Clone(), null);
+    }
+
+    /// <summary>Reads frames until one has <paramref name="kind"/>.</summary>
+    private static async Task<JsonElement> Until(ClientWebSocket socket, string kind)
+    {
+        while (true)
+        {
+            var (message, close) = await Next(socket);
+            Assert.True(message.HasValue, $"Closed with {close} before '{kind}'.");
+            if (message.Value.TryGetProperty(kind, out var value)) return value;
+        }
+    }
+
+    private static async Task<ClientWebSocket> Flying(Host host, double value = 0.5)
+    {
+        var socket = await Connect(host);
+        await Send(socket, Open);
+        await Until(socket, "opened");
+        await Send(socket, """{"arm":{}}""");
+        await Send(socket, $$$"""{"input":{"bindingId":"lift","value":{{{value.ToString(System.Globalization.CultureInfo.InvariantCulture)}}}}}""");
+        await Until(socket, "sent");
+        return socket;
+    }
+
+    [Fact]
+    public async Task Drive_OverTheWebSocket_SendsTheFilledTemplate()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+
+        using var socket = await Flying(host, 0.5);
+
+        Assert.Equal("""{"Axis":{"KeyAxisIndex":3,"Value":0.5}}""", Assert.Single(recorder.Log));
+    }
+
+    [Fact]
+    public async Task Drive_ClientDisconnects_SendsNeutralThenClosesThePluginChannel()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+        var socket = await Flying(host, 0.5);
+
+        socket.Abort();
+        socket.Dispose();
+        await recorder.Closed.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal([0.5, 0], recorder.Values());
+        Assert.Equal("close", recorder.Log.Last());
+    }
+
+    [Fact]
+    public async Task Drive_CloseMessage_SendsNeutralAndEndsWithDone()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+        using var socket = await Flying(host, 0.5);
+
+        await Send(socket, """{"close":{}}""");
+
+        Assert.Equal("close", (await Until(socket, "neutralised")).GetProperty("cause").GetString());
+        await Until(socket, "done");
+        Assert.Equal([0.5, 0], recorder.Values());
+    }
+
+    [Fact]
+    public async Task Drive_NoHeartbeat_SendsNeutral()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+        using var socket = await Flying(host, 0.7);
+
+        host.Time.Advance(TimeSpan.FromMilliseconds(251));
+
+        Assert.Equal("dead_man", (await Until(socket, "neutralised")).GetProperty("cause").GetString());
+        Assert.Equal([0.7, 0], recorder.Values());
+    }
+
+    [Fact]
+    public async Task Drive_ASecondSessionOnTheSameTarget_IsRefusedAsBusy_AndTheFirstKeepsDriving()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+        using var first = await Flying(host, 0.5);
+
+        using var second = await Connect(host);
+        await Send(second, Open);
+        var (status, _) = await Next(second);
+        var (_, close) = await Next(second);
+
+        Assert.Equal(4009, close);
+        Assert.Contains("CONTROL_TARGET_BUSY", status!.Value.GetRawText(), StringComparison.Ordinal);
+        await Send(first, """{"input":{"bindingId":"lift","value":0.25}}""");
+        await Until(first, "sent");
+        Assert.Equal([0.5, 0.25], recorder.Values());
+    }
+
+    [Fact]
+    public async Task Drive_HostShutdown_SendsNeutralOnEveryDeadManBinding()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+        using var socket = await Flying(host, 0.6);
+
+        var stopping = host.App.StopAsync(TestContext.Current.CancellationToken);
+        // Before the server stops and drops the socket, not as its lost-stream aftermath.
+        Assert.Equal("shutdown", (await Until(socket, "neutralised")).GetProperty("cause").GetString());
+        await stopping;
+
+        Assert.Equal([0.6, 0], recorder.Values());
+    }
+
+    [Fact]
+    public async Task Drive_APluginThatRefusesSending_ClosesWithFailedPrecondition()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder)
+        {
+            RefuseOpen = new BowireInvocationException(BowireInvocationFailure.Refused, "Sending is off for connection 'twin'."),
+        });
+        using var socket = await Connect(host);
+
+        await Send(socket, Open);
+        var (status, _) = await Next(socket);
+        var (_, close) = await Next(socket);
+
+        Assert.Equal(4009, close);
+        Assert.Contains("Sending is off", status!.Value.GetRawText(), StringComparison.Ordinal);
+        Assert.Empty(recorder.Log);
+    }
+
+    [Fact]
+    public async Task Drive_FromAForeignOrigin_IsRefused()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+
+        var ex = await Assert.ThrowsAsync<WebSocketException>(() => Connect(host, "http://evil.example"));
+
+        Assert.Contains("403", ex.Message, StringComparison.Ordinal);
+    }
+}
