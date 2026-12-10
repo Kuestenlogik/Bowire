@@ -1,0 +1,167 @@
+// #1185 — the drive client: one WebSocket to /api/v1/control/drive, a
+// heartbeat at the server's heartbeat_ms, input through the rate limit,
+// release and close, and a page sent to the background closes the drive.
+// WebSocket, timers, clock and document are fakes handed in as host names.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { compileFragment } from './_load-fragment.mjs';
+
+const load = compileFragment(
+    '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-client.js',
+    ['config', 'WebSocket', 'location', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'document', 'Date'],
+    `
+    function bowireControlLimiter(intervalMs, now) {
+        var last = null, pending = null, at = -Infinity;
+        return {
+            offer: function (v) { if (now() - at >= intervalMs) { at = now(); last = v; pending = null; return v; } pending = v; return null; },
+            flush: function () { if (pending === null) return null; var v = pending; pending = null; at = now(); last = v; return v; },
+            reset: function () { last = null; pending = null; at = -Infinity; },
+        };
+    }
+    return { open: bowireOpenDrive };
+`);
+
+function rig() {
+    const sockets = [];
+    class FakeWebSocket {
+        constructor(url) { this.url = url; this.sent = []; this.readyState = 0; sockets.push(this); }
+        send(text) { this.sent.push(JSON.parse(text)); }
+        close(code) { this.closedWith = code; }
+        serverOpen() { this.readyState = 1; this.onopen && this.onopen(); }
+        serverSays(obj) { this.onmessage && this.onmessage({ data: JSON.stringify(obj) }); }
+        serverCloses(code, reason) { this.onclose && this.onclose({ code, reason: reason || '' }); }
+    }
+    const intervals = [];
+    const timeouts = [];
+    const listeners = {};
+    let now = 0;
+    const doc = {
+        visibilityState: 'visible',
+        addEventListener(name, fn) { (listeners[name] ||= []).push(fn); },
+        removeEventListener(name, fn) { listeners[name] = (listeners[name] || []).filter(f => f !== fn); },
+    };
+    const api = load({
+        config: { prefix: '/bowire' },
+        WebSocket: FakeWebSocket,
+        location: { protocol: 'http:', host: 'localhost:5180' },
+        setInterval: (fn, ms) => { intervals.push({ fn, ms, live: true }); return intervals.length - 1; },
+        clearInterval: (id) => { if (intervals[id]) intervals[id].live = false; },
+        setTimeout: (fn, ms) => { timeouts.push({ fn, ms, live: true }); return timeouts.length - 1; },
+        clearTimeout: (id) => { if (timeouts[id]) timeouts[id].live = false; },
+        document: doc,
+        Date: { now: () => now },
+    });
+    return {
+        api, sockets, intervals, timeouts, doc,
+        advance(ms) { now += ms; },
+        hide() { doc.visibilityState = 'hidden'; (listeners.visibilitychange || []).forEach(f => f()); },
+        listenerCount: () => (listeners.visibilitychange || []).length,
+    };
+}
+
+const bindings = [{ id: 'lift', input: 'axis.1', service: 'HidJoystick', method: 'ReportAxis',
+    template: '{"Axis":{"KeyAxisIndex":3,"Value":0}}', valuePath: 'Axis.Value', min: -1, max: 1, neutral: 0, deadMan: true }];
+
+function opened(r, handlers) {
+    const drive = r.api.open('http://twin', bindings, handlers || {}, { protocol: 'onboardapi' });
+    const socket = r.sockets[0];
+    socket.serverOpen();
+    socket.serverSays({ opened: { deadManMs: 250, heartbeatMs: 80, sendIntervalMs: 50 } });
+    return { drive, socket };
+}
+
+test('the first message opens the drive with the bindings, on the drive route', () => {
+    const r = rig();
+    const { socket } = opened(r);
+    assert.equal(socket.url, 'ws://localhost:5180/bowire/api/v1/control/drive');
+    assert.deepEqual(socket.sent[0], { open: { serverUrl: 'http://twin', bindings, protocol: 'onboardapi' } });
+});
+
+test('heartbeats run at the heartbeat the server named', () => {
+    const r = rig();
+    const { socket } = opened(r);
+    const beat = r.intervals.find(i => i.live);
+    assert.equal(beat.ms, 80);
+    beat.fn();
+    beat.fn();
+    assert.deepEqual(socket.sent.filter(m => m.heartbeat), [{ heartbeat: {} }, { heartbeat: {} }]);
+});
+
+test('input goes through the rate limit; the held-back value leaves on the timer', () => {
+    const r = rig();
+    const { drive, socket } = opened(r);
+    drive.arm();
+    drive.input('lift', 0.2);
+    r.advance(10);
+    drive.input('lift', 0.4);
+    assert.deepEqual(socket.sent.filter(m => m.input).map(m => m.input.value), [0.2]);
+    const timer = r.timeouts.find(t => t.live);
+    assert.equal(timer.ms, 50);
+    r.advance(50);
+    timer.fn();
+    assert.deepEqual(socket.sent.filter(m => m.input).map(m => m.input.value), [0.2, 0.4]);
+});
+
+test('release sends release and forgets the held-back value', () => {
+    const r = rig();
+    const { drive, socket } = opened(r);
+    drive.arm();
+    drive.input('lift', 0.2);
+    drive.input('lift', 0.4);
+    drive.release();
+    r.timeouts.filter(t => t.live).forEach(t => t.fn());
+    assert.deepEqual(socket.sent.filter(m => m.input).map(m => m.input.value), [0.2]);
+    assert.ok(socket.sent.some(m => m.release));
+    assert.ok(socket.sent.some(m => m.arm));
+});
+
+test('a page sent to the background closes the drive', () => {
+    const r = rig();
+    const { socket } = opened(r);
+    r.hide();
+    assert.ok(socket.sent.some(m => m.close));
+    assert.equal(r.intervals.filter(i => i.live).length, 0);
+    assert.equal(r.listenerCount(), 0);
+});
+
+test('a socket that drops before done reports the drive lost', () => {
+    const r = rig();
+    let lost = 0;
+    const { socket } = opened(r, { onLost: () => { lost++; } });
+    socket.serverCloses(1006);
+    assert.equal(lost, 1);
+    assert.equal(r.intervals.filter(i => i.live).length, 0);
+});
+
+test('a failure status ends the drive with that error, not as lost', () => {
+    const r = rig();
+    let error = null;
+    let lost = 0;
+    const drive = r.api.open('http://twin', bindings, { onError: (e) => { error = e; }, onLost: () => { lost++; } });
+    const socket = r.sockets[0];
+    socket.serverOpen();
+    socket.serverSays({ code: 9, message: 'Another control panel is driving this target.',
+        details: [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'CONTROL_TARGET_BUSY', domain: 'bowire.dev' }] });
+    socket.serverCloses(4009, 'busy');
+    assert.equal(error.reason, 'CONTROL_TARGET_BUSY');
+    assert.equal(lost, 0);
+    void drive;
+});
+
+test('server messages reach their handlers', () => {
+    const r = rig();
+    const seen = [];
+    const { socket } = opened(r, {
+        onSent: (s) => seen.push(['sent', s.bindingId, s.sequence]),
+        onRejected: (x) => seen.push(['rejected', x.bindingId, x.code]),
+        onNeutralised: (cause) => seen.push(['neutralised', cause]),
+        onDone: () => seen.push(['done']),
+    });
+    socket.serverSays({ sent: { bindingId: 'lift', sequence: '4' } });
+    socket.serverSays({ rejected: { bindingId: 'lift', code: 'REFUSED', message: 'off' } });
+    socket.serverSays({ neutralised: { cause: 'dead_man' } });
+    socket.serverSays({ done: {} });
+    socket.serverCloses(1000);
+    assert.deepEqual(seen, [['sent', 'lift', 4], ['rejected', 'lift', 'REFUSED'], ['neutralised', 'dead_man'], ['done']]);
+});

@@ -26,6 +26,14 @@
     <Protobuf Include="Protos\bowire\control\v1\control.proto" GrpcServices="Server" ProtoRoot="Protos" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The workbench side, stitched into the workbench bundle like every
+         *.wwwroot.js.*.js resource: input math, the drive client, the rail. -->
+    <EmbeddedResource Include="wwwroot\js\control-input.js"
+                      LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-input.js" />
+    <EmbeddedResource Include="wwwroot\js\control-client.js"
+                      LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-client.js" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.Tests" />
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.IntegrationTests" />
   </ItemGroup>

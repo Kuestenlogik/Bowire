@@ -1,0 +1,130 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+// #1185 — the drive client: one WebSocket to bowire.control.v1.Control/Drive.
+// The server sends to the target; this side streams input values and a
+// heartbeat. Missing heartbeats, a dropped socket or a closed tab end in the
+// server's dead man; a page sent to the background closes the drive itself.
+
+/**
+ * Open a drive. handlers: onOpened(opened), onSent({bindingId, sequence}),
+ * onRejected({bindingId, code, reason, message}), onNeutralised(cause),
+ * onDone(), onError(BowireCallError), onLost(). opts: { protocol }.
+ * Returns { input(bindingId, value), arm(), release(), close() }.
+ */
+function bowireOpenDrive(serverUrl, bindings, handlers, opts) {
+    handlers = handlers || {};
+    opts = opts || {};
+    var scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    var socket = new WebSocket(scheme + location.host + config.prefix + '/api/v1/control/drive');
+    var open = { serverUrl: serverUrl, bindings: bindings };
+    if (opts.protocol) open.protocol = opts.protocol;
+    var queue = [{ open: open }];
+    var isOpen = false;
+    var ended = false;
+    var finished = false;
+    var status = null;
+    var heartbeat = null;
+    var intervalMs = 50;
+    var limiters = {};
+    var timers = {};
+
+    function post(message) {
+        if (ended) return;
+        if (isOpen) socket.send(JSON.stringify(message));
+        else queue.push(message);
+    }
+
+    function stop() {
+        if (heartbeat !== null) { clearInterval(heartbeat); heartbeat = null; }
+        for (var id in timers) clearTimeout(timers[id]);
+        timers = {};
+        document.removeEventListener('visibilitychange', onVisibility);
+    }
+
+    function onVisibility() {
+        if (document.visibilityState === 'hidden') close();
+    }
+
+    function close() {
+        post({ close: {} });
+        stop();
+    }
+
+    function limiterFor(bindingId) {
+        if (!limiters[bindingId]) limiters[bindingId] = bowireControlLimiter(intervalMs, function () { return Date.now(); });
+        return limiters[bindingId];
+    }
+
+    function sendInput(bindingId, value) {
+        post({ input: { bindingId: bindingId, value: value } });
+    }
+
+    document.addEventListener('visibilitychange', onVisibility);
+
+    socket.onopen = function () {
+        isOpen = true;
+        for (var i = 0; i < queue.length; i++) socket.send(JSON.stringify(queue[i]));
+        queue = [];
+    };
+
+    socket.onmessage = function (event) {
+        var obj;
+        try { obj = JSON.parse(event.data); } catch (e) { return; }
+        if (_invokeIsStatus(obj)) { status = obj; return; }
+        if (obj.opened) {
+            intervalMs = Number(obj.opened.sendIntervalMs) || intervalMs;
+            var beatMs = Number(obj.opened.heartbeatMs) || 0;
+            if (beatMs > 0 && heartbeat === null && !ended) {
+                heartbeat = setInterval(function () { post({ heartbeat: {} }); }, beatMs);
+            }
+            if (handlers.onOpened) handlers.onOpened(obj.opened);
+        } else if (obj.sent) {
+            if (handlers.onSent) handlers.onSent({ bindingId: obj.sent.bindingId, sequence: Number(obj.sent.sequence) || 0 });
+        } else if (obj.rejected) {
+            var r = obj.rejected;
+            if (handlers.onRejected) handlers.onRejected({ bindingId: r.bindingId, code: r.code, reason: r.reason || r.code, message: r.message || '' });
+        } else if (obj.neutralised) {
+            if (handlers.onNeutralised) handlers.onNeutralised(obj.neutralised.cause);
+        } else if (obj.done) {
+            finished = true;
+            if (handlers.onDone) handlers.onDone();
+        }
+    };
+
+    socket.onclose = function (event) {
+        isOpen = false;
+        ended = true;
+        stop();
+        if (event.code >= 4000) {
+            if (handlers.onError) handlers.onError(status
+                ? _invokeErrorFromStatus(status, null)
+                : new BowireCallError(event.code - 4000, event.reason || '', null, {}, null));
+        } else if (!finished) {
+            if (handlers.onLost) handlers.onLost();
+        }
+    };
+
+    return {
+        input: function (bindingId, value) {
+            var limiter = limiterFor(bindingId);
+            var now = limiter.offer(value);
+            if (now !== null) { sendInput(bindingId, now); return; }
+            if (timers[bindingId] === undefined) {
+                timers[bindingId] = setTimeout(function () {
+                    delete timers[bindingId];
+                    var held = limiter.flush();
+                    if (held !== null) sendInput(bindingId, held);
+                }, intervalMs);
+            }
+        },
+        arm: function () { post({ arm: {} }); },
+        release: function () {
+            for (var id in timers) clearTimeout(timers[id]);
+            timers = {};
+            for (var key in limiters) limiters[key].reset();
+            post({ release: {} });
+        },
+        close: close,
+    };
+}
