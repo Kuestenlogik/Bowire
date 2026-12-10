@@ -71,6 +71,7 @@
     <Project Path="tests/Kuestenlogik.Bowire.Catalogue.Agent.Tests/Kuestenlogik.Bowire.Catalogue.Agent.Tests.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.Bundle.Workbench/Kuestenlogik.Bowire.Bundle.Workbench.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.Compose/Kuestenlogik.Bowire.Compose.csproj" />
+    <Project Path="src/Kuestenlogik.Bowire.Control/Kuestenlogik.Bowire.Control.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.Contracts/Kuestenlogik.Bowire.Contracts.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.Recordings/Kuestenlogik.Bowire.Recordings.csproj" />
     <Project Path="src/Kuestenlogik.Bowire.Flows/Kuestenlogik.Bowire.Flows.csproj" />

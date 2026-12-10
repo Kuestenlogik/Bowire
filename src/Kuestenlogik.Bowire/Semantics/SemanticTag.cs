@@ -168,4 +168,17 @@ public static class BuiltInSemanticTags
     /// viewer draws it as a graph.
     /// </summary>
     public static SemanticTag TopologyGraph { get; } = new("topology.graph");
+
+    // ------------------------------------------------------------
+    // Control (#1185): fields a control panel can drive.
+    // ------------------------------------------------------------
+
+    /// <summary>
+    /// A number a control panel input drives, such as a joystick axis value
+    /// or a zoom level. The binding gives its range.
+    /// </summary>
+    public static SemanticTag ControlAxis { get; } = new("control.axis");
+
+    /// <summary>A field a control panel button drives (pressed or released).</summary>
+    public static SemanticTag ControlButton { get; } = new("control.button");
 }

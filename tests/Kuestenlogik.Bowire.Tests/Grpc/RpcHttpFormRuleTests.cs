@@ -25,6 +25,7 @@ public sealed class RpcHttpFormRuleTests
     private static readonly Dictionary<string, string> s_exceptions = new(StringComparer.Ordinal)
     {
         ["bowire.invoke.v1.Invoke/Channel"] = "WebSocket form at {basePath}/api/v1/channel (ChannelSocket)",
+        ["bowire.control.v1.Control/Drive"] = "WebSocket form at {basePath}/api/v1/control/drive (DriveSocket)",
     };
 
     public static IEnumerable<FileDescriptor> BowireProtoFiles()
@@ -71,6 +72,7 @@ public sealed class RpcHttpFormRuleTests
         // At least the Interop and DataSets services; an empty scan must not pass.
         Assert.Contains(files, f => f.Package == "bowire.interop.v1");
         Assert.Contains(files, f => f.Package == "bowire.datasets.v1");
+        Assert.Contains(files, f => f.Package == "bowire.control.v1");
         // Each stated exception names an rpc that exists, so a renamed rpc does not keep a stale pass.
         foreach (var id in s_exceptions.Keys)
         {

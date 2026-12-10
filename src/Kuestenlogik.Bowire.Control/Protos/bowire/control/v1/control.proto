@@ -1,0 +1,178 @@
+// Copyright 2026 Küstenlogik
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package bowire.control.v1;
+
+option csharp_namespace = "Kuestenlogik.Bowire.Control.V1";
+
+import "google/api/annotations.proto";
+
+// The control panel (#1185): on-screen inputs bound to method calls.
+//
+// The browser never sends to the target itself. It opens one Drive session
+// and streams input values and a heartbeat; the server fills each binding's
+// request template and sends it through the invocation pipeline, with the
+// same rights, audit and errors as any channel send. The dead man lives on
+// the server: when the heartbeat stops, the stream is lost or the host shuts
+// down, every dead-man binding gets its neutral value.
+service Control {
+  // The presets every protocol plugin ships, ordered by (plugin_id, id).
+  // AIP-158 paging; the token names the last (plugin_id, id) seen.
+  rpc ListPresets(ListPresetsRequest) returns (ListPresetsResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/control/presets"
+    };
+  }
+
+  // The workspace's saved bindings; an empty document when none are saved.
+  rpc GetBindings(GetBindingsRequest) returns (BindingDocument) {
+    option (google.api.http) = {
+      get: "/api/v1/control/bindings"
+    };
+  }
+
+  // Save the workspace's bindings. Refused with FAILED_PRECONDITION, reason
+  // REVISION_CONFLICT, when expected_revision is not the stored revision.
+  rpc SaveBindings(SaveBindingsRequest) returns (BindingDocument) {
+    option (google.api.http) = {
+      put: "/api/v1/control/bindings"
+      body: "*"
+    };
+  }
+
+  // One drive session. The first client message is open; the server answers
+  // opened, then sent / rejected per input, neutralised when it sends neutral
+  // values, and done last. HTTP form: a WebSocket at /api/v1/control/drive
+  // carrying these messages as JSON.
+  rpc Drive(stream DriveClientMessage) returns (stream DriveServerMessage);
+}
+
+// One input bound to one method call.
+message ControlBinding {
+  string id = 1;
+  // stick.x, stick.y, axis.1..axis.4, slider.1..slider.4, button.1..button.4.
+  string input = 2;
+  string service = 3;
+  string method = 4;
+  // The request as a JSON object.
+  string template = 5;
+  // Dotted path of the field the value goes into, e.g. "Axis.Value".
+  string value_path = 6;
+  double min = 7;
+  double max = 8;
+  double neutral = 9;
+  // True for a control that springs back: neutral is sent when the panel goes quiet.
+  bool dead_man = 10;
+  // Dotted path of the field that tells targets apart, e.g. "Axis.KeyAxisIndex"; empty when the method is the target.
+  string target_key_path = 11;
+}
+
+message ControlPreset {
+  // The plugin that ships it.
+  string plugin_id = 1;
+  string id = 2;
+  string display_name = 3;
+  repeated ControlBinding bindings = 4;
+}
+
+message ListPresetsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListPresetsResponse {
+  repeated ControlPreset presets = 1;
+  string next_page_token = 2;
+}
+
+message GetBindingsRequest {
+  string workspace_id = 1;
+  string storage_root = 2;
+}
+
+message BindingDocument {
+  repeated ControlBinding bindings = 1;
+  // The preset the bindings started from, if any.
+  string preset_id = 2;
+  // Increases with every save; 0 when nothing is saved.
+  int64 revision = 3;
+}
+
+message SaveBindingsRequest {
+  string workspace_id = 1;
+  string storage_root = 2;
+  BindingDocument document = 3;
+  // The revision the client loaded; 0 for a first save.
+  int64 expected_revision = 4;
+}
+
+message DriveClientMessage {
+  oneof kind {
+    DriveOpen open = 1;
+    DriveInput input = 2;
+    DriveHeartbeat heartbeat = 3;
+    DriveArm arm = 4;
+    DriveRelease release = 5;
+    DriveClose close = 6;
+  }
+}
+
+message DriveOpen {
+  // The target server, as the workbench's invocations name it.
+  string server_url = 1;
+  repeated ControlBinding bindings = 2;
+}
+
+message DriveInput {
+  string binding_id = 1;
+  // The value in the binding's range; the server clamps it.
+  double value = 2;
+}
+
+message DriveHeartbeat {}
+
+// Start sending; also needed again after the dead man has fired.
+message DriveArm {}
+
+// The user let go: neutral on every dead-man binding.
+message DriveRelease {}
+
+message DriveClose {}
+
+message DriveServerMessage {
+  oneof kind {
+    DriveOpened opened = 1;
+    DriveSent sent = 2;
+    DriveRejected rejected = 3;
+    DriveNeutralised neutralised = 4;
+    DriveDone done = 5;
+  }
+}
+
+message DriveOpened {
+  int32 dead_man_ms = 1;
+  int32 heartbeat_ms = 2;
+  int32 send_interval_ms = 3;
+}
+
+message DriveSent {
+  string binding_id = 1;
+  int64 sequence = 2;
+}
+
+message DriveRejected {
+  string binding_id = 1;
+  // The InvokeStatus name, e.g. INVALID_INPUT or REFUSED.
+  string code = 2;
+  string reason = 3;
+  string message = 4;
+}
+
+message DriveNeutralised {
+  // release, dead_man, close, stream_lost or shutdown.
+  string cause = 1;
+}
+
+message DriveDone {}

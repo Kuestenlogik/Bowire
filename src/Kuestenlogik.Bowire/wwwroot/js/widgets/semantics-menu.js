@@ -50,7 +50,9 @@
         'timeseries.value',
         'table.row-array',
         'trace.parent',
-        'topology.graph'
+        'topology.graph',
+        'control.axis',
+        'control.button'
     ];
 
     /**
