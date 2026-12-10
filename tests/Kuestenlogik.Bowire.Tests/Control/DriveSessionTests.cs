@@ -391,6 +391,24 @@ public sealed class DriveSessionTests
     }
 
     [Fact]
+    public async Task InputOfferedWhileDisarmed_IsNotSentAfterArmingAgain()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0), Axis("pitch", 1, "stick.y"));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+        rig.Time.Advance(TimeSpan.FromMilliseconds(251));
+        await session.Idle();
+
+        await session.InputAsync("roll", 0.8);
+        session.Arm();
+        await session.InputAsync("pitch", 0.1);
+
+        Assert.Equal([0], rig.Values(0));
+        Assert.Equal([0, 0.1], rig.Values(1));
+    }
+
+    [Fact]
     public void Options_AHeartbeatNotBelowTheDeadMan_IsRejected()
     {
         Assert.Throws<ArgumentException>(() => new ControlOptions(DeadManMs: 250, HeartbeatMs: 250, SendIntervalMs: 50).Validate());
