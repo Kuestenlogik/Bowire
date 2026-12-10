@@ -12,16 +12,10 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.15 — A control panel drives a target live *(due 2027-07-12)*
 
-**6/12 done** · 6 backlog
+**6/6 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [1176](https://github.com/Kuestenlogik/Bowire/issues/1176) | Bowire | [Scripts: ctx.deadline.setSeconds has no effect on the call](#issue-kuestenlogik-bowire-1176) | ⬜ Backlog |  |
-| [1177](https://github.com/Kuestenlogik/Bowire/issues/1177) | Bowire | [gRPC plugin: the Connect transport sends no Connect-Timeout-Ms](#issue-kuestenlogik-bowire-1177) | ⬜ Backlog |  |
-| [1178](https://github.com/Kuestenlogik/Bowire/issues/1178) | Bowire | [NATS JetStream tests time out under heavy load on a non-English Windows time zone](#issue-kuestenlogik-bowire-1178) | ⬜ Backlog |  |
-| [1180](https://github.com/Kuestenlogik/Bowire/issues/1180) | Bowire | [TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load](#issue-kuestenlogik-bowire-1180) | ⬜ Backlog |  |
-| [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
-| [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
 | [1179](https://github.com/Kuestenlogik/Bowire/issues/1179) | Bowire | [RecordingWatcherTests.OnInvalidJson_KeepsPreviousInMemory waits with fixed delays and fails under full-suite load](#issue-kuestenlogik-bowire-1179) | ✅ Done |  |
 | [1185](https://github.com/Kuestenlogik/Bowire/issues/1185) | Bowire | [Control panel: an on-screen stick bound to method calls, with a dead man](#issue-kuestenlogik-bowire-1185) | ✅ Done |  |
 | [1186](https://github.com/Kuestenlogik/Bowire/issues/1186) | Bowire | [Control panel: several named cockpits per workspace, one of them the default](#issue-kuestenlogik-bowire-1186) | ✅ Done |  |
@@ -31,7 +25,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.16 — Live identity providers, macOS, reach *(due 2027-07-11)*
 
-**0/9 done** · 9 backlog
+**0/15 done** · 15 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -44,6 +38,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
 | [1175](https://github.com/Kuestenlogik/Bowire/issues/1175) | Bowire | [A script can run close to twice its time budget and still succeed](#issue-kuestenlogik-bowire-1175) | ⬜ Backlog |  |
+| [1176](https://github.com/Kuestenlogik/Bowire/issues/1176) | Bowire | [Scripts: ctx.deadline.setSeconds has no effect on the call](#issue-kuestenlogik-bowire-1176) | ⬜ Backlog |  |
+| [1177](https://github.com/Kuestenlogik/Bowire/issues/1177) | Bowire | [gRPC plugin: the Connect transport sends no Connect-Timeout-Ms](#issue-kuestenlogik-bowire-1177) | ⬜ Backlog |  |
+| [1178](https://github.com/Kuestenlogik/Bowire/issues/1178) | Bowire | [NATS JetStream tests time out under heavy load on a non-English Windows time zone](#issue-kuestenlogik-bowire-1178) | ⬜ Backlog |  |
+| [1180](https://github.com/Kuestenlogik/Bowire/issues/1180) | Bowire | [TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load](#issue-kuestenlogik-bowire-1180) | ⬜ Backlog |  |
+| [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
+| [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -176,30 +176,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.15 — A control panel drives a target live *(due 2027-07-12)*
 
-#### <a id="issue-kuestenlogik-bowire-1176"></a>⬜ Backlog · [#1176](https://github.com/Kuestenlogik/Bowire/issues/1176) Scripts: ctx.deadline.setSeconds has no effect on the call
-
-Follow-up of #1169. A pre-request script can call `ctx.deadline.setSeconds(n)`, but nothing reads the value: the call goes out with the builder's deadline (or none). Pass the script's deadline on as the call's `deadline` in bowire.invoke.v1, with a test.
-
-#### <a id="issue-kuestenlogik-bowire-1177"></a>⬜ Backlog · [#1177](https://github.com/Kuestenlogik/Bowire/issues/1177) gRPC plugin: the Connect transport sends no Connect-Timeout-Ms
-
-Follow-up of #1169. Over native gRPC and gRPC-Web a call's deadline reaches the server as `grpc-timeout`. Over the Connect transport no `Connect-Timeout-Ms` header is sent; the call is only cancelled locally when the deadline expires, so the server never learns of it. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1177)
-
-#### <a id="issue-kuestenlogik-bowire-1178"></a>⬜ Backlog · [#1178](https://github.com/Kuestenlogik/Bowire/issues/1178) NATS JetStream tests time out under heavy load on a non-English Windows time zone
-
-Follow-up of #1170. Under heavy extra load (40 extra NATS fixtures started in parallel with a full run) 1–3 JetStream tests fail with `NatsJSApiNoResponseException: No API response received from the server`, e.g. `NatsTraceContextTests.A_JetStream_Message_Names_Its_Trace_Context_In_Its_Frame`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1178)
-
-#### <a id="issue-kuestenlogik-bowire-1180"></a>⬜ Backlog · [#1180](https://github.com/Kuestenlogik/Bowire/issues/1180) TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load
-
-Failed once in a full-solution run on 2026-12-10: expected `Vulnerable`, got `Skipped`; alone it passes 3/3. The probe runs with `DurationSeconds = 1` against an infinite SSE stream on a local test host. Under load it seemingly does not see enough of the stream within that second and reports Skipped. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1180)
-
-#### <a id="issue-kuestenlogik-bowire-1181"></a>⬜ Backlog · [#1181](https://github.com/Kuestenlogik/Bowire/issues/1181) Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins
-
-Two findings from the 2.14 release gate (2026-12-10): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1181)
-
-#### <a id="issue-kuestenlogik-bowire-1184"></a>⬜ Backlog · [#1184](https://github.com/Kuestenlogik/Bowire/issues/1184) release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade
-
-At v2.14.0 the step "Wait for nuget.org to index the release" gated only on `kuestenlogik.bowire`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1184)
-
 #### <a id="issue-kuestenlogik-bowire-1179"></a>✅ Done · [#1179](https://github.com/Kuestenlogik/Bowire/issues/1179) RecordingWatcherTests.OnInvalidJson_KeepsPreviousInMemory waits with fixed delays and fails under full-suite load
 
 Failed once in a full-solution run on 2026-12-10 (`Assert.True(errors >= 1)`); alone it passes 3/3. The test writes invalid JSON and then waits `Task.Delay(500)` for the watcher to observe, debounce and attempt the reload (plus `Task.Delay(100)` before writing). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1179)
@@ -269,6 +245,30 @@ Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
 #### <a id="issue-kuestenlogik-bowire-1175"></a>⬜ Backlog · [#1175](https://github.com/Kuestenlogik/Bowire/issues/1175) A script can run close to twice its time budget and still succeed
 
 Found while fixing #1171. `JintScriptRunner` checks the sum of a script's own slices only before each `ctx.sendRequest`, not after the last slice. Jint's own time limit applies per slice and restarts each time. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1175)
+
+#### <a id="issue-kuestenlogik-bowire-1176"></a>⬜ Backlog · [#1176](https://github.com/Kuestenlogik/Bowire/issues/1176) Scripts: ctx.deadline.setSeconds has no effect on the call
+
+Follow-up of #1169. A pre-request script can call `ctx.deadline.setSeconds(n)`, but nothing reads the value: the call goes out with the builder's deadline (or none). Pass the script's deadline on as the call's `deadline` in bowire.invoke.v1, with a test.
+
+#### <a id="issue-kuestenlogik-bowire-1177"></a>⬜ Backlog · [#1177](https://github.com/Kuestenlogik/Bowire/issues/1177) gRPC plugin: the Connect transport sends no Connect-Timeout-Ms
+
+Follow-up of #1169. Over native gRPC and gRPC-Web a call's deadline reaches the server as `grpc-timeout`. Over the Connect transport no `Connect-Timeout-Ms` header is sent; the call is only cancelled locally when the deadline expires, so the server never learns of it. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1177)
+
+#### <a id="issue-kuestenlogik-bowire-1178"></a>⬜ Backlog · [#1178](https://github.com/Kuestenlogik/Bowire/issues/1178) NATS JetStream tests time out under heavy load on a non-English Windows time zone
+
+Follow-up of #1170. Under heavy extra load (40 extra NATS fixtures started in parallel with a full run) 1–3 JetStream tests fail with `NatsJSApiNoResponseException: No API response received from the server`, e.g. `NatsTraceContextTests.A_JetStream_Message_Names_Its_Trace_Context_In_Its_Frame`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1178)
+
+#### <a id="issue-kuestenlogik-bowire-1180"></a>⬜ Backlog · [#1180](https://github.com/Kuestenlogik/Bowire/issues/1180) TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load
+
+Failed once in a full-solution run on 2026-12-10: expected `Vulnerable`, got `Skipped`; alone it passes 3/3. The probe runs with `DurationSeconds = 1` against an infinite SSE stream on a local test host. Under load it seemingly does not see enough of the stream within that second and reports Skipped. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1180)
+
+#### <a id="issue-kuestenlogik-bowire-1181"></a>⬜ Backlog · [#1181](https://github.com/Kuestenlogik/Bowire/issues/1181) Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins
+
+Two findings from the 2.14 release gate (2026-12-10): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1181)
+
+#### <a id="issue-kuestenlogik-bowire-1184"></a>⬜ Backlog · [#1184](https://github.com/Kuestenlogik/Bowire/issues/1184) release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade
+
+At v2.14.0 the step "Wait for nuget.org to index the release" gated only on `kuestenlogik.bowire`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1184)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
