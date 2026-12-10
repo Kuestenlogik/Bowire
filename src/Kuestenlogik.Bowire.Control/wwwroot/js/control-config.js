@@ -151,6 +151,23 @@ function bowireControlFieldCell(binding, index, field, kind) {
     return el('td', {}, el('input', attrs));
 }
 
+/**
+ * A text field that suggests choices (#1187) but takes anything typed: the
+ * service, method and value field of a binding, filled from discovery.
+ */
+function bowireControlSuggestCell(binding, index, field, choices, onPick) {
+    var listId = bowireControlFieldId('b', index, field + '-choices');
+    return el('td', {}, [
+        el('input', {
+            id: bowireControlFieldId('b', index, field), type: 'text', list: listId, value: binding[field] || '',
+            className: 'bowire-settings-input bowire-control-text bowire-control-text-' + field,
+            'aria-label': binding.id + ' ' + field, disabled: bowireControlLocked(),
+            onChange: function (ev) { onPick(ev.target.value.trim()); render(); },
+        }),
+        el('datalist', { id: listId }, choices.map(function (c) { return el('option', { value: c }); })),
+    ]);
+}
+
 function bowireControlRemoveCell(id, label, onRemove) {
     return el('td', {}, el('button', {
         id: id, type: 'button', className: 'bowire-control-remove', disabled: bowireControlLocked(),
@@ -234,10 +251,12 @@ function bowireControlRenderBindings() {
             bowireControlFieldCell(b, i, 'id', 'text'),
             el('td', {}, bowireControlSelect(bowireControlFieldId('b', i, 'input'), b.id + ' input', b.input,
                 known ? inputs : [{ value: b.input, label: t('control.unknownInput', { input: b.input }) }].concat(inputs), function (v) { b.input = v; })),
-            bowireControlFieldCell(b, i, 'service', 'text'),
-            bowireControlFieldCell(b, i, 'method', 'text'),
+            bowireControlSuggestCell(b, i, 'service', bowireControlServiceChoices(), function (v) { b.service = v; }),
+            bowireControlSuggestCell(b, i, 'method', bowireControlMethodChoices(b.service),
+                function (v) { bowireControlPickMethod(b, b.service, v); }),
             bowireControlFieldCell(b, i, 'template', 'text'),
-            bowireControlFieldCell(b, i, 'valuePath', 'text'),
+            bowireControlSuggestCell(b, i, 'valuePath', bowireControlPathChoices(b).map(function (c) { return c.path; }),
+                function (v) { bowireControlPickValuePath(b, v); }),
             bowireControlFieldCell(b, i, 'min', 'number'),
             bowireControlFieldCell(b, i, 'max', 'number'),
             bowireControlFieldCell(b, i, 'neutral', 'number'),
@@ -258,7 +277,12 @@ function bowireControlRenderBindings() {
         el('div', { className: 'bowire-control-add' }, el('button', {
             id: 'bowire-control-add-binding', type: 'button', className: 'bowire-settings-action-btn',
             disabled: bowireControlLocked() || (inputs.length ? null : 'disabled'),
-            onClick: function () { bowireControlAddBinding(inputs[0].value); render(); },
+            // Read the inputs at click time: morphdom keeps the handler of the first render.
+            onClick: function () {
+                var now = bowireControlInputChoices();
+                if (now.length) bowireControlAddBinding(now[0]);
+                render();
+            },
         }, t('control.addBinding'))),
     ]);
 }

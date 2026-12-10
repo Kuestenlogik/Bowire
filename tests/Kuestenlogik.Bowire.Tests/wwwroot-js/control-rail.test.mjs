@@ -16,7 +16,7 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
     ['el', 'render', 'fetch', 'config', 'bowireOpenDrive', 'workspaceParam', 'document', 'window', 'serverUrls'],
-    js('control-deck.js') + '\n' + js('control-config.js') + `
+    js('control-deck.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + `
     function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
     function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
     function bowireControlScaleUnit(v, min, max) { return min + v * (max - min); }
@@ -446,4 +446,15 @@ test('a springing lever goes back to rest when let go; a holding one stays', () 
     const slider = find(api.renderElement(lift), n => n.tag === 'input');
     assert.equal(slider.attrs.min, '-1', 'a centred lever runs from -1');
     assert.equal(find(api.renderElement(trim), n => n.tag === 'input').attrs.min, '0');
+});
+
+test('the add-binding button drawn before any element existed still adds one later', () => {
+    // morphdom keeps the first button and the click handler it was drawn with.
+    const { api } = rig();
+    const s = api.state();
+    s.loaded = true;
+    const first = find(api.renderMain(), n => n.attrs && n.attrs.id === 'bowire-control-add-binding');
+    s.elements = [element('left', 'stick_spring')];
+    first.attrs.onClick();
+    assert.deepEqual(s.bindings.map(b => b.input), ['left.x']);
 });

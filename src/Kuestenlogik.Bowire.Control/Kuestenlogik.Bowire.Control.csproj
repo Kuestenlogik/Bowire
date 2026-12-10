@@ -36,6 +36,8 @@
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-deck.js" />
     <EmbeddedResource Include="wwwroot\js\control-config.js"
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-config.js" />
+    <EmbeddedResource Include="wwwroot\js\control-schema.js"
+                      LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-schema.js" />
     <EmbeddedResource Include="wwwroot\js\control-rail.js"
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-rail.js" />
   </ItemGroup>
