@@ -24,7 +24,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
-| [1172](https://github.com/Kuestenlogik/Bowire/issues/1172) | Bowire | [Query-auth keys can show up in error metadata and logs](#issue-kuestenlogik-bowire-1172) | ✅ Done |  |
 | [682](https://github.com/Kuestenlogik/Bowire/issues/682) | Bowire | [Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password](#issue-kuestenlogik-bowire-682) | ✅ Done | `area:workbench` |
 | [1017](https://github.com/Kuestenlogik/Bowire/issues/1017) | Bowire | [bowire discover refuses the grpcweb@ hint that list and the workbench accept](#issue-kuestenlogik-bowire-1017) | ✅ Done |  |
 | [1125](https://github.com/Kuestenlogik/Bowire/issues/1125) | Bowire | [Trace context from NATS headers and AMQP application properties](#issue-kuestenlogik-bowire-1125) | ✅ Done |  |
@@ -45,6 +44,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1169](https://github.com/Kuestenlogik/Bowire/issues/1169) | Bowire | [bowire.invoke.v1: honour a call deadline](#issue-kuestenlogik-bowire-1169) | ✅ Done |  |
 | [1170](https://github.com/Kuestenlogik/Bowire/issues/1170) | Bowire | [NatsServerFixture still misses nats-server's listening line under full-suite load](#issue-kuestenlogik-bowire-1170) | ✅ Done |  |
 | [1171](https://github.com/Kuestenlogik/Bowire/issues/1171) | Bowire | [ScriptSendRequestTests.A_Script_Is_Charged_Only_For_Its_Own_Work fails under full-suite load](#issue-kuestenlogik-bowire-1171) | ✅ Done |  |
+| [1172](https://github.com/Kuestenlogik/Bowire/issues/1172) | Bowire | [Query-auth keys can show up in error metadata and logs](#issue-kuestenlogik-bowire-1172) | ✅ Done |  |
 | [1173](https://github.com/Kuestenlogik/Bowire/issues/1173) | Bowire | [Discover shows an old Compose tab after visiting Compose](#issue-kuestenlogik-bowire-1173) | ✅ Done |  |
 
 ### v2.15 — Live identity providers, macOS, reach *(due 2027-07-12)*
@@ -228,10 +228,6 @@ Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto
 
 Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
 
-#### <a id="issue-kuestenlogik-bowire-1172"></a>✅ Done · [#1172](https://github.com/Kuestenlogik/Bowire/issues/1172) Query-auth keys can show up in error metadata and logs
-
-Follow-up of #1167's review. A server URL carrying an API key as a query parameter (query auth) reaches `ErrorInfo.metadata.serverUrl` and log lines unredacted. This predates #1167 (the old problem documents did the same). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1172)
-
 #### <a id="issue-kuestenlogik-bowire-682"></a>✅ Done · [#682](https://github.com/Kuestenlogik/Bowire/issues/682) Secret-manager variable sources: Vault, Azure Key Vault, AWS Secrets Manager, 1Password
 
 > `area:workbench`
@@ -313,6 +309,10 @@ Follow-up to #1165 (closed today with 22746c06, which reads the server's log on 
 #### <a id="issue-kuestenlogik-bowire-1171"></a>✅ Done · [#1171](https://github.com/Kuestenlogik/Bowire/issues/1171) ScriptSendRequestTests.A_Script_Is_Charged_Only_For_Its_Own_Work fails under full-suite load
 
 Related to #1164. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1171)
+
+#### <a id="issue-kuestenlogik-bowire-1172"></a>✅ Done · [#1172](https://github.com/Kuestenlogik/Bowire/issues/1172) Query-auth keys can show up in error metadata and logs
+
+Follow-up of #1167's review. A server URL carrying an API key as a query parameter (query auth) reaches `ErrorInfo.metadata.serverUrl` and log lines unredacted. This predates #1167 (the old problem documents did the same). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1172)
 
 #### <a id="issue-kuestenlogik-bowire-1173"></a>✅ Done · [#1173](https://github.com/Kuestenlogik/Bowire/issues/1173) Discover shows an old Compose tab after visiting Compose
 
