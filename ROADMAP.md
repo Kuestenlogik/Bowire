@@ -10,19 +10,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ## Overview
 
-### v2.15 — A control panel drives a target live *(due 2027-07-12)*
-
-**6/6 done**
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [1179](https://github.com/Kuestenlogik/Bowire/issues/1179) | Bowire | [RecordingWatcherTests.OnInvalidJson_KeepsPreviousInMemory waits with fixed delays and fails under full-suite load](#issue-kuestenlogik-bowire-1179) | ✅ Done |  |
-| [1185](https://github.com/Kuestenlogik/Bowire/issues/1185) | Bowire | [Control panel: an on-screen stick bound to method calls, with a dead man](#issue-kuestenlogik-bowire-1185) | ✅ Done |  |
-| [1186](https://github.com/Kuestenlogik/Bowire/issues/1186) | Bowire | [Control panel: several named cockpits per workspace, one of them the default](#issue-kuestenlogik-bowire-1186) | ✅ Done |  |
-| [1187](https://github.com/Kuestenlogik/Bowire/issues/1187) | Bowire | [Control panel: pick the bound method from discovery and build the template from its schema](#issue-kuestenlogik-bowire-1187) | ✅ Done |  |
-| [1188](https://github.com/Kuestenlogik/Bowire/issues/1188) | Bowire | [Control panel: instruments that show what the target reports](#issue-kuestenlogik-bowire-1188) | ✅ Done |  |
-| [1189](https://github.com/Kuestenlogik/Bowire/issues/1189) | Bowire | [Control panel: a physical gamepad or joystick drives the same elements](#issue-kuestenlogik-bowire-1189) | ✅ Done |  |
-
 ### v2.16 — Live identity providers, macOS, reach *(due 2027-07-11)*
 
 **0/16 done** · 16 backlog
@@ -173,32 +160,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
 
 ## Details
-
-### v2.15 — A control panel drives a target live *(due 2027-07-12)*
-
-#### <a id="issue-kuestenlogik-bowire-1179"></a>✅ Done · [#1179](https://github.com/Kuestenlogik/Bowire/issues/1179) RecordingWatcherTests.OnInvalidJson_KeepsPreviousInMemory waits with fixed delays and fails under full-suite load
-
-Failed once in a full-solution run on 2026-12-10 (`Assert.True(errors >= 1)`); alone it passes 3/3. The test writes invalid JSON and then waits `Task.Delay(500)` for the watcher to observe, debounce and attempt the reload (plus `Task.Delay(100)` before writing). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1179)
-
-#### <a id="issue-kuestenlogik-bowire-1185"></a>✅ Done · [#1185](https://github.com/Kuestenlogik/Bowire/issues/1185) Control panel: an on-screen stick bound to method calls, with a dead man
-
-Slice 2 of docs/superpowers/specs/2026-12-09-onboardapi-control-and-bridge-design.md, plan docs/superpowers/plans/2026-12-10-slice2-control-panel.md. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1185)
-
-#### <a id="issue-kuestenlogik-bowire-1186"></a>✅ Done · [#1186](https://github.com/Kuestenlogik/Bowire/issues/1186) Control panel: several named cockpits per workspace, one of them the default
-
-Follow-up of #1185. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1186)
-
-#### <a id="issue-kuestenlogik-bowire-1187"></a>✅ Done · [#1187](https://github.com/Kuestenlogik/Bowire/issues/1187) Control panel: pick the bound method from discovery and build the template from its schema
-
-Follow-up of #1185. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1187)
-
-#### <a id="issue-kuestenlogik-bowire-1188"></a>✅ Done · [#1188](https://github.com/Kuestenlogik/Bowire/issues/1188) Control panel: instruments that show what the target reports
-
-Follow-up of #1185. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1188)
-
-#### <a id="issue-kuestenlogik-bowire-1189"></a>✅ Done · [#1189](https://github.com/Kuestenlogik/Bowire/issues/1189) Control panel: a physical gamepad or joystick drives the same elements
-
-Follow-up of #1185. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1189)
 
 ### v2.16 — Live identity providers, macOS, reach *(due 2027-07-11)*
 
