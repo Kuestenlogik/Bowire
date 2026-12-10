@@ -28693,6 +28693,7 @@ not as the
 .bowire-control-error { color: var(--bowire-error); font-size: 13px; }
 .bowire-control-note { font-size: 13px; color: var(--bowire-text-secondary); min-height: 1.2em; }
 .bowire-control-hint { font-size: 12px; color: var(--bowire-text-secondary); max-width: 760px; }
+.bowire-control-pads { font-size: 13px; padding: 4px 0; }
 .bowire-control-deck { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; opacity: 0.55; padding: 8px 0; }
 .bowire-control-deck.bowire-control-live { opacity: 1; }
 .bowire-control-element { display: flex; flex-direction: column; align-items: center; gap: 6px; }

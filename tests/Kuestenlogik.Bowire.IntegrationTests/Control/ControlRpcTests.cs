@@ -43,7 +43,8 @@ public sealed class ControlRpcTests : IAsyncLifetime
     {
         public List<BowireControlPreset> Presets { get; } =
         [
-            new("drone", "Drone", [Axis("roll", 0)], [new BowireControlElement("right", "stick_spring", "Right stick")]),
+            new("drone", "Drone", [Axis("roll", 0)], [new BowireControlElement("right", "stick_spring", "Right stick")],
+                Gamepad: [new BowireControlGamepadMapping("right.x", "axis", 2), new BowireControlGamepadMapping("right.y", "axis", 3, Invert: true)]),
             new("gimbal", "Gimbal", [Axis("yaw", 4)], [new BowireControlElement("pan", "dial", "Pan")],
                 [new BowireControlFeed("pan-feed", "pan", "MultiMount", "ReportAxisRotations", "{}", "AxisRotations.List[0].Angle", 0, 360, "°")]),
         ];
@@ -92,7 +93,8 @@ public sealed class ControlRpcTests : IAsyncLifetime
 
     private static readonly object[] RightStick = [new { id = "right", kind = "stick_spring", label = "Right stick" }];
 
-    private string Document(long expected, string presetId = "fake/drone", object[]? elements = null, string name = "Drone", object[]? feeds = null) => JsonSerializer.Serialize(new
+    private string Document(long expected, string presetId = "fake/drone", object[]? elements = null, string name = "Drone", object[]? feeds = null,
+        object[]? gamepad = null) => JsonSerializer.Serialize(new
     {
         workspaceId = "ws-1",
         storageRoot = _root,
@@ -103,6 +105,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
             presetId,
             elements = elements ?? RightStick,
             feeds = feeds ?? [],
+            gamepad = gamepad ?? [],
             bindings = new[]
             {
                 new { id = "roll", input = "right.x", service = "HidJoystick", method = "ReportAxis",
@@ -141,6 +144,10 @@ public sealed class ControlRpcTests : IAsyncLifetime
         Assert.Equal("AxisRotations.List[0].Angle", pan.GetProperty("valuePath").GetString());
         Assert.Equal(360, pan.GetProperty("max").GetDouble());
         Assert.Equal("°", pan.GetProperty("unit").GetString());
+        var pads = presets[0].GetProperty("gamepad").EnumerateArray().ToList();
+        Assert.Equal(["right.x", "right.y"], pads.Select(m => m.GetProperty("input").GetString()));
+        Assert.Equal(3, pads[1].GetProperty("index").GetInt32());
+        Assert.True(pads[1].GetProperty("invert").GetBoolean());
     }
 
     [Fact]
@@ -235,6 +242,38 @@ public sealed class ControlRpcTests : IAsyncLifetime
         Assert.Equal("PositionList[0].Altitude", feed.GetProperty("valuePath").GetString());
         Assert.Equal("m", feed.GetProperty("unit").GetString());
         Assert.Equal("KeyId=Drone_1", feed.GetProperty("match").GetString());
+    }
+
+    [Fact]
+    public async Task SaveCockpit_KeepsTheGamepadMappings()
+    {
+        using (var saved = await Save(Document(0, elements: [.. RightStick, new { id = "zoom", kind = "stepper", label = "Zoom" }],
+            gamepad: [new { input = "right.y", source = "axis", index = 3, invert = true },
+                      new { input = "zoom", source = "button", index = 12, step = 1 }])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var pads = (await Cockpit("Drone")).GetProperty("gamepad").EnumerateArray().ToList();
+        Assert.Equal(2, pads.Count);
+        Assert.Equal("axis", pads[0].GetProperty("source").GetString());
+        Assert.True(pads[0].GetProperty("invert").GetBoolean());
+        Assert.Equal(12, pads[1].GetProperty("index").GetInt32());
+        Assert.Equal(1, pads[1].GetProperty("step").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("nothing.x", "axis", 0)] // no such element
+    [InlineData("right.z", "axis", 0)]   // a stick has x and y
+    [InlineData("alt", "axis", 0)]       // a gauge takes no input
+    [InlineData("right.x", "pedal", 0)]  // no such source
+    [InlineData("right.x", "axis", -1)]  // no such index
+    [InlineData("right.x", "button", 64)]
+    public async Task SaveCockpit_WithAMappingThePanelCannotTake_IsRefused(string input, string source, int index)
+    {
+        using var refused = await Save(Document(0, elements: [.. RightStick, new { id = "alt", kind = "gauge", label = "Altitude" }],
+            gamepad: [new { input, source, index }]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains(input, await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
     [Theory]

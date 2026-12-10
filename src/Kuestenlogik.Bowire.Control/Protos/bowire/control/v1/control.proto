@@ -142,6 +142,24 @@ message ControlPreset {
   repeated ControlBinding bindings = 4;
   repeated ControlElement elements = 5;
   repeated ControlFeed feeds = 6;
+  repeated GamepadMapping gamepad = 7;
+}
+
+// One axis or button of a game controller, numbered as the browser's Gamepad
+// API numbers them, moving one input of the panel (#1189). The controller acts
+// like the on-screen element: dead zone, scaling, rate limit and dead man apply.
+message GamepadMapping {
+  // "<element>.x" / "<element>.y" for a stick, "<element>" for a lever,
+  // stepper, toggle or button.
+  string input = 1;
+  // "axis" (-1..1) or "button" (0..1).
+  string source = 2;
+  // 0..63; the standard layout puts the left stick on axes 0 and 1.
+  int32 index = 3;
+  // A controller's stick reports up as negative.
+  bool invert = 4;
+  // For a stepper: how far one press moves it; 0 takes the axis direction.
+  int32 step = 5;
 }
 
 // What an instrument shows: one value out of the messages a server-streaming
@@ -184,6 +202,7 @@ message Cockpit {
   // Increases with every save; 0 for a cockpit that is not saved.
   int64 revision = 5;
   repeated ControlFeed feeds = 6;
+  repeated GamepadMapping gamepad = 7;
 }
 
 message ListCockpitsRequest {

@@ -40,6 +40,8 @@
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-feeds.js" />
     <EmbeddedResource Include="wwwroot\js\control-schema.js"
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-schema.js" />
+    <EmbeddedResource Include="wwwroot\js\control-gamepad.js"
+                      LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-gamepad.js" />
     <EmbeddedResource Include="wwwroot\js\control-rail.js"
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-rail.js" />
   </ItemGroup>

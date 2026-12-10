@@ -30,6 +30,11 @@ var bowireControl = {
     watch: null,
     readings: {},
     feedsKey: '',
+    // #1189 — which controller axes and buttons move the elements; and the
+    // controller in use (null: the first connected one), the running frame
+    // request, and per element what was last read and whether it holds it.
+    gamepad: [],
+    pad: { index: null, frame: 0, seen: false, last: {}, down: {}, held: {} },
     serverUrl: '',
     drive: null,
     armed: false,
@@ -97,11 +102,12 @@ function bowireControlFail(key, e) {
 }
 
 /** Put bindings and elements on screen, fresh: no values, counters or refusals carried over. */
-function bowireControlShow(bindings, elements, presetId, feeds) {
+function bowireControlShow(bindings, elements, presetId, feeds, gamepad) {
     var s = bowireControl;
     s.bindings = bowireControlCopy(bindings);
     s.elements = bowireControlCopy(elements);
     s.feeds = bowireControlCopy(feeds);
+    s.gamepad = bowireControlCopy(gamepad);
     s.readings = {};
     s.presetId = presetId || '';
     s.protocol = s.presetId.indexOf('/') > 0 ? s.presetId.split('/')[0] : '';
@@ -114,7 +120,7 @@ function bowireControlShow(bindings, elements, presetId, feeds) {
 
 function bowireControlUsePreset(preset) {
     var s = bowireControl;
-    bowireControlShow(preset.bindings, preset.elements, preset.pluginId + '/' + preset.id, preset.feeds);
+    bowireControlShow(preset.bindings, preset.elements, preset.pluginId + '/' + preset.id, preset.feeds, preset.gamepad);
     s.source = preset.pluginId + '/' + preset.id;
     s.cockpit = '';
     s.revision = 0;
@@ -123,7 +129,7 @@ function bowireControlUsePreset(preset) {
 
 function bowireControlShowCockpit(cockpit) {
     var s = bowireControl;
-    bowireControlShow(cockpit.bindings, cockpit.elements, cockpit.presetId, cockpit.feeds);
+    bowireControlShow(cockpit.bindings, cockpit.elements, cockpit.presetId, cockpit.feeds, cockpit.gamepad);
     s.cockpit = cockpit.name;
     s.name = cockpit.name;
     s.revision = Number(cockpit.revision) || 0;
@@ -216,7 +222,7 @@ async function bowireControlSave() {
     try {
         var saved = await bowireControlSend('PUT', bowireControlCockpitPath(name), {
             expectedRevision: same ? s.revision : 0,
-            cockpit: { name: name, presetId: s.presetId, elements: s.elements, bindings: s.bindings, feeds: s.feeds },
+            cockpit: { name: name, presetId: s.presetId, elements: s.elements, bindings: s.bindings, feeds: s.feeds, gamepad: s.gamepad },
         });
         s.cockpit = saved.name || name;
         s.name = s.cockpit;
@@ -354,6 +360,7 @@ function renderControlMain() {
     if (!s.loaded) bowireControlLoad();
     if (!s.serverUrl && typeof serverUrls !== 'undefined' && serverUrls[0]) s.serverUrl = serverUrls[0];
     if (typeof bowireControlStartFeeds === 'function') bowireControlStartFeeds();
+    if (typeof bowireControlStartPad === 'function') bowireControlStartPad();
 
     var options = bowireControlChoices().map(function (c) {
         return el('option', { value: c.value, selected: c.value === s.source ? 'selected' : null }, c.label);
@@ -409,6 +416,7 @@ function renderControlMain() {
     body.push(bowireControlRenderElements());
     body.push(bowireControlRenderBindings());
     if (typeof bowireControlRenderFeeds === 'function') body.push(bowireControlRenderFeeds());
+    if (typeof bowireControlRenderGamepad === 'function') body.push(bowireControlRenderGamepad());
     return el('div', { className: 'bowire-control-main' }, body);
 }
 

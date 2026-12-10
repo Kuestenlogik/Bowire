@@ -51,6 +51,7 @@ public static class ControlRpc
             message.Bindings.AddRange(preset.Bindings.Select(ToMessage));
             message.Elements.AddRange(preset.Elements.Select(ToMessage));
             message.Feeds.AddRange((preset.Feeds ?? []).Select(ToMessage));
+            message.Gamepad.AddRange((preset.Gamepad ?? []).Select(ToMessage));
             response.Presets.Add(message);
         }
         if (all.Count > size)
@@ -93,6 +94,7 @@ public static class ControlRpc
         var cockpit = request.Cockpit ?? new Cockpit();
         ValidateElements(cockpit.Elements);
         ValidateFeeds(cockpit.Feeds, cockpit.Elements);
+        ValidateGamepad(cockpit.Gamepad, cockpit.Elements);
         return ControlCockpitStore.Save(request.WorkspaceId, request.StorageRoot, cockpit, request.ExpectedRevision);
     }
 
@@ -151,6 +153,37 @@ public static class ControlRpc
                 throw ControlStatus.InvalidInput($"The feed '{f.Id}' names no streaming method.", ("feed", f.Id));
         }
     }
+
+    /// <summary>Every mapping moves an input the panel has, from an axis or a button it can name.</summary>
+    private static void ValidateGamepad(IEnumerable<GamepadMapping> mappings, IEnumerable<ControlElement> elements)
+    {
+        var inputs = new HashSet<string>(elements.SelectMany(InputsOf), StringComparer.Ordinal);
+        foreach (var m in mappings)
+        {
+            if (!inputs.Contains(m.Input))
+                throw ControlStatus.InvalidInput($"The controller mapping moves '{m.Input}', which is no input of this panel.", ("input", m.Input));
+            if (m.Source is not (BowireControlGamepadSources.Axis or BowireControlGamepadSources.Button))
+                throw ControlStatus.InvalidInput(
+                    $"The controller mapping for '{m.Input}' reads '{m.Source}'; it reads an {BowireControlGamepadSources.Axis} or a {BowireControlGamepadSources.Button}.",
+                    ("input", m.Input), ("source", m.Source));
+            if (m.Index is < 0 or > BowireControlGamepadSources.MaxIndex)
+                throw ControlStatus.InvalidInput(
+                    $"The controller mapping for '{m.Input}' names {m.Source} {m.Index}; the numbers run 0..{BowireControlGamepadSources.MaxIndex}.",
+                    ("input", m.Input));
+        }
+    }
+
+    /// <summary>What an element offers: a stick its x and y, a display nothing, anything else itself.</summary>
+    private static IEnumerable<string> InputsOf(ControlElement e)
+    {
+        if (BowireControlElementKinds.Displays.Contains(e.Kind, StringComparer.Ordinal)) return [];
+        return e.Kind is BowireControlElementKinds.StickSpring or BowireControlElementKinds.StickHold ? [e.Id + ".x", e.Id + ".y"] : [e.Id];
+    }
+
+    internal static GamepadMapping ToMessage(BowireControlGamepadMapping m) => new()
+    {
+        Input = m.Input, Source = m.Source, Index = m.Index, Invert = m.Invert, Step = m.Step,
+    };
 
     internal static ControlFeed ToMessage(BowireControlFeed f) => new()
     {

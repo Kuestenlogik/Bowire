@@ -55,12 +55,13 @@ function bowireControlRemoveElement(id) {
     s.bindings = s.bindings.filter(function (b) { return inputs.indexOf(b.input) < 0; });
     s.elements = s.elements.filter(function (e) { return e.id !== id; });
     s.feeds = s.feeds.filter(function (f) { return f.element !== id; });
+    s.gamepad = (s.gamepad || []).filter(function (m) { return inputs.indexOf(m.input) < 0; });
     delete s.values[id];
     delete s.held[id];
     s.gen++;
 }
 
-/** Rename an element; its bindings follow. False when the name is taken or not a name. */
+/** Rename an element; its bindings, feeds and controller mappings follow. False when the name is taken or not a name. */
 function bowireControlRenameElement(oldId, newId) {
     var s = bowireControl;
     if (!/^[A-Za-z0-9_-]+$/.test(newId)) return false;
@@ -73,6 +74,10 @@ function bowireControlRenameElement(oldId, newId) {
         if (parts[0] === oldId) b.input = [newId].concat(parts.slice(1)).join('.');
     });
     s.feeds.forEach(function (f) { if (f.element === oldId) f.element = newId; });
+    (s.gamepad || []).forEach(function (m) {
+        var parts = String(m.input || '').split('.');
+        if (parts[0] === oldId) m.input = [newId].concat(parts.slice(1)).join('.');
+    });
     if (element.label === oldId) element.label = newId;
     element.id = newId;
     s.gen++;

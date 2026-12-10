@@ -9,12 +9,14 @@ namespace Kuestenlogik.Bowire.Control;
 /// <param name="Bindings">The inputs and what each one sends.</param>
 /// <param name="Elements">The controls on the panel, which the bindings' inputs name.</param>
 /// <param name="Feeds">What the display elements show (#1188); none when null.</param>
+/// <param name="Gamepad">Which controller axes and buttons move the elements (#1189); none when null.</param>
 public sealed record BowireControlPreset(
     string Id,
     string DisplayName,
     IReadOnlyList<BowireControlBinding> Bindings,
     IReadOnlyList<BowireControlElement> Elements,
-    IReadOnlyList<BowireControlFeed>? Feeds = null);
+    IReadOnlyList<BowireControlFeed>? Feeds = null,
+    IReadOnlyList<BowireControlGamepadMapping>? Gamepad = null);
 
 /// <summary>
 /// A control on the panel. A binding names it as its input: <c>&lt;id&gt;.x</c> or
@@ -130,3 +132,30 @@ public sealed record BowireControlFeed(
     double Max,
     string? Unit = null,
     string? Match = null);
+
+/// <summary>
+/// #1189 — one axis or button of a game controller, as the browser's Gamepad API
+/// numbers them, moving one input of the panel: a stick's <c>&lt;id&gt;.x</c> or
+/// <c>&lt;id&gt;.y</c>, or a lever, stepper, toggle or button by its id. The
+/// controller acts like the on-screen element, so dead zone, scaling, rate limit
+/// and dead man apply alike.
+/// </summary>
+/// <param name="Input">The element input it moves.</param>
+/// <param name="Source"><see cref="BowireControlGamepadSources.Axis"/> (-1..1) or <see cref="BowireControlGamepadSources.Button"/> (0..1).</param>
+/// <param name="Index">The axis or button number, 0..63; the standard layout puts the left stick on axes 0 and 1.</param>
+/// <param name="Invert">Turns the value around: a controller's stick reports up as negative.</param>
+/// <param name="Step">For a stepper, how far one press moves it (+1 or -1); 0 takes the axis direction.</param>
+public sealed record BowireControlGamepadMapping(string Input, string Source, int Index, bool Invert = false, int Step = 0);
+
+/// <summary>The sources a <see cref="BowireControlGamepadMapping"/> reads.</summary>
+public static class BowireControlGamepadSources
+{
+    /// <summary>A stick or pad axis, -1..1.</summary>
+    public const string Axis = "axis";
+
+    /// <summary>A button or trigger, 0..1.</summary>
+    public const string Button = "button";
+
+    /// <summary>The highest axis or button number a mapping may name.</summary>
+    public const int MaxIndex = 63;
+}
