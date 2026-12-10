@@ -49,10 +49,10 @@ public sealed class BowireInvocationPipelineTests
             Calls.Add((serverUrl, service, method, metadata));
             for (var i = 0; i < Frames.Count; i++)
             {
-                if (i == ThrowAfterFrames) throw new InvalidOperationException("stream boom");
+                if (i == ThrowAfterFrames) throw Throw ?? new InvalidOperationException("stream boom");
                 yield return Frames[i];
             }
-            if (ThrowAfterFrames == Frames.Count) throw new InvalidOperationException("stream boom");
+            if (ThrowAfterFrames == Frames.Count) throw Throw ?? new InvalidOperationException("stream boom");
         }
 #pragma warning restore CS1998
 
@@ -60,6 +60,7 @@ public sealed class BowireInvocationPipelineTests
             bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
         {
             Calls.Add((serverUrl, service, method, metadata));
+            if (Throw is not null) throw Throw;
             return Task.FromResult<IBowireChannel?>(ChannelSupported ? new NullChannel() : null);
         }
 
@@ -320,4 +321,49 @@ public sealed class BowireInvocationPipelineTests
 
         Assert.DoesNotContain("s3cr3t-key", ex.Details["serverUrl"], StringComparison.Ordinal);
     }
+
+    private static BowireInvocationException Refusal() => new(BowireInvocationFailure.Refused,
+        "Sending is off for this connection.", new Dictionary<string, string>(StringComparer.Ordinal) { ["setting"] = "AllowSend" });
+
+    // A plugin that knows why it refuses says so with a typed exception, and
+    // every path hands it on unchanged instead of calling it an upstream error.
+    [Fact]
+    public async Task Invoke_PluginRefuses_ThePluginsFailurePassesThrough()
+    {
+        var pipeline = Pipeline(null, new RecordingProtocol("grpc") { Throw = Refusal() });
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(
+            () => pipeline.InvokeAsync(Call(), TestContext.Current.CancellationToken));
+
+        Assert.Equal(BowireInvocationFailure.Refused, ex.Failure);
+        Assert.Equal("AllowSend", ex.Details["setting"]);
+    }
+
+    [Fact]
+    public async Task Stream_PluginRefuses_ThePluginsFailurePassesThrough()
+    {
+        var pipeline = Pipeline(null, new RecordingProtocol("grpc") { Throw = Refusal(), ThrowAfterFrames = 0 });
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(async () =>
+        {
+            await foreach (var _ in pipeline.StreamAsync(Call(), null, TestContext.Current.CancellationToken)) { }
+        });
+
+        Assert.Equal(BowireInvocationFailure.Refused, ex.Failure);
+    }
+
+    [Fact]
+    public async Task OpenChannel_PluginRefuses_ThePluginsFailurePassesThrough()
+    {
+        var pipeline = Pipeline(null, new RecordingProtocol("grpc") { Throw = Refusal() });
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(
+            () => pipeline.OpenChannelAsync(Call(), TestContext.Current.CancellationToken));
+
+        Assert.Equal(BowireInvocationFailure.Refused, ex.Failure);
+    }
+
+    [Fact]
+    public void Refused_IsFailedPrecondition_WithItsOwnReason()
+        => Assert.Equal((Google.Rpc.Code.FailedPrecondition, "REFUSED"), InvokeStatus.For(BowireInvocationFailure.Refused));
 }

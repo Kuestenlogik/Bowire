@@ -28,6 +28,7 @@ internal static class InvokeStatus
         BowireInvocationFailure.NoPreview => (Code.Unimplemented, "NO_PREVIEW"),
         BowireInvocationFailure.ChannelUnsupported => (Code.Unimplemented, "CHANNEL_UNSUPPORTED"),
         BowireInvocationFailure.Canceled => (Code.Cancelled, "CANCELED"),
+        BowireInvocationFailure.Refused => (Code.FailedPrecondition, "REFUSED"),
         _ => (Code.Unavailable, "UPSTREAM_ERROR"),
     };
 

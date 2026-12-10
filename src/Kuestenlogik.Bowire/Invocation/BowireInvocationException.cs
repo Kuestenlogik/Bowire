@@ -29,6 +29,13 @@ public enum BowireInvocationFailure
 
     /// <summary>The caller went away or cancelled.</summary>
     Canceled,
+
+    /// <summary>
+    /// The plugin refuses the call by its own rules: sending is switched off
+    /// for the target, or the method is not one this endpoint sends. The
+    /// details name what would allow it.
+    /// </summary>
+    Refused,
 }
 
 /// <summary>

@@ -227,7 +227,7 @@ public sealed partial class BowireInvocationPipeline
                 }
                 // Plugin streaming surface: third-party transports.
 #pragma warning disable CA1031 // Do not catch general exception types
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not BowireInvocationException)
 #pragma warning restore CA1031
                 {
                     outcome = ex is OperationCanceledException ? "canceled" : "error";
@@ -277,7 +277,7 @@ public sealed partial class BowireInvocationPipeline
         }
         // Plugin OpenChannelAsync: third-party transports.
 #pragma warning disable CA1031 // Do not catch general exception types
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not BowireInvocationException)
 #pragma warning restore CA1031
         {
             throw Upstream(ex, protocol.Id, call.Service, method, target.Shown, "Channel open");
@@ -401,7 +401,7 @@ public sealed partial class BowireInvocationPipeline
         }
         // REST plugin surface: HTTP transport, path and JSON failures.
 #pragma warning disable CA1031 // Do not catch general exception types
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not BowireInvocationException)
 #pragma warning restore CA1031
         {
             throw Upstream(ex, "rest", call.Service, call.Method, target.Shown, "Transcoded HTTP invoke");

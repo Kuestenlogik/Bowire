@@ -39,7 +39,7 @@ Each secret store is a package of its own (`bowire plugin install Kuestenlogik.B
 The Compose request builder now also reads `{{keyring.…}}` references before it sends.
 
 ### Calls go through gRPC (#1167)
-Every call of the workbench, MCP and the CLI now goes through one service, `bowire.invoke.v1.Invoke`, with the same target policy, tracing and errors whichever way it arrives. Over HTTP it is `POST /api/v1/invoke`, `/api/v1/invoke:prepare` and `/api/v1/invoke:stream` (line-delimited JSON); client-streaming and duplex calls run over a WebSocket at `/api/v1/channel`; native gRPC reaches the same rpcs. A refusal names its reason (`details[0].reason`, for example `TARGET_NOT_ALLOWED` with the setting that allows the target).
+Every call of the workbench, MCP and the CLI now goes through one service, `bowire.invoke.v1.Invoke`, with the same target policy, tracing and errors whichever way it arrives. Over HTTP it is `POST /api/v1/invoke`, `/api/v1/invoke:prepare` and `/api/v1/invoke:stream` (line-delimited JSON); client-streaming and duplex calls run over a WebSocket at `/api/v1/channel`; native gRPC reaches the same rpcs. A refusal names its reason (`details[0].reason`, for example `TARGET_NOT_ALLOWED` with the setting that allows the target). A plugin names its own failures with `BowireInvocationException`: `InvalidInput` for a message it cannot read, `Refused` (`REFUSED`) when its configuration does not allow the call.
 
 ### The public API is documented (#782)
 Every public type and member of the packages carries an XML doc comment, so IntelliSense explains what it is and does. A public member without one now fails the build.
