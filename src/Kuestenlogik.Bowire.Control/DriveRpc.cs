@@ -56,6 +56,8 @@ internal static class DriveRpc
             try
             {
                 session.Validate();
+                if (sessions.Stopping)
+                    throw ControlStatus.Error(Code.Unavailable, "CONTROL_SHUTTING_DOWN", "Bowire is stopping; no drive starts now.");
                 if (sessions.TryClaim(session) is { } busy)
                 {
                     throw ControlStatus.Error(Code.FailedPrecondition, "CONTROL_TARGET_BUSY",
@@ -108,12 +110,19 @@ internal static class DriveRpc
             }
             finally
             {
-                await session.DisposeAsync().ConfigureAwait(false);
-                if (claimed) sessions.Release(session);
-                // Done only for a session that ended as asked; a failure ends with its status instead.
-                if (finished) outbox.Writer.TryWrite(new DriveServerMessage { Done = new DriveDone() });
-                outbox.Writer.TryComplete();
-                await writer.ConfigureAwait(false);
+                try
+                {
+                    await session.DisposeAsync().ConfigureAwait(false);
+                }
+                finally
+                {
+                    // Whatever closing did, the targets are free and the writer ends.
+                    if (claimed) sessions.Release(session);
+                    // Done only for a session that ended as asked; a failure ends with its status instead.
+                    if (finished) outbox.Writer.TryWrite(new DriveServerMessage { Done = new DriveDone() });
+                    outbox.Writer.TryComplete();
+                    await writer.ConfigureAwait(false);
+                }
             }
         }
         finally

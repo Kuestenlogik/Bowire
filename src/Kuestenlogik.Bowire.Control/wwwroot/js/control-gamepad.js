@@ -8,8 +8,9 @@
 // read once an animation frame, only while the panel is armed and the tab is
 // visible. A springing element at rest lets go; a controller that
 // disconnects, a hidden tab or disarming lets go of everything it held.
-// Where a lever or toggle stands when polling starts is taken as given:
-// arming never sends a control that has not moved.
+// Where each control stands when polling starts is its rest (a trigger
+// reported as an axis rests at -1): arming never sends a control that has
+// not moved.
 
 // A button or axis past this counts as pressed: a stepper steps, a toggle flips.
 var BOWIRE_CONTROL_PAD_PRESS = 0.5;
@@ -83,14 +84,20 @@ function bowireControlPadMove(group, pad, first) {
     var key = JSON.stringify(value);
     var changed = p.last[e.id] !== key;
     p.last[e.id] = key;
+    // Where it stood when reading started is its rest: a trigger reported as an axis rests at -1.
+    if (first) p.base[e.id] = value;
     if (!bowireControlSprings(e)) {
         if (first || !changed) return;
         if (bowireControlIsStick(e.kind)) bowireControlMoveStick(e, value.x, value.y);
         else { bowireControlMoveLever(e, value); bowireControlPadSlider(e, value); }
         return;
     }
+    var base = p.base[e.id];
     var size = bowireControlIsStick(e.kind) ? Math.max(Math.abs(value.x), Math.abs(value.y)) : Math.abs(value);
-    if (size <= bowireControlPadRest(e)) {
+    var moved = base === undefined ? size
+        : bowireControlIsStick(e.kind) ? Math.max(Math.abs(value.x - base.x), Math.abs(value.y - base.y)) : Math.abs(value - base);
+    var rest = bowireControlPadRest(e);
+    if (size <= rest || moved <= rest) {
         if (p.held[e.id]) {
             delete p.held[e.id];
             bowireControlLetGo(e);
@@ -164,6 +171,7 @@ function bowireControlPadLetGoAll() {
     p.held = {};
     p.last = {};
     p.down = {};
+    p.base = {};
     p.seen = false;
     if (!ids.length) return;
     var elements = ids.map(function (id) { return s.elements.find(function (e) { return e.id === id; }); }).filter(Boolean);
@@ -173,13 +181,14 @@ function bowireControlPadLetGoAll() {
         else if (bowireControlIsStick(e.kind)) { s.values[e.id] = { x: 0, y: 0 }; bowireControlKnob(e); }
     });
     if (!s.armed || !s.drive) return;
+    // A button goes up on every binding: a release only neutralises the dead-man ones.
+    elements.forEach(function (e) { if (e.kind === 'button') bowireControlInput(e.id, false); });
     if (Object.keys(s.held).length === 0) {
         s.drive.release();
         return;
     }
     elements.forEach(function (e) {
-        if (e.kind === 'button') bowireControlInput(e.id, false);
-        else bowireControlBindingsOf(e).forEach(function (b) { s.drive.input(b.id, b.neutral); });
+        if (e.kind !== 'button') bowireControlBindingsOf(e).forEach(function (b) { s.drive.input(b.id, b.neutral); });
     });
 }
 
@@ -196,10 +205,11 @@ function bowireControlPadTick() {
         bowireControlPadLetGoAll();
         return;
     }
+    // The next frame is asked for first: a press that redraws the panel finds the loop running.
+    p.frame = requestAnimationFrame(bowireControlPadTick);
     var pad = bowireControlPadInUse();
     if (pad) bowireControlPadApply(pad);
     else bowireControlPadLetGoAll();
-    p.frame = requestAnimationFrame(bowireControlPadTick);
 }
 
 /** Start reading the controller when the panel is armed and something is mapped. */

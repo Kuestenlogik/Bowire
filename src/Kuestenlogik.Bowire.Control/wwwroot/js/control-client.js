@@ -60,6 +60,13 @@ function bowireOpenDrive(serverUrl, bindings, handlers, opts) {
         post({ input: { bindingId: bindingId, value: value } });
     }
 
+    // After a neutral the target holds the neutral: every value is new again.
+    function forget() {
+        for (var id in timers) clearTimeout(timers[id]);
+        timers = {};
+        for (var key in limiters) limiters[key].reset();
+    }
+
     document.addEventListener('visibilitychange', onVisibility);
 
     socket.onopen = function () {
@@ -85,6 +92,7 @@ function bowireOpenDrive(serverUrl, bindings, handlers, opts) {
             var r = obj.rejected;
             if (handlers.onRejected) handlers.onRejected({ bindingId: r.bindingId, code: r.code, reason: r.reason || r.code, message: r.message || '' });
         } else if (obj.neutralised) {
+            forget();
             if (handlers.onNeutralised) handlers.onNeutralised(obj.neutralised.cause);
         } else if (obj.done) {
             finished = true;
@@ -119,9 +127,17 @@ function bowireOpenDrive(serverUrl, bindings, handlers, opts) {
             }
         },
         arm: function () { post({ arm: {} }); },
+        // A release neutralises the dead-man bindings only: what another binding
+        // still holds back is sent first, or the target would never get it.
         release: function () {
             for (var id in timers) clearTimeout(timers[id]);
             timers = {};
+            (bindings || []).forEach(function (b) {
+                var limiter = limiters[b.id];
+                if (!limiter || b.deadMan) return;
+                var held = limiter.flush();
+                if (held !== null) sendInput(b.id, held);
+            });
             for (var key in limiters) limiters[key].reset();
             post({ release: {} });
         },

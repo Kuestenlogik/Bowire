@@ -117,6 +117,41 @@ function bowireControlLetGo(element) {
     bowireControlBindingsOf(element).forEach(function (b) { s.drive.input(b.id, b.neutral); });
 }
 
+/** The raw position of an element at which a binding sends its neutral: the inverse of bowireControlValueFor. */
+function bowireControlNeutralRaw(binding, element) {
+    var unit = binding.max > binding.min ? (binding.neutral - binding.min) / (binding.max - binding.min) : 0;
+    if (element.kind === 'lever' && !element.centered) return binding.invert ? 1 - unit : unit;
+    var v = unit * 2 - 1;
+    return binding.invert ? -v : v;
+}
+
+/**
+ * After a neutral: every element with a dead-man binding shows what the target
+ * now holds, so the panel never claims a position the target does not have.
+ */
+function bowireControlShowNeutral() {
+    var s = bowireControl;
+    s.elements.forEach(function (e) {
+        var dead = bowireControlBindingsOf(e).filter(function (b) { return b.deadMan; });
+        if (!dead.length) return;
+        delete s.held[e.id];
+        if (bowireControlIsStick(e.kind)) {
+            var at = { x: 0, y: 0 };
+            dead.forEach(function (b) { at[b.input.slice(e.id.length + 1)] = bowireControlNeutralRaw(b, e); });
+            s.values[e.id] = at;
+            bowireControlKnob(e);
+        } else if (e.kind === 'lever') {
+            s.values[e.id] = bowireControlNeutralRaw(dead[0], e);
+            var slider = document.getElementById(bowireControlElementKey(e, e.orientation === 'vertical' ? 'v' : 'h'));
+            if (slider) slider.value = String(s.values[e.id]);
+        } else if (e.kind === 'stepper') {
+            s.values[e.id] = bowireControlStepRange(e).start;
+        } else {
+            s.values[e.id] = false;
+        }
+    });
+}
+
 function bowireControlElementKey(element, part) {
     return 'bowire-control-el-' + bowireControl.gen + '-' + element.id + (part ? '-' + part : '');
 }

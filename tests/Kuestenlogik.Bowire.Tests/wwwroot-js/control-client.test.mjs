@@ -14,7 +14,8 @@ const load = compileFragment(
     function bowireControlLimiter(intervalMs, now) {
         var last = null, pending = null, at = -Infinity;
         return {
-            offer: function (v) { if (now() - at >= intervalMs) { at = now(); last = v; pending = null; return v; } pending = v; return null; },
+            // Like the real one: an unchanged value is not sent again.
+            offer: function (v) { if (pending === null && v === last) return null; if (now() - at >= intervalMs) { at = now(); last = v; pending = null; return v; } pending = v; return null; },
             flush: function () { if (pending === null) return null; var v = pending; pending = null; at = now(); last = v; return v; },
             reset: function () { last = null; pending = null; at = -Infinity; },
         };
@@ -165,3 +166,32 @@ test('server messages reach their handlers', () => {
     socket.serverCloses(1000);
     assert.deepEqual(seen, [['sent', 'lift', 4], ['rejected', 'lift', 'REFUSED'], ['neutralised', 'dead_man'], ['done']]);
 });
+
+test('release sends what a binding without dead man still held back, and drops it for the dead-man ones', () => {
+    const r = rig();
+    const both = bindings.concat([{ id: 'thr', input: 'throttle', service: 'HidJoystick', method: 'ReportAxis',
+        template: '{"Axis":{"KeyAxisIndex":4,"Value":0}}', valuePath: 'Axis.Value', min: 0, max: 1, neutral: 0, deadMan: false }]);
+    const drive = r.api.open('http://twin', both, {}, {});
+    const socket = r.sockets[0];
+    socket.serverOpen();
+    socket.serverSays({ opened: { deadManMs: 250, heartbeatMs: 80, sendIntervalMs: 50 } });
+    drive.input('lift', 0.2);
+    drive.input('lift', 0.4);
+    drive.input('thr', 0.5);
+    drive.input('thr', 0.7);
+    drive.release();
+    const sent = socket.sent.filter(m => m.input || m.release).map(m => m.release ? 'release' : m.input.bindingId + '=' + m.input.value);
+    assert.deepEqual(sent, ['lift=0.2', 'thr=0.5', 'thr=0.7', 'release']);
+});
+
+test('after a neutral the same value is sent again: the target no longer holds it', () => {
+    const r = rig();
+    const { drive, socket } = opened(r);
+    drive.input('lift', 0.5);
+    socket.serverSays({ neutralised: { cause: 'dead_man' } });
+    r.advance(100);
+    drive.arm();
+    drive.input('lift', 0.5);
+    assert.deepEqual(socket.sent.filter(m => m.input).map(m => m.input.value), [0.5, 0.5]);
+});
+

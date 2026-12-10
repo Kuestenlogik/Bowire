@@ -16,6 +16,8 @@ internal sealed class DriveSessions : IHostedLifecycleService
     private readonly Lock _lock = new();
     private readonly Dictionary<string, DriveSession> _owners = new(StringComparer.Ordinal);
     private readonly HashSet<DriveSession> _live = [];
+    /// <summary>True once the host stops: the shutdown neutral is final, no drive starts again.</summary>
+    public bool Stopping { get; private set; }
 
     /// <summary>Claims every target of <paramref name="session"/>, or none.</summary>
     /// <returns>Null when claimed; otherwise the first target another session drives.</returns>
@@ -48,7 +50,11 @@ internal sealed class DriveSessions : IHostedLifecycleService
     public Task StoppingAsync(CancellationToken cancellationToken)
     {
         List<DriveSession> live;
-        lock (_lock) live = [.. _live];
+        lock (_lock)
+        {
+            Stopping = true;
+            live = [.. _live];
+        }
         return Task.WhenAll(live.Select(s => s.NeutraliseAsync("shutdown"))).WaitAsync(cancellationToken);
     }
 

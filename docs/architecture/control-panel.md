@@ -54,13 +54,15 @@ The server sends the neutral value of every binding marked `deadMan` when:
 | `stream_lost` | The session's stream ends without a close. |
 | `shutdown` | Bowire stops. |
 
+A neutral the target did not take stays owed and is sent again by the next cause, armed or not. After `shutdown` nothing arms again and no new drive starts.
+
 Every cause other than `release` disarms. The session then ignores input until the panel arms again, so a tab that comes back from the background does not resume flying on its own. A binding without `deadMan` keeps its last value: a zoom does not reset because a tab was lost.
 
 One target is driven by one session. A target is the server URL plus service, method and the value of the template's key field; a second session that binds a target already driven is refused with `FAILED_PRECONDITION`, reason `CONTROL_TARGET_BUSY`.
 
 ### A game controller
 
-While the panel is armed and the tab visible, the workbench reads the controller once an animation frame and moves the mapped elements as the on-screen ones would move, so dead zone, scaling, rate limit and dead man apply alike. A springing element back at rest lets go. A controller that disconnects, a hidden tab or disarming lets go of everything the controller held. Where a lever or toggle stands when reading starts is taken as given: arming never sends a control that has not moved.
+While the panel is armed and the tab visible, the workbench reads the controller once an animation frame and moves the mapped elements as the on-screen ones would move, so dead zone, scaling, rate limit and dead man apply alike. A springing element back at rest lets go. A controller that disconnects, a hidden tab or disarming lets go of everything the controller held. Where each control stands when reading starts is its rest — a trigger reported as an axis rests at −1: arming never sends a control that has not moved.
 
 ## Instruments
 

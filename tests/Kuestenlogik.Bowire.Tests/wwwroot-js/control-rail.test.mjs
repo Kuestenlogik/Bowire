@@ -42,6 +42,8 @@ const load = compileFragment(
         step: bowireControlStep,
         moveLever: bowireControlMoveLever,
         letGo: bowireControlLetGo,
+        arm: bowireControlArm,
+        disarm: bowireControlDisarm,
     };
 `);
 
@@ -458,3 +460,57 @@ test('the add-binding button drawn before any element existed still adds one lat
     first.attrs.onClick();
     assert.deepEqual(s.bindings.map(b => b.input), ['left.x']);
 });
+
+// A rig whose drives are separate objects that keep their handlers, as the real client does.
+function drives() {
+    const opened = [];
+    const api = load({
+        el: (tag, attrs, ...children) => ({ tag, attrs: attrs || {}, children }),
+        render: () => {},
+        fetch: async () => ({ ok: true, status: 200, json: async () => ({}) }),
+        config: { prefix: '/bowire' },
+        bowireOpenDrive: (url, bindings, handlers) => {
+            const d = { handlers, closed: false, inputs: [], arm() {}, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {} };
+            opened.push(d);
+            return d;
+        },
+        workspaceParam: () => '?workspaceId=ws-1',
+        document: { getElementById: () => null },
+        window: { __bowireRailRenderers: {} },
+        serverUrls: ['http://twin'],
+    });
+    const s = api.state();
+    s.serverUrl = 'http://twin';
+    s.elements = [element('left', 'stick_spring'), element('thr', 'lever'), element('hold', 'stick_hold')];
+    s.bindings = [bind('roll', 'left.x'), bind('thr', 'thr', { min: 0, max: 1, neutral: 0 }), bind('pan', 'hold.x', { neutral: 0.5 })];
+    return { api, s, opened };
+}
+
+test('a drive that was let go cannot touch the one opened after it', () => {
+    const { api, s, opened } = drives();
+    api.arm();
+    opened[0].handlers.onOpened({});
+    api.disarm();
+    assert.equal(opened[0].closed, true);
+    assert.equal(s.drive, null, 'disarming forgets the drive at once');
+    api.arm();
+    opened[1].handlers.onOpened({});
+    assert.equal(s.armed, true);
+    opened[0].handlers.onNeutralised('close');
+    opened[0].handlers.onDone();
+    assert.equal(s.drive, opened[1]);
+    assert.equal(s.armed, true);
+});
+
+test('after a neutral the panel shows what the target got: dead-man elements at their neutral', () => {
+    const { api, s, opened } = drives();
+    api.arm();
+    opened[0].handlers.onOpened({});
+    s.values.thr = 0.7;
+    s.values.hold = { x: -0.4, y: 0 };
+    opened[0].handlers.onNeutralised('dead_man');
+    assert.equal(s.armed, false);
+    assert.equal(s.values.thr, 0);
+    assert.deepEqual(s.values.hold, { x: 0.5, y: 0 }, 'a stick shows the neutral of its bindings');
+});
+

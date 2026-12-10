@@ -31,7 +31,7 @@ public sealed class DriveSessionTests
         0, 7, 0, DeadMan: false, TargetKeyPath: null);
 
     /// <summary>One plugin channel; records what it receives, in order, into the shared log.</summary>
-    private sealed class FakeChannel(string method, ConcurrentQueue<string> log, Func<string, Exception?> refuse) : IBowireChannel
+    private sealed class FakeChannel(string method, ConcurrentQueue<string> log, Func<string, Exception?> refuse, bool throwOnDispose = false) : IBowireChannel
     {
         private int _sent;
         public string Id => method;
@@ -65,6 +65,7 @@ public sealed class DriveSessionTests
         public ValueTask DisposeAsync()
         {
             log.Enqueue($"{method} dispose");
+            if (throwOnDispose) throw new InvalidOperationException("the transport is already gone");
             return ValueTask.CompletedTask;
         }
     }
@@ -76,13 +77,14 @@ public sealed class DriveSessionTests
         public FakeTimeProvider Time { get; } = new();
         public Func<string, Exception?> Refuse { get; set; } = _ => null;
         public int Opened { get; private set; }
+        public string? ThrowOnDispose { get; set; }
 
         public DriveSession Session(params BowireControlBinding[] bindings) => new(
             bindings, "http://twin",
             (service, method, _) =>
             {
                 Opened++;
-                return Task.FromResult<IBowireChannel>(new FakeChannel(method, Log, json => Refuse(json)));
+                return Task.FromResult<IBowireChannel>(new FakeChannel(method, Log, json => Refuse(json), method == ThrowOnDispose));
             },
             s_options, Time, m => { lock (Emitted) Emitted.Add(m); });
 
@@ -326,6 +328,66 @@ public sealed class DriveSessionTests
 
         Assert.Equal(["dead_man"], rig.Causes());
         Assert.Equal([0], rig.Values(0));
+    }
+
+    [Fact]
+    public async Task ANeutralTheTargetRefused_IsSentAgainOnClose_EvenThoughTheDeadManDisarmed()
+    {
+        var rig = new Rig();
+        var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+        await session.InputAsync("roll", 0.5);
+        var refusedOnce = false;
+        rig.Refuse = json =>
+        {
+            if (refusedOnce || !json.EndsWith("\"Value\":0}}", StringComparison.Ordinal)) return null;
+            refusedOnce = true;
+            return new InvalidOperationException("the link dropped one message");
+        };
+        rig.Time.Advance(TimeSpan.FromMilliseconds(251));
+        await session.Idle();
+        Assert.Equal([0.5], rig.Values(0));
+
+        await session.DisposeAsync();
+
+        Assert.Equal([0.5, 0], rig.Values(0));
+    }
+
+    [Fact]
+    public async Task Dispose_AChannelThatThrowsOnDispose_StillDisposesTheOthers_AndEndsQuietly()
+    {
+        var rig = new Rig { ThrowOnDispose = "ReportAxis" };
+        var session = rig.Session(Axis("roll", 0), Zoom());
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+
+        await session.DisposeAsync();
+
+        Assert.Contains("ConfigZoomLevel dispose", rig.Log);
+    }
+
+    [Fact]
+    public async Task AfterTheShutdownNeutral_ArmingSendsNothing()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+        await session.NeutraliseAsync("shutdown");
+
+        session.Arm();
+        await session.InputAsync("roll", 0.8);
+
+        Assert.Equal([0], rig.Values(0));
+    }
+
+    [Fact]
+    public async Task Sessions_AfterStopping_SayTheyAreStopping_SoNoNewDriveStarts()
+    {
+        var sessions = new DriveSessions();
+        await sessions.StoppingAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(sessions.Stopping);
     }
 
     [Fact]

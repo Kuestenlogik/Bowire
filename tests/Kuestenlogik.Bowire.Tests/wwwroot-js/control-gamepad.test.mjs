@@ -52,9 +52,11 @@ function rig() {
     };
     const window = { __bowireRailRenderers: {}, __bowireRailLeave: {},
         addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); } };
-    const api = load({
+    let api = null;
+    api = load({
         el: (tag, attrs, ...children) => ({ tag, attrs: attrs || {}, children }),
-        render: () => { calls.renders++; },
+        // As in the workbench: a render draws the rail again.
+        render: () => { calls.renders++; if (calls.renderMain) api.renderMain(); },
         fetch: async (url, init) => { calls.fetches.push({ url, init }); return { ok: true, status: 200, json: async () => ({ name: 'Drone', revision: 1 }) }; },
         config: { prefix: '/bowire' },
         bowireOpenDrive: () => ({}),
@@ -293,3 +295,52 @@ test('a new mapping takes the first input, the first axis', () => {
     r.api.addMapping();
     assert.deepEqual(s.gamepad, [{ input: 'left.x', source: 'axis', index: 0, invert: false, step: 0 }]);
 });
+
+test('a springing control resting away from zero is rest, not a push: arming sends nothing', () => {
+    const r = rig();
+    const s = armed(r);
+    s.armed = false;
+    r.frame();
+    s.elements.push({ id: 'trim', kind: 'lever', label: 'trim', centered: true, springs: true });
+    s.bindings.push(binding('trim', 'trim', -1, 1));
+    s.gamepad.push({ input: 'trim', source: 'axis', index: 2 });
+    r.pads[0].axes[2] = -1; // a trigger reported as an axis rests at -1
+    s.armed = true;
+    r.api.renderMain();
+    r.frame();
+    r.frame();
+    assert.deepEqual(sentTo(r.calls, 'trim'), []);
+    r.pads[0].axes[2] = 0.6;
+    r.frame();
+    r.pads[0].axes[2] = -1;
+    r.frame();
+    const trim = sentTo(r.calls, 'trim');
+    assert.equal(trim.length, 1);
+    assert.ok(Math.abs(trim[0] - 0.6) < 1e-9);
+    assert.equal(s.held.trim, undefined, 'back where it rests, it lets go');
+});
+
+test('a press that redraws the panel keeps one polling loop and loses no frame', () => {
+    const r = rig();
+    armed(r);
+    r.calls.renderMain = true;
+    press(r.pads[0], 3);
+    r.frame();
+    assert.equal(r.frames.length, 1);
+    press(r.pads[0], 3, 0);
+    press(r.pads[0], 12);
+    r.frame();
+    assert.deepEqual(sentTo(r.calls, 'zoom'), [1], 'the next frame still reads presses');
+});
+
+test('a controller that goes away lets go of a button whose binding has no dead man', () => {
+    const r = rig();
+    const s = armed(r);
+    s.bindings.find((b) => b.id === 'shoot').deadMan = false;
+    press(r.pads[0], 0);
+    r.frame();
+    r.pads.splice(0, 1);
+    r.frame();
+    assert.deepEqual(sentTo(r.calls, 'shoot'), [1, 0]);
+});
+

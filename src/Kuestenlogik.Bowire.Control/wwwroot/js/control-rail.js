@@ -34,7 +34,7 @@ var bowireControl = {
     // controller in use (null: the first connected one), the running frame
     // request, and per element what was last read and whether it holds it.
     gamepad: [],
-    pad: { index: null, frame: 0, seen: false, last: {}, down: {}, held: {} },
+    pad: { index: null, frame: 0, seen: false, last: {}, down: {}, held: {}, base: {} },
     serverUrl: '',
     drive: null,
     armed: false,
@@ -312,30 +312,39 @@ function bowireControlArm() {
     s.opening = true;
     s.error = '';
     s.note = '';
-    s.drive = bowireOpenDrive(s.serverUrl || (typeof serverUrls !== 'undefined' && serverUrls[0]) || '', s.bindings, {
+    // A drive that was let go still reports its end: only the drive in use may change the panel.
+    var drive = null;
+    function mine() { return s.drive === drive; }
+    drive = bowireOpenDrive(s.serverUrl || (typeof serverUrls !== 'undefined' && serverUrls[0]) || '', s.bindings, {
         onOpened: function () {
+            if (!mine()) return;
             s.opening = false;
-            s.drive.arm();
+            drive.arm();
             s.armed = true;
             render();
         },
         onSent: function (m) {
+            if (!mine()) return;
             s.sent[m.bindingId] = (s.sent[m.bindingId] || 0) + 1;
             bowireControlCount(m.bindingId);
         },
         onRejected: function (r) {
+            if (!mine()) return;
             s.refusals[r.bindingId] = r.message || r.code;
             render();
         },
         onNeutralised: function (cause) {
+            if (!mine()) return;
             if (cause !== 'release') s.armed = false;
+            bowireControlShowNeutral();
             s.note = t('control.neutralised.' + bowireControlCamel(cause));
             render();
         },
-        onDone: function () { bowireControlEnded(''); },
-        onError: function (e) { bowireControlEnded(e && e.message ? e.message : String(e)); },
-        onLost: function () { bowireControlEnded(t('control.lost')); },
+        onDone: function () { if (mine()) bowireControlEnded(''); },
+        onError: function (e) { if (mine()) bowireControlEnded(e && e.message ? e.message : String(e)); },
+        onLost: function () { if (mine()) bowireControlEnded(t('control.lost')); },
     }, { protocol: s.protocol });
+    s.drive = drive;
 }
 
 function bowireControlEnded(error) {
@@ -348,10 +357,14 @@ function bowireControlEnded(error) {
     render();
 }
 
+/** Close the drive and forget it at once: arming again opens a new one, never the closing one. */
 function bowireControlDisarm() {
     var s = bowireControl;
     if (s.drive) s.drive.close();
+    s.drive = null;
     s.armed = false;
+    s.opening = false;
+    s.held = {};
     render();
 }
 

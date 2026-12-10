@@ -34,6 +34,10 @@ internal sealed class DriveSession : IAsyncDisposable
     private readonly object _queue = new();
     private Task _tail = Task.CompletedTask;
     private bool _armed;
+    // After the shutdown neutral nothing arms again.
+    private bool _stopped;
+    // Dead-man bindings whose neutral the target did not take: owed until it does.
+    private readonly HashSet<string> _owed = new(StringComparer.Ordinal);
     private bool _checked;
     private bool _disposed;
     private long _sequence;
@@ -89,9 +93,14 @@ internal sealed class DriveSession : IAsyncDisposable
             .Distinct(StringComparer.Ordinal)];
     }
 
-    /// <summary>Start sending; also starts the dead-man watch.</summary>
+    /// <summary>Start sending; also starts the dead-man watch. Refused once the host stops.</summary>
     public void Arm()
     {
+        if (_stopped)
+        {
+            _emit(new DriveServerMessage { Neutralised = new DriveNeutralised { Cause = "shutdown" } });
+            return;
+        }
         _armed = true;
         if (_watchdog is null)
             _watchdog = _time.CreateTimer(_ => _deadMan = NeutraliseAsync("dead_man"), null, DeadMan, Timeout.InfiniteTimeSpan);
@@ -161,21 +170,35 @@ internal sealed class DriveSession : IAsyncDisposable
 
     /// <summary>
     /// Neutral on every dead-man binding when armed. <c>release</c> stays armed;
-    /// every other cause (dead_man, close, stream_lost, shutdown) disarms.
+    /// every other cause (dead_man, close, stream_lost, shutdown) disarms, and
+    /// <c>shutdown</c> for good. A neutral the target did not take stays owed and
+    /// is sent again by the next cause, armed or not.
     /// </summary>
     public async Task NeutraliseAsync(string cause)
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
+        if (cause == "shutdown") _stopped = true;
         try
         {
-            if (!_armed) return;
+            await _gate.WaitAsync().ConfigureAwait(false);
+        }
+        catch (ObjectDisposedException)
+        {
+            return; // closed already, with its own neutral
+        }
+        try
+        {
+            if (!_armed && _owed.Count == 0) return;
+            var due = _armed ? [.. _bindings.Where(b => b.DeadMan)] : _bindings.Where(b => _owed.Contains(b.Id)).ToList();
             lock (_queue)
             {
                 // A value queued before the neutral would undo it.
                 foreach (var binding in _bindings.Where(b => b.DeadMan || cause != "release")) _pending.Remove(binding.Id);
             }
-            foreach (var binding in _bindings.Where(b => b.DeadMan))
-                await SendAsync(binding, binding.Neutral).ConfigureAwait(false);
+            foreach (var binding in due)
+            {
+                if (await SendAsync(binding, binding.Neutral).ConfigureAwait(false)) _owed.Remove(binding.Id);
+                else _owed.Add(binding.Id);
+            }
             if (cause != "release")
             {
                 _armed = false;
@@ -213,7 +236,15 @@ internal sealed class DriveSession : IAsyncDisposable
 #pragma warning restore CA1031
             {
             }
-            await channel.DisposeAsync().ConfigureAwait(false);
+            try
+            {
+                await channel.DisposeAsync().ConfigureAwait(false);
+            }
+#pragma warning disable CA1031 // Do not catch general exception types — one transport failing to dispose must not keep the others open, nor the session's targets claimed.
+            catch (Exception)
+#pragma warning restore CA1031
+            {
+            }
         }
         _gate.Dispose();
     }
@@ -246,7 +277,8 @@ internal sealed class DriveSession : IAsyncDisposable
             new Dictionary<string, string>(StringComparer.Ordinal) { ["binding"] = binding.Id ?? "" });
 
     /// <summary>Under the gate: one send, its outcome reported for the binding.</summary>
-    private async Task SendAsync(BowireControlBinding binding, double value)
+    /// <returns>True when the target took it.</returns>
+    private async Task<bool> SendAsync(BowireControlBinding binding, double value)
     {
         var channel = _channels[(binding.Service, binding.Method)];
         bool accepted;
@@ -257,27 +289,28 @@ internal sealed class DriveSession : IAsyncDisposable
         catch (BowireInvocationException ex)
         {
             Reject(binding.Id, ex.Failure, ex.Message);
-            return;
+            return false;
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or FormatException or ArgumentException
                                        or Google.Protobuf.InvalidJsonException)
         {
             Reject(binding.Id, BowireInvocationFailure.InvalidInput, ex.Message);
-            return;
+            return false;
         }
 #pragma warning disable CA1031 // Do not catch general exception types — a failed transport is reported on the binding; the dead man must still reach the others.
         catch (Exception ex)
 #pragma warning restore CA1031
         {
             Reject(binding.Id, BowireInvocationFailure.UpstreamError, ex.Message);
-            return;
+            return false;
         }
         if (!accepted)
         {
             Reject(binding.Id, BowireInvocationFailure.UpstreamError, "The channel did not accept the message; it may be closed.");
-            return;
+            return false;
         }
         _emit(new DriveServerMessage { Sent = new DriveSent { BindingId = binding.Id, Sequence = ++_sequence } });
+        return true;
     }
 
     private void Reject(string bindingId, BowireInvocationFailure failure, string message)
