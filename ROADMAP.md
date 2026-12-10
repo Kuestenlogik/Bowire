@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.15 — Live identity providers, macOS, reach *(due 2027-07-12)*
 
-**0/7 done** · 7 backlog
+**1/7 done** · 6 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -20,9 +20,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1176](https://github.com/Kuestenlogik/Bowire/issues/1176) | Bowire | [Scripts: ctx.deadline.setSeconds has no effect on the call](#issue-kuestenlogik-bowire-1176) | ⬜ Backlog |  |
 | [1177](https://github.com/Kuestenlogik/Bowire/issues/1177) | Bowire | [gRPC plugin: the Connect transport sends no Connect-Timeout-Ms](#issue-kuestenlogik-bowire-1177) | ⬜ Backlog |  |
 | [1178](https://github.com/Kuestenlogik/Bowire/issues/1178) | Bowire | [NATS JetStream tests time out under heavy load on a non-English Windows time zone](#issue-kuestenlogik-bowire-1178) | ⬜ Backlog |  |
-| [1179](https://github.com/Kuestenlogik/Bowire/issues/1179) | Bowire | [RecordingWatcherTests.OnInvalidJson_KeepsPreviousInMemory waits with fixed delays and fails under full-suite load](#issue-kuestenlogik-bowire-1179) | ⬜ Backlog |  |
 | [1180](https://github.com/Kuestenlogik/Bowire/issues/1180) | Bowire | [TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load](#issue-kuestenlogik-bowire-1180) | ⬜ Backlog |  |
 | [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
+| [1179](https://github.com/Kuestenlogik/Bowire/issues/1179) | Bowire | [RecordingWatcherTests.OnInvalidJson_KeepsPreviousInMemory waits with fixed delays and fails under full-suite load](#issue-kuestenlogik-bowire-1179) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -168,10 +168,6 @@ Follow-up of #1169. Over native gRPC and gRPC-Web a call's deadline reaches the 
 
 Follow-up of #1170. Under heavy extra load (40 extra NATS fixtures started in parallel with a full run) 1–3 JetStream tests fail with `NatsJSApiNoResponseException: No API response received from the server`, e.g. `NatsTraceContextTests.A_JetStream_Message_Names_Its_Trace_Context_In_Its_Frame`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1178)
 
-#### <a id="issue-kuestenlogik-bowire-1179"></a>⬜ Backlog · [#1179](https://github.com/Kuestenlogik/Bowire/issues/1179) RecordingWatcherTests.OnInvalidJson_KeepsPreviousInMemory waits with fixed delays and fails under full-suite load
-
-Failed once in a full-solution run on 2026-12-10 (`Assert.True(errors >= 1)`); alone it passes 3/3. The test writes invalid JSON and then waits `Task.Delay(500)` for the watcher to observe, debounce and attempt the reload (plus `Task.Delay(100)` before writing). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1179)
-
 #### <a id="issue-kuestenlogik-bowire-1180"></a>⬜ Backlog · [#1180](https://github.com/Kuestenlogik/Bowire/issues/1180) TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load
 
 Failed once in a full-solution run on 2026-12-10: expected `Vulnerable`, got `Skipped`; alone it passes 3/3. The probe runs with `DurationSeconds = 1` against an infinite SSE stream on a local test host. Under load it seemingly does not see enough of the stream within that second and reports Skipped. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1180)
@@ -179,6 +175,10 @@ Failed once in a full-solution run on 2026-12-10: expected `Vulnerable`, got `Sk
 #### <a id="issue-kuestenlogik-bowire-1181"></a>⬜ Backlog · [#1181](https://github.com/Kuestenlogik/Bowire/issues/1181) Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins
 
 Two findings from the 2.14 release gate (2026-12-10): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1181)
+
+#### <a id="issue-kuestenlogik-bowire-1179"></a>✅ Done · [#1179](https://github.com/Kuestenlogik/Bowire/issues/1179) RecordingWatcherTests.OnInvalidJson_KeepsPreviousInMemory waits with fixed delays and fails under full-suite load
+
+Failed once in a full-solution run on 2026-12-10 (`Assert.True(errors >= 1)`); alone it passes 3/3. The test writes invalid JSON and then waits `Task.Delay(500)` for the watcher to observe, debounce and attempt the reload (plus `Task.Delay(100)` before writing). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1179)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
