@@ -4,6 +4,8 @@
 using System.Reflection;
 using Kuestenlogik.Bowire.Semantics.Detectors;
 
+using Kuestenlogik.Bowire.Control;
+
 namespace Kuestenlogik.Bowire.Semantics.Extensions;
 
 /// <summary>
@@ -87,6 +89,58 @@ public sealed class BowireExtensionRegistry
     {
         ArgumentNullException.ThrowIfNull(detectorId);
         return _fieldDetectors.FirstOrDefault(det => string.Equals(det.Id, detectorId, StringComparison.Ordinal));
+    }
+
+    private static BowireExtensionRegistry? s_shared;
+    private static readonly Lock s_sharedLock = new();
+
+    /// <summary>
+    /// The host's registry: discovered once, on first use, and shared by the
+    /// extension endpoints and the control panel, which takes the element
+    /// kinds extensions add (#1193).
+    /// </summary>
+    public static BowireExtensionRegistry Shared
+    {
+        get
+        {
+            var cached = s_shared;
+            if (cached is not null) return cached;
+            lock (s_sharedLock)
+            {
+                return s_shared ??= Discover();
+            }
+        }
+    }
+
+    /// <summary>Drop the shared registry so the next use discovers again: tests that load extension assemblies late.</summary>
+    internal static void ResetShared()
+    {
+        lock (s_sharedLock)
+        {
+            s_shared = null;
+        }
+    }
+
+    /// <summary>
+    /// #1193: the control element kinds every UI extension adds, by kind. A kind
+    /// without a dot, or one an earlier extension already added, is left out:
+    /// built-in kinds have no dot, so an extension can never take one over.
+    /// </summary>
+    public IReadOnlyDictionary<string, BowireControlElementKind> ControlElementKinds
+    {
+        get
+        {
+            var kinds = new Dictionary<string, BowireControlElementKind>(StringComparer.Ordinal);
+            foreach (var ext in _uiExtensions)
+            {
+                foreach (var kind in ext.ControlElements)
+                {
+                    if (kind.Kind.Contains('.', StringComparison.Ordinal) && kind.Values.Count > 0)
+                        kinds.TryAdd(kind.Kind, kind);
+                }
+            }
+            return kinds;
+        }
     }
 
     /// <summary>

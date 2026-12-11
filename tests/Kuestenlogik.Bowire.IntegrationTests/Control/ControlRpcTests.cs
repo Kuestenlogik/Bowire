@@ -5,6 +5,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Kuestenlogik.Bowire.Control;
+using Kuestenlogik.Bowire.Control.Instruments;
 using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Plugins;
 
@@ -23,6 +24,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         _ = typeof(BowireControlServiceContribution).Assembly;
+        _ = typeof(FlightInstrumentsExtension).Assembly;
         _root = Path.Combine(Path.GetTempPath(), $"control-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
         _host = await InvokeServiceTests.StartAsync(_plugin);
@@ -242,6 +244,133 @@ public sealed class ControlRpcTests : IAsyncLifetime
         Assert.Equal("PositionList[0].Altitude", feed.GetProperty("valuePath").GetString());
         Assert.Equal("m", feed.GetProperty("unit").GetString());
         Assert.Equal("KeyId=Drone_1", feed.GetProperty("match").GetString());
+    }
+
+    private static readonly object[] AttitudeInstrument = [.. RightStick, new { id = "att", kind = TestInstrumentExtension.Attitude, label = "Attitude" }];
+
+    private static object ValueFeed(string id, string element, string value, string derive = "", string longitudePath = "") => new
+    {
+        id, element, service = "CoordinateFrame", method = "ReportAttitudes", request = "{}",
+        valuePath = "Attitudes[0].Roll", min = 0.0, max = 0.0, unit = "°", value, derive, longitudePath,
+    };
+
+    [Fact]
+    public async Task SaveCockpit_KeepsAnElementOfAKindAnExtensionDeclares_AndFeedsForEachOfItsValues()
+    {
+        using (var saved = await Save(Document(0, elements: AttitudeInstrument,
+            feeds: [ValueFeed("roll-feed", "att", "roll"), ValueFeed("pitch-feed", "att", "pitch")])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var cockpit = await Cockpit("Drone");
+        Assert.Equal(TestInstrumentExtension.Attitude, cockpit.GetProperty("elements")[1].GetProperty("kind").GetString());
+        Assert.Equal(["roll", "pitch"], cockpit.GetProperty("feeds").EnumerateArray().Select(f => f.GetProperty("value").GetString()));
+    }
+
+    [Fact]
+    public async Task SaveCockpit_WithAKindNoLoadedExtensionDeclares_IsRefused()
+    {
+        using var refused = await Save(Document(0, elements: [.. RightStick, new { id = "att", kind = "gone.attitude", label = "x" }]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("gone.attitude", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("att", "yaw")]   // the attitude instrument shows roll and pitch
+    [InlineData("att", "")]      // an instrument of several values needs the one the feed fills
+    [InlineData("alt", "roll")]  // a gauge shows one value, unnamed
+    public async Task SaveCockpit_WithAFeedForAValueTheElementDoesNotShow_IsRefused(string element, string value)
+    {
+        using var refused = await Save(Document(0, elements: [.. AttitudeInstrument, new { id = "alt", kind = "gauge", label = "Altitude" }],
+            feeds: [ValueFeed("f", element, value)]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("'f'", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("rate", "")]
+    [InlineData("ground_speed", "PositionList[0].Ellipsoidal[0].Longitude")]
+    [InlineData("course", "PositionList[0].Ellipsoidal[0].Longitude")]
+    public async Task SaveCockpit_KeepsWhatAFeedDerives(string derive, string longitudePath)
+    {
+        using (var saved = await Save(Document(0, elements: [.. RightStick, new { id = "hdg", kind = "dial", label = "Heading" }],
+            feeds: [ValueFeed("hdg-feed", "hdg", "", derive, longitudePath)])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var feed = Assert.Single((await Cockpit("Drone")).GetProperty("feeds").EnumerateArray());
+        Assert.Equal(derive, feed.GetProperty("derive").GetString());
+        Assert.Equal(longitudePath, feed.TryGetProperty("longitudePath", out var lon) ? lon.GetString() : "");
+    }
+
+    [Theory]
+    [InlineData("speed", "")]          // no such derivation
+    [InlineData("course", "")]         // a course needs the longitude as well
+    [InlineData("rate", "Longitude")]  // a rate reads one value
+    public async Task SaveCockpit_WithADerivationThatCannotBeTaken_IsRefused(string derive, string longitudePath)
+    {
+        using var refused = await Save(Document(0, elements: [.. RightStick, new { id = "hdg", kind = "dial", label = "Heading" }],
+            feeds: [ValueFeed("hdg-feed", "hdg", "", derive, longitudePath)]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("hdg-feed", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ACockpitWhoseExtensionIsGone_StillLoads_WithItsElement()
+    {
+        var dir = Path.Combine(_root, "control", "cockpits");
+        Directory.CreateDirectory(dir);
+        await File.WriteAllTextAsync(Path.Combine(dir, "cockpit-Drone.json"), """
+            {"name":"Drone","revision":"1","elements":[{"id":"att","kind":"gone.attitude","label":"Attitude"}],
+             "feeds":[{"id":"f","element":"att","service":"CoordinateFrame","method":"ReportAttitudes","request":"{}","valuePath":"Roll","value":"roll"}]}
+            """, TestContext.Current.CancellationToken);
+
+        var cockpit = await Cockpit("Drone");
+
+        Assert.Equal("gone.attitude", cockpit.GetProperty("elements")[0].GetProperty("kind").GetString());
+        Assert.Equal("roll", cockpit.GetProperty("feeds")[0].GetProperty("value").GetString());
+    }
+
+    [Fact]
+    public async Task TheExtensionCatalogue_NamesTheControlElementsAnExtensionAdds()
+    {
+        var catalogue = await GetJson("/api/ui/extensions");
+
+        var ext = catalogue.GetProperty("extensions").EnumerateArray().Single(e => e.GetProperty("id").GetString() == "test.instruments");
+        var kind = Assert.Single(ext.GetProperty("controlElements").EnumerateArray());
+        Assert.Equal(TestInstrumentExtension.Attitude, kind.GetProperty("kind").GetString());
+        Assert.Equal("Attitude", kind.GetProperty("displayName").GetString());
+        Assert.Equal(["roll", "pitch"], kind.GetProperty("values").EnumerateArray().Select(v => v.GetString()));
+    }
+
+    [Fact]
+    public async Task TheFlightInstruments_AreAnExtension_WhoseBundleTheHostServes()
+    {
+        var catalogue = await GetJson("/api/ui/extensions");
+
+        var ext = catalogue.GetProperty("extensions").EnumerateArray()
+            .Single(e => e.GetProperty("id").GetString() == "kuestenlogik.flight-instruments");
+        Assert.Equal(
+            [FlightInstrumentsExtension.Attitude, FlightInstrumentsExtension.Altimeter, FlightInstrumentsExtension.Heading,
+             FlightInstrumentsExtension.Speed, FlightInstrumentsExtension.VerticalSpeed],
+            ext.GetProperty("controlElements").EnumerateArray().Select(k => k.GetProperty("kind").GetString()));
+        using var bundle = await Send(HttpMethod.Get, new Uri(ext.GetProperty("bundleUrl").GetString()!, UriKind.Relative).ToString()["/bowire".Length..]);
+        Assert.Equal(HttpStatusCode.OK, bundle.StatusCode);
+        Assert.Contains("registerControlElement", await bundle.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveCockpit_KeepsAnAltimeterAndAClimbRateFromOnePositionStream()
+    {
+        using (var saved = await Save(Document(0, elements: [.. RightStick,
+                new { id = "alt", kind = FlightInstrumentsExtension.Altimeter, label = "Altitude" },
+                new { id = "vsi", kind = FlightInstrumentsExtension.VerticalSpeed, label = "Climb" }],
+            feeds: [ValueFeed("alt-feed", "alt", "altitude"), ValueFeed("vsi-feed", "vsi", "climb", "rate")])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var feeds = (await Cockpit("Drone")).GetProperty("feeds").EnumerateArray().ToList();
+        Assert.Equal("rate", feeds[1].GetProperty("derive").GetString());
     }
 
     [Fact]

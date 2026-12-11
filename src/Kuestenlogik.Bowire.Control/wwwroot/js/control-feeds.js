@@ -17,6 +17,11 @@ function bowireControlIsDisplay(kind) {
     return BOWIRE_CONTROL_DISPLAYS.indexOf(kind) >= 0;
 }
 
+/** Whether a feed can go to an element of this kind: a display, or an extension's instrument (#1193). */
+function bowireControlShowsFeeds(kind) {
+    return bowireControlIsDisplay(kind) || bowireControlIsInstrument(kind);
+}
+
 /** The protocol an address names by its scheme, as the drive takes it: '' for http(s) and ws(s). */
 function bowireControlProtocolOf(url) {
     var end = String(url || '').indexOf('://');
@@ -97,6 +102,10 @@ function bowireControlShowReading(elementId) {
     var s = bowireControl;
     var element = s.elements.find(function (e) { return e.id === elementId; });
     if (!element) return;
+    if (bowireControlIsInstrument(element.kind)) {
+        bowireControlShowInstrument(element);
+        return;
+    }
     var reading = s.readings[elementId] || {};
     var parts = bowireControlDisplayParts(element, bowireControlFeedOf(elementId), reading);
     var text = document.getElementById(bowireControlElementKey(element, 'text'));
@@ -120,12 +129,37 @@ function bowireControlReading(feed, frame) {
             try { message = JSON.parse(data); } catch (e) { message = null; }
         }
         if (!bowireControlMatches(feed, message)) return;
-        var value = bowireControlReadPath(message, feed.valuePath);
-        s.readings[feed.element] = value === undefined
-            ? Object.assign({}, s.readings[feed.element], { missing: true })
-            : { value: value };
+        var sample = bowireControlSample(feed, message, frame.receivedAt);
+        if (!sample) {
+            s.readings[feed.element] = Object.assign({}, s.readings[feed.element], { missing: true });
+        } else {
+            s.derived = s.derived || {};
+            var out = bowireControlDerive(feed.derive || '', s.derived[feed.id] || null, sample);
+            s.derived[feed.id] = out.state;
+            var prior = s.readings[feed.element] || {};
+            var next = { value: prior.value, values: Object.assign({}, prior.values), at: sample.at };
+            if (feed.value) next.values[feed.value] = out.value;
+            else next.value = out.value;
+            s.readings[feed.element] = next;
+        }
     }
     bowireControlShowReading(feed.element);
+}
+
+/**
+ * What a feed reads out of a message, at the time the host received it: its value,
+ * or for a ground speed or a course the latitude and the longitude. Null when the message lacks it.
+ */
+function bowireControlSample(feed, message, receivedAt) {
+    var parsed = receivedAt ? Date.parse(receivedAt) : NaN;
+    var at = isNaN(parsed) ? Date.now() : parsed;
+    if (feed.derive === 'ground_speed' || feed.derive === 'course') {
+        var lat = bowireControlReadPath(message, feed.valuePath);
+        var lon = bowireControlReadPath(message, feed.longitudePath);
+        return lat === undefined || lon === undefined ? null : { at: at, lat: lat, lon: lon };
+    }
+    var value = bowireControlReadPath(message, feed.valuePath);
+    return value === undefined ? null : { at: at, value: value };
 }
 
 /**
@@ -160,7 +194,8 @@ function bowireControlWatchEvent(event) {
         (event.message.feedIds || []).forEach(function (id) {
             var feed = bowireControlFeedById(id);
             if (!feed) return;
-            bowireControlReading(feed, { data: event.message.data, error: event.message.error ? { message: event.message.error } : null });
+            bowireControlReading(feed, { data: event.message.data, receivedAt: event.message.receivedAt,
+                error: event.message.error ? { message: event.message.error } : null });
         });
     } else if (event.ended) {
         (event.ended.feedIds || []).forEach(function (id) {
@@ -224,6 +259,7 @@ function bowireControlStartFeeds() {
     bowireControlStopFeeds();
     s.feedsKey = key;
     s.readings = {};
+    s.derived = {};
     var feeds = s.feeds.filter(function (f) { return f.service && f.method; });
     if (!feeds.length) return;
     var controller = new AbortController();
@@ -235,13 +271,21 @@ function bowireControlStartFeeds() {
     }, controller);
 }
 
-/** A new feed into the first display element. */
+/** The values an element shows: an extension's instrument those its kind names, a display one without a name. */
+function bowireControlValuesOf(element) {
+    if (!element || !bowireControlIsInstrument(element.kind)) return [''];
+    var def = bowireControlExtensionKind(element.kind);
+    return def && def.values && def.values.length ? def.values.slice() : [''];
+}
+
+/** A new feed into the first element that shows one, filling its first value. */
 function bowireControlAddFeed() {
     var s = bowireControl;
-    var display = s.elements.find(function (e) { return bowireControlIsDisplay(e.kind); });
+    var display = s.elements.find(function (e) { return bowireControlShowsFeeds(e.kind); });
     if (!display) return null;
     var id = bowireControlFreeId('feed', function (c) { return s.feeds.some(function (f) { return f.id === c; }); });
-    s.feeds.push({ id: id, element: display.id, service: '', method: '', request: '{}', match: '', valuePath: '', min: 0, max: 100, unit: '' });
+    s.feeds.push({ id: id, element: display.id, service: '', method: '', request: '{}', match: '', valuePath: '', min: 0, max: 100, unit: '',
+        value: bowireControlValuesOf(display)[0], derive: '', longitudePath: '' });
     s.gen++;
     return id;
 }
@@ -255,17 +299,31 @@ function bowireControlRemoveFeed(id) {
 /** The feeds table: which stream feeds which instrument, and where in its messages the value is. */
 function bowireControlRenderFeeds() {
     var s = bowireControl;
-    var displays = s.elements.filter(function (e) { return bowireControlIsDisplay(e.kind); })
+    var displays = s.elements.filter(function (e) { return bowireControlShowsFeeds(e.kind); })
         .map(function (e) { return { value: e.id, label: e.label && e.label !== e.id ? e.id + ' (' + e.label + ')' : e.id }; });
     if (!displays.length && !s.feeds.length) return null;
-    var head = el('tr', {}, ['feed', 'element', 'service', 'method', 'request', 'match', 'valuePath', 'min', 'max', 'unit', 'reading', 'remove']
+    var derivations = ['', 'rate', 'ground_speed', 'course'].map(function (d) {
+        return { value: d, label: t('control.derive.' + (d ? bowireControlCamel(d) : 'none')) };
+    });
+    var head = el('tr', {}, ['feed', 'element', 'value', 'service', 'method', 'request', 'match', 'valuePath', 'derive', 'longitudePath',
+        'min', 'max', 'unit', 'reading', 'remove']
         .map(function (k) { return el('th', {}, k === 'remove' ? '' : t('control.col.' + k)); }));
     var rows = s.feeds.map(function (f, i) {
         var reading = s.readings[f.element] || {};
+        var target = s.elements.find(function (e) { return e.id === f.element; });
+        var values = bowireControlValuesOf(target);
+        var position = f.derive === 'ground_speed' || f.derive === 'course';
         return el('tr', {}, [
             bowireControlFieldCell(f, i, 'id', 'text', 'f'),
             el('td', {}, bowireControlSelect(bowireControlFieldId('f', i, 'element'), f.id + ' element', f.element, displays,
-                function (v) { f.element = v; })),
+                function (v) {
+                    f.element = v;
+                    f.value = bowireControlValuesOf(s.elements.find(function (e) { return e.id === v; }))[0];
+                })),
+            el('td', {}, values.length > 1 || values[0]
+                ? bowireControlSelect(bowireControlFieldId('f', i, 'value'), f.id + ' value', f.value || '',
+                    values.map(function (v) { return { value: v, label: v }; }), function (v) { f.value = v; })
+                : null),
             bowireControlSuggestCell(f, i, 'service', bowireControlServiceChoices(), function (v) { f.service = v; }, 'f'),
             bowireControlSuggestCell(f, i, 'method', bowireControlStreamChoices(f.service),
                 function (v) { bowireControlPickFeedMethod(f, f.service, v); }, 'f'),
@@ -273,6 +331,15 @@ function bowireControlRenderFeeds() {
             bowireControlFieldCell(f, i, 'match', 'text', 'f'),
             bowireControlSuggestCell(f, i, 'valuePath', bowireControlFeedPaths(f).map(function (c) { return c.path; }),
                 function (v) { f.valuePath = v; }, 'f'),
+            el('td', {}, bowireControlSelect(bowireControlFieldId('f', i, 'derive'), f.id + ' derive', f.derive || '', derivations,
+                function (v) {
+                    f.derive = v;
+                    if (v !== 'ground_speed' && v !== 'course') f.longitudePath = '';
+                })),
+            position
+                ? bowireControlSuggestCell(f, i, 'longitudePath', bowireControlFeedPaths(f).map(function (c) { return c.path; }),
+                    function (v) { f.longitudePath = v; }, 'f')
+                : el('td', {}),
             bowireControlFieldCell(f, i, 'min', 'number', 'f'),
             bowireControlFieldCell(f, i, 'max', 'number', 'f'),
             bowireControlFieldCell(f, i, 'unit', 'text', 'f'),

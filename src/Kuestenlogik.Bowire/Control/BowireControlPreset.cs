@@ -112,7 +112,7 @@ public sealed record BowireControlBinding(
 /// pipeline like any other call while the control panel is shown, armed or not.
 /// </summary>
 /// <param name="Id">Unique on the panel.</param>
-/// <param name="Element">The display element (readout, gauge, dial or lamp) the value goes to.</param>
+/// <param name="Element">The display element the value goes to: a readout, gauge, dial or lamp, or an element of a kind a UI extension adds.</param>
 /// <param name="Service">The service of the streaming method.</param>
 /// <param name="Method">The server-streaming method.</param>
 /// <param name="Request">The request it is opened with, as JSON.</param>
@@ -131,7 +131,64 @@ public sealed record BowireControlFeed(
     double Min,
     double Max,
     string? Unit = null,
-    string? Match = null);
+    string? Match = null)
+{
+    // #1193 added the three below as init properties rather than constructor
+    // parameters: a plugin built against 2.15 calls the ten-parameter
+    // constructor, and a longer one would fail it with MissingMethodException.
+
+    /// <summary>
+    /// Which value of the element the feed fills, one its kind names (<c>roll</c>, <c>pitch</c>);
+    /// empty for a readout, gauge, dial or lamp, which show one value.
+    /// </summary>
+    public string? Value { get; init; }
+
+    /// <summary>
+    /// What the feed shows of what it reads, one of <see cref="BowireControlFeedDerivations"/>:
+    /// empty for the value itself.
+    /// </summary>
+    public string? Derive { get; init; }
+
+    /// <summary>
+    /// For a ground speed or a course: where the longitude sits, in degrees; <see cref="ValuePath"/> then names the latitude.
+    /// </summary>
+    public string? LongitudePath { get; init; }
+}
+
+/// <summary>
+/// #1193: what a feed can show of what it reads besides the value itself.
+/// A rate needs one value; a ground speed or a course a latitude and a longitude.
+/// </summary>
+public static class BowireControlFeedDerivations
+{
+    /// <summary>The value's change per second.</summary>
+    public const string Rate = "rate";
+
+    /// <summary>The speed over ground from successive positions, in metres per second.</summary>
+    public const string GroundSpeed = "ground_speed";
+
+    /// <summary>The course over ground from successive positions, in degrees from north, clockwise.</summary>
+    public const string Course = "course";
+
+    /// <summary>Every derivation, in the order the panel offers them.</summary>
+    public static IReadOnlyList<string> All { get; } = [Rate, GroundSpeed, Course];
+
+    /// <summary>Whether a derivation reads a position: a latitude and a longitude.</summary>
+    public static bool ReadsAPosition(string? derive) => derive is GroundSpeed or Course;
+}
+
+/// <summary>
+/// #1193: an element kind a UI extension adds to the control panel, such as an
+/// attitude indicator. The extension's bundle draws it; its feeds fill the values it names.
+/// </summary>
+/// <param name="Kind">
+/// The kind's name, with a dot so it never meets a built-in one: <c>vendor.attitude</c>.
+/// </param>
+/// <param name="DisplayName">Shown where the panel offers the kind.</param>
+/// <param name="Values">
+/// The values it shows, each filled by a feed: <c>roll</c> and <c>pitch</c>. One value for an instrument that shows one.
+/// </param>
+public sealed record BowireControlElementKind(string Kind, string DisplayName, IReadOnlyList<string> Values);
 
 /// <summary>
 /// #1189 — one axis or button of a game controller, as the browser's Gamepad API

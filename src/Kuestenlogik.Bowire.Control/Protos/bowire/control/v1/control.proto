@@ -8,6 +8,7 @@ package bowire.control.v1;
 option csharp_namespace = "Kuestenlogik.Bowire.Control.V1";
 
 import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
 
 // The control panel (#1185): on-screen inputs bound to method calls.
 //
@@ -123,7 +124,9 @@ message ControlElement {
   // Letters, digits, '_' and '-'; unique on the panel.
   string id = 1;
   // stick_spring, stick_hold, lever, stepper, toggle or button; readout,
-  // gauge, dial or lamp for one that shows what a feed brings.
+  // gauge, dial or lamp for one that shows what a feed brings; or a kind a
+  // loaded UI extension adds, named with a dot: "vendor.attitude". A stored
+  // element of a kind whose extension is gone still loads.
   string kind = 2;
   string label = 3;
   // "horizontal" (the default) or "vertical", for a lever or a stepper.
@@ -166,7 +169,7 @@ message GamepadMapping {
 // method reports, while the panel is shown.
 message ControlFeed {
   string id = 1;
-  // A readout, gauge, dial or lamp element of the panel.
+  // A readout, gauge, dial or lamp element of the panel, or one of a kind a UI extension adds.
   string element = 2;
   string service = 3;
   string method = 4;
@@ -179,6 +182,15 @@ message ControlFeed {
   string unit = 9;
   // Only messages where a field has a value count: "KeyId=Drone_1". Empty: every message.
   string match = 10;
+  // Which value of the element the feed fills, one its kind names: "roll".
+  // Empty for a readout, gauge, dial or lamp, which show one value.
+  string value = 11;
+  // What the feed shows of what it reads: empty for the value itself; "rate"
+  // for its change per second; "ground_speed" (m/s) or "course" (degrees from
+  // north) from successive positions, value_path naming the latitude and
+  // longitude_path the longitude.
+  string derive = 12;
+  string longitude_path = 13;
 }
 
 message ListPresetsRequest {
@@ -351,6 +363,9 @@ message FeedMessage {
   string data = 2;
   // Set when the plugin reported an error in place of a message; the stream goes on.
   string error = 3;
+  // When the host received it: rates and speeds are taken over this time, not
+  // over when the browser happened to read it.
+  google.protobuf.Timestamp received_at = 4;
 }
 
 // A stream has ended: by itself (no message) or failing (why).

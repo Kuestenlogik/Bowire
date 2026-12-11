@@ -48,16 +48,6 @@ internal static class BowireSemanticsEndpoints
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    /// <summary>
-    /// Cached extension registry. The registry only inspects already-loaded
-    /// assemblies, so a single discovery sweep at first endpoint touch is
-    /// enough — new plugins arriving later in the request pipeline are
-    /// unusual and not supported in v1.0 (matches protocol-plugin
-    /// behaviour).
-    /// </summary>
-    private static BowireExtensionRegistry? s_extensionRegistry;
-    private static readonly Lock s_extensionRegistryLock = new();
-
     public static IEndpointRouteBuilder MapBowireSemanticsEndpoints(
         this IEndpointRouteBuilder endpoints, string basePath)
     {
@@ -351,7 +341,8 @@ internal static class BowireSemanticsEndpoints
                     BundleUrl: $"{basePath}/api/ui/extensions/{ext.Id}/{Path.GetFileName(ext.BundleResourceName)}",
                     StylesUrl: ext.StylesResourceName is null
                         ? null
-                        : $"{basePath}/api/ui/extensions/{ext.Id}/{Path.GetFileName(ext.StylesResourceName)}"));
+                        : $"{basePath}/api/ui/extensions/{ext.Id}/{Path.GetFileName(ext.StylesResourceName)}",
+                    ControlElements: ext.ControlElements));
             }
             return Results.Json(new { extensions }, JsonOpts);
         }).ExcludeFromDescription();
@@ -482,21 +473,7 @@ internal static class BowireSemanticsEndpoints
     /// protocol plugins) can reuse the cached snapshot without
     /// re-running the assembly sweep.
     /// </summary>
-    internal static BowireExtensionRegistry GetExtensionRegistry()
-    {
-        var cached = s_extensionRegistry;
-        if (cached is not null) return cached;
-        lock (s_extensionRegistryLock)
-        {
-            cached = s_extensionRegistry;
-            if (cached is null)
-            {
-                cached = BowireExtensionRegistry.Discover();
-                s_extensionRegistry = cached;
-            }
-        }
-        return cached;
-    }
+    internal static BowireExtensionRegistry GetExtensionRegistry() => BowireExtensionRegistry.Shared;
 
     /// <summary>
     /// Test seam — reset the cached registry so the next endpoint call
@@ -504,13 +481,7 @@ internal static class BowireSemanticsEndpoints
     /// tests that load synthetic extension assemblies after the host
     /// has already been spun up.
     /// </summary>
-    internal static void ResetCachedRegistryForTests()
-    {
-        lock (s_extensionRegistryLock)
-        {
-            s_extensionRegistry = null;
-        }
-    }
+    internal static void ResetCachedRegistryForTests() => BowireExtensionRegistry.ResetShared();
 
     private static string SourceToString(AnnotationSource source) => source switch
     {
@@ -553,7 +524,8 @@ internal static class BowireSemanticsEndpoints
         IReadOnlyList<string> Kinds,
         IReadOnlyList<string> Capabilities,
         string BundleUrl,
-        string? StylesUrl);
+        string? StylesUrl,
+        IReadOnlyList<Kuestenlogik.Bowire.Control.BowireControlElementKind> ControlElements);
 
     /// <summary>
     /// Wire shape for <c>POST /api/semantics/annotation</c>. All four

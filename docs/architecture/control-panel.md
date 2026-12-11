@@ -8,9 +8,9 @@ It ships in the `Kuestenlogik.Bowire.Control` package. The contract (`IBowireCon
 
 | Part | What it is |
 |---|---|
-| **Elements** | The named controls on the deck: `stick_spring`, `stick_hold`, `lever` (one way, or both ways from the centre; optionally springing back), `stepper`, `toggle`, `button`, and the instruments `readout`, `gauge`, `dial`, `lamp`. Each has a layout (horizontal or vertical). |
+| **Elements** | The named controls on the deck: `stick_spring`, `stick_hold`, `lever` (one way, or both ways from the centre; optionally springing back), `stepper`, `toggle`, `button`, and the instruments `readout`, `gauge`, `dial`, `lamp` — plus the kinds a loaded UI extension adds, named with a dot (`kuestenlogik.attitude`). Each has a layout (horizontal or vertical). **Add control** opens a gallery of every kind, each with a preview as the deck draws it. |
 | **Bindings** | What an input sends. A stick offers `<id>.x` and `<id>.y`, every other control its id. A binding names a method, a JSON template, the value path the value goes into, the range, a neutral value, a dead zone, whether it inverts, and whether the dead man covers it. `TargetKeyPath` names the template field that tells targets apart (`Axis.KeyAxisIndex`). |
-| **Feeds** | What an instrument shows: a server-streaming method, its request, the value path read from each message (`PositionList[0].Altitude`, or a list entry picked by a field: `AxisRotations[AxisId=YawAbsolute].Angle[0]`), an optional filter (`IsRemoved=false`) and the range and unit. |
+| **Feeds** | What an instrument shows: a server-streaming method, its request, the value path read from each message (`PositionList[0].Altitude`, or a list entry picked by a field: `AxisRotations[AxisId=YawAbsolute].Angle[0]`), an optional filter (`IsRemoved=false`) and the range and unit. An instrument that shows several values (an attitude indicator's `roll` and `pitch`) takes each from a feed of its own, which names the `value` it fills. A feed can show what it reads (the default) or derive from it — see [Derived values](#derived-values). |
 | **Controller mappings** | Which axis or button of a game controller moves which input, numbered as the browser's Gamepad API numbers them. |
 
 Several cockpits can be saved per workspace, by name, and one of them — or a plugin preset — is the default the rail opens with. They live under the workspace: `control/cockpits/cockpit-<name>.json` and `control/default.json`. A save carries the revision it read and is refused with `REVISION_CONFLICT` when another save came first.
@@ -69,6 +69,51 @@ While the panel is armed and the tab visible, the workbench reads the controller
 `Watch` opens every feed's streaming method through the invocation pipeline and carries their messages over one stream, each message once with the ids of the feeds it serves; feeds on the same call share one stream. A stream that ends or fails ends only its own feeds. One stream for all instruments because a browser keeps six HTTP/1.1 connections per host, and a stream per instrument left the third waiting.
 
 The watch runs while the control rail is shown, armed or not. Leaving the rail ends it and disarms the panel. It opens again only when a feed's call changes; the value path, filter, range and unit are read as each message arrives.
+
+### Derived values
+
+A feed's `derive` setting makes it show something taken from successive messages instead of the value itself:
+
+| `derive` | Reads | Shows |
+|---|---|---|
+| *(empty)* | `value_path` | the value |
+| `rate` | `value_path` | its change per second — a climb rate from an altitude |
+| `ground_speed` | `value_path` (latitude), `longitude_path` | the speed over ground, m/s |
+| `course` | `value_path` (latitude), `longitude_path` | the course over ground, degrees from north; a position that has not moved keeps the last course |
+
+Each is taken over the time the host received the messages (`FeedMessage.received_at`), not when the browser read them, and over a window of half a second rather than between neighbouring messages: a target that reports sixty times a second would otherwise make the needle jitter. In between, the last value taken stays.
+
+### Element kinds from extensions
+
+A UI extension adds element kinds to the panel. Its descriptor declares them — `IBowireUiExtension.ControlElements`, each a `BowireControlElementKind` with the kind, a display name and the values it shows — and its bundle registers how to draw them:
+
+```js
+BowireExtensions.registerControlElement({
+    kind: 'vendor.attitude',        // a dot, so it never meets a built-in kind
+    label: 'Attitude',              // shown in the gallery; may be a getter, to follow the language
+    values: ['roll', 'pitch'],      // the names its feeds fill
+    render: function (ctx) { /* return the node to place */ },
+    update: function (node, ctx) { /* move it to new values in place (optional) */ },
+});
+```
+
+`ctx` holds the `element`, its `values` by name (`undefined` until one arrives), the `feeds` behind them (for their unit and range), and `error` and `ended` when the stream failed or ended. `update` runs on every message; without it the panel draws the element again.
+
+The host takes a cockpit element of such a kind only while an extension declares it: a save with an unknown kind is refused. A stored cockpit whose extension is gone still loads; its element shows that the extension is missing and keeps its feeds. Extension elements take no input, so no binding or controller mapping goes to them.
+
+### Flight instruments
+
+`Kuestenlogik.Bowire.Control.Instruments` adds the classic flight instruments, drawn in SVG as a pilot knows them. It is an extension of its own: an assembly is either part of the workbench bundle or an extension, never both, and a host that wants the panel without the instruments leaves the package out.
+
+| Kind | Values | Unit of the feed picks |
+|---|---|---|
+| `kuestenlogik.attitude` — attitude indicator | `roll`, `pitch` (degrees) | |
+| `kuestenlogik.altimeter` — altimeter | `altitude` (m) | `m` or `ft` |
+| `kuestenlogik.heading` — heading indicator | `heading` (degrees from north) | |
+| `kuestenlogik.speed` — speed indicator | `speed` (m/s) | `m/s`, `km/h` or `kn`; the feed's max ends the scale |
+| `kuestenlogik.vertical-speed` — vertical speed indicator | `climb` (m/s) | `m/s` or `ft/min`; the feed's max ends the scale |
+
+Values arrive in SI units; the feed's unit picks what the instrument shows. An instrument without a value, or whose stream ended or failed, shows its off flag rather than a needle at rest. Positions alone feed the altimeter, the vertical speed indicator (a `rate`), the heading indicator (a `course`) and the speed indicator (a `ground_speed`).
 
 ## Configuration
 

@@ -40,7 +40,8 @@ function bowireControlAddElement(kind) {
     var id;
     if (bowireControlIsStick(kind) && !has('left')) id = 'left';
     else if (bowireControlIsStick(kind) && !has('right')) id = 'right';
-    else id = bowireControlFreeId(bowireControlIsStick(kind) ? 'stick' : kind, has);
+    // An extension's kind is named with a dot, which an element name may not hold: 'vendor.attitude' -> 'attitude1'.
+    else id = bowireControlFreeId(bowireControlIsStick(kind) ? 'stick' : kind.slice(kind.lastIndexOf('.') + 1), has);
     s.elements.push({ id: id, kind: kind, label: id, orientation: kind === 'lever' ? 'vertical' : 'horizontal' });
     s.gen++;
     return id;
@@ -199,15 +200,53 @@ function bowireControlElementCheck(element, index, field) {
     }));
 }
 
+/** Every kind the panel can add: the built-in ones, then those loaded extensions add (#1193). */
+function bowireControlKindChoices() {
+    return BOWIRE_CONTROL_ELEMENT_KINDS.map(function (k) { return { value: k, label: t('control.kind.' + bowireControlCamel(k)) }; })
+        .concat(bowireControlExtensionKinds().map(function (d) { return { value: d.kind, label: d.label || d.kind }; }));
+}
+
+/**
+ * The gallery 'Add control' opens: one card a kind, with a preview of the
+ * control as the deck draws it, out of reach of the pointer and the
+ * keyboard. Picking a card adds the control and closes the gallery.
+ */
+function bowireControlRenderGallery() {
+    var s = bowireControl;
+    var cards = bowireControlKindChoices().map(function (choice) {
+        var sample = { id: 'gallery.' + choice.value, kind: choice.value, label: choice.label, orientation: 'horizontal' };
+        return el('button', {
+            id: 'bowire-control-gallery-' + choice.value, type: 'button', className: 'bowire-control-gallery-card',
+            role: 'listitem', disabled: bowireControlLocked(),
+            onClick: function () { bowireControlAddElement(choice.value); s.gallery = false; render(); },
+        }, [
+            el('div', { className: 'bowire-control-gallery-preview', inert: '', 'aria-hidden': 'true' }, bowireControlRenderElement(sample)),
+            el('span', { className: 'bowire-control-gallery-name' }, choice.label),
+        ]);
+    });
+    return el('div', { className: 'bowire-control-gallery', role: 'group', 'aria-label': t('control.gallery') }, [
+        el('div', { className: 'bowire-control-gallery-head' }, [
+            el('span', {}, t('control.gallery')),
+            el('button', {
+                id: 'bowire-control-gallery-close', type: 'button', className: 'bowire-settings-action-btn',
+                onClick: function () { s.gallery = false; render(); },
+            }, t('control.closeGallery')),
+        ]),
+        el('div', { className: 'bowire-control-gallery-cards', role: 'list' }, cards),
+    ]);
+}
+
 function bowireControlRenderElements() {
     var s = bowireControl;
-    var kinds = BOWIRE_CONTROL_ELEMENT_KINDS.map(function (k) { return { value: k, label: t('control.kind.' + bowireControlCamel(k)) }; });
+    var kinds = bowireControlKindChoices();
     var orientations = ['horizontal', 'vertical'].map(function (o) { return { value: o, label: t('control.orientation.' + o) }; });
     var head = el('tr', {}, ['name', 'kind', 'label', 'orientation', 'centered', 'springs', 'remove'].map(function (k) {
         return el('th', {}, k === 'remove' ? '' : t('control.col.' + k));
     }));
     var rows = s.elements.map(function (e, i) {
         var laidOut = e.kind === 'lever' || e.kind === 'stepper';
+        // A stored element whose extension is gone keeps its kind in the list, so the table does not change it.
+        var own = kinds.some(function (k) { return k.value === e.kind; }) ? kinds : kinds.concat([{ value: e.kind, label: e.kind }]);
         return el('tr', {}, [
             el('td', {}, el('input', {
                 id: bowireControlFieldId('e', i, 'id'), type: 'text', value: e.id, disabled: bowireControlLocked(),
@@ -218,7 +257,7 @@ function bowireControlRenderElements() {
                     render();
                 },
             })),
-            el('td', {}, bowireControlSelect(bowireControlFieldId('e', i, 'kind'), e.id + ' kind', e.kind, kinds, function (v) {
+            el('td', {}, bowireControlSelect(bowireControlFieldId('e', i, 'kind'), e.id + ' kind', e.kind, own, function (v) {
                 e.kind = v;
                 s.gen++;
             })),
@@ -237,18 +276,18 @@ function bowireControlRenderElements() {
                 function () { bowireControlRemoveElement(e.id); }),
         ]);
     });
-    var add = el('div', { className: 'bowire-control-add' }, ['stick_spring', 'lever', 'stepper', 'toggle', 'button', 'readout', 'gauge', 'dial', 'lamp'].map(function (kind) {
-        return el('button', {
-            id: 'bowire-control-add-' + kind, type: 'button', className: 'bowire-settings-action-btn', disabled: bowireControlLocked(),
-            onClick: function () { bowireControlAddElement(kind); render(); },
-        }, t('control.add.' + bowireControlCamel(kind)));
-    }));
+    var add = el('div', { className: 'bowire-control-add' }, el('button', {
+        id: 'bowire-control-add-element', type: 'button', className: 'bowire-settings-action-btn', disabled: bowireControlLocked(),
+        'aria-expanded': s.gallery ? 'true' : 'false',
+        onClick: function () { s.gallery = !s.gallery; render(); },
+    }, t('control.addControl')));
     return el('section', { className: 'bowire-control-section' }, [
         el('h3', { className: 'bowire-control-heading' }, t('control.elements')),
         s.elements.length
             ? el('div', { className: 'bowire-control-table-wrap' }, el('table', { className: 'bowire-control-bindings' }, [head].concat(rows)))
             : el('div', { className: 'bowire-control-hint' }, t('control.noElements')),
         add,
+        s.gallery ? bowireControlRenderGallery() : null,
     ]);
 }
 

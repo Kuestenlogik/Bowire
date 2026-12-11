@@ -1,0 +1,23 @@
+/* Copyright 2026 Küstenlogik · SPDX-License-Identifier: Apache-2.0 */
+/* #1194 — the flight instruments: dark faces as in a cockpit, in either theme. */
+.bowire-fi { display: block; overflow: visible; }
+.bowire-fi-bezel { fill: #1a1a1f; stroke: var(--bowire-border-subtle, #3a3a48); stroke-width: 3; }
+.bowire-fi-tick { stroke: #e8e8ee; stroke-width: 1.5; }
+.bowire-fi-scale { fill: #e8e8ee; font: 600 10px system-ui, sans-serif; }
+.bowire-fi-cardinal { fill: #ffd24a; font: 700 12px system-ui, sans-serif; }
+.bowire-fi-unit { fill: #a8a8b8; font: 600 8px system-ui, sans-serif; }
+.bowire-fi-needle { fill: #f4f4f8; stroke: #101014; stroke-width: 0.6; }
+.bowire-fi-needle-short { fill: #c8c8d4; }
+.bowire-fi-hub { fill: #2a2a32; stroke: #e8e8ee; stroke-width: 1; }
+.bowire-fi-window { fill: #050507; stroke: #5a5a68; stroke-width: 1; }
+.bowire-fi-readout { fill: #7cf29a; font: 600 11px ui-monospace, monospace; }
+.bowire-fi-sky { fill: #2f7fd1; }
+.bowire-fi-ground { fill: #8a5a2b; }
+.bowire-fi-horizon { stroke: #ffffff; stroke-width: 2; }
+.bowire-fi-ladder { stroke: #ffffff; stroke-width: 1.2; }
+.bowire-fi-ladder-text { fill: #ffffff; font: 600 7px system-ui, sans-serif; }
+.bowire-fi-pointer { fill: #ffd24a; }
+.bowire-fi-aircraft { fill: none; stroke: #ffd24a; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.bowire-fi-aircraft-dot { fill: #ffd24a; }
+.bowire-fi-off rect { fill: #d23a3a; }
+.bowire-fi-off-text { fill: #ffffff; font: 700 9px system-ui, sans-serif; letter-spacing: 1px; }

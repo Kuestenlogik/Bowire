@@ -126,6 +126,19 @@ public sealed class WatchTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Watch_EachMessageSaysWhenTheHostReceivedIt()
+    {
+        var before = DateTimeOffset.UtcNow;
+        var events = await ReadAll(Feed("alt", "Positions"));
+
+        var stamps = events.Where(e => e.TryGetProperty("message", out _))
+            .Select(e => DateTimeOffset.Parse(e.GetProperty("message").GetProperty("receivedAt").GetString()!, System.Globalization.CultureInfo.InvariantCulture))
+            .ToList();
+        Assert.NotEmpty(stamps);
+        Assert.All(stamps, t => Assert.InRange(t, before.AddSeconds(-1), DateTimeOffset.UtcNow.AddSeconds(1)));
+    }
+
+    [Fact]
     public async Task Watch_AStreamThatEnds_SaysSoForItsFeeds()
     {
         var events = await ReadAll(Feed("alt", "Positions"));

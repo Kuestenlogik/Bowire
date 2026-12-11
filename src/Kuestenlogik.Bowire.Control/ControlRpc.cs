@@ -7,6 +7,7 @@ using Kuestenlogik.Bowire.Control.V1;
 using Kuestenlogik.Bowire.Endpoints;
 using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Plugins;
+using Kuestenlogik.Bowire.Semantics.Extensions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -88,12 +89,15 @@ public static class ControlRpc
 
     /// <summary>Save a cockpit when <c>expected_revision</c> is the stored one.</summary>
     /// <exception cref="RpcException">INVALID_ARGUMENT for a bad name or element; FAILED_PRECONDITION REVISION_CONFLICT.</exception>
-    public static Cockpit SaveCockpit(SaveCockpitRequest request)
+    /// <param name="request">The cockpit and where it is kept.</param>
+    /// <param name="extensionKinds">The element kinds loaded UI extensions add, by kind (#1193).</param>
+    public static Cockpit SaveCockpit(SaveCockpitRequest request, IReadOnlyDictionary<string, BowireControlElementKind> extensionKinds)
     {
         ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(extensionKinds);
         var cockpit = request.Cockpit ?? new Cockpit();
-        ValidateElements(cockpit.Elements);
-        ValidateFeeds(cockpit.Feeds, cockpit.Elements);
+        ValidateElements(cockpit.Elements, extensionKinds);
+        ValidateFeeds(cockpit.Feeds, cockpit.Elements, extensionKinds);
         ValidateGamepad(cockpit.Gamepad, cockpit.Elements);
         return ControlCockpitStore.Save(request.WorkspaceId, request.StorageRoot, cockpit, request.ExpectedRevision);
     }
@@ -120,7 +124,7 @@ public static class ControlRpc
         return ControlCockpitStore.SetDefault(request.WorkspaceId, request.StorageRoot, request.Default ?? new ControlDefault());
     }
 
-    private static void ValidateElements(IEnumerable<ControlElement> elements)
+    private static void ValidateElements(IEnumerable<ControlElement> elements, IReadOnlyDictionary<string, BowireControlElementKind> extensionKinds)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var e in elements)
@@ -129,15 +133,19 @@ public static class ControlRpc
                 throw ControlStatus.InvalidInput($"The element name '{e.Id}' may use only letters, digits, '_' and '-'.", ("element", e.Id));
             if (!seen.Add(e.Id))
                 throw ControlStatus.InvalidInput($"Two elements are named '{e.Id}'.", ("element", e.Id));
-            if (!BowireControlElementKinds.All.Contains(e.Kind, StringComparer.Ordinal))
+            if (!BowireControlElementKinds.All.Contains(e.Kind, StringComparer.Ordinal) && !extensionKinds.ContainsKey(e.Kind))
                 throw ControlStatus.InvalidInput(
-                    $"The element '{e.Id}' has the kind '{e.Kind}'; it is one of {string.Join(", ", BowireControlElementKinds.All)}.",
+                    $"The element '{e.Id}' has the kind '{e.Kind}'; it is one of {string.Join(", ", BowireControlElementKinds.All.Concat(extensionKinds.Keys.Order(StringComparer.Ordinal)))}.",
                     ("element", e.Id), ("kind", e.Kind));
         }
     }
 
-    /// <summary>Every feed goes to a display element of the panel, and names a method.</summary>
-    private static void ValidateFeeds(IEnumerable<ControlFeed> feeds, IEnumerable<ControlElement> elements)
+    /// <summary>
+    /// Every feed goes to an element that shows something, fills a value it shows,
+    /// names a method, and derives only what it can from what it reads.
+    /// </summary>
+    private static void ValidateFeeds(IEnumerable<ControlFeed> feeds, IEnumerable<ControlElement> elements,
+        IReadOnlyDictionary<string, BowireControlElementKind> extensionKinds)
     {
         var kinds = elements.GroupBy(e => e.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First().Kind, StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -145,13 +153,47 @@ public static class ControlRpc
         {
             if (f.Id.Length == 0 || !seen.Add(f.Id))
                 throw ControlStatus.InvalidInput($"Every feed needs a name of its own; '{f.Id}' is empty or used twice.", ("feed", f.Id));
-            if (!kinds.TryGetValue(f.Element, out var kind) || !BowireControlElementKinds.Displays.Contains(kind, StringComparer.Ordinal))
+            kinds.TryGetValue(f.Element, out var kind);
+            if (kind is not null && extensionKinds.TryGetValue(kind, out var shown))
+            {
+                if (!shown.Values.Contains(f.Value, StringComparer.Ordinal))
+                    throw ControlStatus.InvalidInput(
+                        $"The feed '{f.Id}' fills '{f.Value}' of '{f.Element}', which shows {string.Join(", ", shown.Values)}.",
+                        ("feed", f.Id), ("value", f.Value));
+            }
+            else if (kind is null || !BowireControlElementKinds.Displays.Contains(kind, StringComparer.Ordinal))
+            {
                 throw ControlStatus.InvalidInput(
-                    $"The feed '{f.Id}' goes to '{f.Element}', which is not a {string.Join(", ", BowireControlElementKinds.Displays)} of this panel.",
+                    $"The feed '{f.Id}' goes to '{f.Element}', which is not a {string.Join(", ", BowireControlElementKinds.Displays)} or an instrument of this panel.",
                     ("feed", f.Id), ("element", f.Element));
+            }
+            else if (f.Value.Length > 0)
+            {
+                throw ControlStatus.InvalidInput(
+                    $"The feed '{f.Id}' fills '{f.Value}' of '{f.Element}', a {kind}, which shows one value without a name.",
+                    ("feed", f.Id), ("value", f.Value));
+            }
             if (f.Service.Length == 0 || f.Method.Length == 0)
                 throw ControlStatus.InvalidInput($"The feed '{f.Id}' names no streaming method.", ("feed", f.Id));
+            ValidateDerivation(f);
         }
+    }
+
+    private static void ValidateDerivation(ControlFeed f)
+    {
+        if (f.Derive.Length > 0 && !BowireControlFeedDerivations.All.Contains(f.Derive, StringComparer.Ordinal))
+            throw ControlStatus.InvalidInput(
+                $"The feed '{f.Id}' derives '{f.Derive}'; it derives one of {string.Join(", ", BowireControlFeedDerivations.All)}, or nothing.",
+                ("feed", f.Id), ("derive", f.Derive));
+        var position = BowireControlFeedDerivations.ReadsAPosition(f.Derive);
+        if (position && f.LongitudePath.Length == 0)
+            throw ControlStatus.InvalidInput(
+                $"The feed '{f.Id}' derives a {f.Derive} from a position: it names where the longitude is as well as the latitude.",
+                ("feed", f.Id), ("derive", f.Derive));
+        if (!position && f.LongitudePath.Length > 0)
+            throw ControlStatus.InvalidInput(
+                $"The feed '{f.Id}' names a longitude, which only a ground_speed or a course reads.",
+                ("feed", f.Id), ("derive", f.Derive));
     }
 
     /// <summary>Every mapping moves an input the panel has, from an axis or a button it can name.</summary>
@@ -173,10 +215,10 @@ public static class ControlRpc
         }
     }
 
-    /// <summary>What an element offers: a stick its x and y, a display nothing, anything else itself.</summary>
+    /// <summary>What an element offers: a stick its x and y, a display or an extension's instrument nothing, anything else itself.</summary>
     private static IEnumerable<string> InputsOf(ControlElement e)
     {
-        if (BowireControlElementKinds.Displays.Contains(e.Kind, StringComparer.Ordinal)) return [];
+        if (BowireControlElementKinds.Displays.Contains(e.Kind, StringComparer.Ordinal) || e.Kind.Contains('.', StringComparison.Ordinal)) return [];
         return e.Kind is BowireControlElementKinds.StickSpring or BowireControlElementKinds.StickHold ? [e.Id + ".x", e.Id + ".y"] : [e.Id];
     }
 
@@ -189,6 +231,7 @@ public static class ControlRpc
     {
         Id = f.Id, Element = f.Element, Service = f.Service, Method = f.Method, Request = f.Request,
         ValuePath = f.ValuePath, Min = f.Min, Max = f.Max, Unit = f.Unit ?? "", Match = f.Match ?? "",
+        Value = f.Value ?? "", Derive = f.Derive ?? "", LongitudePath = f.LongitudePath ?? "",
     };
 
     internal static ControlElement ToMessage(BowireControlElement e) => new()
@@ -248,7 +291,7 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
         => Task.FromResult(ControlRpc.GetCockpit(request));
 
     public override Task<Cockpit> SaveCockpit(SaveCockpitRequest request, ServerCallContext context)
-        => Task.FromResult(ControlRpc.SaveCockpit(request));
+        => Task.FromResult(ControlRpc.SaveCockpit(request, BowireExtensionRegistry.Shared.ControlElementKinds));
 
     public override Task<DeleteCockpitResponse> DeleteCockpit(DeleteCockpitRequest request, ServerCallContext context)
         => Task.FromResult(ControlRpc.DeleteCockpit(request));

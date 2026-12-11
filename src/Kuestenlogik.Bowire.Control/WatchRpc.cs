@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Threading.Channels;
+using Google.Protobuf.WellKnownTypes;
 using Kuestenlogik.Bowire.Control.V1;
 using Kuestenlogik.Bowire.Invocation;
 
@@ -58,7 +59,7 @@ internal static class WatchRpc
         {
             await foreach (var frame in pipeline.StreamAsync(call, null, ct).ConfigureAwait(false))
             {
-                var message = new FeedMessage { Data = frame.Data ?? "", Error = frame.Error?.Message ?? "" };
+                var message = new FeedMessage { Data = frame.Data ?? "", Error = frame.Error?.Message ?? "", ReceivedAt = Timestamp.FromDateTimeOffset(DateTimeOffset.UtcNow) };
                 message.FeedIds.AddRange(feedIds);
                 outbox.TryWrite(new WatchEvent { Message = message });
             }

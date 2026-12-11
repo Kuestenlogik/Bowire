@@ -38,6 +38,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Kuestenlogik.Bowire\Kuestenlogik.Bowire.csproj" />
     <ProjectReference Include="..\..\src\Kuestenlogik.Bowire.Control\Kuestenlogik.Bowire.Control.csproj" />
+    <ProjectReference Include="..\..\src\Kuestenlogik.Bowire.Control.Instruments\Kuestenlogik.Bowire.Control.Instruments.csproj" />
     <!-- LoopbackHost: binds a test host on port 0 and reads back what it
          got, instead of reserving a port and hoping it is still free. -->
     <ProjectReference Include="..\Kuestenlogik.Bowire.Testing\Kuestenlogik.Bowire.Testing.csproj" />

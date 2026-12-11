@@ -32,4 +32,23 @@ public sealed class ControlContractTests
         Assert.Equal(preset.DisplayName, back.DisplayName);
         Assert.Equal(binding, Assert.Single(back.Bindings));
     }
+
+    /// <summary>
+    /// #1193 gave a feed three more fields. A plugin built against 2.15 calls the
+    /// ten-field constructor; without it the host refuses to start with a
+    /// MissingMethodException when the plugin binds its presets.
+    /// </summary>
+    [Fact]
+    public void BowireControlFeed_KeepsTheConstructorPluginsBuiltAgainst215Call()
+    {
+        Type[] signature = [typeof(string), typeof(string), typeof(string), typeof(string), typeof(string), typeof(string),
+            typeof(double), typeof(double), typeof(string), typeof(string)];
+
+        var ctor = typeof(BowireControlFeed).GetConstructor(signature);
+
+        Assert.NotNull(ctor);
+        var feed = (BowireControlFeed)ctor.Invoke(["f", "alt", "CoordinateFrame", "ReportPositions", "{}", "Altitude", 0.0, 100.0, "m", null]);
+        Assert.Equal("m", feed.Unit);
+        Assert.Null(feed.Derive);
+    }
 }

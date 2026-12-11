@@ -16,7 +16,7 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
     ['el', 'render', 'fetch', 'config', 'bowireOpenDrive', 'workspaceParam', 'document', 'window', 'serverUrls'],
-    ['control-deck.js', 'control-config.js', 'control-schema.js', 'control-feeds.js'].map(js).join('\n') + `
+    ['control-deck.js', 'control-config.js', 'control-schema.js', 'control-derive.js', 'control-feeds.js'].map(js).join('\n') + `
     function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
     function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
     function bowireControlScaleUnit(v, min, max) { return min + v * (max - min); }
@@ -31,6 +31,8 @@ const load = compileFragment(
         addFeed: bowireControlAddFeed,
         save: bowireControlSave,
         renderFeeds: bowireControlRenderFeeds,
+        renderDeck: bowireControlRenderDeck,
+        elementKey: bowireControlElementKey,
         leave: function () { return window.__bowireRailLeave.control(); },
     };
 `);
@@ -54,11 +56,18 @@ function streamBody() {
     };
 }
 
-function rig() {
+// extensions: control element kinds a UI extension registered, as BowireExtensions holds them.
+function rig(extensions) {
     const watches = [];
     const nodes = {};
     const calls = { fetches: [], closedDrive: 0, renders: 0 };
     const window = { __bowireRailRenderers: {}, __bowireRailLeave: {} };
+    if (extensions) {
+        window.BowireExtensions = {
+            controlElement: (kind) => extensions.find((d) => d.kind === kind) || null,
+            controlElements: () => extensions.slice(),
+        };
+    }
     const api = load({
         el: (tag, attrs, ...children) => ({ tag, attrs: attrs || {}, children }),
         render: () => { calls.renders++; },
@@ -282,4 +291,149 @@ test('saving keeps the feeds', async () => {
     await api.save();
     const body = JSON.parse(calls.fetches.find(f => f.init && f.init.method === 'PUT').init.body);
     assert.equal(body.cockpit.feeds[0].valuePath, 'PositionList[0].Altitude');
+});
+
+
+// #1193 — element kinds a UI extension adds: an instrument of several values,
+// each from its own feed, and feeds that derive what they show.
+
+function attitudeKind() {
+    const kind = {
+        kind: 'test.attitude', label: 'Attitude', values: ['roll', 'pitch'],
+        drawn: [], updated: [],
+        render(ctx) { kind.drawn.push(ctx); return { tag: 'svg', ctx }; },
+        update(node, ctx) { kind.updated.push({ node, ctx }); },
+    };
+    return kind;
+}
+
+const attitudeFeed = (id, value, path) => ({ id, element: 'att', service: 'CoordinateFrame', method: 'ReportAttitudes',
+    request: '{}', valuePath: path, value, min: 0, max: 0, unit: '°' });
+
+function instrumentCockpit(api, kind) {
+    const s = api.state();
+    s.loaded = true;
+    s.serverUrl = 'onboardapi://twin';
+    s.elements = [{ id: 'att', kind: kind, label: 'Attitude' }];
+    s.feeds = [attitudeFeed('roll-feed', 'roll', 'Roll'), attitudeFeed('pitch-feed', 'pitch', 'Pitch')];
+    return s;
+}
+
+function findNode(tree, match) {
+    if (!tree || typeof tree !== 'object') return null;
+    if (match(tree)) return tree;
+    for (const child of [].concat(tree.children || []).flat()) {
+        const hit = findNode(child, match);
+        if (hit) return hit;
+    }
+    return null;
+}
+
+const textOf = (node) => (node == null ? '' : typeof node !== 'object' ? String(node)
+    : [].concat(node.children || []).flat().map(textOf).join(''));
+
+test('an instrument of an extension is drawn by it, with every value it shows', () => {
+    const kind = attitudeKind();
+    const { api } = rig([kind]);
+    instrumentCockpit(api, 'test.attitude');
+    const deck = api.renderDeck();
+    const drawn = findNode(deck, (n) => n.tag === 'svg');
+    assert.ok(drawn, 'the extension draws the element');
+    assert.deepEqual(Object.keys(drawn.ctx.values), ['roll', 'pitch']);
+    assert.equal(drawn.ctx.values.roll, undefined, 'no value has come yet');
+    assert.equal(drawn.ctx.element.id, 'att');
+});
+
+test('each feed fills its own value of the instrument, in place', async () => {
+    const kind = attitudeKind();
+    const { api, watches, nodes } = rig([kind]);
+    const s = instrumentCockpit(api, 'test.attitude');
+    api.renderMain();
+    const drawn = { drawn: true };
+    nodes[api.elementKey(s.elements[0], 'instrument')] = { firstChild: drawn };
+    watches[0].push(message(['roll-feed', 'pitch-feed'], { Roll: 12.5, Pitch: -3 }));
+    await tick(); await tick();
+    const last = kind.updated[kind.updated.length - 1];
+    assert.equal(last.node, drawn);
+    assert.deepEqual(last.ctx.values, { roll: 12.5, pitch: -3 });
+});
+
+test('an element whose extension is not loaded says so, and keeps its feeds', () => {
+    const { api } = rig([]);
+    const s = instrumentCockpit(api, 'gone.attitude');
+    const missing = findNode(api.renderDeck(), (n) => String(n.attrs && n.attrs.className || '').includes('bowire-control-missing'));
+    assert.ok(missing, 'the deck shows the element as missing');
+    assert.ok(textOf(missing).includes('gone.attitude'));
+    assert.equal(s.feeds.length, 2);
+});
+
+test('a feed that derives a rate shows it over the host\'s receive times', async () => {
+    const { api, watches, nodes } = rig();
+    const s = cockpit(api, [Object.assign({}, altitude, { derive: 'rate' })]);
+    api.renderMain();
+    const at = (ms) => new Date(Date.UTC(2026, 11, 11, 12, 0, 0) + ms).toISOString();
+    const climb = (ms, alt) => ({ message: { feedIds: ['alt-feed'], receivedAt: at(ms), data: JSON.stringify({ PositionList: [{ Altitude: alt }] }) } });
+    watches[0].push(climb(0, 70));
+    watches[0].push(climb(1000, 72.5));
+    await tick(); await tick();
+    assert.equal(s.readings.alt.value, 2.5);
+    assert.equal(nodes[api.elementKey(s.elements[1], 'text')].textContent, '2.5 m');
+});
+
+test('a feed that derives a course reads the latitude and the longitude', async () => {
+    const { api, watches } = rig();
+    const s = cockpit(api, [Object.assign({}, altitude, { element: 'alt', derive: 'course',
+        valuePath: 'P.Lat', longitudePath: 'P.Lon' })]);
+    api.renderMain();
+    const at = (ms) => new Date(Date.UTC(2026, 11, 11, 12, 0, 0) + ms).toISOString();
+    const pos = (ms, lat, lon) => ({ message: { feedIds: ['alt-feed'], receivedAt: at(ms), data: JSON.stringify({ P: { Lat: lat, Lon: lon } }) } });
+    watches[0].push(pos(0, 0, 0));
+    watches[0].push(pos(1000, 0, 0.001));
+    await tick(); await tick();
+    assert.ok(Math.abs(s.readings.alt.value - 90) < 1e-6);
+});
+
+test('one button adds a control, from a gallery of every kind with a preview', () => {
+    const kind = attitudeKind();
+    const { api } = rig([kind]);
+    const s = cockpit(api, []);
+    const before = s.elements.length;
+    const add = findNode(api.renderMain(), (n) => n.attrs && n.attrs.id === 'bowire-control-add-element');
+    assert.ok(add, 'one add button');
+    assert.equal(findNode(api.renderMain(), (n) => n.attrs && n.attrs.id === 'bowire-control-add-lever'), null, 'not a button a kind');
+    add.attrs.onClick();
+    const tree = api.renderMain();
+    const cards = [];
+    const walk = (n) => { if (!n || typeof n !== 'object') return; if (String(n.attrs && n.attrs.id || '').startsWith('bowire-control-gallery-')) cards.push(n); [].concat(n.children || []).flat().forEach(walk); };
+    walk(tree);
+    const ids = cards.map((c) => c.attrs.id);
+    assert.ok(ids.includes('bowire-control-gallery-stick_spring'));
+    assert.ok(ids.includes('bowire-control-gallery-gauge'));
+    assert.ok(ids.includes('bowire-control-gallery-test.attitude'), 'an extension\'s kind is offered with the built-in ones');
+    assert.ok(kind.drawn.length > 0, 'the gallery draws a preview of the extension\'s instrument');
+    cards.find((c) => c.attrs.id === 'bowire-control-gallery-test.attitude').attrs.onClick();
+    assert.equal(s.elements.length, before + 1);
+    assert.equal(s.elements[s.elements.length - 1].kind, 'test.attitude');
+    assert.equal(s.gallery, false, 'picking closes the gallery');
+});
+
+test('a feed into an instrument of several values names the value it fills', () => {
+    const kind = attitudeKind();
+    const { api } = rig([kind]);
+    instrumentCockpit(api, 'test.attitude');
+    const value = findNode(api.renderFeeds(), (n) => n.tag === 'select' && String(n.attrs.id || '').endsWith('-0-value'));
+    assert.ok(value, 'the feed table offers the instrument\'s values');
+    const options = [].concat(value.children || []).flat().map((o) => o.attrs && o.attrs.value);
+    assert.deepEqual(options, ['roll', 'pitch']);
+});
+
+test('an instrument learns when its stream ended, so it can show its off flag', async () => {
+    const kind = attitudeKind();
+    const { api, watches, nodes } = rig([kind]);
+    const s = instrumentCockpit(api, 'test.attitude');
+    api.renderMain();
+    nodes[api.elementKey(s.elements[0], 'instrument')] = { firstChild: {} };
+    watches[0].push({ ended: { feedIds: ['roll-feed', 'pitch-feed'] } });
+    await tick(); await tick();
+    assert.equal(kind.updated[kind.updated.length - 1].ctx.ended, true);
 });

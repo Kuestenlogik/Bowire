@@ -28684,7 +28684,7 @@ not as the
 }
 
 /* #1185 — the control rail: named elements on a deck, then their configuration. */
-.bowire-control-main { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.bowire-control-main { display: flex; flex-direction: column; gap: 12px; padding: 16px; min-width: 0; }
 .bowire-control-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .bowire-control-toolbar label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--bowire-text-secondary); }
 .bowire-control-server { min-width: 260px; }
@@ -28798,4 +28798,68 @@ not as the
 .bowire-control-lamp-on {
     background: var(--bowire-accent);
     box-shadow: 0 0 10px var(--bowire-accent);
+}
+
+/* #1193 — 'Add control' opens a gallery of every kind, each with a preview. */
+.bowire-control-gallery {
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid var(--bowire-border-subtle);
+    border-radius: 8px;
+    background: var(--bowire-bg-elevated);
+}
+.bowire-control-gallery-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    color: var(--bowire-text-secondary);
+}
+.bowire-control-gallery-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 10px;
+}
+.bowire-control-gallery-card {
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--bowire-border-subtle);
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.bowire-control-gallery-card:hover:not(:disabled),
+.bowire-control-gallery-card:focus-visible {
+    border-color: var(--bowire-accent);
+}
+.bowire-control-gallery-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 150px;
+    width: 100%;
+    overflow: hidden;
+    pointer-events: none;
+}
+.bowire-control-gallery-preview .bowire-control-element { transform: scale(0.65); }
+.bowire-control-gallery-preview .bowire-control-caption { display: none; }
+.bowire-control-gallery-name { font-size: 13px; }
+
+/* #1193 — an extension's instrument, and an element whose extension is not loaded. */
+.bowire-control-instrument { display: flex; align-items: center; justify-content: center; }
+.bowire-control-missing {
+    max-width: 180px;
+    padding: 10px;
+    border: 1px dashed var(--bowire-border-subtle);
+    border-radius: 8px;
+    color: var(--bowire-text-secondary);
+    font-size: 12px;
+    text-align: center;
 }

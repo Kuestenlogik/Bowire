@@ -96,4 +96,15 @@ public interface IBowireUiExtension
     /// surface.
     /// </remarks>
     IReadOnlyList<string> AdditionalAssetNames => [];
+
+    /// <summary>
+    /// #1193: element kinds the extension adds to the control panel, each
+    /// drawn by its bundle through <c>BowireExtensions.registerControlElement</c>.
+    /// The panel takes a cockpit element of such a kind only while the
+    /// extension is loaded.
+    /// </summary>
+    /// <remarks>
+    /// Default implementation returns an empty list: most extensions are viewers or editors only.
+    /// </remarks>
+    IReadOnlyList<Kuestenlogik.Bowire.Control.BowireControlElementKind> ControlElements => [];
 }

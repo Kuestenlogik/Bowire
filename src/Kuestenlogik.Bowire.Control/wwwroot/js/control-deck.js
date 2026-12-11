@@ -23,6 +23,7 @@ function bowireControlSprings(element) {
 
 /** The inputs an element offers to bindings. */
 function bowireControlElementInputs(element) {
+    if (bowireControlIsInstrument(element.kind)) return [];
     if (typeof bowireControlIsDisplay === 'function' && bowireControlIsDisplay(element.kind)) return [];
     return bowireControlIsStick(element.kind) ? [element.id + '.x', element.id + '.y'] : [element.id];
 }
@@ -328,9 +329,65 @@ function bowireControlRenderDisplay(element) {
     return el('div', { className: 'bowire-control-display' }, [face, text]);
 }
 
+// #1193 — element kinds a UI extension adds. Their names carry a dot, which
+// no built-in kind has; the extension's bundle registers how to draw them
+// through BowireExtensions.registerControlElement. An element whose
+// extension is not loaded keeps its place and its feeds, and says so.
+
+function bowireControlIsInstrument(kind) {
+    return String(kind || '').indexOf('.') >= 0;
+}
+
+/** The registration of an extension's element kind; null when no loaded extension draws it. */
+function bowireControlExtensionKind(kind) {
+    var ext = typeof window !== 'undefined' ? window.BowireExtensions : null;
+    return ext && typeof ext.controlElement === 'function' ? ext.controlElement(kind) : null;
+}
+
+/** Every element kind loaded extensions add, in the order they registered. */
+function bowireControlExtensionKinds() {
+    var ext = typeof window !== 'undefined' ? window.BowireExtensions : null;
+    return ext && typeof ext.controlElements === 'function' ? ext.controlElements() : [];
+}
+
+/** What an extension draws an instrument from: its element, each value it shows, and the feed behind each. */
+function bowireControlInstrumentContext(element, def) {
+    var s = bowireControl;
+    var reading = (s.readings && s.readings[element.id]) || {};
+    var values = {};
+    var feeds = {};
+    (def.values || []).forEach(function (name) {
+        values[name] = reading.values ? reading.values[name] : undefined;
+        feeds[name] = (s.feeds || []).find(function (f) { return f.element === element.id && f.value === name; }) || null;
+    });
+    return { element: element, values: values, feeds: feeds, error: reading.error || '', ended: !!reading.ended, at: reading.at };
+}
+
+function bowireControlRenderInstrument(element) {
+    var def = bowireControlExtensionKind(element.kind);
+    if (!def) {
+        return el('div', { className: 'bowire-control-missing', role: 'status' },
+            t('control.missingKind', { kind: element.kind }));
+    }
+    return el('div', { id: bowireControlElementKey(element, 'instrument'), className: 'bowire-control-instrument' },
+        def.render(bowireControlInstrumentContext(element, def)));
+}
+
+/** Move an extension's instrument to its readings in place; drawn again when it has no update of its own. */
+function bowireControlShowInstrument(element) {
+    var def = bowireControlExtensionKind(element.kind);
+    if (!def) return;
+    var node = document.getElementById(bowireControlElementKey(element, 'instrument'));
+    if (!node) return;
+    var ctx = bowireControlInstrumentContext(element, def);
+    if (typeof def.update === 'function' && node.firstChild) def.update(node.firstChild, ctx);
+    else if (typeof node.replaceChildren === 'function') node.replaceChildren(def.render(ctx));
+}
+
 function bowireControlRenderElement(element) {
     var body;
-    if (typeof bowireControlIsDisplay === 'function' && bowireControlIsDisplay(element.kind)) body = bowireControlRenderDisplay(element);
+    if (bowireControlIsInstrument(element.kind)) body = bowireControlRenderInstrument(element);
+    else if (typeof bowireControlIsDisplay === 'function' && bowireControlIsDisplay(element.kind)) body = bowireControlRenderDisplay(element);
     else if (bowireControlIsStick(element.kind)) body = bowireControlRenderPad(element);
     else if (element.kind === 'lever') body = bowireControlRenderLever(element);
     else if (element.kind === 'stepper') body = bowireControlRenderStepper(element);
@@ -341,7 +398,7 @@ function bowireControlRenderElement(element) {
         ? null
         : el('span', { className: 'bowire-control-caption' }, element.label || element.id);
     return el('div', {
-        className: 'bowire-control-element bowire-control-element-' + element.kind
+        className: 'bowire-control-element bowire-control-element-' + element.kind.replace(/\./g, '-')
             + (element.orientation === 'vertical' ? ' bowire-control-element-vertical' : ''),
     }, [body, caption]);
 }

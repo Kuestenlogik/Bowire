@@ -134,6 +134,10 @@ UI extension — the sequence view (#1048): a stream drawn as lifelines per part
 
 UI extension — the topology view (#1049): the nodes of a cluster, a broker or a set of sidecars and the connections between them, coloured by status and redrawn with each frame. Implements `IBowireUiExtension`. The contract a plugin writes (`BowireTopology`) and the `topology.graph` detector live in the core, so a plugin needs no reference to this package. Plain DOM and SVG; part of the workbench bundle.
 
+### `Kuestenlogik.Bowire.Control.Instruments`
+
+UI extension — flight instruments for the control panel (#1194): attitude indicator, altimeter, heading indicator, speed indicator and vertical speed indicator, as element kinds the panel takes from an extension (`IBowireUiExtension.ControlElements`, #1193). Plain SVG, no vendor library. Apart from `Kuestenlogik.Bowire.Control` because an assembly is either spliced into the workbench bundle or an extension, never both, and so a host can have the panel without the instruments. Part of the workbench bundle.
+
 ### Protocol plugins — in-tree
 
 Each is a `Kuestenlogik.Bowire.Protocol.*` package implementing `IBowireProtocol`, discovered by `BowireProtocolRegistry` via assembly scan:

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Bowire UI extension — flight instruments for the control panel: attitude indicator, altimeter, heading indicator, speed indicator and vertical speed indicator, fed by any protocol's streams.</Description>
+    <PackageId>Kuestenlogik.Bowire.Control.Instruments</PackageId>
+    <PackageTags>bowire;bowire-extension;control-panel;flight-instruments;attitude-indicator;altimeter;developer-tools</PackageTags>
+    <IsPackable>true</IsPackable>
+    <PackageType>BowireExtension</PackageType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kuestenlogik.Bowire\Kuestenlogik.Bowire.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Served by the core /api/ui/extensions/kuestenlogik.flight-instruments/{name}
+         endpoint via EmbeddedExtensionAsset.OpenRead against this assembly.
+         An extension assembly is never spliced into the workbench bundle
+         (#1048), so the instruments live apart from the control panel's
+         own fragments in Kuestenlogik.Bowire.Control. Plain SVG, no vendor
+         library. -->
+    <EmbeddedResource Include="wwwroot\js\flight-instruments.js"
+                      LogicalName="Kuestenlogik.Bowire.Control.Instruments.wwwroot.js.flight-instruments.js" />
+    <EmbeddedResource Include="wwwroot\css\flight-instruments.css"
+                      LogicalName="Kuestenlogik.Bowire.Control.Instruments.wwwroot.css.flight-instruments.css" />
+  </ItemGroup>
+</Project>

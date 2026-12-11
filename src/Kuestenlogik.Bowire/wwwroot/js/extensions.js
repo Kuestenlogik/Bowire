@@ -290,6 +290,33 @@
         registerResponseTreeMenuContributor: function (fn) {
             if (typeof fn === 'function') bowireResponseTreeMenuContributors.push(fn);
         },
+        // ---- Control panel elements (#1193) ----
+        //
+        // An extension adds element kinds to the control panel: an
+        // instrument such as an attitude indicator. The registration is
+        // `{ kind, label, values, render(ctx), update?(node, ctx) }`:
+        // `kind` carries a dot ('vendor.attitude') so it never meets a
+        // built-in kind; `values` are the names its feeds fill; `render`
+        // returns the node the panel places, from `ctx = { element,
+        // values, feeds, error, at }`; `update`, when given, moves that
+        // node to new values in place, as messages arrive faster than the
+        // workbench renders. The extension's server-side descriptor
+        // declares the same kinds, so the host takes cockpits that use them.
+        registerControlElement: function (def) {
+            if (!def || typeof def.kind !== 'string' || def.kind.indexOf('.') < 0) return;
+            if (!Array.isArray(def.values) || !def.values.length || typeof def.render !== 'function') return;
+            if (bowireControlElementKinds[def.kind]) return;
+            bowireControlElementKinds[def.kind] = def;
+            bowireControlElementOrder.push(def.kind);
+            // A bundle loads after the workbench drew the panel.
+            render();
+        },
+        controlElement: function (kind) {
+            return Object.prototype.hasOwnProperty.call(bowireControlElementKinds, kind) ? bowireControlElementKinds[kind] : null;
+        },
+        controlElements: function () {
+            return bowireControlElementOrder.map(function (kind) { return bowireControlElementKinds[kind]; });
+        },
         // ---- Translation (#117) ----
         //
         // An external bundle loads as its own <script>, outside the
@@ -320,6 +347,9 @@
     // bowireWireResponseTreeGestures / bowireOpenResponseTreeContextMenu
     // via the `__bowireExtFramework` handle below.
     var bowireResponseTreeDecorators = [];
+    // Control panel element kinds extensions registered (#1193), by kind and in order.
+    var bowireControlElementKinds = {};
+    var bowireControlElementOrder = [];
     var bowireResponseTreeMenuContributors = [];
 
     // ---------------------------------------------------------------
