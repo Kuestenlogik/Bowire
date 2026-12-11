@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.16 — Live identity providers, macOS, reach *(due 2027-07-11)*
 
-**0/17 done** · 17 backlog
+**0/19 done** · 19 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -33,6 +33,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
 | [1190](https://github.com/Kuestenlogik/Bowire/issues/1190) | Bowire | [Control panel: fly a route — map waypoints, guidance over the drive](#issue-kuestenlogik-bowire-1190) | ⬜ Backlog |  |
 | [1191](https://github.com/Kuestenlogik/Bowire/issues/1191) | Bowire | [Control panel: smaller findings from the 2.15 review](#issue-kuestenlogik-bowire-1191) | ⬜ Backlog |  |
+| [1193](https://github.com/Kuestenlogik/Bowire/issues/1193) | Bowire | [Control panel: element kinds from UI extensions, and derived feed values](#issue-kuestenlogik-bowire-1193) | ⬜ Backlog |  |
+| [1194](https://github.com/Kuestenlogik/Bowire/issues/1194) | Bowire | [Flight instruments for the control panel: attitude, altimeter, heading, airspeed, vertical speed](#issue-kuestenlogik-bowire-1194) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -239,6 +241,14 @@ Draw a route on the map in the control panel and have the vehicle fly it. Where 
 #### <a id="issue-kuestenlogik-bowire-1191"></a>⬜ Backlog · [#1191](https://github.com/Kuestenlogik/Bowire/issues/1191) Control panel: smaller findings from the 2.15 review
 
 Findings from the whole-branch review of the control panel (#1185–#1189) that were graded minor and left for later. Each needs a test that fails first. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1191)
+
+#### <a id="issue-kuestenlogik-bowire-1193"></a>⬜ Backlog · [#1193](https://github.com/Kuestenlogik/Bowire/issues/1193) Control panel: element kinds from UI extensions, and derived feed values
+
+A UI extension can add element kinds to the control panel, and a feed can derive a value instead of only reading one. Plugins and optional packages can then bring their own instruments, and instruments can show rates such as a climb rate from a stream that reports only positions. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1193)
+
+#### <a id="issue-kuestenlogik-bowire-1194"></a>⬜ Backlog · [#1194](https://github.com/Kuestenlogik/Bowire/issues/1194) Flight instruments for the control panel: attitude, altimeter, heading, airspeed, vertical speed
+
+The classic cockpit instruments as control panel elements: attitude indicator (artificial horizon), altimeter, heading indicator, airspeed or ground speed, and vertical speed indicator. They are drawn as an aircraft pilot knows them, and fed by any protocol's streams. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1194)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -548,4 +558,4 @@ Since #1167 the workbench, MCP and the CLI reach plugins only through the invoca
 
 ---
 
-*Generated 2026-12-10 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-11 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
