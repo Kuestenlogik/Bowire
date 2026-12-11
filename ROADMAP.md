@@ -161,6 +161,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) | Protocol.Akka | [Flaky: WithBowireTests.Code_changes_what_the_configuration_says](#issue-kuestenlogik-bowire-protocol-akka-166) | ⬜ Backlog |  |
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
+| [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ⬜ Backlog |  |
 
 ## Details
 
@@ -555,6 +556,10 @@ Smaller points from the slice 1 review, deferred: [[more]](https://github.com/Ku
 #### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
 
 Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
+
+#### <a id="issue-kuestenlogik-bowire-1195"></a>⬜ Backlog · [#1195](https://github.com/Kuestenlogik/Bowire/issues/1195) Control panel: the vehicle on a map, as a cockpit element fed by positions
+
+The control panel shows the vehicle on a map: a cockpit element whose position comes from feeds, like the flight instruments. It is the base the route element of #1190 builds on. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1195)
 
 ---
 
