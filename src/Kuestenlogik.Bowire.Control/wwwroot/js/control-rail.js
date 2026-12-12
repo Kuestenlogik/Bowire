@@ -56,7 +56,13 @@ var bowireControl = {
     // #1197 — counts the choices made: an answer that arrives for an older
     // one (the default loading late, a slow cockpit) is not shown.
     choice: 0,
+    // #1202 — operating shows the deck; designing adds the configuration in a
+    // side panel, one tab at a time: 'elements', 'bindings', 'feeds' or 'gamepad'.
+    designing: false,
+    designTab: 'elements',
 };
+
+var BOWIRE_CONTROL_DESIGN_TABS = ['elements', 'bindings', 'feeds', 'gamepad'];
 
 var BOWIRE_CONTROL_API = '/api/v1/control';
 // Marks a saved cockpit among the choices, ahead of its name.
@@ -398,8 +404,6 @@ function renderControlMain() {
         return el('option', { value: c.value, selected: c.value === s.source ? 'selected' : null }, c.label);
     });
 
-    var renaming = !!s.cockpit && !!(s.name || '').trim() && (s.name || '').trim() !== s.cockpit;
-    var isDefault = bowireControlIsDefault();
     var toolbar = el('div', { className: 'bowire-control-toolbar' }, [
         el('label', {}, [t('control.connection'), el('input', {
             type: 'text', value: s.serverUrl, className: 'bowire-settings-input bowire-control-server', disabled: s.drive ? 'disabled' : null,
@@ -410,12 +414,43 @@ function renderControlMain() {
             disabled: s.drive ? 'disabled' : null,
             onChange: function (ev) { bowireControlPick(ev.target.value).then(render); },
         }, options)]),
+        el('button', {
+            id: 'bowire-control-design', type: 'button', className: 'bowire-settings-action-btn' + (s.designing ? ' bowire-control-designing' : ''),
+            'aria-pressed': s.designing ? 'true' : 'false', disabled: s.drive ? 'disabled' : null, title: t('control.designHint'),
+            onClick: function () { s.designing = !s.designing; render(); },
+        }, s.designing ? t('control.designDone') : t('control.design')),
+        s.armed
+            ? el('button', { id: 'bowire-control-disarm', type: 'button', className: 'bowire-control-arm bowire-control-armed', onClick: bowireControlDisarm }, t('control.disarm'))
+            : el('button', { id: 'bowire-control-arm', type: 'button', className: 'bowire-control-arm',
+                disabled: s.bindings.length && !s.opening && !s.designing ? null : 'disabled',
+                onClick: bowireControlArm }, t('control.arm')),
+    ]);
+
+    var body = [toolbar];
+    if (s.error) body.push(el('div', { className: 'bowire-control-error', role: 'alert' }, s.error));
+    body.push(el('div', { className: 'bowire-control-note' }, s.note || (s.armed || s.designing ? '' : t('control.armHint'))));
+    var deck = (!s.elements.length && !s.bindings.length)
+        ? el('div', { className: 'bowire-empty-state' }, (s.presets && !s.presets.length) ? t('control.noPresets') : t('control.empty'))
+        : bowireControlRenderDeck();
+    body.push(s.designing
+        ? el('div', { className: 'bowire-control-designer' }, [el('div', { className: 'bowire-control-designer-deck' }, [deck]), bowireControlRenderDesignPanel()])
+        : deck);
+    return el('div', { className: 'bowire-control-main' }, body);
+}
+
+/** #1202 — the side panel while designing: saving, then one configuration tab. */
+function bowireControlRenderDesignPanel() {
+    var s = bowireControl;
+    var renaming = !!s.cockpit && !!(s.name || '').trim() && (s.name || '').trim() !== s.cockpit;
+    var isDefault = bowireControlIsDefault();
+    var saving = el('div', { className: 'bowire-control-toolbar bowire-control-design-save' }, [
         el('label', {}, [t('control.name'), el('input', {
             type: 'text', value: s.name, className: 'bowire-settings-input bowire-control-name', maxLength: 64,
             onInput: function (ev) { s.name = ev.target.value; },
             onChange: function () { render(); },
         })]),
-        el('button', { type: 'button', className: 'bowire-settings-action-btn', disabled: s.bindings.length || s.elements.length ? null : 'disabled',
+        el('button', { id: 'bowire-control-save', type: 'button', className: 'bowire-settings-action-btn',
+            disabled: s.bindings.length || s.elements.length ? null : 'disabled',
             title: t('control.saveHint'), onClick: function () { bowireControlSave(); } }, t('control.save')),
         renaming
             ? el('button', { id: 'bowire-control-rename', type: 'button', className: 'bowire-settings-action-btn',
@@ -430,26 +465,28 @@ function renderControlMain() {
             disabled: s.cockpit || (s.presetId && s.source === s.presetId) ? null : 'disabled',
             onChange: function (ev) { bowireControlSetDefault(ev.target.checked); },
         }), t('control.makeDefault')]),
-        s.armed
-            ? el('button', { id: 'bowire-control-disarm', type: 'button', className: 'bowire-control-arm bowire-control-armed', onClick: bowireControlDisarm }, t('control.disarm'))
-            : el('button', { id: 'bowire-control-arm', type: 'button', className: 'bowire-control-arm', disabled: s.bindings.length && !s.opening ? null : 'disabled',
-                onClick: bowireControlArm }, t('control.arm')),
     ]);
-
-    var body = [toolbar];
-    body.push(el('div', { className: 'bowire-control-hint' }, t('control.storageHint')));
-    if (s.error) body.push(el('div', { className: 'bowire-control-error', role: 'alert' }, s.error));
-    body.push(el('div', { className: 'bowire-control-note' }, s.note || (s.armed ? '' : t('control.armHint'))));
-    if (!s.elements.length && !s.bindings.length) {
-        body.push(el('div', { className: 'bowire-empty-state' }, (s.presets && !s.presets.length) ? t('control.noPresets') : t('control.empty')));
-    } else {
-        body.push(bowireControlRenderDeck());
-    }
-    body.push(bowireControlRenderElements());
-    body.push(bowireControlRenderBindings());
-    if (typeof bowireControlRenderFeeds === 'function') body.push(bowireControlRenderFeeds());
-    if (typeof bowireControlRenderGamepad === 'function') body.push(bowireControlRenderGamepad());
-    return el('div', { className: 'bowire-control-main' }, body);
+    var current = BOWIRE_CONTROL_DESIGN_TABS.indexOf(s.designTab) < 0 ? 'elements' : s.designTab;
+    var tabs = el('div', { className: 'bowire-control-design-tabs', role: 'tablist', 'aria-label': t('control.design') },
+        BOWIRE_CONTROL_DESIGN_TABS.map(function (key) {
+            return el('button', {
+                id: 'bowire-control-tab-' + key, type: 'button', role: 'tab', className: 'bowire-control-design-tab',
+                'aria-selected': key === current ? 'true' : 'false', 'aria-controls': 'bowire-control-tabpanel',
+                tabIndex: key === current ? 0 : -1,
+                onClick: function () { s.designTab = key; render(); },
+            }, t('control.' + key));
+        }));
+    var content = current === 'elements' ? bowireControlRenderElements()
+        : current === 'bindings' ? bowireControlRenderBindings()
+        : current === 'feeds' ? (typeof bowireControlRenderFeeds === 'function' ? bowireControlRenderFeeds() : null)
+        : (typeof bowireControlRenderGamepad === 'function' ? bowireControlRenderGamepad() : null);
+    return el('aside', { className: 'bowire-control-design-panel', 'aria-label': t('control.design') }, [
+        saving,
+        el('div', { className: 'bowire-control-hint' }, t('control.storageHint')),
+        tabs,
+        el('div', { id: 'bowire-control-tabpanel', role: 'tabpanel', 'aria-labelledby': 'bowire-control-tab-' + current,
+            className: 'bowire-control-design-body' }, [content]),
+    ]);
 }
 
 if (typeof window !== 'undefined') {

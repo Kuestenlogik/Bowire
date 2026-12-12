@@ -458,6 +458,7 @@ test('one button adds a control, from a gallery of every kind with a preview', (
     const kind = attitudeKind();
     const { api } = rig([kind]);
     const s = cockpit(api, []);
+    s.designing = true;
     const before = s.elements.length;
     const add = findNode(api.renderMain(), (n) => n.attrs && n.attrs.id === 'bowire-control-add-element');
     assert.ok(add, 'one add button');

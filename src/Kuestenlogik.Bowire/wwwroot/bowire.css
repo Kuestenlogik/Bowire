@@ -28687,6 +28687,16 @@ not as the
 .bowire-control-main { display: flex; flex-direction: column; gap: 12px; padding: 16px; min-width: 0; }
 .bowire-control-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .bowire-control-toolbar label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--bowire-text-secondary); }
+/* #1202 — designing: the deck on the left, the configuration in a side panel that scrolls on its own. */
+.bowire-control-designer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 48%); gap: 20px; align-items: start; }
+.bowire-control-designer-deck { min-width: 0; }
+.bowire-control-design-panel { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 140px); padding: 12px; border: 1px solid var(--bowire-border-subtle); border-radius: 8px; background: var(--bowire-bg-elevated); min-width: 0; }
+.bowire-control-design-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--bowire-border-subtle); }
+.bowire-control-design-tab { padding: 6px 12px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--bowire-text-secondary); cursor: pointer; font: inherit; }
+.bowire-control-design-tab[aria-selected="true"] { color: var(--bowire-text-primary); border-bottom-color: var(--bowire-accent); }
+.bowire-control-design-body { overflow: auto; min-height: 0; }
+.bowire-control-designing { border-color: var(--bowire-accent); color: var(--bowire-accent); }
+@media (max-width: 1100px) { .bowire-control-designer { grid-template-columns: 1fr; } .bowire-control-design-panel { position: static; max-height: none; } }
 .bowire-control-server { min-width: 260px; }
 .bowire-control-arm { padding: 6px 16px; border-radius: 6px; border: 1px solid var(--bowire-border-subtle); background: var(--bowire-bg-elevated); color: var(--bowire-text); cursor: pointer; font-weight: 600; }
 .bowire-control-arm.bowire-control-armed { background: var(--bowire-error); border-color: var(--bowire-error); color: #fff; }

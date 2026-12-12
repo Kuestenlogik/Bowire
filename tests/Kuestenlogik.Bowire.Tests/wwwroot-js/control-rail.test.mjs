@@ -231,6 +231,8 @@ test('fields are keyed by the bindings they belong to', () => {
     const { api } = rig();
     const s = api.state();
     s.loaded = true;
+    s.designing = true;
+    s.designTab = 'bindings';
     api.usePreset({ pluginId: 'p', id: 'a', elements: [element('right', 'stick_spring')], bindings: [bind('roll', 'right.x')] });
     const before = find(api.renderMain(), n => n.tag === 'input' && n.attrs['aria-label'] === 'roll min');
     api.usePreset({ pluginId: 'p', id: 'b', elements: [element('right', 'stick_spring')], bindings: [bind('roll', 'right.x')] });
@@ -517,10 +519,82 @@ test('the add-binding button drawn before any element existed still adds one lat
     const { api } = rig();
     const s = api.state();
     s.loaded = true;
+    s.designing = true;
+    s.designTab = 'bindings';
     const first = find(api.renderMain(), n => n.attrs && n.attrs.id === 'bowire-control-add-binding');
     s.elements = [element('left', 'stick_spring')];
     first.attrs.onClick();
     assert.deepEqual(s.bindings.map(b => b.input), ['left.x']);
+});
+
+// #1202 — someone who flies a cockpit does not care how it is built:
+// operating shows the deck and arming; designing puts the configuration in
+// a side panel with one tab at a time.
+const byId = (id) => (n) => n.attrs && n.attrs.id === id;
+
+function opened(api) {
+    const s = api.state();
+    s.loaded = true;
+    s.cockpit = 'Mine';
+    s.name = 'Mine';
+    s.elements = [element('left', 'stick_spring')];
+    s.bindings = [bind('roll', 'left.x')];
+    return s;
+}
+
+test('operating shows the deck and arming, and no configuration (#1202)', () => {
+    const { api } = rig();
+    opened(api);
+
+    const main = api.renderMain();
+
+    assert.ok(find(main, byId('bowire-control-arm')));
+    assert.ok(find(main, byId('bowire-control-design')));
+    assert.ok(find(main, n => n.attrs && /bowire-control-deck/.test(n.attrs.className || '')));
+    for (const id of ['bowire-control-add-element', 'bowire-control-add-binding', 'bowire-control-save', 'bowire-control-delete', 'bowire-control-default'])
+        assert.equal(find(main, byId(id)), null, id + ' is not shown while operating');
+});
+
+test('designing shows the configuration beside the deck, one tab at a time (#1202)', () => {
+    const { api } = rig();
+    const s = opened(api);
+
+    find(api.renderMain(), byId('bowire-control-design')).attrs.onClick();
+    let main = api.renderMain();
+
+    assert.equal(s.designing, true);
+    const panel = find(main, n => n.attrs && /bowire-control-design-panel/.test(n.attrs.className || ''));
+    assert.ok(panel, 'a side panel');
+    const tabs = [];
+    find(panel, n => { if (n.attrs && n.attrs.role === 'tab') tabs.push(n); return false; });
+    assert.deepEqual(tabs.map(t => t.attrs.id), ['bowire-control-tab-elements', 'bowire-control-tab-bindings', 'bowire-control-tab-feeds', 'bowire-control-tab-gamepad']);
+    assert.equal(tabs[0].attrs['aria-selected'], 'true');
+    assert.ok(find(panel, byId('bowire-control-add-element')));
+    assert.equal(find(panel, byId('bowire-control-add-binding')), null);
+    assert.ok(find(panel, byId('bowire-control-save')), 'saving lives in the panel');
+    assert.ok(find(main, n => n.attrs && /bowire-control-deck/.test(n.attrs.className || '')), 'the deck stays');
+
+    tabs[1].attrs.onClick();
+    main = api.renderMain();
+    assert.ok(find(main, byId('bowire-control-add-binding')));
+    assert.equal(find(main, byId('bowire-control-add-element')), null);
+
+    find(main, byId('bowire-control-design')).attrs.onClick();
+    assert.equal(s.designing, false);
+    assert.equal(find(api.renderMain(), byId('bowire-control-add-binding')), null);
+});
+
+test('arming is not offered while designing, and designing not while armed (#1202)', () => {
+    const { api } = rig();
+    const s = opened(api);
+
+    s.designing = true;
+    assert.equal(find(api.renderMain(), byId('bowire-control-arm')).attrs.disabled, 'disabled');
+
+    s.designing = false;
+    s.armed = true;
+    s.drive = {};
+    assert.equal(find(api.renderMain(), byId('bowire-control-design')).attrs.disabled, 'disabled');
 });
 
 // A rig whose drives are separate objects that keep their handlers, as the real client does.
