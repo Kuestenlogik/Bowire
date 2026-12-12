@@ -116,7 +116,7 @@ public sealed class DriveFlightTests
         {
             lock (Watched) Watched.Add(feed);
             return Positions.Reader.ReadAllAsync(ct);
-        });
+        }, (_, _, _, _) => throw new InvalidOperationException("guidance calls no method"));
 
         public Task Position(double metresNorth) => Positions.Writer.WriteAsync(Fix(metresNorth), TestContext.Current.CancellationToken).AsTask();
 

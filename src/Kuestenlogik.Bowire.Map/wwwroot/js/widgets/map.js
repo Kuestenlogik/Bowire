@@ -4527,8 +4527,9 @@
         bar.fly.hidden = flying || paused;
         bar.fly.disabled = !!route.problem;
         bar.fly.title = route.problem || '';
-        bar.pause.hidden = !flying;
-        bar.resume.hidden = !paused;
+        // #1208: a mission is the target's: it is not held.
+        bar.pause.hidden = !flying || !!route.mission;
+        bar.resume.hidden = !paused || !!route.mission;
         bar.abort.hidden = !flying && !paused;
     }
 

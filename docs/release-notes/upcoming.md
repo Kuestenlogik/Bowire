@@ -15,6 +15,9 @@ A cockpit can show the vehicle on a map, fed by a latitude, a longitude and a he
 ### Flying the route (#1207)
 A map's route can now be flown where the target takes only stick input. The Route tab sets which sticks guidance moves and how the vehicle answers them; operating, the map's **Fly** button flies the route on the armed drive, with pause, resume and abort, the waypoint being flown to marked, and the distance to it shown. Every end puts the guided sticks to neutral, and moving one of them by hand takes over. New settings: `Bowire:Control:RouteFixTimeoutMs` and `RouteProgressMs`.
 
+### A route the target flies itself (#1208)
+Where the target flies routes on its own, a map element can name a mission: Fly then stores the route on the target, performs it and follows its status, and Abort, the dead man or a lost drive call the mission's abort. Every method and shape comes from the preset. See [A route the target flies itself](../architecture/control-panel.md#a-route-the-target-flies-itself).
+
 ### A route on the map (#1206)
 While designing a cockpit, clicks on its map set waypoints, drawn as a numbered, dashed route; points can be dragged and removed, and the cockpit saves them.
 

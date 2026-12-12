@@ -14,7 +14,7 @@ namespace Kuestenlogik.Bowire.Control;
 /// lost when no position comes for <see cref="ControlOptions.RouteFixTimeoutMs"/>;
 /// each end but the session's own puts the guided bindings to neutral.
 /// </summary>
-internal sealed class RouteFlight : IAsyncDisposable
+internal sealed class RouteFlight : IRouteRun
 {
     /// <summary>A binding guidance moves, and which part of a command moves it.</summary>
     internal sealed record GuidedAxis(BowireControlBinding Binding, bool Invert, Func<RouteCommand, double> Pick);

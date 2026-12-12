@@ -145,6 +145,42 @@ message ControlElement {
   repeated ControlWaypoint waypoints = 10;
   // How guidance flies that route on stick input; unset for an element that is not flown (#1207).
   ControlGuidance guidance = 11;
+  // How the target takes the route as a mission and flies it itself (#1208);
+  // with one, Fly hands the route over instead of guiding it.
+  ControlMission mission = 12;
+}
+
+// A route the target flies itself (#1208). Every method and shape comes from
+// the preset or the cockpit; Bowire fixes none of them.
+message ControlMission {
+  // Stores the route on the target: its template gets the waypoint list at
+  // waypoints_path (a list in the template), each waypoint made from
+  // waypoint_template with its latitude, longitude and altitude written at
+  // their paths. altitude_path empty, or a waypoint without an altitude,
+  // leaves the template's value.
+  ControlMissionCall store = 1;
+  string waypoints_path = 2;
+  string waypoint_template = 3;
+  string latitude_path = 4;
+  string longitude_path = 5;
+  string altitude_path = 6;
+  // Starts the stored mission, and stops it.
+  ControlMissionCall perform = 7;
+  ControlMissionCall abort = 8;
+  // How it goes: a server-streaming call whose messages give the active
+  // waypoint (from 0) at value_path and the target's state at state_path.
+  ControlFeed status = 9;
+  string state_path = 10;
+  // The target's states that end the mission as done, or as stopped.
+  repeated string done_states = 11;
+  repeated string stopped_states = 12;
+}
+
+message ControlMissionCall {
+  string service = 1;
+  string method = 2;
+  // The request as a JSON object.
+  string template = 3;
 }
 
 // How guidance flies a route where the target takes only stick input (#1207):
@@ -380,15 +416,19 @@ message DriveFly {
   ControlFeed latitude = 4;
   ControlFeed longitude = 5;
   ControlFeed altitude = 6;
+  // The element's mission (#1208): the target takes the route and flies it
+  // itself; guidance and the position feeds are not needed then.
+  ControlMission mission = 7;
 }
 
 // Hold the route: neutral on the guidance's inputs, the active waypoint kept.
+// A mission is not held: it flies on.
 message DrivePause {}
 
 // Fly on from the active waypoint.
 message DriveResume {}
 
-// Stop the route: neutral on the guidance's inputs.
+// Stop the route: neutral on the guidance's inputs, or the mission's abort.
 message DriveAbort {}
 
 message DriveServerMessage {
@@ -440,7 +480,7 @@ message DriveRoute {
   double distance_m = 4;
   // Why it stopped or was refused: abort, taken_over, the neutralising cause
   // (dead_man, close, stream_lost, shutdown), no position for a while (lost),
-  // or what makes the route unflyable.
+  // a mission's stopped state, or what makes the route unflyable.
   string reason = 5;
 }
 

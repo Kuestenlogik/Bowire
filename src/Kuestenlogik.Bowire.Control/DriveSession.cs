@@ -39,8 +39,8 @@ internal sealed class DriveSession : IAsyncDisposable
     // Dead-man bindings whose neutral the target did not take: owed until it does.
     private readonly HashSet<string> _owed = new(StringComparer.Ordinal);
     private bool _checked;
-    // #1207: every route flown in the session, the current one last; each is disposed with the session.
-    private readonly List<RouteFlight> _flights = [];
+    // #1207/#1208: every route flown in the session, the current one last; each is disposed with the session.
+    private readonly List<IRouteRun> _runs = [];
     private bool _disposed;
     private long _sequence;
 
@@ -143,16 +143,28 @@ internal sealed class DriveSession : IAsyncDisposable
 
     /// <summary>
     /// #1207: fly an element's route, following the position stream
-    /// <paramref name="watch"/> opens for its latitude feed. Progress, and a
-    /// route that cannot be flown, come as DriveRoute.
+    /// <paramref name="watch"/> opens for its latitude feed; #1208: or, with a
+    /// mission, hand it to the target through <paramref name="invoke"/> and
+    /// follow the mission's status. Progress, and a route that cannot be
+    /// flown, come as DriveRoute.
     /// </summary>
-    public void Fly(DriveFly fly, Func<ControlFeed, CancellationToken, IAsyncEnumerable<string>> watch)
+    public void Fly(DriveFly fly, Func<ControlFeed, CancellationToken, IAsyncEnumerable<string>> watch,
+        Func<string, string, string, CancellationToken, Task> invoke)
     {
         ArgumentNullException.ThrowIfNull(fly);
         ArgumentNullException.ThrowIfNull(watch);
+        ArgumentNullException.ThrowIfNull(invoke);
         if (FlyProblem(fly) is { } problem)
         {
             _emit(new DriveServerMessage { Route = new DriveRoute { Element = fly.Element, State = "refused", Reason = problem } });
+            return;
+        }
+        var waypoints = fly.Waypoints.Select(w => new BowireControlWaypoint(w.Latitude, w.Longitude, w.HasAltitude ? w.Altitude : null)).ToList();
+        if (fly.Mission is { } m)
+        {
+            var mission = new RouteMission(fly.Element, m, waypoints, invoke, _emit);
+            lock (_runs) _runs.Add(mission);
+            mission.Start(watch);
             return;
         }
         var g = fly.Guidance;
@@ -163,10 +175,9 @@ internal sealed class DriveSession : IAsyncDisposable
             if (axis is null || axis.Input.Length == 0) continue;
             axes.AddRange(_bindings.Where(b => b.Input == axis.Input).Select(b => new RouteFlight.GuidedAxis(b, axis.Invert, pick)));
         }
-        var waypoints = fly.Waypoints.Select(w => new BowireControlWaypoint(w.Latitude, w.Longitude, w.HasAltitude ? w.Altitude : null)).ToList();
         var flight = new RouteFlight(fly.Element, new RouteGuidance(waypoints, GuidanceCheck.Tuning(g)), axes,
             new RoutePosition(fly.Latitude, fly.Longitude, fly.Altitude), GuideAsync, _time, _options, _emit);
-        lock (_flights) _flights.Add(flight);
+        lock (_runs) _runs.Add(flight);
         flight.Start(watch(fly.Latitude, flight.Token));
     }
 
@@ -177,6 +188,7 @@ internal sealed class DriveSession : IAsyncDisposable
         if (fly.Waypoints.Count == 0) return "the route has no waypoints";
         if (fly.Waypoints.Any(w => !double.IsFinite(w.Latitude) || !double.IsFinite(w.Longitude) || Math.Abs(w.Latitude) > 90 || Math.Abs(w.Longitude) > 180))
             return "a waypoint is off the globe";
+        if (fly.Mission is { } mission) return RouteMission.Problem(mission);
         if (fly.Guidance is null) return "the element has no guidance";
         if (GuidanceCheck.Problem(fly.Guidance, _bindings.Select(b => b.Input).ToHashSet(StringComparer.Ordinal)) is { } problem) return problem;
         if (fly.Latitude is not { } lat || fly.Longitude is not { } lon || lat.Service.Length == 0 || lat.Method.Length == 0
@@ -208,11 +220,11 @@ internal sealed class DriveSession : IAsyncDisposable
     }
 
     /// <summary>#1207: the route flown last, if any.</summary>
-    private RouteFlight? Flight
+    private IRouteRun? Flight
     {
         get
         {
-            lock (_flights) return _flights.Count > 0 ? _flights[^1] : null;
+            lock (_runs) return _runs.Count > 0 ? _runs[^1] : null;
         }
     }
 
@@ -316,9 +328,9 @@ internal sealed class DriveSession : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         if (_disposed) return;
-        RouteFlight[] flights;
-        lock (_flights) flights = [.. _flights];
-        foreach (var f in flights) await f.DisposeAsync().ConfigureAwait(false);
+        IRouteRun[] runs;
+        lock (_runs) runs = [.. _runs];
+        foreach (var run in runs) await run.DisposeAsync().ConfigureAwait(false);
         if (_watchdog is not null) await _watchdog.DisposeAsync().ConfigureAwait(false);
         await _deadMan.ConfigureAwait(false);
         Task tail;

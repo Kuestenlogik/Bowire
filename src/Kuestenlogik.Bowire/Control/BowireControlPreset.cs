@@ -53,7 +53,59 @@ public sealed record BowireControlElement(
 
     /// <summary>#1207: how guidance flies its route on stick input; none for an element that is not flown.</summary>
     public BowireControlGuidance? Guidance { get; init; }
+
+    /// <summary>#1208: how the target takes the route as a mission and flies it itself.</summary>
+    public BowireControlMission? Mission { get; init; }
 }
+
+/// <summary>
+/// #1208: a route the target flies itself. Every method and shape comes from
+/// the preset; Bowire fixes none of them.
+/// </summary>
+public sealed record BowireControlMission
+{
+    /// <summary>Stores the route: its template gets the waypoint list at <see cref="WaypointsPath"/>.</summary>
+    public BowireControlMissionCall? Store { get; init; }
+
+    /// <summary>Where the waypoint list goes in the store template: a list there.</summary>
+    public string WaypointsPath { get; init; } = "";
+
+    /// <summary>One waypoint as a JSON object; its latitude, longitude and altitude are written at their paths.</summary>
+    public string WaypointTemplate { get; init; } = "{}";
+
+    /// <summary>Where a waypoint's latitude goes in the waypoint template.</summary>
+    public string LatitudePath { get; init; } = "";
+
+    /// <summary>Where a waypoint's longitude goes in the waypoint template.</summary>
+    public string LongitudePath { get; init; } = "";
+
+    /// <summary>Where a waypoint's altitude goes; empty to leave the template's.</summary>
+    public string? AltitudePath { get; init; }
+
+    /// <summary>Starts the stored mission.</summary>
+    public BowireControlMissionCall? Perform { get; init; }
+
+    /// <summary>Stops it.</summary>
+    public BowireControlMissionCall? Abort { get; init; }
+
+    /// <summary>How it goes: a streaming call; its value path names the active waypoint (from 0).</summary>
+    public BowireControlFeed? Status { get; init; }
+
+    /// <summary>Where a status message says the target's state.</summary>
+    public string StatePath { get; init; } = "";
+
+    /// <summary>The target's states that end the mission as done.</summary>
+    public IReadOnlyList<string>? DoneStates { get; init; }
+
+    /// <summary>The target's states that end the mission as stopped.</summary>
+    public IReadOnlyList<string>? StoppedStates { get; init; }
+}
+
+/// <summary>#1208: one call of a mission.</summary>
+/// <param name="Service">The service the target offers it on.</param>
+/// <param name="Method">The unary method.</param>
+/// <param name="Template">The request as a JSON object.</param>
+public sealed record BowireControlMissionCall(string Service, string Method, string Template = "{}");
 
 /// <summary>
 /// #1207: how guidance flies a route where the target takes only stick input:

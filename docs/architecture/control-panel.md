@@ -144,6 +144,21 @@ Operating, the map shows a bar: **Fly** starts the route on the armed drive (`Dr
 
 The route reports its progress as `DriveRoute`: flying (with the active waypoint and the distance to it), paused, done, stopped, lost, or refused with the reason. The map marks the waypoint being flown to. **Pause** puts the guided inputs to neutral and keeps the active waypoint; **Resume** flies on from there; **Abort** stops. Every end puts the guided inputs to neutral: the last waypoint reached, abort, no position for `RouteFixTimeoutMs`, the dead man, the drive closing or lost, and the panel moving a guided input itself, which takes over by hand. A release of the panel's other controls leaves the guided inputs to guidance.
 
+### A route the target flies itself
+
+Where the target flies a route on its own, the element names a mission instead (`ControlElement.mission`, #1208), and **Fly** hands the route over rather than guiding it. Every method and shape comes from the preset; Bowire fixes none:
+
+| Field | |
+|---|---|
+| `store` | The unary call that stores the route: service, method and request template. |
+| `waypoints_path` | Where the waypoint list goes in the store template; a list there. |
+| `waypoint_template` | One waypoint as a JSON object; `latitude_path`, `longitude_path` and `altitude_path` say where its coordinates go. An empty altitude path, or a waypoint without an altitude, keeps the template's value. |
+| `perform`, `abort` | The unary calls that start and stop the stored mission. |
+| `status` | A streaming feed whose messages give the active waypoint (from 0) at its value path; `state_path` names the target's state in them. |
+| `done_states`, `stopped_states` | The target's states that end the mission as done, or as stopped with that state as the reason. |
+
+The drive stores the route, performs it and reports the status as `DriveRoute`, as a flown route does. A mission is not paused; the map offers only **Abort**. Abort, the dead man, and the drive closing or lost call the mission's abort, so nobody is left watching a mission the panel let go of; a store or perform the target refuses ends as refused with its message, and nothing is performed. A cockpit whose mission cannot be built (a call without service or method, a waypoint path that is no list in the store template, a coordinate path not in the waypoint template) is refused when saved.
+
 ## Configuration
 
 `Bowire:Control`:

@@ -151,7 +151,7 @@ public static class ControlRpc
         }
     }
 
-    /// <summary>#1207: an element's guidance moves inputs the panel has, with an answer and limits above 0.</summary>
+    /// <summary>#1207: an element's guidance moves inputs the panel has, with an answer and limits above 0; #1208: its mission can be built.</summary>
     private static void ValidateGuidance(IReadOnlyCollection<ControlElement> elements)
     {
         var inputs = elements.SelectMany(InputsOf).ToHashSet(StringComparer.Ordinal);
@@ -159,6 +159,9 @@ public static class ControlRpc
         {
             if (e.Guidance is { } g && GuidanceCheck.Problem(g, inputs) is { } problem)
                 throw ControlStatus.InvalidInput($"The element '{e.Id}' cannot be flown: {problem}.", ("element", e.Id));
+            // #1208: and a mission that cannot be built from what it names.
+            if (e.Mission is { } m && RouteMission.Problem(m) is { } missing)
+                throw ControlStatus.InvalidInput($"The element '{e.Id}' cannot be handed over as a mission: {missing}.", ("element", e.Id));
         }
     }
 
@@ -262,7 +265,19 @@ public static class ControlRpc
         Group = e.Group ?? "", Row = e.Row, Column = e.Column,
         Waypoints = { (e.Waypoints ?? []).Select(ToMessage) },
         Guidance = e.Guidance is { } g ? ToMessage(g) : null,
+        Mission = e.Mission is { } m ? ToMessage(m) : null,
     };
+
+    internal static ControlMission ToMessage(BowireControlMission m) => new()
+    {
+        Store = ToMessage(m.Store), WaypointsPath = m.WaypointsPath, WaypointTemplate = m.WaypointTemplate,
+        LatitudePath = m.LatitudePath, LongitudePath = m.LongitudePath, AltitudePath = m.AltitudePath ?? "",
+        Perform = ToMessage(m.Perform), Abort = ToMessage(m.Abort), Status = m.Status is { } f ? ToMessage(f) : null,
+        StatePath = m.StatePath, DoneStates = { m.DoneStates ?? [] }, StoppedStates = { m.StoppedStates ?? [] },
+    };
+
+    private static ControlMissionCall? ToMessage(BowireControlMissionCall? c)
+        => c is null ? null : new ControlMissionCall { Service = c.Service, Method = c.Method, Template = c.Template };
 
     internal static ControlGuidance ToMessage(BowireControlGuidance g) => new()
     {

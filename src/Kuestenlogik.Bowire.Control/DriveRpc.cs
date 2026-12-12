@@ -99,7 +99,9 @@ internal static class DriveRpc
                             case DriveClientMessage.KindOneofCase.Fly:
                                 session.Fly(message.Fly, (feed, token) => Messages(pipeline,
                                     new BowireInvocation(serverUrl, protocol, feed.Service, feed.Method,
-                                        [string.IsNullOrWhiteSpace(feed.Request) ? "{}" : feed.Request], null), token));
+                                        [string.IsNullOrWhiteSpace(feed.Request) ? "{}" : feed.Request], null), token),
+                                    (service, method, json, token) => pipeline.InvokeAsync(
+                                        new BowireInvocation(serverUrl, protocol, service, method, [json], null), token));
                                 break;
                             case DriveClientMessage.KindOneofCase.Pause:
                                 _ = session.PauseAsync();

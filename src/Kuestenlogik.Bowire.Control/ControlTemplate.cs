@@ -16,13 +16,29 @@ internal static class ControlTemplate
 {
     /// <summary>The template with <paramref name="value"/> at <paramref name="valuePath"/>; every other field kept.</summary>
     /// <exception cref="BowireInvocationException">InvalidInput when the template is not a JSON object or the path is not in it.</exception>
-    public static string Fill(string template, string valuePath, double value)
+    public static string Fill(string template, string valuePath, double value) => Put(template, valuePath, JsonValue.Create(value));
+
+    /// <summary>#1208: the template with <paramref name="value"/> at <paramref name="path"/>, which must be in it.</summary>
+    /// <exception cref="BowireInvocationException">InvalidInput when the template is not a JSON object or the path is not in it.</exception>
+    public static string Put(string template, string path, JsonNode? value)
     {
         var root = Parse(template);
-        var (parent, step) = Locate(root, valuePath);
-        if (step.Name is { } name) ((JsonObject)parent)[name] = JsonValue.Create(value);
-        else ((JsonArray)parent)[step.Index] = JsonValue.Create(value);
+        var (parent, step) = Locate(root, path);
+        if (step.Name is { } name) ((JsonObject)parent)[name] = value;
+        else ((JsonArray)parent)[step.Index] = value;
         return root.ToJsonString();
+    }
+
+    /// <summary>#1208: throws unless the template is a JSON object.</summary>
+    /// <exception cref="BowireInvocationException">InvalidInput naming what is wrong.</exception>
+    public static void Check(string template) => Parse(template);
+
+    /// <summary>#1208: whether <paramref name="path"/> names a list in the template.</summary>
+    /// <exception cref="BowireInvocationException">InvalidInput when the template is not a JSON object or the path is not in it.</exception>
+    public static bool IsList(string template, string path)
+    {
+        var (parent, step) = Locate(Parse(template), path);
+        return (step.Name is { } name ? ((JsonObject)parent)[name] : ((JsonArray)parent)[step.Index]) is JsonArray;
     }
 
     /// <summary>The value at <paramref name="path"/> as text, for telling targets apart.</summary>

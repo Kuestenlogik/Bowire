@@ -28892,3 +28892,4 @@ fieldset.bowire-control-group { padding: 10px 16px 16px; border: 1px solid var(-
 .bowire-control-guide-row { display: grid; grid-template-columns: 14em minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .bowire-control-guide-row input[type="number"] { grid-column: 2 / span 2; }
 .bowire-control-guide-invert { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.bowire-control-guide-mission { color: var(--bowire-text-secondary, inherit); font-size: 13px; }

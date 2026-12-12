@@ -3940,6 +3940,7 @@
   "control.route.armFirst": "Arm the panel first.",
   "control.route.none": "No element holds a route yet: set waypoints on a map.",
   "control.route.guide": "Fly {name}'s route with guidance",
+  "control.route.mission": "{name}'s route is flown by the target itself, as a mission; the preset sets how.",
   "control.route.axis.forward": "Forward",
   "control.route.axis.lateral": "Sideways",
   "control.route.axis.yaw": "Turn",

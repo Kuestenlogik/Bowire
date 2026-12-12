@@ -5,7 +5,8 @@
 // session (bowire.control.v1 DriveFly): the panel sends the element's
 // waypoints, its guidance and the feeds that say where the vehicle is, and
 // keeps the progress the drive reports per element. While designing, the
-// route tab sets an element's guidance.
+// route tab sets an element's guidance. #1208 — an element with a mission
+// is flown by the target itself: the drive hands the route over instead.
 
 // The guidance's stick inputs and its numbers, in the order the tab shows them.
 var BOWIRE_CONTROL_GUIDE_AXES = ['forward', 'lateral', 'yaw', 'vertical'];
@@ -42,9 +43,11 @@ function bowireControlRouteFeeds(element) {
 /** Why the element's route cannot be flown now; '' when it can. */
 function bowireControlRouteProblem(element) {
     if (!element || !(element.waypoints || []).length) return t('control.route.noWaypoints');
-    if (!element.guidance) return t('control.route.noGuidance');
-    var feeds = bowireControlRouteFeeds(element);
-    if (!feeds.latitude || !feeds.longitude) return t('control.route.noPosition');
+    if (!element.mission) {
+        if (!element.guidance) return t('control.route.noGuidance');
+        var feeds = bowireControlRouteFeeds(element);
+        if (!feeds.latitude || !feeds.longitude) return t('control.route.noPosition');
+    }
     if (!bowireControl.armed || !bowireControl.drive) return t('control.route.armFirst');
     return '';
 }
@@ -54,7 +57,6 @@ function bowireControlFly(id) {
     var s = bowireControl;
     var element = bowireControlRouteElement(id);
     if (bowireControlRouteProblem(element)) return;
-    var feeds = bowireControlRouteFeeds(element);
     var fly = {
         element: id,
         waypoints: element.waypoints.map(function (w) {
@@ -62,11 +64,16 @@ function bowireControlFly(id) {
             if (typeof w.altitude === 'number') point.altitude = w.altitude;
             return point;
         }),
-        guidance: element.guidance,
-        latitude: feeds.latitude,
-        longitude: feeds.longitude,
     };
-    if (feeds.altitude) fly.altitude = feeds.altitude;
+    if (element.mission) {
+        fly.mission = element.mission;
+    } else {
+        var feeds = bowireControlRouteFeeds(element);
+        fly.guidance = element.guidance;
+        fly.latitude = feeds.latitude;
+        fly.longitude = feeds.longitude;
+        if (feeds.altitude) fly.altitude = feeds.altitude;
+    }
     s.drive.fly(fly);
 }
 
@@ -103,6 +110,8 @@ function bowireControlRouteContext(element) {
         state: route.state, active: route.active, distanceM: route.distanceM, reason: route.reason,
         text: bowireControlRouteText(route),
         problem: bowireControlRouteProblem(element),
+        // #1208: the target flies it; a mission is not held.
+        mission: !!element.mission,
         fly: function () { bowireControlFly(element.id); },
         pause: function () { bowireControlRouteCommand('pause'); },
         resume: function () { bowireControlRouteCommand('resume'); },
@@ -136,10 +145,15 @@ function bowireControlGuideChanged(ev, apply) {
 }
 
 function bowireControlRenderGuidance() {
-    var routed = (bowireControl.elements || []).filter(function (e) { return (e.waypoints || []).length || e.guidance; });
+    var routed = (bowireControl.elements || []).filter(function (e) { return (e.waypoints || []).length || e.guidance || e.mission; });
     if (!routed.length) return el('div', { className: 'bowire-control-hint' }, t('control.route.none'));
     var inputs = typeof bowireControlInputChoices === 'function' ? bowireControlInputChoices() : [];
     return el('div', { className: 'bowire-control-guides' }, routed.map(function (element) {
+        if (element.mission) {
+            return el('fieldset', { className: 'bowire-control-guide' }, [
+                el('div', { className: 'bowire-control-guide-mission' }, t('control.route.mission', { name: element.label || element.id })),
+            ]);
+        }
         var g = element.guidance;
         var enable = el('label', { className: 'bowire-control-guide-enable' }, [el('input', {
             id: 'bowire-control-guide-' + element.id, type: 'checkbox', checked: g ? 'checked' : null, 'data-element': element.id,

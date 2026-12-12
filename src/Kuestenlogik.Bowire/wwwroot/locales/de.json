@@ -3938,6 +3938,7 @@
   "control.route.armFirst": "Zuerst scharf schalten.",
   "control.route.none": "Noch hat kein Element eine Route: Wegpunkte auf einer Karte setzen.",
   "control.route.guide": "Route von {name} mit Führung abfliegen",
+  "control.route.mission": "Die Route von {name} fliegt das Ziel selbst, als Mission; wie, legt das Preset fest.",
   "control.route.axis.forward": "Vorwärts",
   "control.route.axis.lateral": "Seitwärts",
   "control.route.axis.yaw": "Drehen",

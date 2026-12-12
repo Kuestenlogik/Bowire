@@ -36,7 +36,7 @@ internal sealed class RoutePosition(ControlFeed latitude, ControlFeed longitude,
         return new RouteFix(lat, lon, alt, at ?? receivedAt);
     }
 
-    private static bool Matches(JsonNode root, string filter)
+    internal static bool Matches(JsonNode root, string filter)
     {
         var eq = filter.IndexOf('=', StringComparison.Ordinal);
         if (filter.Trim().Length == 0 || eq <= 0) return true;
@@ -76,14 +76,14 @@ internal sealed class RoutePosition(ControlFeed latitude, ControlFeed longitude,
         return list.FirstOrDefault(entry => Text(Path(entry, field)) == wanted);
     }
 
-    private static string? Text(JsonNode? node) => node switch
+    internal static string? Text(JsonNode? node) => node switch
     {
         JsonValue v when v.TryGetValue<string>(out var s) => s,
         JsonValue v => v.ToJsonString(),
         _ => null,
     };
 
-    private static double? Number(JsonNode? node)
+    internal static double? Number(JsonNode? node)
         => node is JsonValue v && v.TryGetValue<double>(out var d) && double.IsFinite(d) ? d : null;
 
     /// <summary>When a message says it was taken: ISO text, or seconds and nanoseconds in any letter case.</summary>

@@ -52,6 +52,14 @@ public sealed class ControlRpcTests : IAsyncLifetime
                 {
                     Forward = new BowireControlGuidanceAxis("right.y", Invert: true), Yaw = new BowireControlGuidanceAxis("right.x"),
                     FullSpeedMps = 32, FullYawDegPerS = 90, FullClimbMps = 16, SpeedLimitMps = 12, ArrivalToleranceM = 4, SlowdownM = 25, YawFullAtDeg = 45,
+                },
+                Mission = new BowireControlMission
+                {
+                    Store = new BowireControlMissionCall("Mission", "Store", """{"Points":[]}"""), WaypointsPath = "Points",
+                    WaypointTemplate = """{"Lat":0,"Lon":0}""", LatitudePath = "Lat", LongitudePath = "Lon",
+                    Perform = new BowireControlMissionCall("Mission", "Perform"), Abort = new BowireControlMissionCall("Mission", "Abort"),
+                    Status = new BowireControlFeed("status", "right", "Mission", "Status", "{}", "Index", 0, 0, null), StatePath = "State",
+                    DoneStates = ["Completed"], StoppedStates = ["Aborted"],
                 } }],
                 Gamepad: [new BowireControlGamepadMapping("right.x", "axis", 2), new BowireControlGamepadMapping("right.y", "axis", 3, Invert: true)]),
             new("gimbal", "Gimbal", [Axis("yaw", 4)], [new BowireControlElement("pan", "dial", "Pan")],
@@ -159,6 +167,9 @@ public sealed class ControlRpcTests : IAsyncLifetime
         Assert.Equal("right.x", guidance.GetProperty("yaw").GetProperty("input").GetString());
         Assert.Equal(32, guidance.GetProperty("fullSpeedMps").GetDouble());
         Assert.Equal(12, guidance.GetProperty("speedLimitMps").GetDouble());
+        var mission = right.GetProperty("mission");
+        Assert.Equal(("Store", "Points"), (mission.GetProperty("store").GetProperty("method").GetString(), mission.GetProperty("waypointsPath").GetString()));
+        Assert.Equal(["Completed"], mission.GetProperty("doneStates").EnumerateArray().Select(s => s.GetString()));
         var pan = Assert.Single(presets[1].GetProperty("feeds").EnumerateArray());
         Assert.Equal("pan", pan.GetProperty("element").GetString());
         Assert.Equal("AxisRotations.List[0].Angle", pan.GetProperty("valuePath").GetString());
@@ -338,6 +349,37 @@ public sealed class ControlRpcTests : IAsyncLifetime
         var guidance = map.GetProperty("guidance");
         Assert.Equal("right.y", guidance.GetProperty("forward").GetProperty("input").GetString());
         Assert.Equal(45, guidance.GetProperty("yawFullAtDeg").GetDouble());
+    }
+
+    // #1208: a route the target flies itself is kept with the element; one that cannot be built is refused.
+    private static object Mission(string waypointsPath = "Points") => new
+    {
+        store = new { service = "Mission", method = "Store", template = """{"Points":[]}""" }, waypointsPath,
+        waypointTemplate = """{"Lat":0,"Lon":0}""", latitudePath = "Lat", longitudePath = "Lon",
+        perform = new { service = "Mission", method = "Perform", template = "{}" }, abort = new { service = "Mission", method = "Abort", template = "{}" },
+        status = new { service = "Mission", method = "Status", request = "{}", valuePath = "Index" }, statePath = "State",
+        doneStates = new[] { "Completed" },
+    };
+
+    [Fact]
+    public async Task SaveCockpit_KeepsAnElementsMission()
+    {
+        using (var saved = await Save(Document(0, elements: [.. RightStick, new { id = "map", kind = "button", label = "Map", mission = Mission() }])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var map = (await Cockpit("Drone")).GetProperty("elements").EnumerateArray().Single(e => e.GetProperty("id").GetString() == "map");
+        Assert.Equal("Perform", map.GetProperty("mission").GetProperty("perform").GetProperty("method").GetString());
+    }
+
+    [Fact]
+    public async Task SaveCockpit_WithAMissionWhoseWaypointListIsNotInTheStoreTemplate_IsRefusedNamingTheElement()
+    {
+        using var refused = await Save(Document(0, elements: [.. RightStick, new { id = "map", kind = "button", label = "Map", mission = Mission("Legs") }]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var body = await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("map", body, StringComparison.Ordinal);
+        Assert.Contains("Legs", body, StringComparison.Ordinal);
     }
 
     [Theory]

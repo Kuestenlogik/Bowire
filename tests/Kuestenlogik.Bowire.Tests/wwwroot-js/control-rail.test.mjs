@@ -873,3 +873,27 @@ test("designing, the route tab sets an element's guidance field by field (#1207)
     assert.deepEqual(s.elements[2].guidance.forward, { input: 'left.y', invert: true });
     assert.equal(s.elements[2].guidance.speedLimitMps, 10);
 });
+
+// #1208 — a route the target flies itself goes with its mission; it needs
+// neither guidance nor position feeds, and the route tab says so.
+test('a route flown as a mission goes with its mission, without guidance or position feeds (#1208)', () => {
+    const { api } = rig();
+    const flown = [];
+    const mission = { store: { service: 'Mission', method: 'Store', template: '{"Points":[]}' }, waypointsPath: 'Points' };
+    const s = armed(api, { fly: (m) => flown.push(m) }, [routeMap({ guidance: undefined, mission })], []);
+    s.feeds = [];
+
+    assert.equal(api.routeProblem(s.elements[0]), '');
+    assert.equal(api.instrumentContext(s.elements[0], { values: [] }).route.mission, true);
+    api.fly('map');
+
+    assert.deepEqual(flown[0].mission, mission);
+    assert.equal(flown[0].guidance, undefined);
+    assert.equal(flown[0].latitude, undefined);
+
+    s.designing = true;
+    s.designTab = 'route';
+    const tree = api.renderMain();
+    assert.ok(find(tree, n => n.attrs && n.attrs.className === 'bowire-control-guide-mission'), 'the tab says the target flies it');
+    assert.equal(find(tree, n => n.attrs && n.attrs.id === 'bowire-control-guide-map'), null, 'and offers no guidance for it');
+});

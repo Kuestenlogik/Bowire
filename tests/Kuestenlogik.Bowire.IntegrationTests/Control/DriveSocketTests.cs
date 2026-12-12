@@ -85,9 +85,13 @@ public sealed class DriveSocketTests
         public Task<List<BowireServiceInfo>> DiscoverAsync(string serverUrl, bool showInternalServices, CancellationToken ct = default)
             => Task.FromResult(new List<BowireServiceInfo>());
 
+        /// <summary>#1208: unary calls, recorded as "method json".</summary>
         public Task<InvokeResult> InvokeAsync(string serverUrl, string service, string method, List<string> jsonMessages,
             bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
-            => throw new NotSupportedException();
+        {
+            recorder.Add(method + " " + string.Join(",", jsonMessages));
+            return Task.FromResult(new InvokeResult("{}", 0, "OK", []));
+        }
 
         public IAsyncEnumerable<string> InvokeStreamAsync(string serverUrl, string service, string method,
             List<string> jsonMessages, bool showInternalServices, Dictionary<string, string>? metadata = null,
@@ -262,6 +266,42 @@ public sealed class DriveSocketTests
         while (route.GetProperty("state").GetString() != "done");
         Assert.Equal(1, route.GetProperty("active").GetInt32());
         Assert.Equal(0, recorder.Values()[^1]);
+    }
+
+    // #1208: the route as a mission: stored, performed, its status followed, aborted.
+    private const string FlyMission = """
+        {"fly":{"element":"map","waypoints":[{"latitude":47.05,"longitude":8.31},{"latitude":47.06,"longitude":8.32}],
+         "mission":{"store":{"service":"Mission","method":"Store","template":"{\"Points\":[]}"},"waypointsPath":"Points",
+           "waypointTemplate":"{\"Lat\":0,\"Lon\":0}","latitudePath":"Lat","longitudePath":"Lon",
+           "perform":{"service":"Mission","method":"Perform","template":"{}"},"abort":{"service":"Mission","method":"Abort","template":"{}"},
+           "status":{"service":"Mission","method":"Status","request":"{}","valuePath":"Index"},"statePath":"State","doneStates":["Completed"]}}}
+        """;
+
+    [Fact]
+    public async Task Drive_FlyAMission_StoresAndPerformsIt_FollowsItsStatus_AndAbortsIt()
+    {
+        var recorder = new Recorder();
+        var status = Channel.CreateUnbounded<string>();
+        await using var host = await StartAsync(new RecordingPlugin(recorder) { Positions = status });
+        using var socket = await Connect(host);
+        await Send(socket, OpenGuided);
+        await Until(socket, "opened");
+        await Send(socket, """{"arm":{}}""");
+
+        await Send(socket, FlyMission);
+        await recorder.Reached(2);
+        Assert.Equal("""Store {"Points":[{"Lat":47.05,"Lon":8.31},{"Lat":47.06,"Lon":8.32}]}""", recorder.Log.First());
+        Assert.StartsWith("Perform", recorder.Log.Last(), StringComparison.Ordinal);
+        await status.Writer.WriteAsync("""{"Index":1,"State":"Running"}""", TestContext.Current.CancellationToken);
+        JsonElement route;
+        do route = await Until(socket, "route");
+        while (!route.TryGetProperty("active", out var active) || active.GetInt32() != 1);
+
+        await Send(socket, """{"abort":{}}""");
+        do route = await Until(socket, "route");
+        while (route.GetProperty("state").GetString() != "stopped");
+        Assert.Equal("abort", route.GetProperty("reason").GetString());
+        Assert.Contains(recorder.Log, l => l.StartsWith("Abort", StringComparison.Ordinal));
     }
 
     [Fact]
