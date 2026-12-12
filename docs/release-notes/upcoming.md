@@ -18,6 +18,9 @@ A feed can name where its messages say when they were taken. Climb rates, ground
 ### Operating and designing a cockpit are separate (#1202)
 The control rail opens for flying: the deck and Arm, nothing else. **Design** opens the configuration in a side panel beside the deck, in tabs for elements, bindings, feeds and controller, with saving there too; arming waits until designing is done. See [Control panel](../architecture/control-panel.md#operating-and-designing).
 
+### Groups and rows on the deck (#1203)
+Elements can be gathered in framed, titled groups (Flight, Gimbal, Instruments) and placed by row and column within them, so the deck reads the way the cockpit is flown. See [Operating and designing](../architecture/control-panel.md#operating-and-designing).
+
 ### A button can send a fixed command (#1201)
 A binding whose min equals its max sends that one value, so a button can send a fixed command, such as turning a gimbal to face forward. Until now the panel refused to arm with such a binding.
 A binding's value path now also goes through list entries (`AxisRotations[0].Angle[0]`), as a feed's does (#1205).

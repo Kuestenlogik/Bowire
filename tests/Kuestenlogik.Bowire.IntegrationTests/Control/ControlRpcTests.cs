@@ -47,7 +47,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
     {
         public List<BowireControlPreset> Presets { get; } =
         [
-            new("drone", "Drone", [Axis("roll", 0)], [new BowireControlElement("right", "stick_spring", "Right stick")],
+            new("drone", "Drone", [Axis("roll", 0)], [new BowireControlElement("right", "stick_spring", "Right stick") { Group = "Flight", Row = 1, Column = 2 }],
                 Gamepad: [new BowireControlGamepadMapping("right.x", "axis", 2), new BowireControlGamepadMapping("right.y", "axis", 3, Invert: true)]),
             new("gimbal", "Gimbal", [Axis("yaw", 4)], [new BowireControlElement("pan", "dial", "Pan")],
                 [new BowireControlFeed("pan-feed", "pan", "MultiMount", "ReportAxisRotations", "{}", "AxisRotations.List[0].Angle", 0, 360, "°")
@@ -144,6 +144,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
         Assert.True(roll.GetProperty("deadMan").GetBoolean());
         var right = Assert.Single(presets[0].GetProperty("elements").EnumerateArray());
         Assert.Equal("stick_spring", right.GetProperty("kind").GetString());
+        Assert.Equal(("Flight", 1, 2), (right.GetProperty("group").GetString(), right.GetProperty("row").GetInt32(), right.GetProperty("column").GetInt32()));
         var pan = Assert.Single(presets[1].GetProperty("feeds").EnumerateArray());
         Assert.Equal("pan", pan.GetProperty("element").GetString());
         Assert.Equal("AxisRotations.List[0].Angle", pan.GetProperty("valuePath").GetString());
@@ -279,6 +280,28 @@ public sealed class ControlRpcTests : IAsyncLifetime
         var cockpit = await Cockpit("Drone");
         Assert.Equal(TestInstrumentExtension.Attitude, cockpit.GetProperty("elements")[1].GetProperty("kind").GetString());
         Assert.Equal(["roll", "pitch"], cockpit.GetProperty("feeds").EnumerateArray().Select(f => f.GetProperty("value").GetString()));
+    }
+
+    // #1203: an element's group and place on the deck are kept.
+    [Fact]
+    public async Task SaveCockpit_KeepsAnElementsGroupAndPlace()
+    {
+        using (var saved = await Save(Document(0, elements: [new { id = "right", kind = "stick_spring", label = "Right stick", group = "Flight", row = 2, column = 1 }])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var right = Assert.Single((await Cockpit("Drone")).GetProperty("elements").EnumerateArray());
+        Assert.Equal(("Flight", 2, 1), (right.GetProperty("group").GetString(), right.GetProperty("row").GetInt32(), right.GetProperty("column").GetInt32()));
+    }
+
+    [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(0, -1)]
+    public async Task SaveCockpit_WithANegativeRowOrColumn_IsRefusedNamingTheElement(int row, int column)
+    {
+        using var refused = await Save(Document(0, elements: [new { id = "right", kind = "stick_spring", label = "Right stick", row, column }]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("right", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
     [Fact]

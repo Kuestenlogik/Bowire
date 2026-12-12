@@ -133,6 +133,8 @@ public static class ControlRpc
                 throw ControlStatus.InvalidInput($"The element name '{e.Id}' may use only letters, digits, '_' and '-'.", ("element", e.Id));
             if (!seen.Add(e.Id))
                 throw ControlStatus.InvalidInput($"Two elements are named '{e.Id}'.", ("element", e.Id));
+            if (e.Row < 0 || e.Column < 0)
+                throw ControlStatus.InvalidInput($"The element '{e.Id}' has row {e.Row} and column {e.Column}; both count from 1, or 0 for list order.", ("element", e.Id));
             if (!BowireControlElementKinds.All.Contains(e.Kind, StringComparer.Ordinal) && !extensionKinds.ContainsKey(e.Kind))
                 throw ControlStatus.InvalidInput(
                     $"The element '{e.Id}' has the kind '{e.Kind}'; it is one of {string.Join(", ", BowireControlElementKinds.All.Concat(extensionKinds.Keys.Order(StringComparer.Ordinal)))}.",
@@ -237,6 +239,7 @@ public static class ControlRpc
     internal static ControlElement ToMessage(BowireControlElement e) => new()
     {
         Id = e.Id, Kind = e.Kind, Label = e.Label, Orientation = e.Orientation ?? "", Centered = e.Centered, Springs = e.Springs,
+        Group = e.Group ?? "", Row = e.Row, Column = e.Column,
     };
 
     internal static ControlBinding ToMessage(BowireControlBinding b) => new()

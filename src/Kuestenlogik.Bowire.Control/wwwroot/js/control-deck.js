@@ -401,11 +401,50 @@ function bowireControlRenderElement(element) {
     return el('div', {
         className: 'bowire-control-element bowire-control-element-' + element.kind.replace(/\./g, '-')
             + (element.orientation === 'vertical' ? ' bowire-control-element-vertical' : ''),
+        'data-element': element.id,
     }, [body, caption]);
+}
+
+/**
+ * #1203 — the deck's sections: one per group, in the order groups first
+ * appear (no group is a group too, drawn without a frame); in each, the
+ * placed rows by row number, each by column (0 after the placed ones), then
+ * one row of the unplaced elements in list order.
+ */
+function bowireControlLayout(elements) {
+    var groups = [];
+    var byName = {};
+    elements.forEach(function (e, i) {
+        var name = (e.group || '').trim();
+        if (!byName.hasOwnProperty(name)) { byName[name] = { name: name, items: [] }; groups.push(byName[name]); }
+        byName[name].items.push({ element: e, index: i });
+    });
+    return groups.map(function (g) {
+        var rows = {};
+        var numbers = [];
+        var rest = [];
+        g.items.forEach(function (it) {
+            var row = it.element.row > 0 ? Math.floor(it.element.row) : 0;
+            if (!row) { rest.push(it); return; }
+            if (!rows[row]) { rows[row] = []; numbers.push(row); }
+            rows[row].push(it);
+        });
+        var place = function (it) { return it.element.column > 0 ? it.element.column : Infinity; };
+        var ordered = numbers.sort(function (a, b) { return a - b; }).map(function (n) {
+            return rows[n].sort(function (a, b) { return place(a) - place(b) || a.index - b.index; });
+        });
+        if (rest.length) ordered.push(rest);
+        return { name: g.name, rows: ordered.map(function (r) { return r.map(function (it) { return it.element; }); }) };
+    });
 }
 
 function bowireControlRenderDeck() {
     var s = bowireControl;
     return el('div', { className: 'bowire-control-deck' + (s.armed ? ' bowire-control-live' : '') },
-        s.elements.map(bowireControlRenderElement));
+        bowireControlLayout(s.elements).map(function (g) {
+            var rows = g.rows.map(function (r) { return el('div', { className: 'bowire-control-row' }, r.map(bowireControlRenderElement)); });
+            return g.name
+                ? el('fieldset', { className: 'bowire-control-group' }, [el('legend', { className: 'bowire-control-group-title' }, g.name)].concat(rows))
+                : el('div', { className: 'bowire-control-group bowire-control-group-plain' }, rows);
+        }));
 }

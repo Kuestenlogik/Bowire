@@ -135,6 +135,12 @@ message ControlElement {
   bool centered = 5;
   // A lever that goes back to rest when let go, like a springing stick.
   bool springs = 6;
+  // The framed group it is drawn in on the deck, by its title; none when empty (#1203).
+  string group = 7;
+  // The row of its group it sits in, from 1; 0 puts it after the placed rows, in list order.
+  int32 row = 8;
+  // Its place in that row, from 1; 0 keeps list order.
+  int32 column = 9;
 }
 
 message ControlPreset {

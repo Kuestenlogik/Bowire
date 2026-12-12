@@ -597,6 +597,61 @@ test('arming is not offered while designing, and designing not while armed (#120
     assert.equal(find(api.renderMain(), byId('bowire-control-design')).attrs.disabled, 'disabled');
 });
 
+// #1203 — controls that belong together sit together: a group is a framed
+// section titled by its name; inside, placed rows come first, then the rest.
+const deckOf = (api) => find(api.renderMain(), n => n.attrs && /bowire-control-deck/.test(n.attrs.className || ''));
+const children = (n) => (n.children || []).flat(Infinity).filter(c => c && typeof c === 'object');
+const idsIn = (node) => {
+    const out = [];
+    find(node, n => { if (n.attrs && n.attrs['data-element']) out.push(n.attrs['data-element']); return false; });
+    return out;
+};
+
+test('a group is a framed section titled by its name, in the order groups first appear (#1203)', () => {
+    const { api } = rig();
+    const s = api.state();
+    s.loaded = true;
+    s.elements = [element('a', 'button', { group: 'Flight' }), element('b', 'button'), element('c', 'button', { group: 'Gimbal' }), element('d', 'button', { group: 'Flight' })];
+
+    const sections = children(deckOf(api));
+
+    assert.deepEqual(sections.map(idsIn), [['a', 'd'], ['b'], ['c']]);
+    assert.deepEqual(sections.map(n => n.tag), ['fieldset', 'div', 'fieldset']);
+    const legend = (n) => children(n).find(c => c.tag === 'legend');
+    assert.equal(legend(sections[0]).children.flat().join(''), 'Flight');
+    assert.equal(legend(sections[1]), undefined, 'elements without a group are not framed');
+});
+
+test('in a group, placed rows come first by row and column, then the rest in list order (#1203)', () => {
+    const { api } = rig();
+    const s = api.state();
+    s.loaded = true;
+    s.elements = [element('e1', 'button', { row: 2, column: 1 }), element('e2', 'button', { row: 1, column: 2 }), element('e3', 'button', { row: 1, column: 1 }),
+        element('e4', 'button'), element('e5', 'button', { row: 1 }), element('e6', 'button')];
+
+    const rows = children(children(deckOf(api))[0]).filter(n => /bowire-control-row/.test(n.attrs.className || ''));
+
+    assert.deepEqual(rows.map(idsIn), [['e3', 'e2', 'e5'], ['e1'], ['e4', 'e6']]);
+});
+
+test('the elements table edits the group, the row and the column (#1203)', () => {
+    const { api } = rig();
+    const s = api.state();
+    s.loaded = true;
+    s.designing = true;
+    s.elements = [element('x', 'button')];
+    const field = (label) => find(api.renderMain(), n => n.tag === 'input' && n.attrs['aria-label'] === label);
+
+    field('x group').attrs.onChange({ target: { value: ' Gimbal ' } });
+    field('x row').attrs.onChange({ target: { value: '2' } });
+    field('x column').attrs.onChange({ target: { value: '3' } });
+    assert.deepEqual([s.elements[0].group, s.elements[0].row, s.elements[0].column], ['Gimbal', 2, 3]);
+
+    field('x row').attrs.onChange({ target: { value: '' } });
+    field('x column').attrs.onChange({ target: { value: '-4' } });
+    assert.deepEqual([s.elements[0].row, s.elements[0].column], [0, 0], 'empty or below 1 is list order');
+});
+
 // A rig whose drives are separate objects that keep their handlers, as the real client does.
 function drives() {
     const opened = [];

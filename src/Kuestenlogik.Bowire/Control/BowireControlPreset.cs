@@ -34,7 +34,20 @@ public sealed record BowireControlElement(
     string Label,
     string? Orientation = null,
     bool Centered = false,
-    bool Springs = false);
+    bool Springs = false)
+{
+    // #1203 added the three below as init properties, so a plugin built
+    // against an older Bowire keeps the constructor it calls.
+
+    /// <summary>The framed group it is drawn in on the deck, by its title; none when empty.</summary>
+    public string? Group { get; init; }
+
+    /// <summary>The row of its group it sits in, from 1; 0 puts it after the placed rows, in list order.</summary>
+    public int Row { get; init; }
+
+    /// <summary>Its place in that row, from 1; 0 keeps list order.</summary>
+    public int Column { get; init; }
+}
 
 /// <summary>The kinds of <see cref="BowireControlElement"/>.</summary>
 public static class BowireControlElementKinds

@@ -236,11 +236,24 @@ function bowireControlRenderGallery() {
     ]);
 }
 
+/** #1203 — a row or column number: from 1, or empty for list order (stored as 0). */
+function bowireControlPlaceCell(e, i, key) {
+    return el('td', {}, el('input', {
+        id: bowireControlFieldId('e', i, key), type: 'number', min: '1', step: '1', value: e[key] > 0 ? String(e[key]) : '',
+        disabled: bowireControlLocked(), className: 'bowire-settings-input bowire-control-number', 'aria-label': e.id + ' ' + key,
+        onChange: function (ev) {
+            var n = Math.floor(Number(ev.target.value));
+            e[key] = isFinite(n) && n > 0 ? n : 0;
+            render();
+        },
+    }));
+}
+
 function bowireControlRenderElements() {
     var s = bowireControl;
     var kinds = bowireControlKindChoices();
     var orientations = ['horizontal', 'vertical'].map(function (o) { return { value: o, label: t('control.orientation.' + o) }; });
-    var head = el('tr', {}, ['name', 'kind', 'label', 'orientation', 'centered', 'springs', 'remove'].map(function (k) {
+    var head = el('tr', {}, ['name', 'kind', 'label', 'group', 'row', 'column', 'orientation', 'centered', 'springs', 'remove'].map(function (k) {
         return el('th', {}, k === 'remove' ? '' : t('control.col.' + k));
     }));
     var rows = s.elements.map(function (e, i) {
@@ -266,6 +279,13 @@ function bowireControlRenderElements() {
                 className: 'bowire-settings-input bowire-control-text', 'aria-label': e.id + ' label',
                 onChange: function (ev) { e.label = ev.target.value; render(); },
             })),
+            el('td', {}, el('input', {
+                id: bowireControlFieldId('e', i, 'group'), type: 'text', value: e.group || '', disabled: bowireControlLocked(),
+                className: 'bowire-settings-input bowire-control-text', 'aria-label': e.id + ' group',
+                onChange: function (ev) { e.group = ev.target.value.trim(); render(); },
+            })),
+            bowireControlPlaceCell(e, i, 'row'),
+            bowireControlPlaceCell(e, i, 'column'),
             el('td', {}, laidOut
                 ? bowireControlSelect(bowireControlFieldId('e', i, 'orientation'), e.id + ' orientation', e.orientation || 'horizontal',
                     orientations, function (v) { e.orientation = v; })

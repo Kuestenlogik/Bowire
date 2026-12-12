@@ -8,6 +8,8 @@ It ships in the `Kuestenlogik.Bowire.Control` package. The contract (`IBowireCon
 
 The rail opens for operating: the deck, the choice of what is open, and Arm. **Design** adds a side panel beside the deck, with saving (name, Save, rename, delete, Default) and the configuration in four tabs: Elements, Bindings, Feeds and Controller. The panel scrolls on its own, so the deck stays in view while it is set up. Nothing can be armed while designing, and designing cannot start while the panel is armed.
 
+Controls that belong together sit together: an element may name a **group**, drawn as a framed section titled by its name, in the order groups first appear (elements without a group form an unframed one). Inside a group, an element may name its **row** and its **column** in that row, both counting from 1: placed rows come first in row order, each ordered by column, and elements without a row follow in list order. The Elements tab edits all three.
+
 ## What a cockpit holds
 
 | Part | What it is |
