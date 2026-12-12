@@ -12,13 +12,15 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**7/10 done** · 3 backlog
+**7/12 done** · 5 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
 | [1203](https://github.com/Kuestenlogik/Bowire/issues/1203) | Bowire | [Control panel: group elements in framed groups and place them on a grid](#issue-kuestenlogik-bowire-1203) | ⬜ Backlog |  |
 | [1204](https://github.com/Kuestenlogik/Bowire/issues/1204) | Bowire | [Control panel: move elements by drag and drop in design mode](#issue-kuestenlogik-bowire-1204) | ⬜ Backlog |  |
+| [1206](https://github.com/Kuestenlogik/Bowire/issues/1206) | Bowire | [Control panel: a route on the map — waypoints set, kept in the cockpit (#1190 slice 1)](#issue-kuestenlogik-bowire-1206) | ⬜ Backlog |  |
+| [1207](https://github.com/Kuestenlogik/Bowire/issues/1207) | Bowire | [Control panel: fly the route — guidance in the drive session (#1190 slice 2)](#issue-kuestenlogik-bowire-1207) | ⬜ Backlog |  |
 | [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
 | [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ✅ Done |  |
 | [1198](https://github.com/Kuestenlogik/Bowire/issues/1198) | Bowire | [Control panel map: the track lags behind the vehicle on a fast position stream](#issue-kuestenlogik-bowire-1198) | ✅ Done |  |
@@ -171,6 +173,14 @@ For orientation, controls that belong together sit together. [[more]](https://gi
 #### <a id="issue-kuestenlogik-bowire-1204"></a>⬜ Backlog · [#1204](https://github.com/Kuestenlogik/Bowire/issues/1204) Control panel: move elements by drag and drop in design mode
 
 In design mode, an element can be dragged to another grid cell or into another group; the row, column and group it lands in are written to the element, as if edited in the table. Keyboard alternative: move with the arrow keys while an element is selected. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1204)
+
+#### <a id="issue-kuestenlogik-bowire-1206"></a>⬜ Backlog · [#1206](https://github.com/Kuestenlogik/Bowire/issues/1206) Control panel: a route on the map — waypoints set, kept in the cockpit (#1190 slice 1)
+
+First slice of #1190. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1206)
+
+#### <a id="issue-kuestenlogik-bowire-1207"></a>⬜ Backlog · [#1207](https://github.com/Kuestenlogik/Bowire/issues/1207) Control panel: fly the route — guidance in the drive session (#1190 slice 2)
+
+Second slice of #1190: the vehicle flies the map's route where the target only takes stick input (the onboardapi digital twin). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1207)
 
 #### <a id="issue-kuestenlogik-bowire-1195"></a>✅ Done · [#1195](https://github.com/Kuestenlogik/Bowire/issues/1195) Control panel: the vehicle on a map, as a cockpit element fed by positions
 
