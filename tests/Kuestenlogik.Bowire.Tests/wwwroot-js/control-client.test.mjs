@@ -195,3 +195,21 @@ test('after a neutral the same value is sent again: the target no longer holds i
     assert.deepEqual(socket.sent.filter(m => m.input).map(m => m.input.value), [0.5, 0.5]);
 });
 
+
+// #1207 — a route: fly, pause, resume and abort are drive messages; its progress reaches onRoute.
+test('a route is flown, held, continued and stopped over the drive, and its progress reaches onRoute', () => {
+    const r = rig();
+    const routes = [];
+    const { drive, socket } = opened(r, { onRoute: (route) => routes.push([route.element, route.state, route.active]) });
+    const fly = { element: 'map', waypoints: [{ latitude: 47.05, longitude: 8.31 }] };
+
+    drive.fly(fly);
+    drive.pause();
+    drive.resume();
+    drive.abort();
+    socket.serverSays({ route: { element: 'map', state: 'flying', active: 1 } });
+
+    assert.deepEqual(socket.sent.filter(m => m.fly || m.pause || m.resume || m.abort),
+        [{ fly }, { pause: {} }, { resume: {} }, { abort: {} }]);
+    assert.deepEqual(routes, [['map', 'flying', 1]]);
+});

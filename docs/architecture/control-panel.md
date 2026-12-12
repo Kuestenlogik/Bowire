@@ -134,7 +134,15 @@ Values arrive in SI units; the feed's unit picks what the instrument shows. An i
 
 ### A route on the map
 
-The map element can hold a route (#1206): its waypoints, in order, drawn as a dashed line through numbered points. While designing, a click on the map sets a waypoint at the end, a point is moved by dragging it, and a list in the map's corner removes one. The waypoints belong to the element (`ControlElement.waypoints`: latitude, longitude and an optional altitude in metres), so the cockpit saves them and a plugin preset can bring them; a latitude outside -90..90 or a longitude outside -180..180 is refused. Flying the route follows in #1207.
+The map element can hold a route (#1206): its waypoints, in order, drawn as a dashed line through numbered points. While designing, a click on the map sets a waypoint at the end, a point is moved by dragging it, and a list in the map's corner removes one. The waypoints belong to the element (`ControlElement.waypoints`: latitude, longitude and an optional altitude in metres), so the cockpit saves them and a plugin preset can bring them; a latitude outside -90..90 or a longitude outside -180..180 is refused.
+
+### Flying the route
+
+Where the target takes only stick input, as the onboardapi digital twin does, the drive session flies the route (#1207). The element's guidance (`ControlElement.guidance`) names the stick inputs it moves — forward and yaw, and where wanted sideways and climb, each one optionally reversed — and how the vehicle answers them: speed, turn rate and climb rate at full deflection. It also sets how guidance flies: a speed limit, the distance within which a waypoint counts as reached, the distance within which it slows down, and the heading error from which it turns at full rate. While designing, the **Route** tab sets these for each element that holds a route.
+
+Operating, the map shows a bar: **Fly** starts the route on the armed drive (`DriveFly`), with the element's waypoints, its guidance and its latitude and longitude feeds; the altitude comes from the element's own altitude feed or the panel's altitude feed on the same call. The server follows the position feed through the invocation pipeline and, at every position, turns towards the active waypoint and flies forward when facing it, slower when close, never faster than the limit; it climbs or sinks to a waypoint's altitude, or keeps the vehicle's where a waypoint names none. A target that reports no heading is no obstacle: the heading is the course over ground while flying straight, carried on by the commanded turn rate in between, and a short slow probe finds it at the start.
+
+The route reports its progress as `DriveRoute`: flying (with the active waypoint and the distance to it), paused, done, stopped, lost, or refused with the reason. The map marks the waypoint being flown to. **Pause** puts the guided inputs to neutral and keeps the active waypoint; **Resume** flies on from there; **Abort** stops. Every end puts the guided inputs to neutral: the last waypoint reached, abort, no position for `RouteFixTimeoutMs`, the dead man, the drive closing or lost, and the panel moving a guided input itself, which takes over by hand. A release of the panel's other controls leaves the guided inputs to guidance.
 
 ## Configuration
 
@@ -145,5 +153,7 @@ The map element can hold a route (#1206): its waypoints, in order, drawn as a da
 | `DeadManMs` | `250` | How long the server waits for a heartbeat before it sends neutral values. |
 | `HeartbeatMs` | `80` | How often the panel sends a heartbeat. Must be below `DeadManMs`: a setting that is not is refused with an error naming both keys, because every pause between heartbeats would fire the dead man. |
 | `SendIntervalMs` | `50` | The shortest gap between two values the panel sends for one input. |
+| `RouteFixTimeoutMs` | `1000` | How long a flown route waits for a position before it stops as lost. |
+| `RouteProgressMs` | `250` | How often a flown route reports its progress while its state and active waypoint stay the same. |
 
 Presets come from plugins. A plugin reads its presets from its own configuration; none are fixed in code.

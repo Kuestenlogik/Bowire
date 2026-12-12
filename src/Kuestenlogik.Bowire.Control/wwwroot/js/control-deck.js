@@ -361,11 +361,14 @@ function bowireControlInstrumentContext(element, def) {
         feeds[name] = (s.feeds || []).find(function (f) { return f.element === element.id && f.value === name; }) || null;
     });
     // preview: a gallery card, which an extension may draw as a sketch.
+    // #1207 — route: how the element's route is flown (state, active
+    // waypoint, distance, why it cannot be flown) and fly/pause/resume/abort.
     // #1206 — designing: whether the panel is being set up, so an element
     // can take edits (a route's waypoints); changed: the element was edited,
     // draw the panel again.
     return { element: element, values: values, feeds: feeds, error: reading.error || '', ended: !!reading.ended, at: reading.at, preview: !!element.preview,
-        designing: !!s.designing, changed: function () { render(); } };
+        designing: !!s.designing, changed: function () { render(); },
+        route: typeof bowireControlRouteContext === 'function' ? bowireControlRouteContext(element) : null };
 }
 
 function bowireControlRenderInstrument(element) {

@@ -336,3 +336,63 @@ describe('route on the map (#1206)', () => {
         assert.equal(list.hidden, true);
     });
 });
+
+describe('flying the route (#1207)', () => {
+    const walk = (n, match, out = []) => {
+        if (!n || typeof n !== 'object') return out;
+        if (match(n)) out.push(n);
+        (n.children || []).forEach((c) => walk(c, match, out));
+        return out;
+    };
+    const routeMarkers = (rec) => rec.markers.filter((m) => !m.removed && /bowire-control-map-waypoint/.test(m.element.className));
+    const route = (calls, state, more = {}) => ({
+        state, active: 1, distanceM: 35.4, reason: '', text: state ? 'text:' + state : '', problem: '',
+        fly: () => calls.push('fly'), pause: () => calls.push('pause'), resume: () => calls.push('resume'), abort: () => calls.push('abort'),
+        ...more,
+    });
+    const waypoints = () => [{ latitude: 47, longitude: 8 }, { latitude: 47.1, longitude: 8.2 }];
+
+    it('operating, a bar on the map says how the route goes and offers what fits its state', async () => {
+        const { def } = load();
+        const el = { ...element, id: 'fly-map', waypoints: waypoints() };
+        const calls = [];
+        const node = def.render(ctx({}, { element: el, route: route(calls, '') }));
+        await settle();
+        const bar = walk(node, (n) => /bowire-control-map-route-bar/.test(n.className || ''))[0];
+        const shown = () => walk(bar, (n) => n.tagName === 'BUTTON' && !n.hidden).map((b) => b.textContent);
+        const text = () => walk(bar, (n) => /bowire-control-map-route-text/.test(n.className || ''))[0].textContent;
+
+        assert.ok(bar && !bar.hidden, 'a bar while operating');
+        assert.deepEqual(shown(), [t('control.route.fly')]);
+        walk(bar, (n) => n.tagName === 'BUTTON' && !n.hidden)[0].click();
+        assert.deepEqual(calls, ['fly']);
+
+        def.render(ctx({}, { element: el, route: route(calls, 'flying') }));
+        assert.deepEqual(shown(), [t('control.route.pause'), t('control.route.abort')]);
+        assert.equal(text(), 'text:flying');
+
+        def.render(ctx({}, { element: el, route: route(calls, 'paused') }));
+        assert.deepEqual(shown(), [t('control.route.resume'), t('control.route.abort')]);
+
+        def.render(ctx({}, { element: el, route: route(calls, 'done', { problem: 'arm first' }) }));
+        const fly = walk(bar, (n) => n.tagName === 'BUTTON' && !n.hidden)[0];
+        assert.equal(fly.disabled, true, 'a route that cannot be flown cannot be started');
+        assert.equal(fly.title, 'arm first');
+
+        def.render(ctx({}, { element: el, designing: true, route: route(calls, '') }));
+        assert.equal(bar.hidden, true, 'designing, there is no bar');
+    });
+
+    it('marks the waypoint being flown to', async () => {
+        const { def, rec } = load();
+        const el = { ...element, id: 'fly-map', waypoints: waypoints() };
+        def.render(ctx({}, { element: el, route: route([], 'flying') }));
+        await settle();
+
+        const active = routeMarkers(rec).map((m) => /bowire-control-map-waypoint-active/.test(m.element.className));
+        assert.deepEqual(active, [false, true]);
+
+        def.render(ctx({}, { element: el, route: route([], 'done') }));
+        assert.ok(routeMarkers(rec).every((m) => !/bowire-control-map-waypoint-active/.test(m.element.className)));
+    });
+});

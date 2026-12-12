@@ -95,9 +95,24 @@ internal static class DriveRpc
                             case DriveClientMessage.KindOneofCase.Close:
                                 closed = true;
                                 break;
+                            // #1207: a route, following its position feed through the pipeline as a watch does.
+                            case DriveClientMessage.KindOneofCase.Fly:
+                                session.Fly(message.Fly, (feed, token) => Messages(pipeline,
+                                    new BowireInvocation(serverUrl, protocol, feed.Service, feed.Method,
+                                        [string.IsNullOrWhiteSpace(feed.Request) ? "{}" : feed.Request], null), token));
+                                break;
+                            case DriveClientMessage.KindOneofCase.Pause:
+                                _ = session.PauseAsync();
+                                break;
+                            case DriveClientMessage.KindOneofCase.Resume:
+                                session.Resume();
+                                break;
+                            case DriveClientMessage.KindOneofCase.Abort:
+                                _ = session.AbortAsync();
+                                break;
                             default:
                                 throw new BowireInvocationException(BowireInvocationFailure.InvalidInput,
-                                    "A drive message after 'open' must be input, heartbeat, arm, release or close.");
+                                    "A drive message after 'open' must be input, heartbeat, arm, release, fly, pause, resume, abort or close.");
                         }
                     }
                 }
@@ -143,6 +158,16 @@ internal static class DriveRpc
         var scheme = serverUrl![..end];
         string[] shared = ["http", "https", "ws", "wss"];
         return shared.Any(s => s.Equals(scheme, StringComparison.OrdinalIgnoreCase)) ? null : scheme;
+    }
+
+    /// <summary>The messages a streaming call reports; a frame that carries an error instead is skipped.</summary>
+    private static async IAsyncEnumerable<string> Messages(BowireInvocationPipeline pipeline, BowireInvocation call,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    {
+        await foreach (var frame in pipeline.StreamAsync(call, null, ct).ConfigureAwait(false))
+        {
+            if (frame.Data is { } data) yield return data;
+        }
     }
 
     private static async Task Pump(ChannelReader<DriveServerMessage> outbox, Func<DriveServerMessage, Task> write)

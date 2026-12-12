@@ -143,6 +143,40 @@ message ControlElement {
   int32 column = 9;
   // A route, for an element that holds one (the map): its waypoints in order (#1206).
   repeated ControlWaypoint waypoints = 10;
+  // How guidance flies that route on stick input; unset for an element that is not flown (#1207).
+  ControlGuidance guidance = 11;
+}
+
+// How guidance flies a route where the target takes only stick input (#1207):
+// the stick inputs it moves, and how the vehicle answers full deflection.
+message ControlGuidance {
+  // The inputs it moves, "<element>.x" or "<element>.y". Forward and yaw are
+  // needed; without lateral it leaves sideways alone, without vertical it
+  // flies at the altitude the vehicle has.
+  ControlGuidanceAxis forward = 1;
+  ControlGuidanceAxis lateral = 2;
+  ControlGuidanceAxis yaw = 3;
+  ControlGuidanceAxis vertical = 4;
+  // Horizontal speed at full deflection, m/s.
+  double full_speed_mps = 5;
+  // Turn rate at full deflection, degrees per second.
+  double full_yaw_deg_per_s = 6;
+  // Climb rate at full deflection, m/s; needed with vertical.
+  double full_climb_mps = 7;
+  // The fastest guidance flies, m/s.
+  double speed_limit_mps = 8;
+  // A waypoint is reached within this many metres (and of its altitude, where it names one).
+  double arrival_tolerance_m = 9;
+  // Within this many metres of a waypoint guidance slows down towards it.
+  double slowdown_m = 10;
+  // A heading error of this many degrees turns at full rate; less turns slower.
+  double yaw_full_at_deg = 11;
+}
+
+message ControlGuidanceAxis {
+  string input = 1;
+  // True where the input's positive direction is backwards, left or down.
+  bool invert = 2;
 }
 
 // One point of a route (#1206).
@@ -302,6 +336,10 @@ message DriveClientMessage {
     DriveArm arm = 4;
     DriveRelease release = 5;
     DriveClose close = 6;
+    DriveFly fly = 7;
+    DrivePause pause = 8;
+    DriveResume resume = 9;
+    DriveAbort abort = 10;
   }
 }
 
@@ -329,6 +367,30 @@ message DriveRelease {}
 
 message DriveClose {}
 
+// Fly an element's route with its guidance (#1207); needs the drive armed.
+// The server follows the vehicle on the element's position feeds and moves
+// the guidance's inputs, as the panel would; progress comes as DriveRoute.
+message DriveFly {
+  // The element whose route it flies.
+  string element = 1;
+  repeated ControlWaypoint waypoints = 2;
+  ControlGuidance guidance = 3;
+  // Where the vehicle is: the element's feeds for latitude and longitude, and
+  // altitude where it has one; all three on the same call.
+  ControlFeed latitude = 4;
+  ControlFeed longitude = 5;
+  ControlFeed altitude = 6;
+}
+
+// Hold the route: neutral on the guidance's inputs, the active waypoint kept.
+message DrivePause {}
+
+// Fly on from the active waypoint.
+message DriveResume {}
+
+// Stop the route: neutral on the guidance's inputs.
+message DriveAbort {}
+
 message DriveServerMessage {
   oneof kind {
     DriveOpened opened = 1;
@@ -336,6 +398,7 @@ message DriveServerMessage {
     DriveRejected rejected = 3;
     DriveNeutralised neutralised = 4;
     DriveDone done = 5;
+    DriveRoute route = 6;
   }
 }
 
@@ -364,6 +427,22 @@ message DriveNeutralised {
 }
 
 message DriveDone {}
+
+// How a route is flown (#1207): sent when its state or active waypoint
+// changes, and while flying at the drive's progress interval.
+message DriveRoute {
+  string element = 1;
+  // flying, paused, done, stopped, lost or refused.
+  string state = 2;
+  // The waypoint flown to, from 0.
+  int32 active = 3;
+  // Metres to it at the last position.
+  double distance_m = 4;
+  // Why it stopped or was refused: abort, taken_over, the neutralising cause
+  // (dead_man, close, stream_lost, shutdown), no position for a while (lost),
+  // or what makes the route unflyable.
+  string reason = 5;
+}
 
 message WatchRequest {
   // Empty: the host's default server. Its scheme names the protocol unless protocol does.

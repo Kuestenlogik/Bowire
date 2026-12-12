@@ -8,6 +8,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading.Channels;
 using Kuestenlogik.Bowire.Control;
 using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Models;
@@ -75,6 +76,8 @@ public sealed class DriveSocketTests
     private sealed class RecordingPlugin(Recorder recorder) : IBowireProtocol
     {
         public Exception? RefuseOpen { get; init; }
+        /// <summary>#1207: what a streaming call reports, written by the test.</summary>
+        public Channel<string>? Positions { get; init; }
         public string Id { get; init; } = "fake";
         public string Name => "fake";
         public string IconSvg => "<svg/>";
@@ -89,7 +92,7 @@ public sealed class DriveSocketTests
         public IAsyncEnumerable<string> InvokeStreamAsync(string serverUrl, string service, string method,
             List<string> jsonMessages, bool showInternalServices, Dictionary<string, string>? metadata = null,
             CancellationToken ct = default)
-            => throw new NotSupportedException();
+            => Positions is { } positions ? positions.Reader.ReadAllAsync(ct) : throw new NotSupportedException();
 
         public Task<IBowireChannel?> OpenChannelAsync(string serverUrl, string service, string method,
             bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
@@ -218,6 +221,47 @@ public sealed class DriveSocketTests
         await Send(socket, $$$"""{"input":{"bindingId":"lift","value":{{{value.ToString(System.Globalization.CultureInfo.InvariantCulture)}}}}}""");
         await Until(socket, "sent");
         return socket;
+    }
+
+    // #1207: two sticks guidance moves, and a route one waypoint 100 m north of the start.
+    private const string OpenGuided = """
+        {"open":{"serverUrl":"http://twin.example","bindings":[
+        {"id":"forward","input":"left.y","service":"HidJoystick","method":"ReportAxis","template":"{\"Axis\":{\"KeyAxisIndex\":1,\"Value\":0}}",
+         "valuePath":"Axis.Value","min":-1,"max":1,"neutral":0,"deadMan":true,"targetKeyPath":"Axis.KeyAxisIndex"},
+        {"id":"yaw","input":"right.x","service":"HidJoystick","method":"ReportAxis","template":"{\"Axis\":{\"KeyAxisIndex\":2,\"Value\":0}}",
+         "valuePath":"Axis.Value","min":-1,"max":1,"neutral":0,"deadMan":true,"targetKeyPath":"Axis.KeyAxisIndex"}]}}
+        """;
+
+    private const string Fly = """
+        {"fly":{"element":"map","waypoints":[{"latitude":47.0508983,"longitude":8.31}],
+         "guidance":{"forward":{"input":"left.y"},"yaw":{"input":"right.x"},"fullSpeedMps":32,"fullYawDegPerS":90,"speedLimitMps":12,
+           "arrivalToleranceM":4,"slowdownM":25,"yawFullAtDeg":45},
+         "latitude":{"service":"Frame","method":"Positions","request":"{}","valuePath":"Lat"},
+         "longitude":{"service":"Frame","method":"Positions","request":"{}","valuePath":"Lon"}}}
+        """;
+
+    [Fact]
+    public async Task Drive_Fly_FollowsThePositionStream_AndEndsDoneAtTheLastWaypoint()
+    {
+        var recorder = new Recorder();
+        var positions = Channel.CreateUnbounded<string>();
+        await using var host = await StartAsync(new RecordingPlugin(recorder) { Positions = positions });
+        using var socket = await Connect(host);
+        await Send(socket, OpenGuided);
+        await Until(socket, "opened");
+        await Send(socket, """{"arm":{}}""");
+
+        await Send(socket, Fly);
+        Assert.Equal("flying", (await Until(socket, "route")).GetProperty("state").GetString());
+        await positions.Writer.WriteAsync("""{"Lat":47.05,"Lon":8.31}""", TestContext.Current.CancellationToken);
+        await Until(socket, "sent");
+        await positions.Writer.WriteAsync("""{"Lat":47.0508983,"Lon":8.31}""", TestContext.Current.CancellationToken);
+
+        JsonElement route;
+        do route = await Until(socket, "route");
+        while (route.GetProperty("state").GetString() != "done");
+        Assert.Equal(1, route.GetProperty("active").GetInt32());
+        Assert.Equal(0, recorder.Values()[^1]);
     }
 
     [Fact]

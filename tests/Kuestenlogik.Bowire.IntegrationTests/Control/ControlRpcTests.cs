@@ -47,7 +47,12 @@ public sealed class ControlRpcTests : IAsyncLifetime
     {
         public List<BowireControlPreset> Presets { get; } =
         [
-            new("drone", "Drone", [Axis("roll", 0)], [new BowireControlElement("right", "stick_spring", "Right stick") { Group = "Flight", Row = 1, Column = 2, Waypoints = [new BowireControlWaypoint(47.05, 8.31), new BowireControlWaypoint(47.06, 8.32, 150)] }],
+            new("drone", "Drone", [Axis("roll", 0)], [new BowireControlElement("right", "stick_spring", "Right stick") { Group = "Flight", Row = 1, Column = 2, Waypoints = [new BowireControlWaypoint(47.05, 8.31), new BowireControlWaypoint(47.06, 8.32, 150)],
+                Guidance = new BowireControlGuidance
+                {
+                    Forward = new BowireControlGuidanceAxis("right.y", Invert: true), Yaw = new BowireControlGuidanceAxis("right.x"),
+                    FullSpeedMps = 32, FullYawDegPerS = 90, FullClimbMps = 16, SpeedLimitMps = 12, ArrivalToleranceM = 4, SlowdownM = 25, YawFullAtDeg = 45,
+                } }],
                 Gamepad: [new BowireControlGamepadMapping("right.x", "axis", 2), new BowireControlGamepadMapping("right.y", "axis", 3, Invert: true)]),
             new("gimbal", "Gimbal", [Axis("yaw", 4)], [new BowireControlElement("pan", "dial", "Pan")],
                 [new BowireControlFeed("pan-feed", "pan", "MultiMount", "ReportAxisRotations", "{}", "AxisRotations.List[0].Angle", 0, 360, "°")
@@ -149,6 +154,11 @@ public sealed class ControlRpcTests : IAsyncLifetime
         Assert.Equal([47.05, 47.06], waypoints.Select(w => w.GetProperty("latitude").GetDouble()));
         Assert.False(waypoints[0].TryGetProperty("altitude", out _), "a waypoint without an altitude has none");
         Assert.Equal(150, waypoints[1].GetProperty("altitude").GetDouble());
+        var guidance = right.GetProperty("guidance");
+        Assert.Equal(("right.y", true), (guidance.GetProperty("forward").GetProperty("input").GetString(), guidance.GetProperty("forward").GetProperty("invert").GetBoolean()));
+        Assert.Equal("right.x", guidance.GetProperty("yaw").GetProperty("input").GetString());
+        Assert.Equal(32, guidance.GetProperty("fullSpeedMps").GetDouble());
+        Assert.Equal(12, guidance.GetProperty("speedLimitMps").GetDouble());
         var pan = Assert.Single(presets[1].GetProperty("feeds").EnumerateArray());
         Assert.Equal("pan", pan.GetProperty("element").GetString());
         Assert.Equal("AxisRotations.List[0].Angle", pan.GetProperty("valuePath").GetString());
@@ -309,6 +319,38 @@ public sealed class ControlRpcTests : IAsyncLifetime
         var waypoints = map.GetProperty("waypoints").EnumerateArray().ToList();
         Assert.Equal([8.31, 8.32], waypoints.Select(w => w.GetProperty("longitude").GetDouble()));
         Assert.Equal(150, waypoints[1].GetProperty("altitude").GetDouble());
+    }
+
+    // #1207: how guidance flies an element's route is kept with it.
+    private static object Guidance(string forward = "right.y", double speedLimit = 12) => new
+    {
+        forward = new { input = forward, invert = true }, yaw = new { input = "right.x" },
+        fullSpeedMps = 32.0, fullYawDegPerS = 90.0, fullClimbMps = 16.0, speedLimitMps = speedLimit, arrivalToleranceM = 4.0, slowdownM = 25.0, yawFullAtDeg = 45.0,
+    };
+
+    [Fact]
+    public async Task SaveCockpit_KeepsAnElementsGuidance()
+    {
+        using (var saved = await Save(Document(0, elements: [.. RightStick, new { id = "map", kind = "button", label = "Map", guidance = Guidance() }])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var map = (await Cockpit("Drone")).GetProperty("elements").EnumerateArray().Single(e => e.GetProperty("id").GetString() == "map");
+        var guidance = map.GetProperty("guidance");
+        Assert.Equal("right.y", guidance.GetProperty("forward").GetProperty("input").GetString());
+        Assert.Equal(45, guidance.GetProperty("yawFullAtDeg").GetDouble());
+    }
+
+    [Theory]
+    [InlineData("left.y", 12)]   // no such stick on the panel
+    [InlineData("right", 12)]    // a stick moves .x or .y
+    [InlineData("right.y", -1)]  // a speed is not negative
+    [InlineData("right.y", 0)]   // nor nothing: guidance would never fly
+    public async Task SaveCockpit_WithGuidanceThatCannotFly_IsRefusedNamingTheElement(string forward, double speedLimit)
+    {
+        using var refused = await Save(Document(0, elements: [.. RightStick, new { id = "map", kind = "button", label = "Map", guidance = Guidance(forward, speedLimit) }]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("map", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
     [Theory]

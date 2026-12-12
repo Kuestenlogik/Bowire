@@ -50,7 +50,55 @@ public sealed record BowireControlElement(
 
     /// <summary>#1206: a route, for an element that holds one (the map): its waypoints in order.</summary>
     public IReadOnlyList<BowireControlWaypoint>? Waypoints { get; init; }
+
+    /// <summary>#1207: how guidance flies its route on stick input; none for an element that is not flown.</summary>
+    public BowireControlGuidance? Guidance { get; init; }
 }
+
+/// <summary>
+/// #1207: how guidance flies a route where the target takes only stick input:
+/// the stick inputs it moves and how the vehicle answers full deflection.
+/// </summary>
+public sealed record BowireControlGuidance
+{
+    /// <summary>The stick input that flies forward; needed.</summary>
+    public BowireControlGuidanceAxis? Forward { get; init; }
+
+    /// <summary>The stick input that moves sideways; none leaves it alone.</summary>
+    public BowireControlGuidanceAxis? Lateral { get; init; }
+
+    /// <summary>The stick input that turns; needed.</summary>
+    public BowireControlGuidanceAxis? Yaw { get; init; }
+
+    /// <summary>The stick input that climbs; none flies at the altitude the vehicle has.</summary>
+    public BowireControlGuidanceAxis? Vertical { get; init; }
+
+    /// <summary>Horizontal speed at full deflection, m/s.</summary>
+    public double FullSpeedMps { get; init; }
+
+    /// <summary>Turn rate at full deflection, degrees per second.</summary>
+    public double FullYawDegPerS { get; init; }
+
+    /// <summary>Climb rate at full deflection, m/s; needed with <see cref="Vertical"/>.</summary>
+    public double FullClimbMps { get; init; }
+
+    /// <summary>The fastest guidance flies, m/s.</summary>
+    public double SpeedLimitMps { get; init; }
+
+    /// <summary>A waypoint is reached within this many metres.</summary>
+    public double ArrivalToleranceM { get; init; }
+
+    /// <summary>Within this many metres of a waypoint guidance slows down towards it.</summary>
+    public double SlowdownM { get; init; }
+
+    /// <summary>A heading error of this many degrees turns at full rate; less turns slower.</summary>
+    public double YawFullAtDeg { get; init; }
+}
+
+/// <summary>#1207: one stick input guidance moves.</summary>
+/// <param name="Input"><c>&lt;element&gt;.x</c> or <c>&lt;element&gt;.y</c> of a stick.</param>
+/// <param name="Invert">True where the stick's positive direction is backwards, left or down.</param>
+public sealed record BowireControlGuidanceAxis(string Input, bool Invert = false);
 
 /// <summary>#1206: one point of a route.</summary>
 /// <param name="Latitude">Degrees, -90..90.</param>

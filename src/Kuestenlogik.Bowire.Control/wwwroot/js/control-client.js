@@ -9,8 +9,10 @@
 /**
  * Open a drive. handlers: onOpened(opened), onSent({bindingId, sequence}),
  * onRejected({bindingId, code, reason, message}), onNeutralised(cause),
- * onDone(), onError(BowireCallError), onLost(). opts: { protocol }.
- * Returns { input(bindingId, value), arm(), release(), close() }.
+ * onRoute({element, state, active, distanceM, reason}) (#1207), onDone(),
+ * onError(BowireCallError), onLost(). opts: { protocol }.
+ * Returns { input(bindingId, value), arm(), release(), fly(route), pause(),
+ * resume(), abort(), close() }.
  */
 function bowireOpenDrive(serverUrl, bindings, handlers, opts) {
     handlers = handlers || {};
@@ -94,6 +96,8 @@ function bowireOpenDrive(serverUrl, bindings, handlers, opts) {
         } else if (obj.neutralised) {
             forget();
             if (handlers.onNeutralised) handlers.onNeutralised(obj.neutralised.cause);
+        } else if (obj.route) {
+            if (handlers.onRoute) handlers.onRoute(obj.route);
         } else if (obj.done) {
             finished = true;
             if (handlers.onDone) handlers.onDone();
@@ -141,6 +145,11 @@ function bowireOpenDrive(serverUrl, bindings, handlers, opts) {
             for (var key in limiters) limiters[key].reset();
             post({ release: {} });
         },
+        // #1207: fly an element's route (a DriveFly), and hold, go on or stop it.
+        fly: function (route) { post({ fly: route }); },
+        pause: function () { post({ pause: {} }); },
+        resume: function () { post({ resume: {} }); },
+        abort: function () { post({ abort: {} }); },
         close: close,
     };
 }

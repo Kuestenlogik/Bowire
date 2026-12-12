@@ -28884,3 +28884,11 @@ fieldset.bowire-control-group { padding: 10px 16px 16px; border: 1px solid var(-
     font-size: 12px;
     text-align: center;
 }
+
+/* #1207 — the Route tab: per element with a route, its guidance. */
+.bowire-control-guides { display: flex; flex-direction: column; gap: 12px; }
+.bowire-control-guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid var(--bowire-border-subtle); border-radius: 8px; }
+.bowire-control-guide-enable { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.bowire-control-guide-row { display: grid; grid-template-columns: 14em minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.bowire-control-guide-row input[type="number"] { grid-column: 2 / span 2; }
+.bowire-control-guide-invert { display: flex; align-items: center; gap: 4px; white-space: nowrap; }

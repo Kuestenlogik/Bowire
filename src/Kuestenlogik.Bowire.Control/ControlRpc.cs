@@ -97,6 +97,7 @@ public static class ControlRpc
         ArgumentNullException.ThrowIfNull(extensionKinds);
         var cockpit = request.Cockpit ?? new Cockpit();
         ValidateElements(cockpit.Elements, extensionKinds);
+        ValidateGuidance(cockpit.Elements);
         ValidateFeeds(cockpit.Feeds, cockpit.Elements, extensionKinds);
         ValidateGamepad(cockpit.Gamepad, cockpit.Elements);
         return ControlCockpitStore.Save(request.WorkspaceId, request.StorageRoot, cockpit, request.ExpectedRevision);
@@ -147,6 +148,17 @@ public static class ControlRpc
                 throw ControlStatus.InvalidInput(
                     $"The element '{e.Id}' has the kind '{e.Kind}'; it is one of {string.Join(", ", BowireControlElementKinds.All.Concat(extensionKinds.Keys.Order(StringComparer.Ordinal)))}.",
                     ("element", e.Id), ("kind", e.Kind));
+        }
+    }
+
+    /// <summary>#1207: an element's guidance moves inputs the panel has, with an answer and limits above 0.</summary>
+    private static void ValidateGuidance(IReadOnlyCollection<ControlElement> elements)
+    {
+        var inputs = elements.SelectMany(InputsOf).ToHashSet(StringComparer.Ordinal);
+        foreach (var e in elements)
+        {
+            if (e.Guidance is { } g && GuidanceCheck.Problem(g, inputs) is { } problem)
+                throw ControlStatus.InvalidInput($"The element '{e.Id}' cannot be flown: {problem}.", ("element", e.Id));
         }
     }
 
@@ -249,7 +261,18 @@ public static class ControlRpc
         Id = e.Id, Kind = e.Kind, Label = e.Label, Orientation = e.Orientation ?? "", Centered = e.Centered, Springs = e.Springs,
         Group = e.Group ?? "", Row = e.Row, Column = e.Column,
         Waypoints = { (e.Waypoints ?? []).Select(ToMessage) },
+        Guidance = e.Guidance is { } g ? ToMessage(g) : null,
     };
+
+    internal static ControlGuidance ToMessage(BowireControlGuidance g) => new()
+    {
+        Forward = ToMessage(g.Forward), Lateral = ToMessage(g.Lateral), Yaw = ToMessage(g.Yaw), Vertical = ToMessage(g.Vertical),
+        FullSpeedMps = g.FullSpeedMps, FullYawDegPerS = g.FullYawDegPerS, FullClimbMps = g.FullClimbMps,
+        SpeedLimitMps = g.SpeedLimitMps, ArrivalToleranceM = g.ArrivalToleranceM, SlowdownM = g.SlowdownM, YawFullAtDeg = g.YawFullAtDeg,
+    };
+
+    private static ControlGuidanceAxis? ToMessage(BowireControlGuidanceAxis? a)
+        => a is null ? null : new ControlGuidanceAxis { Input = a.Input, Invert = a.Invert };
 
     internal static ControlWaypoint ToMessage(BowireControlWaypoint w)
     {

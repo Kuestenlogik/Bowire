@@ -39,6 +39,8 @@ internal sealed class DriveSession : IAsyncDisposable
     // Dead-man bindings whose neutral the target did not take: owed until it does.
     private readonly HashSet<string> _owed = new(StringComparer.Ordinal);
     private bool _checked;
+    // #1207: every route flown in the session, the current one last; each is disposed with the session.
+    private readonly List<RouteFlight> _flights = [];
     private bool _disposed;
     private long _sequence;
 
@@ -131,8 +133,100 @@ internal sealed class DriveSession : IAsyncDisposable
             Reject(bindingId, BowireInvocationFailure.InvalidInput, $"Binding '{bindingId}': {value} is not a number.");
             return Task.CompletedTask;
         }
+        var clamped = Math.Clamp(value, binding.Min, binding.Max);
+        // #1207: the panel moving a guided binding takes over from a flown route.
+        if (clamped != binding.Neutral && Flight is { } flight && flight.Holds(binding.Id))
+            flight.End("stopped", "taken_over", neutral: true);
+        lock (_queue) _pending[binding.Id] = clamped;
+        return Enqueue(DrainAsync);
+    }
+
+    /// <summary>
+    /// #1207: fly an element's route, following the position stream
+    /// <paramref name="watch"/> opens for its latitude feed. Progress, and a
+    /// route that cannot be flown, come as DriveRoute.
+    /// </summary>
+    public void Fly(DriveFly fly, Func<ControlFeed, CancellationToken, IAsyncEnumerable<string>> watch)
+    {
+        ArgumentNullException.ThrowIfNull(fly);
+        ArgumentNullException.ThrowIfNull(watch);
+        if (FlyProblem(fly) is { } problem)
+        {
+            _emit(new DriveServerMessage { Route = new DriveRoute { Element = fly.Element, State = "refused", Reason = problem } });
+            return;
+        }
+        var g = fly.Guidance;
+        var axes = new List<RouteFlight.GuidedAxis>();
+        foreach (var (axis, pick) in new (ControlGuidanceAxis?, Func<RouteCommand, double>)[]
+                 { (g.Forward, c => c.Forward), (g.Lateral, c => c.Lateral), (g.Yaw, c => c.Yaw), (g.Vertical, c => c.Vertical) })
+        {
+            if (axis is null || axis.Input.Length == 0) continue;
+            axes.AddRange(_bindings.Where(b => b.Input == axis.Input).Select(b => new RouteFlight.GuidedAxis(b, axis.Invert, pick)));
+        }
+        var waypoints = fly.Waypoints.Select(w => new BowireControlWaypoint(w.Latitude, w.Longitude, w.HasAltitude ? w.Altitude : null)).ToList();
+        var flight = new RouteFlight(fly.Element, new RouteGuidance(waypoints, GuidanceCheck.Tuning(g)), axes,
+            new RoutePosition(fly.Latitude, fly.Longitude, fly.Altitude), GuideAsync, _time, _options, _emit);
+        lock (_flights) _flights.Add(flight);
+        flight.Start(watch(fly.Latitude, flight.Token));
+    }
+
+    private string? FlyProblem(DriveFly fly)
+    {
+        if (!_armed) return "arm the drive first";
+        if (Flight is { Holding: true }) return "a route is being flown; abort it first";
+        if (fly.Waypoints.Count == 0) return "the route has no waypoints";
+        if (fly.Waypoints.Any(w => !double.IsFinite(w.Latitude) || !double.IsFinite(w.Longitude) || Math.Abs(w.Latitude) > 90 || Math.Abs(w.Longitude) > 180))
+            return "a waypoint is off the globe";
+        if (fly.Guidance is null) return "the element has no guidance";
+        if (GuidanceCheck.Problem(fly.Guidance, _bindings.Select(b => b.Input).ToHashSet(StringComparer.Ordinal)) is { } problem) return problem;
+        if (fly.Latitude is not { } lat || fly.Longitude is not { } lon || lat.Service.Length == 0 || lat.Method.Length == 0
+            || lat.ValuePath.Length == 0 || lon.ValuePath.Length == 0)
+            return "the element needs latitude and longitude feeds";
+        foreach (var other in new[] { lon, fly.Altitude })
+        {
+            if (other is not null && (other.Service != lat.Service || other.Method != lat.Method || other.Request != lat.Request))
+                return "the position feeds must all read the same call";
+        }
+        return null;
+    }
+
+    /// <summary>#1207: hold the route, neutral on the guidance's bindings.</summary>
+    public Task PauseAsync()
+    {
+        Flight?.Pause();
+        return Tail();
+    }
+
+    /// <summary>#1207: fly on from the active waypoint.</summary>
+    public void Resume() => Flight?.Resume();
+
+    /// <summary>#1207: stop the route, neutral on the guidance's bindings.</summary>
+    public Task AbortAsync()
+    {
+        Flight?.End("stopped", "abort", neutral: true);
+        return Tail();
+    }
+
+    /// <summary>#1207: the route flown last, if any.</summary>
+    private RouteFlight? Flight
+    {
+        get
+        {
+            lock (_flights) return _flights.Count > 0 ? _flights[^1] : null;
+        }
+    }
+
+    /// <summary>A guided value: queued like the panel's, without the panel taking over.</summary>
+    private Task GuideAsync(string bindingId, double value)
+    {
+        var binding = _byId[bindingId];
         lock (_queue) _pending[binding.Id] = Math.Clamp(value, binding.Min, binding.Max);
         return Enqueue(DrainAsync);
+    }
+
+    private Task Tail()
+    {
+        lock (_queue) return _tail;
     }
 
     /// <summary>Queue a release: neutral on the dead-man bindings, behind what is already queued.</summary>
@@ -177,6 +271,10 @@ internal sealed class DriveSession : IAsyncDisposable
     public async Task NeutraliseAsync(string cause)
     {
         if (cause == "shutdown") _stopped = true;
+        // #1207: a release leaves a flown route's bindings to it; every other cause ends the route.
+        var flight = Flight;
+        if (cause != "release") flight?.End("stopped", cause, neutral: false);
+        bool Kept(BowireControlBinding b) => cause == "release" && flight is not null && flight.Holds(b.Id);
         try
         {
             await _gate.WaitAsync().ConfigureAwait(false);
@@ -188,11 +286,11 @@ internal sealed class DriveSession : IAsyncDisposable
         try
         {
             if (!_armed && _owed.Count == 0) return;
-            var due = _armed ? [.. _bindings.Where(b => b.DeadMan)] : _bindings.Where(b => _owed.Contains(b.Id)).ToList();
+            var due = _armed ? [.. _bindings.Where(b => b.DeadMan && !Kept(b))] : _bindings.Where(b => _owed.Contains(b.Id)).ToList();
             lock (_queue)
             {
                 // A value queued before the neutral would undo it.
-                foreach (var binding in _bindings.Where(b => b.DeadMan || cause != "release")) _pending.Remove(binding.Id);
+                foreach (var binding in _bindings.Where(b => (b.DeadMan || cause != "release") && !Kept(b))) _pending.Remove(binding.Id);
             }
             foreach (var binding in due)
             {
@@ -218,6 +316,9 @@ internal sealed class DriveSession : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         if (_disposed) return;
+        RouteFlight[] flights;
+        lock (_flights) flights = [.. _flights];
+        foreach (var f in flights) await f.DisposeAsync().ConfigureAwait(false);
         if (_watchdog is not null) await _watchdog.DisposeAsync().ConfigureAwait(false);
         await _deadMan.ConfigureAwait(false);
         Task tail;

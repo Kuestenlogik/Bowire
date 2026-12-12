@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compileFragment } from './_load-fragment.mjs';
+import { compileFragment, t } from './_load-fragment.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js', name), 'utf8');
@@ -16,7 +16,7 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
     ['el', 'render', 'fetch', 'config', 'bowireOpenDrive', 'workspaceParam', 'document', 'window', 'serverUrls'],
-    js('control-deck.js') + '\n' + js('control-arrange.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + `
+    js('control-deck.js') + '\n' + js('control-arrange.js') + '\n' + js('control-route.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + `
     function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
     function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
     function bowireControlScaleUnit(v, min, max) { return min + v * (max - min); }
@@ -45,6 +45,9 @@ const load = compileFragment(
         letGo: bowireControlLetGo,
         arm: bowireControlArm,
         disarm: bowireControlDisarm,
+        fly: bowireControlFly,
+        routeProblem: bowireControlRouteProblem,
+        instrumentContext: bowireControlInstrumentContext,
     };
 `);
 
@@ -568,7 +571,7 @@ test('designing shows the configuration beside the deck, one tab at a time (#120
     assert.ok(panel, 'a side panel');
     const tabs = [];
     find(panel, n => { if (n.attrs && n.attrs.role === 'tab') tabs.push(n); return false; });
-    assert.deepEqual(tabs.map(t => t.attrs.id), ['bowire-control-tab-elements', 'bowire-control-tab-bindings', 'bowire-control-tab-feeds', 'bowire-control-tab-gamepad']);
+    assert.deepEqual(tabs.map(t => t.attrs.id), ['bowire-control-tab-elements', 'bowire-control-tab-bindings', 'bowire-control-tab-feeds', 'bowire-control-tab-gamepad', 'bowire-control-tab-route']);
     assert.equal(tabs[0].attrs['aria-selected'], 'true');
     assert.ok(find(panel, byId('bowire-control-add-element')));
     assert.equal(find(panel, byId('bowire-control-add-binding')), null);
@@ -733,7 +736,8 @@ function drives() {
         fetch: async () => ({ ok: true, status: 200, json: async () => ({}) }),
         config: { prefix: '/bowire' },
         bowireOpenDrive: (url, bindings, handlers) => {
-            const d = { handlers, closed: false, inputs: [], arm() {}, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {} };
+            const d = { handlers, closed: false, inputs: [], commands: [], arm() {}, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {},
+                fly(m) { d.commands.push(['fly', m]); }, pause() { d.commands.push(['pause']); }, resume() { d.commands.push(['resume']); }, abort() { d.commands.push(['abort']); } };
             opened.push(d);
             return d;
         },
@@ -777,3 +781,95 @@ test('after a neutral the panel shows what the target got: dead-man elements at 
     assert.deepEqual(s.values.hold, { x: 0.5, y: 0 }, 'a stick shows the neutral of its bindings');
 });
 
+
+// #1207 — flying a route: the drive gets the element's route, its guidance
+// and where the position comes from; its progress is kept per element.
+const routeMap = (extra) => element('map', 'kuestenlogik.map', Object.assign({
+    waypoints: [{ latitude: 47.05, longitude: 8.31 }, { latitude: 47.06, longitude: 8.32, altitude: 150 }],
+    guidance: { forward: { input: 'left.y' }, yaw: { input: 'right.x' }, fullSpeedMps: 32, fullYawDegPerS: 90,
+        speedLimitMps: 12, arrivalToleranceM: 4, slowdownM: 25, yawFullAtDeg: 45 },
+}, extra || {}));
+const positionFeed = (id, on, value, path, extra) => Object.assign({ id, element: on, value, service: 'Frame', method: 'Positions',
+    request: '{}', valuePath: path, derive: '' }, extra || {});
+const flyable = (s) => {
+    s.feeds = [positionFeed('lat', 'map', 'latitude', 'Lat'), positionFeed('lon', 'map', 'longitude', 'Lon'),
+        positionFeed('course', 'map', 'heading', 'Lat', { derive: 'course' }), positionFeed('alt', 'altimeter', 'altitude', 'Alt')];
+    return s;
+};
+
+test('flying sends the route, its guidance and the position feeds, the altitude from the altimeter on the same call (#1207)', () => {
+    const { api } = rig();
+    const flown = [];
+    const s = flyable(armed(api, { fly: (m) => flown.push(m) },
+        [element('left', 'stick_spring'), element('right', 'stick_spring'), routeMap(), element('altimeter', 'kuestenlogik.altitude')],
+        [bind('fwd', 'left.y'), bind('yaw', 'right.x')]));
+
+    assert.equal(api.routeProblem(s.elements[2]), '');
+    api.fly('map');
+
+    const fly = flown[0];
+    assert.equal(fly.element, 'map');
+    assert.deepEqual(fly.waypoints, [{ latitude: 47.05, longitude: 8.31 }, { latitude: 47.06, longitude: 8.32, altitude: 150 }]);
+    assert.equal(fly.guidance.forward.input, 'left.y');
+    assert.deepEqual([fly.latitude.valuePath, fly.longitude.valuePath, fly.altitude.valuePath], ['Lat', 'Lon', 'Alt']);
+});
+
+test('a route that cannot be flown says why (#1207)', () => {
+    const { api } = rig();
+    const s = flyable(armed(api, { fly() {} }, [element('left', 'stick_spring'), routeMap()], [bind('fwd', 'left.y')]));
+    const map = s.elements[1];
+
+    s.armed = false;
+    assert.equal(api.routeProblem(map), t('control.route.armFirst'));
+    s.armed = true;
+    s.feeds = [];
+    assert.equal(api.routeProblem(map), t('control.route.noPosition'));
+    delete map.guidance;
+    assert.equal(api.routeProblem(map), t('control.route.noGuidance'));
+    map.waypoints = [];
+    assert.equal(api.routeProblem(map), t('control.route.noWaypoints'));
+});
+
+test("an instrument learns its route's progress from the drive, and pauses, resumes and aborts through it (#1207)", () => {
+    const { api, s, opened } = drives();
+    s.elements.push(routeMap());
+    flyable(s);
+    api.arm();
+    opened[0].handlers.onOpened({});
+
+    opened[0].handlers.onRoute({ element: 'map', state: 'flying', active: 1, distanceM: 35.4 });
+    const route = api.instrumentContext(s.elements[3], { values: [] }).route;
+    assert.deepEqual([route.state, route.active, route.distanceM], ['flying', 1, 35.4]);
+
+    route.pause();
+    route.resume();
+    route.abort();
+    route.fly();
+    assert.deepEqual(opened[0].commands.map((c) => c[0]), ['pause', 'resume', 'abort', 'fly']);
+});
+
+test("designing, the route tab sets an element's guidance field by field (#1207)", () => {
+    const { api } = rig();
+    const s = api.state();
+    s.elements = [element('left', 'stick_spring'), element('right', 'stick_spring'), routeMap({ guidance: undefined })];
+    s.designing = true;
+    s.designTab = 'route';
+    const at = (attrs) => ({ getAttribute: (k) => attrs[k] });
+
+    const tree = api.renderMain();
+    const enable = find(tree, n => n.attrs && n.attrs.id === 'bowire-control-guide-map');
+    enable.attrs.onChange({ target: { checked: true }, currentTarget: at(enable.attrs) });
+    assert.ok(s.elements[2].guidance, 'checking it gives the element guidance');
+
+    const again = api.renderMain();
+    const forward = find(again, n => n.attrs && n.attrs.id === 'bowire-control-guide-map-forward');
+    assert.ok(find(forward, n => n.attrs && n.attrs.value === 'left.y'), 'a stick axis is a choice');
+    forward.attrs.onChange({ target: { value: 'left.y' }, currentTarget: at(forward.attrs) });
+    const invert = find(again, n => n.attrs && n.attrs.id === 'bowire-control-guide-map-forward-invert');
+    invert.attrs.onChange({ target: { checked: true }, currentTarget: at(invert.attrs) });
+    const limit = find(again, n => n.attrs && n.attrs.id === 'bowire-control-guide-map-speedLimitMps');
+    limit.attrs.onChange({ target: { value: '10' }, currentTarget: at(limit.attrs) });
+
+    assert.deepEqual(s.elements[2].guidance.forward, { input: 'left.y', invert: true });
+    assert.equal(s.elements[2].guidance.speedLimitMps, 10);
+});
