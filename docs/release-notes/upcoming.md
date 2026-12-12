@@ -17,6 +17,7 @@ A feed can name where its messages say when they were taken. Climb rates, ground
 
 ### A button can send a fixed command (#1201)
 A binding whose min equals its max sends that one value, so a button can send a fixed command, such as turning a gimbal to face forward. Until now the panel refused to arm with such a binding.
+A binding's value path now also goes through list entries (`AxisRotations[0].Angle[0]`), as a feed's does (#1205).
 
 ## Breaking changes
 
