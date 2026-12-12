@@ -10,31 +10,15 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ## Overview
 
-### v2.16 — Live identity providers, macOS, reach *(due 2027-07-11)*
+### v2.17 — The vehicle on the map, flying routes
 
-**2/19 done** · 17 backlog
+**2/3 done** · 1 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [639](https://github.com/Kuestenlogik/Bowire/issues/639) | Bowire | [SCIM: live Okta and Entra ID provisioning round-trips](#issue-kuestenlogik-bowire-639) | ⬜ Backlog | `area:workbench` |
-| [667](https://github.com/Kuestenlogik/Bowire/issues/667) | Bowire | [Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench](#issue-kuestenlogik-bowire-667) | ⬜ Backlog | `area:multi` |
-| [670](https://github.com/Kuestenlogik/Bowire/issues/670) | Bowire | [Get listed where developers and models actually look](#issue-kuestenlogik-bowire-670) | ⬜ Backlog | `area:site` |
-| [1047](https://github.com/Kuestenlogik/Bowire/issues/1047) | Bowire | [Winget: notice when a submitted PR is refused by validation](#issue-kuestenlogik-bowire-1047) | ⬜ Backlog |  |
-| [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
-| [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
-| [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
-| [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
-| [1175](https://github.com/Kuestenlogik/Bowire/issues/1175) | Bowire | [A script can run close to twice its time budget and still succeed](#issue-kuestenlogik-bowire-1175) | ⬜ Backlog |  |
-| [1176](https://github.com/Kuestenlogik/Bowire/issues/1176) | Bowire | [Scripts: ctx.deadline.setSeconds has no effect on the call](#issue-kuestenlogik-bowire-1176) | ⬜ Backlog |  |
-| [1177](https://github.com/Kuestenlogik/Bowire/issues/1177) | Bowire | [gRPC plugin: the Connect transport sends no Connect-Timeout-Ms](#issue-kuestenlogik-bowire-1177) | ⬜ Backlog |  |
-| [1178](https://github.com/Kuestenlogik/Bowire/issues/1178) | Bowire | [NATS JetStream tests time out under heavy load on a non-English Windows time zone](#issue-kuestenlogik-bowire-1178) | ⬜ Backlog |  |
-| [1180](https://github.com/Kuestenlogik/Bowire/issues/1180) | Bowire | [TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load](#issue-kuestenlogik-bowire-1180) | ⬜ Backlog |  |
-| [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
-| [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
-| [1190](https://github.com/Kuestenlogik/Bowire/issues/1190) | Bowire | [Control panel: fly a route — map waypoints, guidance over the drive](#issue-kuestenlogik-bowire-1190) | ⬜ Backlog |  |
-| [1191](https://github.com/Kuestenlogik/Bowire/issues/1191) | Bowire | [Control panel: smaller findings from the 2.15 review](#issue-kuestenlogik-bowire-1191) | ⬜ Backlog |  |
-| [1193](https://github.com/Kuestenlogik/Bowire/issues/1193) | Bowire | [Control panel: element kinds from UI extensions, and derived feed values](#issue-kuestenlogik-bowire-1193) | ✅ Done |  |
-| [1194](https://github.com/Kuestenlogik/Bowire/issues/1194) | Bowire | [Flight instruments for the control panel: attitude, altimeter, heading, airspeed, vertical speed](#issue-kuestenlogik-bowire-1194) | ✅ Done |  |
+| [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ⬜ Backlog |  |
+| [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
+| [1198](https://github.com/Kuestenlogik/Bowire/issues/1198) | Bowire | [Control panel map: the track lags behind the vehicle on a fast position stream](#issue-kuestenlogik-bowire-1198) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -164,95 +148,22 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) | Protocol.Akka | [Flaky: WithBowireTests.Code_changes_what_the_configuration_says](#issue-kuestenlogik-bowire-protocol-akka-166) | ⬜ Backlog |  |
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
-| [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ⬜ Backlog |  |
 
 ## Details
 
-### v2.16 — Live identity providers, macOS, reach *(due 2027-07-11)*
+### v2.17 — The vehicle on the map, flying routes
 
-#### <a id="issue-kuestenlogik-bowire-639"></a>⬜ Backlog · [#639](https://github.com/Kuestenlogik/Bowire/issues/639) SCIM: live Okta and Entra ID provisioning round-trips
+#### <a id="issue-kuestenlogik-bowire-1197"></a>⬜ Backlog · [#1197](https://github.com/Kuestenlogik/Bowire/issues/1197) Control panel: a default cockpit that loads late replaces the cockpit the user opened
 
-> `area:workbench`
+1. Load the workbench with a default cockpit set (here "Virtual gamecontroller") and open the Control rail. 2. Pick a plugin preset in "Open" right away, while the default cockpit is still loading. 3. The preset opens and its instruments show values. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1197)
 
-Split from #96 so the SCIM surface can ship on its own merits. [[more]](https://github.com/Kuestenlogik/Bowire/issues/639)
+#### <a id="issue-kuestenlogik-bowire-1195"></a>✅ Done · [#1195](https://github.com/Kuestenlogik/Bowire/issues/1195) Control panel: the vehicle on a map, as a cockpit element fed by positions
 
-#### <a id="issue-kuestenlogik-bowire-667"></a>⬜ Backlog · [#667](https://github.com/Kuestenlogik/Bowire/issues/667) Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench
+The control panel shows the vehicle on a map: a cockpit element whose position comes from feeds, like the flight instruments. It is the base the route element of #1190 builds on. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1195)
 
-> `area:multi`
+#### <a id="issue-kuestenlogik-bowire-1198"></a>✅ Done · [#1198](https://github.com/Kuestenlogik/Bowire/issues/1198) Control panel map: the track lags behind the vehicle on a fast position stream
 
-Mockoon has [playground.mockoon.com](https://mockoon.com/playground/) — a public, zero-install mock API (11 CRUD collections, 100 fake records each, plus `/echo`, `/time`, `/error`, `/lorem` utilities). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/667)
-
-#### <a id="issue-kuestenlogik-bowire-670"></a>⬜ Backlog · [#670](https://github.com/Kuestenlogik/Bowire/issues/670) Get listed where developers and models actually look
-
-> `area:site`
-
-Six credible competitors turned up during the competitive survey **via openalternative.co**. Bowire was not there. That is the whole diagnosis: when a developer — or a language model — asks for "open source Postman alternative", the answer is assembled from these directories, not from bowire.io. [[more]](https://github.com/Kuestenlogik/Bowire/issues/670)
-
-#### <a id="issue-kuestenlogik-bowire-1047"></a>⬜ Backlog · [#1047](https://github.com/Kuestenlogik/Bowire/issues/1047) Winget: notice when a submitted PR is refused by validation
-
-The winget workflow ends when `wingetcreate submit` has opened the PR against microsoft/winget-pkgs, and reports green. Whether Microsoft's validation accepts that PR is never looked at. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1047)
-
-#### <a id="issue-kuestenlogik-bowire-1056"></a>⬜ Backlog · [#1056](https://github.com/Kuestenlogik/Bowire/issues/1056) Importer fixtures from collections built and exported by hand in Insomnia and Bruno
-
-> `area:workbench`
-
-Follow-up of #940, split out because it needs the apps installed and clicked through by a person. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1056)
-
-#### <a id="issue-kuestenlogik-bowire-1074"></a>⬜ Backlog · [#1074](https://github.com/Kuestenlogik/Bowire/issues/1074) Tray item on macOS: a menu-bar item for the running workbench
-
-Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`, `bowirew.exe`). `Bowire.app` (#685) starts the workbench with no window of its own, so nothing shows that it runs and nothing offers to stop it but Activity Monitor. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1074)
-
-#### <a id="issue-kuestenlogik-bowire-1122"></a>⬜ Backlog · [#1122](https://github.com/Kuestenlogik/Bowire/issues/1122) Security scan: match the MQTT broker version from $SYS against the CVE database
-
-Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto 2.1 through 2.1.2, `protocol websockets` listener). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1122)
-
-#### <a id="issue-kuestenlogik-bowire-1123"></a>⬜ Backlog · [#1123](https://github.com/Kuestenlogik/Bowire/issues/1123) Scheduled benchmarks: declared response metrics and a price profile
-
-Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
-
-#### <a id="issue-kuestenlogik-bowire-1175"></a>⬜ Backlog · [#1175](https://github.com/Kuestenlogik/Bowire/issues/1175) A script can run close to twice its time budget and still succeed
-
-Found while fixing #1171. `JintScriptRunner` checks the sum of a script's own slices only before each `ctx.sendRequest`, not after the last slice. Jint's own time limit applies per slice and restarts each time. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1175)
-
-#### <a id="issue-kuestenlogik-bowire-1176"></a>⬜ Backlog · [#1176](https://github.com/Kuestenlogik/Bowire/issues/1176) Scripts: ctx.deadline.setSeconds has no effect on the call
-
-Follow-up of #1169. A pre-request script can call `ctx.deadline.setSeconds(n)`, but nothing reads the value: the call goes out with the builder's deadline (or none). Pass the script's deadline on as the call's `deadline` in bowire.invoke.v1, with a test.
-
-#### <a id="issue-kuestenlogik-bowire-1177"></a>⬜ Backlog · [#1177](https://github.com/Kuestenlogik/Bowire/issues/1177) gRPC plugin: the Connect transport sends no Connect-Timeout-Ms
-
-Follow-up of #1169. Over native gRPC and gRPC-Web a call's deadline reaches the server as `grpc-timeout`. Over the Connect transport no `Connect-Timeout-Ms` header is sent; the call is only cancelled locally when the deadline expires, so the server never learns of it. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1177)
-
-#### <a id="issue-kuestenlogik-bowire-1178"></a>⬜ Backlog · [#1178](https://github.com/Kuestenlogik/Bowire/issues/1178) NATS JetStream tests time out under heavy load on a non-English Windows time zone
-
-Follow-up of #1170. Under heavy extra load (40 extra NATS fixtures started in parallel with a full run) 1–3 JetStream tests fail with `NatsJSApiNoResponseException: No API response received from the server`, e.g. `NatsTraceContextTests.A_JetStream_Message_Names_Its_Trace_Context_In_Its_Frame`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1178)
-
-#### <a id="issue-kuestenlogik-bowire-1180"></a>⬜ Backlog · [#1180](https://github.com/Kuestenlogik/Bowire/issues/1180) TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load
-
-Failed once in a full-solution run on 2026-12-10: expected `Vulnerable`, got `Skipped`; alone it passes 3/3. The probe runs with `DurationSeconds = 1` against an infinite SSE stream on a local test host. Under load it seemingly does not see enough of the stream within that second and reports Skipped. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1180)
-
-#### <a id="issue-kuestenlogik-bowire-1181"></a>⬜ Backlog · [#1181](https://github.com/Kuestenlogik/Bowire/issues/1181) Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins
-
-Two findings from the 2.14 release gate (2026-12-10): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1181)
-
-#### <a id="issue-kuestenlogik-bowire-1184"></a>⬜ Backlog · [#1184](https://github.com/Kuestenlogik/Bowire/issues/1184) release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade
-
-At v2.14.0 the step "Wait for nuget.org to index the release" gated only on `kuestenlogik.bowire`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1184)
-
-#### <a id="issue-kuestenlogik-bowire-1190"></a>⬜ Backlog · [#1190](https://github.com/Kuestenlogik/Bowire/issues/1190) Control panel: fly a route — map waypoints, guidance over the drive
-
-Draw a route on the map in the control panel and have the vehicle fly it. Where the target offers a mission interface, the route goes to it. Where the target only takes stick input, Bowire steers along the route itself. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1190)
-
-#### <a id="issue-kuestenlogik-bowire-1191"></a>⬜ Backlog · [#1191](https://github.com/Kuestenlogik/Bowire/issues/1191) Control panel: smaller findings from the 2.15 review
-
-Findings from the whole-branch review of the control panel (#1185–#1189) that were graded minor and left for later. Each needs a test that fails first. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1191)
-
-#### <a id="issue-kuestenlogik-bowire-1193"></a>✅ Done · [#1193](https://github.com/Kuestenlogik/Bowire/issues/1193) Control panel: element kinds from UI extensions, and derived feed values
-
-A UI extension can add element kinds to the control panel, and a feed can derive a value instead of only reading one. Plugins and optional packages can then bring their own instruments, and instruments can show rates such as a climb rate from a stream that reports only positions. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1193)
-
-#### <a id="issue-kuestenlogik-bowire-1194"></a>✅ Done · [#1194](https://github.com/Kuestenlogik/Bowire/issues/1194) Flight instruments for the control panel: attitude, altimeter, heading, airspeed, vertical speed
-
-The classic cockpit instruments as control panel elements: attitude indicator (artificial horizon), altimeter, heading indicator, airspeed or ground speed, and vertical speed indicator. They are drawn as an aircraft pilot knows them, and fed by any protocol's streams. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1194)
+Found in the live check of #1195 on the onboardapi digital twin (Unreal), which reports about 110 positions a second. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1198)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -571,10 +482,6 @@ The twin sends a new subscriber an old position first (noted in #13). The contro
 #### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
 
 Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
-
-#### <a id="issue-kuestenlogik-bowire-1197"></a>⬜ Backlog · [#1197](https://github.com/Kuestenlogik/Bowire/issues/1197) Control panel: a default cockpit that loads late replaces the cockpit the user opened
-
-1. Load the workbench with a default cockpit set (here "Virtual gamecontroller") and open the Control rail. 2. Pick a plugin preset in "Open" right away, while the default cockpit is still loading. 3. The preset opens and its instruments show values. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1197)
 
 ---
 
