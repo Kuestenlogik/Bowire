@@ -12,20 +12,20 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**4/10 done** · 6 backlog
+**6/10 done** · 4 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
-| [1201](https://github.com/Kuestenlogik/Bowire/issues/1201) | Bowire | [Control panel: a binding may send one fixed value (min equal to max), for a button that sends a fixed command](#issue-kuestenlogik-bowire-1201) | ⬜ Backlog |  |
 | [1202](https://github.com/Kuestenlogik/Bowire/issues/1202) | Bowire | [Control panel: operate and design are separate modes; configuration moves to a side panel](#issue-kuestenlogik-bowire-1202) | ⬜ Backlog |  |
 | [1203](https://github.com/Kuestenlogik/Bowire/issues/1203) | Bowire | [Control panel: group elements in framed groups and place them on a grid](#issue-kuestenlogik-bowire-1203) | ⬜ Backlog |  |
 | [1204](https://github.com/Kuestenlogik/Bowire/issues/1204) | Bowire | [Control panel: move elements by drag and drop in design mode](#issue-kuestenlogik-bowire-1204) | ⬜ Backlog |  |
-| [1205](https://github.com/Kuestenlogik/Bowire/issues/1205) | Bowire | [Control panel: a binding's value path may go through list entries ([n]), as a feed's does](#issue-kuestenlogik-bowire-1205) | ⬜ Backlog |  |
 | [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
 | [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ✅ Done |  |
 | [1198](https://github.com/Kuestenlogik/Bowire/issues/1198) | Bowire | [Control panel map: the track lags behind the vehicle on a fast position stream](#issue-kuestenlogik-bowire-1198) | ✅ Done |  |
 | [1200](https://github.com/Kuestenlogik/Bowire/issues/1200) | Bowire | [Control panel: a feed can read when a message was taken (time path), so a replayed backlog does not skew derived values](#issue-kuestenlogik-bowire-1200) | ✅ Done |  |
+| [1201](https://github.com/Kuestenlogik/Bowire/issues/1201) | Bowire | [Control panel: a binding may send one fixed value (min equal to max), for a button that sends a fixed command](#issue-kuestenlogik-bowire-1201) | ✅ Done |  |
+| [1205](https://github.com/Kuestenlogik/Bowire/issues/1205) | Bowire | [Control panel: a binding's value path may go through list entries ([n]), as a feed's does](#issue-kuestenlogik-bowire-1205) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -164,10 +164,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 Seen on 2026-12-12 in the push gate for #1197 (clean clone, Release, Windows 11, .NET 10.0.16, xunit v3 in-process runner 4.0.4). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1199)
 
-#### <a id="issue-kuestenlogik-bowire-1201"></a>⬜ Backlog · [#1201](https://github.com/Kuestenlogik/Bowire/issues/1201) Control panel: a binding may send one fixed value (min equal to max), for a button that sends a fixed command
-
-A button that sends a fixed command, e.g. "turn the gimbal forward" as `MultiMount/NotifyAxisRotations` with Yaw 0 and Pitch 0, needs a binding whose value is the same on press and release: min equal to max. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1201)
-
 #### <a id="issue-kuestenlogik-bowire-1202"></a>⬜ Backlog · [#1202](https://github.com/Kuestenlogik/Bowire/issues/1202) Control panel: operate and design are separate modes; configuration moves to a side panel
 
 Someone who flies a cockpit does not care how it is built. Today the elements, bindings, feeds and controller tables sit below the deck, vertically; without scrolling they are out of sight, and with it the deck is. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1202)
@@ -179,10 +175,6 @@ For orientation, controls that belong together sit together. [[more]](https://gi
 #### <a id="issue-kuestenlogik-bowire-1204"></a>⬜ Backlog · [#1204](https://github.com/Kuestenlogik/Bowire/issues/1204) Control panel: move elements by drag and drop in design mode
 
 In design mode, an element can be dragged to another grid cell or into another group; the row, column and group it lands in are written to the element, as if edited in the table. Keyboard alternative: move with the arrow keys while an element is selected. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1204)
-
-#### <a id="issue-kuestenlogik-bowire-1205"></a>⬜ Backlog · [#1205](https://github.com/Kuestenlogik/Bowire/issues/1205) Control panel: a binding's value path may go through list entries ([n]), as a feed's does
-
-A feed's value path takes `[n]` for a list entry (`PositionList[0].Altitude`); a binding's does not: `ControlTemplate` only walks dotted object names. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1205)
 
 #### <a id="issue-kuestenlogik-bowire-1195"></a>✅ Done · [#1195](https://github.com/Kuestenlogik/Bowire/issues/1195) Control panel: the vehicle on a map, as a cockpit element fed by positions
 
@@ -199,6 +191,14 @@ Found in the live check of #1195 on the onboardapi digital twin (Unreal), which 
 #### <a id="issue-kuestenlogik-bowire-1200"></a>✅ Done · [#1200](https://github.com/Kuestenlogik/Bowire/issues/1200) Control panel: a feed can read when a message was taken (time path), so a replayed backlog does not skew derived values
 
 Derivations (rate, ground speed, course) use the time the host received each message. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1200)
+
+#### <a id="issue-kuestenlogik-bowire-1201"></a>✅ Done · [#1201](https://github.com/Kuestenlogik/Bowire/issues/1201) Control panel: a binding may send one fixed value (min equal to max), for a button that sends a fixed command
+
+A button that sends a fixed command, e.g. "turn the gimbal forward" as `MultiMount/NotifyAxisRotations` with Yaw 0 and Pitch 0, needs a binding whose value is the same on press and release: min equal to max. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1201)
+
+#### <a id="issue-kuestenlogik-bowire-1205"></a>✅ Done · [#1205](https://github.com/Kuestenlogik/Bowire/issues/1205) Control panel: a binding's value path may go through list entries ([n]), as a feed's does
+
+A feed's value path takes `[n]` for a list entry (`PositionList[0].Altitude`); a binding's does not: `ControlTemplate` only walks dotted object names. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1205)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
