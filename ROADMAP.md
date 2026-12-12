@@ -12,11 +12,15 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**12/13 done** · 1 backlog
+**12/17 done** · 5 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
+| [1209](https://github.com/Kuestenlogik/Bowire/issues/1209) | Bowire | [Control panel: prepare, watch, operate](#issue-kuestenlogik-bowire-1209) | ⬜ Backlog |  |
+| [1210](https://github.com/Kuestenlogik/Bowire/issues/1210) | Bowire | [Control panel: a mission that outlives the drive, where the device says so](#issue-kuestenlogik-bowire-1210) | ⬜ Backlog |  |
+| [1211](https://github.com/Kuestenlogik/Bowire/issues/1211) | Bowire | [Control panel: one operator per target on a host](#issue-kuestenlogik-bowire-1211) | ⬜ Backlog |  |
+| [1212](https://github.com/Kuestenlogik/Bowire/issues/1212) | Bowire | [Workbench: focus mode](#issue-kuestenlogik-bowire-1212) | ⬜ Backlog |  |
 | [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
 | [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ✅ Done |  |
 | [1198](https://github.com/Kuestenlogik/Bowire/issues/1198) | Bowire | [Control panel map: the track lags behind the vehicle on a fast position stream](#issue-kuestenlogik-bowire-1198) | ✅ Done |  |
@@ -166,6 +170,22 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 #### <a id="issue-kuestenlogik-bowire-1199"></a>⬜ Backlog · [#1199](https://github.com/Kuestenlogik/Bowire/issues/1199) IntegrationTests process crashes with a segmentation fault right after 'Starting'
 
 Seen on 2026-12-12 in the push gate for #1197 (clean clone, Release, Windows 11, .NET 10.0.16, xunit v3 in-process runner 4.0.4). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1199)
+
+#### <a id="issue-kuestenlogik-bowire-1209"></a>⬜ Backlog · [#1209](https://github.com/Kuestenlogik/Bowire/issues/1209) Control panel: prepare, watch, operate
+
+Operating is where the time goes, yet the server field, cockpit picker, Design and Arm stay in the rail's header all through a flight. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1209)
+
+#### <a id="issue-kuestenlogik-bowire-1210"></a>⬜ Backlog · [#1210](https://github.com/Kuestenlogik/Bowire/issues/1210) Control panel: a mission that outlives the drive, where the device says so
+
+Whether a mission flies on when the ground link goes is the device's capability. The plugin declares it in the preset; the core decides nothing. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md` (follow-ups). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1210)
+
+#### <a id="issue-kuestenlogik-bowire-1211"></a>⬜ Backlog · [#1211](https://github.com/Kuestenlogik/Bowire/issues/1211) Control panel: one operator per target on a host
+
+Watch invites a second person to look on from another browser, and nothing stops them arming too: two drive sessions would then steer one target. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md` (follow-ups). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1211)
+
+#### <a id="issue-kuestenlogik-bowire-1212"></a>⬜ Backlog · [#1212](https://github.com/Kuestenlogik/Bowire/issues/1212) Workbench: focus mode
+
+Give the active rail's stage the whole window, as Terracle's focus mode does. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1212)
 
 #### <a id="issue-kuestenlogik-bowire-1195"></a>✅ Done · [#1195](https://github.com/Kuestenlogik/Bowire/issues/1195) Control panel: the vehicle on a map, as a cockpit element fed by positions
 
