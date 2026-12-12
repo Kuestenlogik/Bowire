@@ -16,7 +16,7 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
     ['el', 'render', 'fetch', 'config', 'bowireOpenDrive', 'workspaceParam', 'document', 'window', 'serverUrls'],
-    js('control-deck.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + `
+    js('control-deck.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + `
     function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
     function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
     function bowireControlScaleUnit(v, min, max) { return min + v * (max - min); }
@@ -61,7 +61,7 @@ function rig(routes) {
         fetch: async (url, init) => {
             calls.fetches.push({ url, init });
             const method = (init && init.method) || 'GET';
-            const routed = routes ? routes(method, url.split('?')[0].replace('/bowire/api/v1/control', '')) : undefined;
+            const routed = routes ? await routes(method, url.split('?')[0].replace('/bowire/api/v1/control', '')) : undefined;
             const body = routed !== undefined ? routed : { revision: 8, bindings: [], elements: [] };
             return { ok: true, status: 200, json: async () => body };
         },
@@ -319,6 +319,68 @@ function workspace(def) {
         return undefined;
     };
 }
+
+// #1197 — an answer the test hands out when it chooses: `asked` settles once
+// the request was made, `answer()` lets the response through.
+function gate(body) {
+    let open, asked;
+    const askedP = new Promise((r) => { asked = r; });
+    const answered = new Promise((r) => { open = r; });
+    return { asked: askedP, answer: () => open(body), respond: () => { asked(); return answered; } };
+}
+
+function slow(def, path, held) {
+    const routes = workspace(def);
+    return (method, p) => (p === path && method === 'GET' ? held.respond() : routes(method, p));
+}
+
+test('a preset picked while the default cockpit loads stays open (#1197)', async () => {
+    const held = gate(mode2);
+    const { api } = rig(slow({ cockpit: 'Mode 2' }, '/cockpits/Mode%202', held));
+    const loading = api.load();
+    await held.asked;
+    await api.pick('onboardapi/drone');
+    held.answer();
+    await loading;
+    assert.equal(api.state().source, 'onboardapi/drone');
+});
+
+test('a pick made while the default is still being read stays open (#1197)', async () => {
+    const held = gate({ cockpit: 'Mode 2' });
+    const { api } = rig(slow({}, '/default', held));
+    const loading = api.load();
+    await held.asked;
+    await api.pick('onboardapi/drone');
+    held.answer();
+    await loading;
+    assert.equal(api.state().source, 'onboardapi/drone');
+});
+
+test('the later of two picks wins, even when the earlier answer arrives last (#1197)', async () => {
+    const held = gate(mode2);
+    const { api } = rig(slow({}, '/cockpits/Mode%202', held));
+    await api.load();
+    const first = api.pick('cockpit:Mode 2');
+    await held.asked;
+    await api.pick('onboardapi/drone');
+    held.answer();
+    await first;
+    assert.equal(api.state().source, 'onboardapi/drone');
+});
+
+test('another panel stops the feeds of the one before and starts its derivations over (#1197)', async () => {
+    const { api } = rig(workspace({}));
+    await api.load();
+    const s = api.state();
+    let aborted = false;
+    s.watch = { abort() { aborted = true; } };
+    s.feedsKey = 'old';
+    s.derived = { alt: { at: 1, value: 2 } };
+    api.usePreset(drone);
+    assert.ok(aborted, 'the old watch is stopped');
+    assert.equal(s.watch, null);
+    assert.deepEqual(s.derived, {});
+});
 
 const writes = (calls) => calls.fetches.filter(f => f.init && f.init.method)
     .map(f => f.init.method + ' ' + f.url.split('?')[0].replace('/bowire/api/v1/control', ''));

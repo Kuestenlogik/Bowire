@@ -53,6 +53,9 @@ var bowireControl = {
     gen: 0,
     // What is on screen: 'cockpit:<name>', '<plugin>/<preset>', '__empty', or '' before anything was picked.
     source: '',
+    // #1197 — counts the choices made: an answer that arrives for an older
+    // one (the default loading late, a slow cockpit) is not shown.
+    choice: 0,
 };
 
 var BOWIRE_CONTROL_API = '/api/v1/control';
@@ -116,6 +119,12 @@ function bowireControlShow(bindings, elements, presetId, feeds, gamepad) {
     s.sent = {};
     s.refusals = {};
     s.gen++;
+    // #1197 — the feeds of the panel before stop now, not at the next
+    // render: a message still on its way would be read as a feed of this
+    // panel with the same id, and its derivation would start from the old
+    // panel's samples.
+    bowireControlStopFeeds();
+    s.derived = {};
 }
 
 function bowireControlUsePreset(preset) {
@@ -158,9 +167,14 @@ function bowireControlChoices() {
     return list;
 }
 
-async function bowireControlOpen(name) {
+/** Open a saved cockpit; `ticket` is the choice it answers (a new one when not given). */
+async function bowireControlOpen(name, ticket) {
+    var s = bowireControl;
+    if (ticket === undefined) ticket = ++s.choice;
     try {
-        bowireControlShowCockpit(await bowireControlFetch(bowireControlCockpitPath(name)));
+        var cockpit = await bowireControlFetch(bowireControlCockpitPath(name));
+        if (ticket !== s.choice) return; // something else was picked meanwhile
+        bowireControlShowCockpit(cockpit);
         bowireControl.error = '';
     } catch (e) {
         bowireControlFail('control.loadFailed', e);
@@ -170,8 +184,9 @@ async function bowireControlOpen(name) {
 /** Open a choice. Nothing is saved until 'Save'. */
 async function bowireControlPick(value) {
     var s = bowireControl;
+    var ticket = ++s.choice;
     if (value.indexOf(BOWIRE_COCKPIT_PREFIX) === 0) {
-        await bowireControlOpen(value.slice(BOWIRE_COCKPIT_PREFIX.length));
+        await bowireControlOpen(value.slice(BOWIRE_COCKPIT_PREFIX.length), ticket);
         return;
     }
     if (value === '__empty') {
@@ -189,6 +204,8 @@ async function bowireControlLoad() {
     var s = bowireControl;
     s.loaded = true;
     s.error = '';
+    // #1197 — the default opens only if nothing was picked while it loaded.
+    var ticket = s.choice;
     try {
         s.presets = (await bowireControlFetch('/presets', undefined, 'pageSize=200')).presets || []; // i18n-exempt: a query parameter
         var cockpits = [];
@@ -201,7 +218,8 @@ async function bowireControlLoad() {
         s.cockpits = cockpits;
         var chosen = await bowireControlFetch('/default');
         s.defaultChoice = chosen.cockpit ? { cockpit: chosen.cockpit } : chosen.preset ? { preset: chosen.preset } : {};
-        if (s.defaultChoice.cockpit) await bowireControlOpen(s.defaultChoice.cockpit);
+        if (ticket !== s.choice) { /* the user picked something first */ }
+        else if (s.defaultChoice.cockpit) await bowireControlOpen(s.defaultChoice.cockpit, ticket);
         else if (s.defaultChoice.preset) await bowireControlPick(s.defaultChoice.preset);
     } catch (e) {
         bowireControlFail('control.loadFailed', e);
