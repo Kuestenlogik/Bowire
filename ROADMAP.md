@@ -165,7 +165,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
 | [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ⬜ Backlog |  |
-| [1198](https://github.com/Kuestenlogik/Bowire/issues/1198) | Bowire | [Control panel map: the track lags behind the vehicle on a fast position stream](#issue-kuestenlogik-bowire-1198) | ⬜ Backlog |  |
 
 ## Details
 
@@ -576,10 +575,6 @@ Since #1167 the workbench, MCP and the CLI reach plugins only through the invoca
 #### <a id="issue-kuestenlogik-bowire-1197"></a>⬜ Backlog · [#1197](https://github.com/Kuestenlogik/Bowire/issues/1197) Control panel: a default cockpit that loads late replaces the cockpit the user opened
 
 1. Load the workbench with a default cockpit set (here "Virtual gamecontroller") and open the Control rail. 2. Pick a plugin preset in "Open" right away, while the default cockpit is still loading. 3. The preset opens and its instruments show values. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1197)
-
-#### <a id="issue-kuestenlogik-bowire-1198"></a>⬜ Backlog · [#1198](https://github.com/Kuestenlogik/Bowire/issues/1198) Control panel map: the track lags behind the vehicle on a fast position stream
-
-Found in the live check of #1195 on the onboardapi digital twin (Unreal), which reports about 110 positions a second. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1198)
 
 ---
 
