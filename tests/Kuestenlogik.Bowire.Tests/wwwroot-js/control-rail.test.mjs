@@ -16,7 +16,7 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
     ['el', 'render', 'fetch', 'config', 'bowireOpenDrive', 'workspaceParam', 'document', 'window', 'serverUrls'],
-    js('control-deck.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + `
+    js('control-deck.js') + '\n' + js('control-arrange.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + `
     function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
     function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
     function bowireControlScaleUnit(v, min, max) { return min + v * (max - min); }
@@ -39,6 +39,7 @@ const load = compileFragment(
         removeElement: bowireControlRemoveElement,
         renameElement: bowireControlRenameElement,
         addBinding: bowireControlAddBinding,
+        moveElement: bowireControlMoveElement,
         step: bowireControlStep,
         moveLever: bowireControlMoveLever,
         letGo: bowireControlLetGo,
@@ -650,6 +651,62 @@ test('the elements table edits the group, the row and the column (#1203)', () =>
     field('x row').attrs.onChange({ target: { value: '' } });
     field('x column').attrs.onChange({ target: { value: '-4' } });
     assert.deepEqual([s.elements[0].row, s.elements[0].column], [0, 0], 'empty or below 1 is list order');
+});
+
+// #1204 — in design mode an element is moved by dragging it onto another
+// one, the end of a row, or a group, or with the arrow keys; where it lands
+// is written to its group, row and column, as if edited in the table.
+const placeOf = (s) => Object.fromEntries(s.elements.map(e => [e.id, [e.group || '', e.row, e.column]]));
+
+function arranged(api) {
+    const s = api.state();
+    s.loaded = true;
+    s.designing = true;
+    s.elements = [element('a', 'button', { group: 'Flight', row: 1, column: 1 }), element('b', 'button', { group: 'Flight', row: 1, column: 2 }),
+        element('c', 'button', { group: 'Gimbal', row: 1, column: 1 }), element('d', 'button', { group: 'Gimbal' })];
+    return s;
+}
+
+test('dropped onto another element, an element takes its group and row and sits before it (#1204)', () => {
+    const { api } = rig();
+    const s = arranged(api);
+
+    api.moveElement('a', { group: 'Gimbal', row: 1, before: 'c' });
+
+    assert.deepEqual(placeOf(s), { a: ['Gimbal', 1, 1], b: ['Flight', 1, 1], c: ['Gimbal', 1, 2], d: ['Gimbal', 2, 1] });
+});
+
+test('dropped at the end of a row it joins that row; dropped on a group it starts a row of its own (#1204)', () => {
+    const { api } = rig();
+    const s = arranged(api);
+
+    api.moveElement('d', { group: 'Flight', row: 1 });
+    assert.deepEqual(placeOf(s).d, ['Flight', 1, 3]);
+
+    api.moveElement('b', { group: 'Gimbal' });
+    assert.deepEqual(placeOf(s), { a: ['Flight', 1, 1], b: ['Gimbal', 2, 1], c: ['Gimbal', 1, 1], d: ['Flight', 1, 2] });
+});
+
+test('designing, each element has a handle that drags it and moves it with the arrow keys; operating, none (#1204)', () => {
+    const { api } = rig();
+    const s = arranged(api);
+    const handle = (id) => find(api.renderMain(), n => n.attrs && /bowire-control-design-handle/.test(n.attrs.className || '') && n.attrs['data-element'] === id);
+    const key = (id, k) => handle(id).attrs.onKeyDown({ key: k, preventDefault() {}, currentTarget: { getAttribute: (a) => handle(id).attrs[a] } });
+
+    const set = {};
+    handle('b').attrs.onDragStart({ currentTarget: { getAttribute: (a) => handle('b').attrs[a] }, dataTransfer: { setData: (t, v) => { set[t] = v; } } });
+    assert.equal(set['text/plain'], 'b');
+    assert.equal(handle('b').attrs.draggable, 'true');
+
+    key('b', 'ArrowLeft');
+    assert.deepEqual([placeOf(s).a, placeOf(s).b], [['Flight', 1, 2], ['Flight', 1, 1]]);
+    key('b', 'ArrowDown');
+    assert.deepEqual(placeOf(s).b, ['Flight', 2, 1], 'below the last row is a new row');
+    key('c', 'ArrowDown');
+    assert.deepEqual(placeOf(s).c, ['Gimbal', 1, 2], 'onto the end of the next row; the row it leaves empty is gone');
+
+    s.designing = false;
+    assert.equal(handle('a'), null);
 });
 
 // A rig whose drives are separate objects that keep their handlers, as the real client does.

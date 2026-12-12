@@ -3924,6 +3924,7 @@
   "control.design": "Design",
   "control.designDone": "Done",
   "control.designHint": "Set up the cockpit: its elements, bindings, feeds and controller, and save it. Nothing can be armed while designing.",
+  "control.moveElement": "Move {name}: drag it onto another element, a row or a group, or use the arrow keys",
   "control.gamepadHint": "A game controller or joystick moves the elements while the panel is armed, as the on-screen ones would. The browser shows a controller once a button on it was pressed.",
   "control.noGamepad": "No controller connected.",
   "control.gamepadUse": "Controller in use",

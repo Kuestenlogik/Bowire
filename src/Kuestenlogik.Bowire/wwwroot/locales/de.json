@@ -3922,6 +3922,7 @@
   "control.design": "Einrichten",
   "control.designDone": "Fertig",
   "control.designHint": "Das Cockpit einrichten: Elemente, Bindungen, Feeds und Controller, und es speichern. Solange eingerichtet wird, lässt es sich nicht scharf schalten.",
+  "control.moveElement": "{name} verschieben: auf ein anderes Element, eine Reihe oder eine Gruppe ziehen, oder mit den Pfeiltasten",
   "control.gamepadHint": "Ein Gamecontroller oder Joystick bewegt die Elemente wie die auf dem Bildschirm, solange das Pult scharf geschaltet ist. Der Browser zeigt einen Controller erst, nachdem einmal eine Taste darauf gedrückt wurde.",
   "control.noGamepad": "Kein Controller verbunden.",
   "control.gamepadUse": "Verwendeter Controller",

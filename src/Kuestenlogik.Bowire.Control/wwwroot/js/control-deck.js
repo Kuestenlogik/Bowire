@@ -442,9 +442,19 @@ function bowireControlRenderDeck() {
     var s = bowireControl;
     return el('div', { className: 'bowire-control-deck' + (s.armed ? ' bowire-control-live' : '') },
         bowireControlLayout(s.elements).map(function (g) {
-            var rows = g.rows.map(function (r) { return el('div', { className: 'bowire-control-row' }, r.map(bowireControlRenderElement)); });
+            // #1204 — while designing, rows and groups take drops and elements carry a handle.
+            var arrange = typeof bowireControlPlaceable === 'function';
+            var rows = g.rows.map(function (r, i) {
+                var attrs = { className: 'bowire-control-row' };
+                return el('div', arrange ? bowireControlDropTarget(attrs, g.name, i + 1) : attrs, r.map(function (e) {
+                    var node = bowireControlRenderElement(e);
+                    return arrange ? bowireControlPlaceable(e, node) : node;
+                }));
+            });
+            var attrs = { className: 'bowire-control-group' + (g.name ? '' : ' bowire-control-group-plain') };
+            if (arrange) bowireControlDropTarget(attrs, g.name, 0);
             return g.name
-                ? el('fieldset', { className: 'bowire-control-group' }, [el('legend', { className: 'bowire-control-group-title' }, g.name)].concat(rows))
-                : el('div', { className: 'bowire-control-group bowire-control-group-plain' }, rows);
+                ? el('fieldset', attrs, [el('legend', { className: 'bowire-control-group-title' }, g.name)].concat(rows))
+                : el('div', attrs, rows);
         }));
 }
