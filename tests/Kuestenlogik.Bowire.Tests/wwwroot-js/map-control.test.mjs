@@ -58,7 +58,7 @@ function makeMapLibre(rec) {
         const handlers = {};
         const self = {
             on(evt, cb) { (handlers[evt] = handlers[evt] || []).push(cb); },
-            fire(evt) { (handlers[evt] || []).forEach((cb) => cb({})); },
+            fire(evt, payload) { (handlers[evt] || []).forEach((cb) => cb(payload || {})); },
             addControl() {},
             addSource(id, spec) { rec.sources[id] = spec.data; },
             addLayer(spec) { rec.layers.push(spec); },
@@ -71,13 +71,20 @@ function makeMapLibre(rec) {
         return self;
     }
     function Marker(opts) {
-        rec.marker = { element: opts.element, at: null, rotation: null, added: false };
+        const r = { element: opts.element, at: null, rotation: null, added: false, draggable: !!opts.draggable, handlers: {}, removed: false };
+        rec.marker = r;
+        rec.markers.push(r);
         const m = {
-            setLngLat(ll) { rec.marker.at = ll; return m; },
-            setRotation(r) { rec.marker.rotation = r; return m; },
-            addTo() { rec.marker.added = true; return m; },
-            remove() {},
+            setLngLat(ll) { r.at = ll; return m; },
+            getLngLat() { return { lng: r.at[0], lat: r.at[1] }; },
+            setRotation(x) { r.rotation = x; return m; },
+            setDraggable(d) { r.draggable = d; return m; },
+            getElement() { return r.element; },
+            on(evt, cb) { (r.handlers[evt] = r.handlers[evt] || []).push(cb); return m; },
+            addTo() { r.added = true; return m; },
+            remove() { r.removed = true; },
         };
+        r.drag = (lng, lat) => { r.at = [lng, lat]; (r.handlers.dragend || []).forEach((cb) => cb({ target: m })); };
         return m;
     }
     return {
@@ -92,7 +99,7 @@ const settle = async (n = 4) => {
 };
 
 function load({ trackSeconds, frames } = {}) {
-    const rec = { draws: 0, zooms: [], maps: 0, sources: {}, layers: [], jumps: [], removed: 0, marker: null, map: null, options: null };
+    const rec = { draws: 0, zooms: [], maps: 0, sources: {}, layers: [], jumps: [], removed: 0, marker: null, markers: [], map: null, options: null };
     const kinds = {};
     const win = {
         __BOWIRE_CONFIG__: { mapBasemap: 'none', mapTrackSeconds: trackSeconds ?? null },
@@ -256,5 +263,76 @@ describe('map control element (#1195)', () => {
         def.update(node, ctx({ latitude: 54.3, longitude: 11.4, heading: 10 }, { at: 0 }));
         await settle();
         assert.deepEqual(rec.marker.at, [11.4, 54.3]);
+    });
+});
+
+// #1206 — a route on the map: designing, a click sets a waypoint, the
+// numbered points can be dragged, and a list under the map removes them;
+// the element keeps them, so the cockpit saves them.
+describe('route on the map (#1206)', () => {
+    const walk = (n, match, out = []) => {
+        if (!n || typeof n !== 'object') return out;
+        if (match(n)) out.push(n);
+        (n.children || []).forEach((c) => walk(c, match, out));
+        return out;
+    };
+    const routeMarkers = (rec) => rec.markers.filter((m) => !m.removed && /bowire-control-map-waypoint/.test(m.element.className));
+
+    it('designing, a click on the map sets a waypoint and asks the panel to draw again; operating, it does not', async () => {
+        const { def, rec } = load();
+        const el = { ...element, id: 'route-map', waypoints: [] };
+        let changed = 0;
+        def.render(ctx({}, { element: el, designing: true, changed: () => changed++ }));
+        await settle();
+        rec.map.fire('click', { lngLat: { lng: 8.31, lat: 47.05 } });
+        assert.deepEqual(el.waypoints, [{ latitude: 47.05, longitude: 8.31 }]);
+        assert.equal(changed, 1);
+
+        def.render(ctx({}, { element: el, designing: false, changed: () => changed++ }));
+        rec.map.fire('click', { lngLat: { lng: 9, lat: 48 } });
+        assert.equal(el.waypoints.length, 1);
+        assert.equal(changed, 1);
+    });
+
+    it('draws the route as a line through numbered points, draggable only while designing', async () => {
+        const { def, rec } = load();
+        const el = { ...element, id: 'route-map', waypoints: [{ latitude: 47, longitude: 8 }, { latitude: 47.1, longitude: 8.2 }] };
+        let changed = 0;
+        def.render(ctx({}, { element: el, designing: true, changed: () => changed++ }));
+        await settle();
+
+        assert.deepEqual(rec.sources['bowire-control-map-route'].geometry.coordinates, [[8, 47], [8.2, 47.1]]);
+        const points = routeMarkers(rec);
+        assert.deepEqual(points.map((m) => m.element.textContent), ['1', '2']);
+        assert.ok(points.every((m) => m.draggable));
+
+        points[1].drag(8.3, 47.2);
+        assert.deepEqual(el.waypoints[1], { latitude: 47.2, longitude: 8.3 });
+        assert.equal(changed, 1);
+        assert.deepEqual(rec.sources['bowire-control-map-route'].geometry.coordinates[1], [8.3, 47.2]);
+
+        def.render(ctx({}, { element: el, designing: false, changed: () => changed++ }));
+        assert.ok(routeMarkers(rec).every((m) => !m.draggable));
+    });
+
+    it('designing, a list under the map removes a waypoint; operating, there is no list', async () => {
+        const { def, rec } = load();
+        const el = { ...element, id: 'route-map', waypoints: [{ latitude: 47, longitude: 8 }, { latitude: 47.1, longitude: 8.2 }] };
+        let changed = 0;
+        const node = def.render(ctx({}, { element: el, designing: true, changed: () => changed++ }));
+        await settle();
+        const list = walk(node, (n) => /bowire-control-map-waypoints/.test(n.className || ''))[0];
+        assert.ok(list && !list.hidden, 'a list while designing');
+        const removes = walk(list, (n) => n.tagName === 'BUTTON');
+        assert.equal(removes.length, 2);
+
+        removes[0].click();
+        assert.deepEqual(el.waypoints, [{ latitude: 47.1, longitude: 8.2 }]);
+        assert.equal(changed, 1);
+        assert.equal(routeMarkers(rec).length, 1);
+        assert.equal(routeMarkers(rec)[0].element.textContent, '1');
+
+        def.render(ctx({}, { element: el, designing: false, changed: () => changed++ }));
+        assert.equal(list.hidden, true);
     });
 });

@@ -47,7 +47,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
     {
         public List<BowireControlPreset> Presets { get; } =
         [
-            new("drone", "Drone", [Axis("roll", 0)], [new BowireControlElement("right", "stick_spring", "Right stick") { Group = "Flight", Row = 1, Column = 2 }],
+            new("drone", "Drone", [Axis("roll", 0)], [new BowireControlElement("right", "stick_spring", "Right stick") { Group = "Flight", Row = 1, Column = 2, Waypoints = [new BowireControlWaypoint(47.05, 8.31), new BowireControlWaypoint(47.06, 8.32, 150)] }],
                 Gamepad: [new BowireControlGamepadMapping("right.x", "axis", 2), new BowireControlGamepadMapping("right.y", "axis", 3, Invert: true)]),
             new("gimbal", "Gimbal", [Axis("yaw", 4)], [new BowireControlElement("pan", "dial", "Pan")],
                 [new BowireControlFeed("pan-feed", "pan", "MultiMount", "ReportAxisRotations", "{}", "AxisRotations.List[0].Angle", 0, 360, "°")
@@ -145,6 +145,10 @@ public sealed class ControlRpcTests : IAsyncLifetime
         var right = Assert.Single(presets[0].GetProperty("elements").EnumerateArray());
         Assert.Equal("stick_spring", right.GetProperty("kind").GetString());
         Assert.Equal(("Flight", 1, 2), (right.GetProperty("group").GetString(), right.GetProperty("row").GetInt32(), right.GetProperty("column").GetInt32()));
+        var waypoints = right.GetProperty("waypoints").EnumerateArray().ToList();
+        Assert.Equal([47.05, 47.06], waypoints.Select(w => w.GetProperty("latitude").GetDouble()));
+        Assert.False(waypoints[0].TryGetProperty("altitude", out _), "a waypoint without an altitude has none");
+        Assert.Equal(150, waypoints[1].GetProperty("altitude").GetDouble());
         var pan = Assert.Single(presets[1].GetProperty("feeds").EnumerateArray());
         Assert.Equal("pan", pan.GetProperty("element").GetString());
         Assert.Equal("AxisRotations.List[0].Angle", pan.GetProperty("valuePath").GetString());
@@ -291,6 +295,32 @@ public sealed class ControlRpcTests : IAsyncLifetime
 
         var right = Assert.Single((await Cockpit("Drone")).GetProperty("elements").EnumerateArray());
         Assert.Equal(("Flight", 2, 1), (right.GetProperty("group").GetString(), right.GetProperty("row").GetInt32(), right.GetProperty("column").GetInt32()));
+    }
+
+    // #1206: a route's waypoints are kept with the element.
+    [Fact]
+    public async Task SaveCockpit_KeepsAnElementsWaypoints()
+    {
+        using (var saved = await Save(Document(0, elements: [new { id = "map", kind = "button", label = "Map",
+                   waypoints = new object[] { new { latitude = 47.05, longitude = 8.31 }, new { latitude = 47.06, longitude = 8.32, altitude = 150.0 } } }])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var map = Assert.Single((await Cockpit("Drone")).GetProperty("elements").EnumerateArray());
+        var waypoints = map.GetProperty("waypoints").EnumerateArray().ToList();
+        Assert.Equal([8.31, 8.32], waypoints.Select(w => w.GetProperty("longitude").GetDouble()));
+        Assert.Equal(150, waypoints[1].GetProperty("altitude").GetDouble());
+    }
+
+    [Theory]
+    [InlineData(91, 8)]
+    [InlineData(47, -181)]
+    public async Task SaveCockpit_WithAWaypointOffTheGlobe_IsRefusedNamingTheElement(double latitude, double longitude)
+    {
+        using var refused = await Save(Document(0, elements: [new { id = "map", kind = "button", label = "Map",
+            waypoints = new object[] { new { latitude, longitude } } }]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("map", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
     [Theory]

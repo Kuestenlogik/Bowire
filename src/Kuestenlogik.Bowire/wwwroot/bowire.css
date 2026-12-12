@@ -28710,10 +28710,10 @@ not as the
 fieldset.bowire-control-group { padding: 10px 16px 16px; border: 1px solid var(--bowire-border-subtle); border-radius: 10px; }
 .bowire-control-group-title { padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--bowire-text-secondary); }
 .bowire-control-row { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; }
-/* #1204 — designing: a handle covers each element, so dragging it never moves a stick; rows and groups show where a drop lands. */
-.bowire-control-place { position: relative; }
-.bowire-control-design-handle { position: absolute; inset: -6px; border: 1px dashed var(--bowire-border-subtle); border-radius: 10px; cursor: grab; background: transparent; }
-.bowire-control-design-handle:hover, .bowire-control-design-handle:focus-visible { border-color: var(--bowire-accent); outline: none; background: color-mix(in srgb, var(--bowire-accent) 8%, transparent); }
+/* #1204 — designing: a grip in each element's corner drags it; the element shows where it sits and takes drops. */
+.bowire-control-place { position: relative; outline: 1px dashed var(--bowire-border-subtle); outline-offset: 4px; border-radius: 8px; }
+.bowire-control-design-handle { position: absolute; top: -12px; left: -12px; z-index: 3; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--bowire-border-subtle); border-radius: 6px; background: var(--bowire-bg-elevated); color: var(--bowire-text-secondary); cursor: grab; font-size: 14px; user-select: none; }
+.bowire-control-design-handle:hover, .bowire-control-design-handle:focus-visible { border-color: var(--bowire-accent); color: var(--bowire-accent); outline: none; }
 .bowire-control-designer .bowire-control-row { min-height: 48px; border-radius: 8px; }
 .bowire-control-designer .bowire-control-group-plain { min-height: 48px; }
 .bowire-control-deck.bowire-control-live { opacity: 1; }

@@ -709,6 +709,21 @@ test('designing, each element has a handle that drags it and moves it with the a
     assert.equal(handle('a'), null);
 });
 
+// #1206 — the grip sits in a corner, so an element stays usable while
+// designing (a map takes waypoints); the whole element takes a drop.
+test('designing, the whole element takes a drop, not only its grip (#1206)', () => {
+    const { api } = rig();
+    const s = arranged(api);
+    const place = find(api.renderMain(), n => n.attrs && /bowire-control-place/.test(n.attrs.className || '') && n.attrs['data-element'] === 'c');
+    const grip = find(place, n => n.attrs && /bowire-control-design-handle/.test(n.attrs.className || ''));
+
+    assert.equal(grip.attrs.onDrop, undefined, 'the grip only drags');
+    place.attrs.onDrop({ preventDefault() {}, stopPropagation() {}, dataTransfer: { getData: () => 'a' }, currentTarget: { getAttribute: (k) => place.attrs[k] } });
+
+    assert.deepEqual(placeOf(s).a, ['Gimbal', 1, 1]);
+    assert.deepEqual(placeOf(s).c, ['Gimbal', 1, 2]);
+});
+
 // A rig whose drives are separate objects that keep their handlers, as the real client does.
 function drives() {
     const opened = [];

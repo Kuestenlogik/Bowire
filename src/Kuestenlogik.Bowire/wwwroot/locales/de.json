@@ -3918,6 +3918,7 @@
   "control.instrument.verticalSpeed": "Variometer",
   "control.instrument.map": "Karte",
   "control.map.follow": "Mitführen",
+  "control.map.removeWaypoint": "Wegpunkt {n} entfernen",
   "control.gamepad": "Controller",
   "control.design": "Einrichten",
   "control.designDone": "Fertig",

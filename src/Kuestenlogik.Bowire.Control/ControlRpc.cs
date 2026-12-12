@@ -135,6 +135,14 @@ public static class ControlRpc
                 throw ControlStatus.InvalidInput($"Two elements are named '{e.Id}'.", ("element", e.Id));
             if (e.Row < 0 || e.Column < 0)
                 throw ControlStatus.InvalidInput($"The element '{e.Id}' has row {e.Row} and column {e.Column}; both count from 1, or 0 for list order.", ("element", e.Id));
+            foreach (var w in e.Waypoints)
+            {
+                if (!double.IsFinite(w.Latitude) || !double.IsFinite(w.Longitude) || Math.Abs(w.Latitude) > 90 || Math.Abs(w.Longitude) > 180
+                    || (w.HasAltitude && !double.IsFinite(w.Altitude)))
+                    throw ControlStatus.InvalidInput(
+                        $"The element '{e.Id}' has a waypoint at {w.Latitude}, {w.Longitude}; a latitude is within -90..90 and a longitude within -180..180.",
+                        ("element", e.Id));
+            }
             if (!BowireControlElementKinds.All.Contains(e.Kind, StringComparer.Ordinal) && !extensionKinds.ContainsKey(e.Kind))
                 throw ControlStatus.InvalidInput(
                     $"The element '{e.Id}' has the kind '{e.Kind}'; it is one of {string.Join(", ", BowireControlElementKinds.All.Concat(extensionKinds.Keys.Order(StringComparer.Ordinal)))}.",
@@ -240,7 +248,15 @@ public static class ControlRpc
     {
         Id = e.Id, Kind = e.Kind, Label = e.Label, Orientation = e.Orientation ?? "", Centered = e.Centered, Springs = e.Springs,
         Group = e.Group ?? "", Row = e.Row, Column = e.Column,
+        Waypoints = { (e.Waypoints ?? []).Select(ToMessage) },
     };
+
+    internal static ControlWaypoint ToMessage(BowireControlWaypoint w)
+    {
+        var message = new ControlWaypoint { Latitude = w.Latitude, Longitude = w.Longitude };
+        if (w.Altitude is { } altitude) message.Altitude = altitude;
+        return message;
+    }
 
     internal static ControlBinding ToMessage(BowireControlBinding b) => new()
     {

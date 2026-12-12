@@ -8,7 +8,7 @@ It ships in the `Kuestenlogik.Bowire.Control` package. The contract (`IBowireCon
 
 The rail opens for operating: the deck, the choice of what is open, and Arm. **Design** adds a side panel beside the deck, with saving (name, Save, rename, delete, Default) and the configuration in four tabs: Elements, Bindings, Feeds and Controller. The panel scrolls on its own, so the deck stays in view while it is set up. Nothing can be armed while designing, and designing cannot start while the panel is armed.
 
-Controls that belong together sit together: an element may name a **group**, drawn as a framed section titled by its name, in the order groups first appear (elements without a group form an unframed one). Inside a group, an element may name its **row** and its **column** in that row, both counting from 1: placed rows come first in row order, each ordered by column, and elements without a row follow in list order. The Elements tab edits all three. While designing, each element on the deck also carries a handle: drag it onto another element to sit before that one, onto the end of a row to join it, or onto a group to start a row of its own; focused, the arrow keys move it within its row or to the row above or below. Where it lands is written to its group, row and column, as if edited in the table.
+Controls that belong together sit together: an element may name a **group**, drawn as a framed section titled by its name, in the order groups first appear (elements without a group form an unframed one). Inside a group, an element may name its **row** and its **column** in that row, both counting from 1: placed rows come first in row order, each ordered by column, and elements without a row follow in list order. The Elements tab edits all three. While designing, each element on the deck also carries a grip in its corner: drag it onto another element to sit before that one, onto the end of a row to join it, or onto a group to start a row of its own; focused, the grip moves the element with the arrow keys, within its row or to the row above or below. The element itself stays usable, so a map takes waypoints while designing. Where it lands is written to its group, row and column, as if edited in the table.
 
 ## What a cockpit holds
 
@@ -131,6 +131,10 @@ Values arrive in SI units; the feed's unit picks what the instrument shows. An i
 - The track keeps `Bowire:MapTrackSeconds` of positions. Unset, there is no track.
 - Without a position, or when the stream ended or failed, the vehicle is greyed out.
 - The panel drawing again keeps the map, its view and its track.
+
+### A route on the map
+
+The map element can hold a route (#1206): its waypoints, in order, drawn as a dashed line through numbered points. While designing, a click on the map sets a waypoint at the end, a point is moved by dragging it, and a list in the map's corner removes one. The waypoints belong to the element (`ControlElement.waypoints`: latitude, longitude and an optional altitude in metres), so the cockpit saves them and a plugin preset can bring them; a latitude outside -90..90 or a longitude outside -180..180 is refused. Flying the route follows in #1207.
 
 ## Configuration
 

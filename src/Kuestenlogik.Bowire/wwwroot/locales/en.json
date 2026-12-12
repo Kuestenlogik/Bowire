@@ -3920,6 +3920,7 @@
   "control.instrument.verticalSpeed": "Vertical speed indicator",
   "control.instrument.map": "Map",
   "control.map.follow": "Follow",
+  "control.map.removeWaypoint": "Remove waypoint {n}",
   "control.gamepad": "Controller",
   "control.design": "Design",
   "control.designDone": "Done",

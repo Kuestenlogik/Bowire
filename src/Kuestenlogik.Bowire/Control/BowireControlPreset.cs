@@ -47,7 +47,16 @@ public sealed record BowireControlElement(
 
     /// <summary>Its place in that row, from 1; 0 keeps list order.</summary>
     public int Column { get; init; }
+
+    /// <summary>#1206: a route, for an element that holds one (the map): its waypoints in order.</summary>
+    public IReadOnlyList<BowireControlWaypoint>? Waypoints { get; init; }
 }
+
+/// <summary>#1206: one point of a route.</summary>
+/// <param name="Latitude">Degrees, -90..90.</param>
+/// <param name="Longitude">Degrees, -180..180.</param>
+/// <param name="Altitude">Metres, or none to keep the vehicle's.</param>
+public sealed record BowireControlWaypoint(double Latitude, double Longitude, double? Altitude = null);
 
 /// <summary>The kinds of <see cref="BowireControlElement"/>.</summary>
 public static class BowireControlElementKinds

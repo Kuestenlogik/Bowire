@@ -4469,6 +4469,95 @@
         }
     }
 
+    // #1206 — a route on the map: the element's waypoints, drawn as a
+    // line through numbered points. While the panel is designing, a click
+    // on the map sets a waypoint, the points can be dragged, and a list in
+    // the map's corner removes them; each edit asks the panel to draw again,
+    // and the element keeps the waypoints, so the cockpit saves them.
+
+    function bowireControlMapRouteData(points) {
+        if (points.length < 2) return { type: 'FeatureCollection', features: [] };
+        return {
+            type: 'Feature', properties: {},
+            geometry: { type: 'LineString', coordinates: points.map(function (p) { return [p.longitude, p.latitude]; }) }
+        };
+    }
+
+    function bowireControlMapEdited(cm) {
+        if (cm.ctx && typeof cm.ctx.changed === 'function') cm.ctx.changed();
+    }
+
+    function bowireControlMapRouteList(node, points, designing) {
+        var cm = node.__bowireControlMap;
+        var list = cm.list;
+        list.hidden = !designing || !points.length;
+        while (list.children && list.children.length) list.removeChild(list.children[0]);
+        if (!designing) return;
+        points.forEach(function (p, i) {
+            var item = document.createElement('li');
+            var text = document.createElement('span');
+            text.textContent = (i + 1) + '  ' + p.latitude.toFixed(5) + ', ' + p.longitude.toFixed(5);
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = '\u00d7';
+            remove.setAttribute('aria-label', t('control.map.removeWaypoint', { n: i + 1 }));
+            remove.title = t('control.map.removeWaypoint', { n: i + 1 });
+            remove.addEventListener('click', function () {
+                points.splice(i, 1);
+                bowireControlMapRouteShow(node);
+                bowireControlMapEdited(cm);
+            });
+            item.appendChild(text);
+            item.appendChild(remove);
+            list.appendChild(item);
+        });
+    }
+
+    function bowireControlMapRouteShow(node) {
+        var cm = node.__bowireControlMap;
+        var ctx = cm.ctx || {};
+        var points = (ctx.element && ctx.element.waypoints) || [];
+        var designing = !!ctx.designing;
+        bowireControlMapRouteList(node, points, designing);
+        if (!cm.map || !cm.loaded) return;
+        var source = cm.map.getSource('bowire-control-map-route');
+        if (source) source.setData(bowireControlMapRouteData(points));
+        while (cm.points.length > points.length) cm.points.pop().remove();
+        points.forEach(function (p, i) {
+            var marker = cm.points[i];
+            if (!marker) {
+                var dot = document.createElement('div');
+                dot.className = 'bowire-control-map-waypoint';
+                marker = new cm.maplibregl.Marker({ element: dot, draggable: designing });
+                // The marker's element says which waypoint it is at the time it is dropped.
+                marker.on('dragend', function (ev) {
+                    var list = cm.ctx && cm.ctx.element && cm.ctx.element.waypoints;
+                    var at = Number(ev.target.getElement().getAttribute('data-index'));
+                    if (!list || !list[at]) return;
+                    var ll = ev.target.getLngLat();
+                    list[at].latitude = ll.lat;
+                    list[at].longitude = ll.lng;
+                    bowireControlMapRouteShow(node);
+                    bowireControlMapEdited(cm);
+                });
+                marker.setLngLat([p.longitude, p.latitude]).addTo(cm.map);
+                cm.points.push(marker);
+            }
+            marker.getElement().textContent = String(i + 1);
+            marker.getElement().setAttribute('data-index', String(i));
+            marker.setLngLat([p.longitude, p.latitude]);
+            marker.setDraggable(designing);
+        });
+    }
+
+    /** The panel drew again: take its element and whether it is designing. */
+    function bowireControlMapEdit(node, ctx) {
+        var cm = node.__bowireControlMap;
+        if (!cm) return;
+        cm.ctx = ctx;
+        bowireControlMapRouteShow(node);
+    }
+
     function bowireControlMapCreate(node, maplibregl) {
         var cm = node.__bowireControlMap;
         var mode = document.documentElement && document.documentElement.getAttribute
@@ -4483,6 +4572,15 @@
         });
         map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
         cm.map = map;
+        cm.maplibregl = maplibregl;
+        map.on('click', function (e) {
+            var c = cm.ctx;
+            if (!c || !c.designing || !c.element || !e.lngLat) return;
+            if (!c.element.waypoints) c.element.waypoints = [];
+            c.element.waypoints.push({ latitude: e.lngLat.lat, longitude: e.lngLat.lng });
+            bowireControlMapRouteShow(node);
+            bowireControlMapEdited(cm);
+        });
         cm.vehicle = document.createElement('div');
         cm.vehicle.className = 'bowire-control-map-vehicle bowire-control-map-off';
         cm.marker = new maplibregl.Marker({ element: cm.vehicle, rotationAlignment: 'map' });
@@ -4498,8 +4596,16 @@
                 source: 'bowire-control-map-track',
                 paint: { 'line-color': '#f59e0b', 'line-width': 2 }
             });
+            map.addSource('bowire-control-map-route', { type: 'geojson', data: bowireControlMapRouteData([]) });
+            map.addLayer({
+                id: 'bowire-control-map-route-line',
+                type: 'line',
+                source: 'bowire-control-map-route',
+                paint: { 'line-color': '#4f46e5', 'line-width': 2, 'line-dasharray': [2, 1] }
+            });
             cm.loaded = true;
             bowireControlMapShow(node);
+            bowireControlMapRouteShow(node);
         });
     }
 
@@ -4521,7 +4627,15 @@
             '.bowire-control-map-follow{position:absolute;left:8px;bottom:8px;z-index:2;padding:4px 10px;', // i18n-exempt: CSS
             'border-radius:6px;border:1px solid var(--bowire-border-subtle);background:var(--bowire-bg-elevated);', // i18n-exempt: CSS
             'color:var(--bowire-text-primary);font:12px system-ui,sans-serif;cursor:pointer;}', // i18n-exempt: CSS
-            '.bowire-control-map-follow[hidden]{display:none;}' // i18n-exempt: CSS
+            '.bowire-control-map-follow[hidden]{display:none;}', // i18n-exempt: CSS
+            '.bowire-control-map-waypoint{width:22px;height:22px;border-radius:50%;background:var(--bowire-accent, #4f46e5);color:#fff;', // i18n-exempt: CSS
+            'font:600 12px/22px system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,0.45);cursor:pointer;}', // i18n-exempt: CSS
+            '.bowire-control-map-waypoints{position:absolute;left:8px;top:8px;z-index:2;max-height:60%;overflow:auto;margin:0;', // i18n-exempt: CSS
+            'padding:4px 6px;list-style:none;border-radius:6px;border:1px solid var(--bowire-border-subtle);', // i18n-exempt: CSS
+            'background:var(--bowire-bg-elevated);color:var(--bowire-text-primary);font:11px ui-monospace,monospace;}', // i18n-exempt: CSS
+            '.bowire-control-map-waypoints li{display:flex;align-items:center;gap:6px;}', // i18n-exempt: CSS
+            '.bowire-control-map-waypoints button{border:none;background:none;color:inherit;cursor:pointer;font-size:14px;line-height:1;}', // i18n-exempt: CSS
+            '.bowire-control-map-waypoints[hidden]{display:none;}' // i18n-exempt: CSS
         ].join('');
         var tag = document.createElement('style');
         tag.id = styleId;
@@ -4531,7 +4645,10 @@
 
     function bowireControlMapRender(ctx) {
         var id = ctx.element && ctx.element.id;
-        if (!ctx.preview && id && bowireControlMaps[id]) return bowireControlMaps[id];
+        if (!ctx.preview && id && bowireControlMaps[id]) {
+            bowireControlMapEdit(bowireControlMaps[id], ctx);
+            return bowireControlMaps[id];
+        }
 
         var node = document.createElement('div');
         node.className = 'bowire-control-map';
@@ -4555,10 +4672,15 @@
         followButton.textContent = t('control.map.follow');
         followButton.hidden = true;
         node.appendChild(followButton);
+        var list = document.createElement('ol');
+        list.className = 'bowire-control-map-waypoints';
+        list.hidden = true;
+        node.appendChild(list);
 
         var cm = {
             canvas: canvas, followButton: followButton, follow: true,
             map: null, loaded: false, marker: null, markerAdded: false, vehicle: null, zoomedIn: false,
+            list: list, points: [], ctx: null, maplibregl: null,
             state: { position: null, heading: 0, off: true, track: [] }
         };
         node.__bowireControlMap = cm;
@@ -4568,6 +4690,7 @@
             bowireControlMapShow(node);
         });
         bowireControlMapStep(cm.state, ctx, bowireControlMapTrackMs());
+        bowireControlMapEdit(node, ctx);
         if (id) bowireControlMaps[id] = node;
 
         bowireLoadMapLibre().then(function (maplibregl) {

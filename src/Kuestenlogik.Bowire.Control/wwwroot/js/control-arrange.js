@@ -103,11 +103,23 @@ function bowireControlAllowDrop(ev) {
     if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
 }
 
-/** While designing, an element on the deck is covered by a handle that drags it, and takes arrow keys when focused. */
+/**
+ * While designing, an element on the deck carries a grip in its corner that
+ * drags it and takes the arrow keys when focused; the whole element takes a
+ * drop. The element itself stays usable, so a map takes waypoints (#1206);
+ * nothing is armed while designing, so moving a stick sends nothing.
+ */
 function bowireControlPlaceable(element, node) {
     if (!bowireControl.designing) return node;
     var name = element.label || element.id;
-    return el('div', { className: 'bowire-control-place', 'data-element': element.id }, [node, el('div', {
+    return el('div', {
+        className: 'bowire-control-place', 'data-element': element.id,
+        onDragOver: bowireControlAllowDrop,
+        onDrop: function (ev) {
+            var moved = bowireControlDropped(ev);
+            if (bowireControlMoveElement(moved, { before: ev.currentTarget.getAttribute('data-element') })) render();
+        },
+    }, [node, el('div', {
         id: 'bowire-control-handle-' + element.id, className: 'bowire-control-design-handle', 'data-element': element.id,
         draggable: 'true', tabIndex: 0, role: 'button',
         'aria-label': t('control.moveElement', { name: name }), title: t('control.moveElement', { name: name }),
@@ -115,17 +127,12 @@ function bowireControlPlaceable(element, node) {
             ev.dataTransfer.setData('text/plain', ev.currentTarget.getAttribute('data-element'));
             ev.dataTransfer.effectAllowed = 'move';
         },
-        onDragOver: bowireControlAllowDrop,
-        onDrop: function (ev) {
-            var moved = bowireControlDropped(ev);
-            if (bowireControlMoveElement(moved, { before: ev.currentTarget.getAttribute('data-element') })) render();
-        },
         onKeyDown: function (ev) {
             if (!bowireControlNudge(ev.currentTarget.getAttribute('data-element'), ev.key)) return;
             ev.preventDefault();
             render();
         },
-    })]);
+    }, '\u283F')]);
 }
 
 /** While designing, a row takes a drop at its end, a group one as a row of its own. */

@@ -345,6 +345,22 @@ test('an instrument of an extension is drawn by it, with every value it shows', 
     assert.equal(drawn.ctx.element.id, 'att');
 });
 
+// #1206 — an extension that edits its element (a route's waypoints) learns
+// whether the panel is designing, and asks it to draw again after a change.
+test('an instrument learns whether the panel is designing, and can ask it to draw again', () => {
+    const kind = attitudeKind();
+    const { api, calls } = rig([kind]);
+    const s = instrumentCockpit(api, 'test.attitude');
+    let drawn = findNode(api.renderDeck(), (n) => n.tag === 'svg');
+    assert.equal(drawn.ctx.designing, false);
+    s.designing = true;
+    drawn = findNode(api.renderDeck(), (n) => n.tag === 'svg');
+    assert.equal(drawn.ctx.designing, true);
+    const before = calls.renders;
+    drawn.ctx.changed();
+    assert.equal(calls.renders, before + 1);
+});
+
 test('each feed fills its own value of the instrument, in place', async () => {
     const kind = attitudeKind();
     const { api, watches, nodes } = rig([kind]);
