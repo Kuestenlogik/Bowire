@@ -231,7 +231,7 @@ public static class ControlRpc
     {
         Id = f.Id, Element = f.Element, Service = f.Service, Method = f.Method, Request = f.Request,
         ValuePath = f.ValuePath, Min = f.Min, Max = f.Max, Unit = f.Unit ?? "", Match = f.Match ?? "",
-        Value = f.Value ?? "", Derive = f.Derive ?? "", LongitudePath = f.LongitudePath ?? "",
+        Value = f.Value ?? "", Derive = f.Derive ?? "", LongitudePath = f.LongitudePath ?? "", TimePath = f.TimePath ?? "",
     };
 
     internal static ControlElement ToMessage(BowireControlElement e) => new()

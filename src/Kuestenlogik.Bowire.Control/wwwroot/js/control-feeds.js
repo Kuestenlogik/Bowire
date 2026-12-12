@@ -133,6 +133,10 @@ function bowireControlReading(feed, frame) {
         if (!sample) {
             s.readings[feed.element] = Object.assign({}, s.readings[feed.element], { missing: true });
         } else {
+            // #1200 — a replayed or out-of-order message never moves an instrument back.
+            s.sampleAt = s.sampleAt || {};
+            if (sample.at < s.sampleAt[feed.id]) return;
+            s.sampleAt[feed.id] = sample.at;
             s.derived = s.derived || {};
             var out = bowireControlDerive(feed.derive || '', s.derived[feed.id] || null, sample);
             s.derived[feed.id] = out.state;
@@ -147,11 +151,31 @@ function bowireControlReading(feed, frame) {
 }
 
 /**
- * What a feed reads out of a message, at the time the host received it: its value,
- * or for a ground speed or a course the latitude and the longitude. Null when the message lacks it.
+ * #1200 — when a message says it was taken (ms), from what a feed's time
+ * path reads: ISO text, or seconds and nanoseconds in any letter case.
+ * NaN when it says nothing usable.
+ */
+function bowireControlTakenAt(value) {
+    if (typeof value === 'string') return Date.parse(value);
+    if (!value || typeof value !== 'object') return NaN;
+    var seconds, nanos = 0;
+    Object.keys(value).forEach(function (k) {
+        var key = k.toLowerCase();
+        if (key === 'seconds') seconds = Number(value[k]);
+        else if (key === 'nanos' || key === 'nanoseconds') nanos = Number(value[k]) || 0;
+    });
+    return bowireControlIsNumber(seconds) ? seconds * 1000 + nanos / 1e6 : NaN;
+}
+
+/**
+ * What a feed reads out of a message: its value, or for a ground speed or a
+ * course the latitude and the longitude; null when the message lacks it.
+ * Its time is when the message says it was taken, where the feed names a
+ * time path, else when the host received it.
  */
 function bowireControlSample(feed, message, receivedAt) {
-    var parsed = receivedAt ? Date.parse(receivedAt) : NaN;
+    var parsed = feed.timePath ? bowireControlTakenAt(bowireControlReadPath(message, feed.timePath)) : NaN;
+    if (isNaN(parsed)) parsed = receivedAt ? Date.parse(receivedAt) : NaN;
     var at = isNaN(parsed) ? Date.now() : parsed;
     if (feed.derive === 'ground_speed' || feed.derive === 'course') {
         var lat = bowireControlReadPath(message, feed.valuePath);
@@ -260,6 +284,7 @@ function bowireControlStartFeeds() {
     s.feedsKey = key;
     s.readings = {};
     s.derived = {};
+    s.sampleAt = {};
     var feeds = s.feeds.filter(function (f) { return f.service && f.method; });
     if (!feeds.length) return;
     var controller = new AbortController();
@@ -285,7 +310,7 @@ function bowireControlAddFeed() {
     if (!display) return null;
     var id = bowireControlFreeId('feed', function (c) { return s.feeds.some(function (f) { return f.id === c; }); });
     s.feeds.push({ id: id, element: display.id, service: '', method: '', request: '{}', match: '', valuePath: '', min: 0, max: 100, unit: '',
-        value: bowireControlValuesOf(display)[0], derive: '', longitudePath: '' });
+        value: bowireControlValuesOf(display)[0], derive: '', longitudePath: '', timePath: '' });
     s.gen++;
     return id;
 }
@@ -306,7 +331,7 @@ function bowireControlRenderFeeds() {
         return { value: d, label: t('control.derive.' + (d ? bowireControlCamel(d) : 'none')) };
     });
     var head = el('tr', {}, ['feed', 'element', 'value', 'service', 'method', 'request', 'match', 'valuePath', 'derive', 'longitudePath',
-        'min', 'max', 'unit', 'reading', 'remove']
+        'timePath', 'min', 'max', 'unit', 'reading', 'remove']
         .map(function (k) { return el('th', {}, k === 'remove' ? '' : t('control.col.' + k)); }));
     var rows = s.feeds.map(function (f, i) {
         var reading = s.readings[f.element] || {};
@@ -340,6 +365,9 @@ function bowireControlRenderFeeds() {
                 ? bowireControlSuggestCell(f, i, 'longitudePath', bowireControlFeedPaths(f).map(function (c) { return c.path; }),
                     function (v) { f.longitudePath = v; }, 'f')
                 : el('td', {}),
+            // #1200 — where the message says when it was taken; empty: when the host received it.
+            bowireControlSuggestCell(f, i, 'timePath', bowireControlFeedPaths(f).map(function (c) { return c.path; }),
+                function (v) { f.timePath = v; }, 'f'),
             bowireControlFieldCell(f, i, 'min', 'number', 'f'),
             bowireControlFieldCell(f, i, 'max', 'number', 'f'),
             bowireControlFieldCell(f, i, 'unit', 'text', 'f'),

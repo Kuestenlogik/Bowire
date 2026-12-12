@@ -381,6 +381,66 @@ test('a feed that derives a rate shows it over the host\'s receive times', async
     assert.equal(nodes[api.elementKey(s.elements[1], 'text')].textContent, '2.5 m');
 });
 
+// #1200 — a stream may replay a backlog in a burst: received within
+// milliseconds, taken over seconds. A feed that names where the message says
+// when it was taken derives over those times, and never goes back in time.
+const taken = (ms) => ({ Seconds: Math.floor((Date.UTC(2026, 11, 11, 12, 0, 0) + ms) / 1000), Nanoseconds: ((Date.UTC(2026, 11, 11, 12, 0, 0) + ms) % 1000) * 1e6 });
+const burst = (ms, alt, time) => ({ message: { feedIds: ['alt-feed'], receivedAt: new Date(Date.UTC(2026, 11, 11, 12, 0, 5)).toISOString(),
+    data: JSON.stringify({ PositionList: [{ Altitude: alt, Timestamp: [time === undefined ? taken(ms) : time] }] }) } });
+
+test('a feed with a time path derives over when the messages were taken, not when they arrived (#1200)', async () => {
+    const { api, watches } = rig();
+    const s = cockpit(api, [Object.assign({}, altitude, { derive: 'rate', timePath: 'PositionList[0].Timestamp[0]' })]);
+    api.renderMain();
+    watches[0].push(burst(0, 70));
+    watches[0].push(burst(1000, 72.5));
+    await tick(); await tick();
+    assert.equal(s.readings.alt.value, 2.5);
+});
+
+test('a time path reads ISO text as well as seconds and nanoseconds, in any letter case (#1200)', async () => {
+    const { api, watches } = rig();
+    const s = cockpit(api, [Object.assign({}, altitude, { derive: 'rate', timePath: 'PositionList[0].Timestamp[0]' })]);
+    api.renderMain();
+    watches[0].push(burst(0, 70, new Date(Date.UTC(2026, 11, 11, 12, 0, 0)).toISOString()));
+    watches[0].push(burst(2000, 74, { seconds: Date.UTC(2026, 11, 11, 12, 0, 2) / 1000, nanos: 0 }));
+    await tick(); await tick();
+    assert.equal(s.readings.alt.value, 2);
+});
+
+test('a message older than the last one a feed used is skipped (#1200)', async () => {
+    const { api, watches } = rig();
+    const s = cockpit(api, [Object.assign({}, altitude, { timePath: 'PositionList[0].Timestamp[0]' })]);
+    api.renderMain();
+    watches[0].push(burst(5000, 254));
+    watches[0].push(burst(0, 147));
+    await tick(); await tick();
+    assert.equal(s.readings.alt.value, 254);
+});
+
+test('without a time path, a message received earlier than the last one is skipped too (#1200)', async () => {
+    const { api, watches } = rig();
+    const s = cockpit(api);
+    api.renderMain();
+    const at = (ms) => new Date(Date.UTC(2026, 11, 11, 12, 0, 0) + ms).toISOString();
+    const alt = (ms, v) => ({ message: { feedIds: ['alt-feed'], receivedAt: at(ms), data: JSON.stringify({ PositionList: [{ Altitude: v }] }) } });
+    watches[0].push(alt(1000, 80));
+    watches[0].push(alt(500, 60));
+    await tick(); await tick();
+    assert.equal(s.readings.alt.value, 80);
+});
+
+test('the feeds table edits where a feed reads when a message was taken (#1200)', () => {
+    const { api } = rig();
+    const s = cockpit(api);
+    api.renderMain();
+    const field = feedInput(api.renderFeeds(), 0, 'timePath');
+    assert.ok(field, 'the table has a time path field');
+    field.attrs.onChange({ target: { value: 'PositionList[0].Timestamp[0]' } });
+    assert.equal(s.feeds[0].timePath, 'PositionList[0].Timestamp[0]');
+    assert.equal(api.state().feeds[api.addFeed() ? 1 : 0].timePath, '');
+});
+
 test('a feed that derives a course reads the latitude and the longitude', async () => {
     const { api, watches } = rig();
     const s = cockpit(api, [Object.assign({}, altitude, { element: 'alt', derive: 'course',

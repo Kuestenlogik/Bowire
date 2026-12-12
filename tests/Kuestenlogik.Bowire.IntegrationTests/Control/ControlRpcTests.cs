@@ -50,7 +50,8 @@ public sealed class ControlRpcTests : IAsyncLifetime
             new("drone", "Drone", [Axis("roll", 0)], [new BowireControlElement("right", "stick_spring", "Right stick")],
                 Gamepad: [new BowireControlGamepadMapping("right.x", "axis", 2), new BowireControlGamepadMapping("right.y", "axis", 3, Invert: true)]),
             new("gimbal", "Gimbal", [Axis("yaw", 4)], [new BowireControlElement("pan", "dial", "Pan")],
-                [new BowireControlFeed("pan-feed", "pan", "MultiMount", "ReportAxisRotations", "{}", "AxisRotations.List[0].Angle", 0, 360, "°")]),
+                [new BowireControlFeed("pan-feed", "pan", "MultiMount", "ReportAxisRotations", "{}", "AxisRotations.List[0].Angle", 0, 360, "°")
+                    { TimePath = "Timestamp" }]),
         ];
 
         public string Id => "fake";
@@ -148,6 +149,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
         Assert.Equal("AxisRotations.List[0].Angle", pan.GetProperty("valuePath").GetString());
         Assert.Equal(360, pan.GetProperty("max").GetDouble());
         Assert.Equal("°", pan.GetProperty("unit").GetString());
+        Assert.Equal("Timestamp", pan.GetProperty("timePath").GetString());
         var pads = presets[0].GetProperty("gamepad").EnumerateArray().ToList();
         Assert.Equal(["right.x", "right.y"], pads.Select(m => m.GetProperty("input").GetString()));
         Assert.Equal(3, pads[1].GetProperty("index").GetInt32());
@@ -250,11 +252,22 @@ public sealed class ControlRpcTests : IAsyncLifetime
 
     private static readonly object[] AttitudeInstrument = [.. RightStick, new { id = "att", kind = TestInstrumentExtension.Attitude, label = "Attitude" }];
 
-    private static object ValueFeed(string id, string element, string value, string derive = "", string longitudePath = "") => new
+    private static object ValueFeed(string id, string element, string value, string derive = "", string longitudePath = "", string timePath = "") => new
     {
         id, element, service = "CoordinateFrame", method = "ReportAttitudes", request = "{}",
-        valuePath = "Attitudes[0].Roll", min = 0.0, max = 0.0, unit = "°", value, derive, longitudePath,
+        valuePath = "Attitudes[0].Roll", min = 0.0, max = 0.0, unit = "°", value, derive, longitudePath, timePath,
     };
+
+    [Fact]
+    public async Task SaveCockpit_KeepsWhereAFeedReadsWhenAMessageWasTaken()
+    {
+        using (var saved = await Save(Document(0, elements: [.. RightStick, new { id = "hdg", kind = "dial", label = "Heading" }],
+            feeds: [ValueFeed("hdg-feed", "hdg", "", "rate", timePath: "Attitudes[0].Timestamp[0]")])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var feed = Assert.Single((await Cockpit("Drone")).GetProperty("feeds").EnumerateArray());
+        Assert.Equal("Attitudes[0].Timestamp[0]", feed.GetProperty("timePath").GetString());
+    }
 
     [Fact]
     public async Task SaveCockpit_KeepsAnElementOfAKindAnExtensionDeclares_AndFeedsForEachOfItsValues()

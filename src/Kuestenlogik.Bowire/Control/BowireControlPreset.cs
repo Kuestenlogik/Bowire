@@ -133,7 +133,7 @@ public sealed record BowireControlFeed(
     string? Unit = null,
     string? Match = null)
 {
-    // #1193 added the three below as init properties rather than constructor
+    // #1193 added the three below (#1200 a fourth) as init properties rather than constructor
     // parameters: a plugin built against 2.15 calls the ten-parameter
     // constructor, and a longer one would fail it with MissingMethodException.
 
@@ -153,6 +153,13 @@ public sealed record BowireControlFeed(
     /// For a ground speed or a course: where the longitude sits, in degrees; <see cref="ValuePath"/> then names the latitude.
     /// </summary>
     public string? LongitudePath { get; init; }
+
+    /// <summary>
+    /// #1200: where the message says when it was taken, as seconds and nanoseconds or ISO 8601 text.
+    /// Derivations run over that time, and a message older than the last one used is skipped.
+    /// Empty: the time the host received the message.
+    /// </summary>
+    public string? TimePath { get; init; }
 }
 
 /// <summary>

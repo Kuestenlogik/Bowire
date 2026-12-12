@@ -3902,6 +3902,7 @@
   "control.col.value": "Wert",
   "control.col.derive": "Zeigt",
   "control.col.longitudePath": "Pfad zum Längengrad",
+  "control.col.timePath": "Pfad zum Zeitstempel",
   "control.derive.none": "Den Wert selbst",
   "control.derive.rate": "Seine Änderung pro Sekunde",
   "control.derive.groundSpeed": "Geschwindigkeit über Grund (m/s)",

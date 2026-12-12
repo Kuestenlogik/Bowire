@@ -83,6 +83,8 @@ A feed's `derive` setting makes it show something taken from successive messages
 
 Each is taken over the time the host received the messages (`FeedMessage.received_at`), not when the browser read them, and over a window of half a second rather than between neighbouring messages: a target that reports sixty times a second would otherwise make the needle jitter. In between, the last value taken stays.
 
+Where a message says when it was taken, the feed's `time_path` names it (#1200): seconds and nanoseconds, as `google.protobuf.Timestamp` in any letter case, or ISO 8601 text. Derivations then run over that time. A stream that replays a backlog when it opens (DDS durability, MQTT retain, a log read from an offset) hands the host seconds of messages within milliseconds; over receive times a rate or ground speed would be far off. With or without a time path, a message older than the last one the feed used is skipped, so a replayed message never moves an instrument back.
+
 ### Element kinds from extensions
 
 A UI extension adds element kinds to the panel. Its descriptor declares them — `IBowireUiExtension.ControlElements`, each a `BowireControlElementKind` with the kind, a display name and the values it shows — and its bundle registers how to draw them:

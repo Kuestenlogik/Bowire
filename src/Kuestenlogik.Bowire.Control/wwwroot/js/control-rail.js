@@ -125,6 +125,7 @@ function bowireControlShow(bindings, elements, presetId, feeds, gamepad) {
     // panel's samples.
     bowireControlStopFeeds();
     s.derived = {};
+    s.sampleAt = {};
 }
 
 function bowireControlUsePreset(preset) {

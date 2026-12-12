@@ -12,6 +12,9 @@ before Highlights drops into specifics.>
 ### The vehicle on a map in the control panel (#1195)
 A cockpit can show the vehicle on a map, fed by a latitude, a longitude and a heading, like the flight instruments. The map follows the vehicle until the user pans, keeps a track of `Bowire:MapTrackSeconds`, and greys the vehicle out when its stream ends. It comes with `Kuestenlogik.Bowire.Map`; see [Control panel](../architecture/control-panel.md#the-vehicle-on-a-map).
 
+### Instruments read when a message was taken (#1200)
+A feed can name where its messages say when they were taken. Climb rates, ground speeds and courses are then worked out over those times, so a stream that replays a backlog when it opens no longer throws a needle off, and an old message never moves an instrument back. See [Derived values](../architecture/control-panel.md#derived-values).
+
 ## Breaking changes
 
 Each change has been on a back-compat ramp through the prior minor and

@@ -3904,6 +3904,7 @@
   "control.col.value": "Value",
   "control.col.derive": "Shows",
   "control.col.longitudePath": "Longitude path",
+  "control.col.timePath": "Time path",
   "control.derive.none": "The value",
   "control.derive.rate": "Its change per second",
   "control.derive.groundSpeed": "Ground speed (m/s)",

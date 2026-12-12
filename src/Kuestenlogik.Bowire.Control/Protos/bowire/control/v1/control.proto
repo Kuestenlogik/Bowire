@@ -191,6 +191,11 @@ message ControlFeed {
   // longitude_path the longitude.
   string derive = 12;
   string longitude_path = 13;
+  // Where the message says when it was taken: seconds and nanoseconds (as
+  // google.protobuf.Timestamp, any letter case) or ISO 8601 text. Derivations
+  // run over that time, and a message older than the last one the feed used
+  // is skipped. Empty: the time the host received the message.
+  string time_path = 14;
 }
 
 message ListPresetsRequest {
