@@ -62,7 +62,7 @@ function makeMapLibre(rec) {
             addControl() {},
             addSource(id, spec) { rec.sources[id] = spec.data; },
             addLayer(spec) { rec.layers.push(spec); },
-            getSource(id) { return id in rec.sources ? { setData(d) { rec.sources[id] = d; } } : null; },
+            getSource(id) { return id in rec.sources ? { setData(d) { rec.draws++; rec.sources[id] = d; } } : null; },
             jumpTo(o) { rec.jumps.push(o.center); rec.zooms.push(o.zoom); },
             resize() {}, remove() { rec.removed++; },
         };
@@ -91,12 +91,14 @@ const settle = async (n = 4) => {
     for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0));
 };
 
-function load({ trackSeconds } = {}) {
-    const rec = { zooms: [], maps: 0, sources: {}, layers: [], jumps: [], removed: 0, marker: null, map: null, options: null };
+function load({ trackSeconds, frames } = {}) {
+    const rec = { draws: 0, zooms: [], maps: 0, sources: {}, layers: [], jumps: [], removed: 0, marker: null, map: null, options: null };
     const kinds = {};
     const win = {
         __BOWIRE_CONFIG__: { mapBasemap: 'none', mapTrackSeconds: trackSeconds ?? null },
         maplibregl: makeMapLibre(rec),
+        // A test that passes `frames` runs the animation frames itself.
+        ...(frames ? { requestAnimationFrame: (cb) => frames.push(cb) } : {}),
         __bowireExtFramework: { register() {}, markBuiltIn() {} },
         BowireExtensions: {
             t,
@@ -157,6 +159,43 @@ describe('map control element (#1195)', () => {
 
         const line = rec.sources['bowire-control-map-track'];
         assert.deepEqual(line.geometry.coordinates, [[11.0, 54.1], [11.0, 54.2]]);
+    });
+
+    // #1198 — a twin reports ~110 positions a second: the track keeps only
+    // changes of place, a point per 100 ms, and is redrawn once per frame.
+    it('adds no point while the vehicle stands still', async () => {
+        const { def, rec } = load({ trackSeconds: 10 });
+        const node = def.render(ctx({}));
+        await settle();
+        for (const at of [0, 1000, 2000, 3000]) def.update(node, ctx({ latitude: 54.0, longitude: 11.0 }, { at }));
+
+        assert.deepEqual(rec.sources['bowire-control-map-track'].geometry.coordinates, [[11.0, 54.0]]);
+    });
+
+    it('keeps a point per 100 ms of a fast stream, its end at the vehicle', async () => {
+        const { def, rec } = load({ trackSeconds: 10 });
+        const node = def.render(ctx({}));
+        await settle();
+        for (let i = 0; i < 50; i++) def.update(node, ctx({ latitude: 54.0 + i * 0.0001, longitude: 11.0 }, { at: i * 10 }));
+
+        const coords = rec.sources['bowire-control-map-track'].geometry.coordinates;
+        assert.equal(coords.length, 5);
+        assert.deepEqual(coords.at(-1), [11.0, 54.0 + 49 * 0.0001]);
+    });
+
+    it('moves the track and the vehicle together, once per frame', async () => {
+        const frames = [];
+        const { def, rec } = load({ trackSeconds: 10, frames });
+        const node = def.render(ctx({}));
+        await settle();
+        const before = rec.draws;
+        for (let i = 0; i < 20; i++) def.update(node, ctx({ latitude: 54.0 + i * 0.001, longitude: 11.0 }, { at: i * 150 }));
+        assert.equal(rec.draws, before, 'nothing is drawn between frames');
+
+        frames.splice(0).forEach((cb) => cb());
+        assert.equal(rec.draws, before + 1);
+        assert.deepEqual(rec.marker.at, [11.0, 54.0 + 19 * 0.001]);
+        assert.deepEqual(rec.sources['bowire-control-map-track'].geometry.coordinates.at(-1), rec.marker.at);
     });
 
     it('draws no track when no track length is configured', async () => {

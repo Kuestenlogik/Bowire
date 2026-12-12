@@ -4386,6 +4386,9 @@
     // keeps `Bowire:MapTrackSeconds` of positions; unset, there is none.
     // ---------------------------------------------------------------
 
+    /** The track's resolution: one point per this many milliseconds (#1198). */
+    var BOWIRE_CONTROL_MAP_TRACK_STEP_MS = 100;
+
     /** How close the map comes to the vehicle on its first position. */
     var BOWIRE_CONTROL_MAP_ZOOM = 16;
 
@@ -4417,8 +4420,19 @@
         if (bowireControlMapFinite(v.heading)) state.heading = v.heading;
         var at = bowireControlMapFinite(ctx.at) ? ctx.at : Date.now();
         if (trackMs > 0) {
+            // #1198: a vehicle may report a hundred positions a second. A
+            // track point stands for BOWIRE_CONTROL_MAP_TRACK_STEP_MS and
+            // holds the latest position in it, so the line ends where the
+            // vehicle is. Standing still adds nothing.
             var last = state.track[state.track.length - 1];
-            if (!last || last.at !== at) state.track.push({ at: at, position: state.position });
+            var lp = last && last.position;
+            if (lp && lp[0] === state.position[0] && lp[1] === state.position[1]) {
+                // Not moved: the track stays as it is.
+            } else if (last && at - last.at < BOWIRE_CONTROL_MAP_TRACK_STEP_MS) {
+                last.position = state.position;
+            } else {
+                state.track.push({ at: at, position: state.position });
+            }
             while (state.track.length && at - state.track[0].at > trackMs) state.track.shift();
         } else {
             state.track = [];
@@ -4569,7 +4583,16 @@
         var cm = node && node.__bowireControlMap;
         if (!cm) return;
         bowireControlMapStep(cm.state, ctx, bowireControlMapTrackMs());
-        bowireControlMapShow(node);
+        // #1198: readings come faster than the screen draws. Track and
+        // vehicle move together once per frame, with the latest state.
+        var raf = window.requestAnimationFrame;
+        if (typeof raf !== 'function') { bowireControlMapShow(node); return; }
+        if (cm.framePending) return;
+        cm.framePending = true;
+        raf.call(window, function () {
+            cm.framePending = false;
+            bowireControlMapShow(node);
+        });
     }
 
     (function () {
