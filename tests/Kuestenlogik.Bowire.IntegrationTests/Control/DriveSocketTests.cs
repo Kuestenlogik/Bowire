@@ -304,39 +304,43 @@ public sealed class DriveSocketTests
         Assert.Contains(recorder.Log, l => l.StartsWith("Abort", StringComparison.Ordinal));
     }
 
-    // #1210: a mission the device flies on without the drive is aborted
-    // without one, through AbortMission and its REST form.
-    private static Uri AbortMission(Host host) => new UriBuilder(host.App.Urls.First()) { Path = "/bowire/api/v1/control:abortMission" }.Uri;
+    // #1214: a mission the device flies on its own is aborted over the drive,
+    // with control taken: the abort names the element and its mission.
+    private const string AbortAutonomous = """
+        {"abort":{"element":"map","mission":{"abort":{"service":"Mission","method":"Abort","template":"{\"Id\":7}"},"continuesWithoutDrive":true}}}
+        """;
 
     [Fact]
-    public async Task AbortMission_OverRest_CallsTheMissionsAbort()
+    public async Task Drive_AbortAnAutonomousMission_InControl_CallsItsAbort_AndReportsItStopped()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder));
-        using var http = new HttpClient();
+        using var socket = await Connect(host);
+        await Send(socket, OpenGuided);
+        await Until(socket, "opened");
+        await Send(socket, """{"take":{}}""");
 
-        using var body = new StringContent("""
-            {"serverUrl":"http://twin.example","mission":{"abort":{"service":"Mission","method":"Abort","template":"{\"Id\":7}"}}}
-            """, Encoding.UTF8, "application/json");
-        using var response = await http.PostAsync(AbortMission(host), body, TestContext.Current.CancellationToken);
+        await Send(socket, AbortAutonomous);
 
-        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+        var route = await Until(socket, "route");
+        Assert.Equal(("map", "stopped", "abort"),
+            (route.GetProperty("element").GetString(), route.GetProperty("state").GetString(), route.GetProperty("reason").GetString()));
         Assert.Equal("""Abort {"Id":7}""", Assert.Single(recorder.Log));
     }
 
     [Fact]
-    public async Task AbortMission_WithoutAnAbortCall_IsRefused_AndCallsNothing()
+    public async Task Drive_AbortAnAutonomousMission_WithoutControl_IsRefused_AndCallsNothing()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder));
-        using var http = new HttpClient();
+        using var socket = await Connect(host);
+        await Send(socket, OpenGuided);
+        await Until(socket, "opened");
 
-        using var body = new StringContent("""
-            {"serverUrl":"http://twin.example","mission":{}}
-            """, Encoding.UTF8, "application/json");
-        using var response = await http.PostAsync(AbortMission(host), body, TestContext.Current.CancellationToken);
+        await Send(socket, AbortAutonomous);
 
-        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+        var route = await Until(socket, "route");
+        Assert.Equal(("autonomous", "take control first"), (route.GetProperty("state").GetString(), route.GetProperty("reason").GetString()));
         Assert.Empty(recorder.Log);
     }
 

@@ -98,22 +98,16 @@ function bowireControlAutonomous() {
     return (bowireControl.elements || []).find(function (e) { return e.mission && routes[e.id] && routes[e.id].state === 'autonomous'; }) || null;
 }
 
-/** #1210 — stop a mission the target flies on its own: its abort, sent without a drive. */
-async function bowireControlAbortMission(elementId) {
+/**
+ * #1214 — stop a mission the target flies on its own: an intervention, so only
+ * with control taken. The drive calls the mission's abort and reports the
+ * route stopped, or the target's refusal with the mission flying on.
+ */
+function bowireControlAbortMission(elementId) {
     var s = bowireControl;
     var element = (s.elements || []).find(function (e) { return e.id === elementId; });
-    if (!element || !element.mission) return;
-    try {
-        await bowireControlFetch(':abortMission', { // i18n-exempt: an API path
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, // i18n-exempt: HTTP header
-            body: JSON.stringify({ serverUrl: s.serverUrl || '', protocol: s.protocol || '', mission: element.mission }),
-        });
-        s.routes[elementId] = { state: 'stopped', active: 0, distanceM: 0, reason: 'abort' };
-        s.error = '';
-    } catch (e) {
-        s.error = e && e.message ? e.message : String(e);
-    }
-    render();
+    if (!element || !element.mission || !s.inControl || !s.drive) return;
+    s.drive.abort({ element: elementId, mission: element.mission });
 }
 
 /** What the drive last said of an element's route. */
@@ -148,6 +142,8 @@ function bowireControlRouteContext(element) {
         problem: bowireControlRouteProblem(element),
         // #1208: the target flies it; a mission is not held.
         mission: !!element.mission,
+        // #1214: an autonomous mission is aborted only with control taken.
+        inControl: !!(bowireControl.inControl && bowireControl.drive),
         fly: function () { bowireControlFly(element.id); },
         pause: function () { bowireControlRouteCommand('pause'); },
         resume: function () { bowireControlRouteCommand('resume'); },
@@ -170,7 +166,8 @@ function bowireControlRouteText(route) {
         case 'stopped': return t('control.route.stopped', { reason: reason });
         case 'lost': return t('control.route.lost', { reason: reason });
         case 'refused': return t('control.route.refused', { reason: reason });
-        case 'autonomous': return t('control.route.autonomous');
+        // #1214: the reason says why an abort did not stop it.
+        case 'autonomous': return reason ? t('control.route.autonomousBecause', { reason: reason }) : t('control.route.autonomous');
         default: return '';
     }
 }

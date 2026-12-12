@@ -12,7 +12,9 @@
  * onRoute({element, state, active, distanceM, reason}) (#1207), onDone(),
  * onError(BowireCallError), onLost(). opts: { protocol }.
  * Returns { input(bindingId, value), take(), release(), fly(route), pause(),
- * resume(), abort(), close() }.
+ * resume(), abort(mission), close() }. abort's mission ({element, mission})
+ * names a mission the device flies on its own (#1214); without it, abort stops
+ * the route the drive flies.
  */
 function bowireOpenDrive(serverUrl, bindings, handlers, opts) {
     handlers = handlers || {};
@@ -149,7 +151,7 @@ function bowireOpenDrive(serverUrl, bindings, handlers, opts) {
         fly: function (route) { post({ fly: route }); },
         pause: function () { post({ pause: {} }); },
         resume: function () { post({ resume: {} }); },
-        abort: function () { post({ abort: {} }); },
+        abort: function (mission) { post({ abort: mission || {} }); },
         close: close,
     };
 }

@@ -51,6 +51,9 @@ internal static class DriveRpc
                 async (service, method, token) => new OpenedChannel(await pipeline.OpenChannelAsync(
                     new BowireInvocation(serverUrl, protocol, service, method, [], null), token).ConfigureAwait(false)),
                 options, time, m => outbox.Writer.TryWrite(m));
+            // #1208/#1214: a mission's calls, through the pipeline as an invoke goes.
+            Task Invoke(string service, string method, string json, CancellationToken token) => pipeline.InvokeAsync(
+                new BowireInvocation(serverUrl, protocol, service, method, [string.IsNullOrWhiteSpace(json) ? "{}" : json], null), token);
             var claimed = false;
             var finished = false;
             try
@@ -100,8 +103,7 @@ internal static class DriveRpc
                                 session.Fly(message.Fly, (feed, token) => Messages(pipeline,
                                     new BowireInvocation(serverUrl, protocol, feed.Service, feed.Method,
                                         [string.IsNullOrWhiteSpace(feed.Request) ? "{}" : feed.Request], null), token),
-                                    (service, method, json, token) => pipeline.InvokeAsync(
-                                        new BowireInvocation(serverUrl, protocol, service, method, [json], null), token));
+                                    Invoke);
                                 break;
                             case DriveClientMessage.KindOneofCase.Pause:
                                 _ = session.PauseAsync();
@@ -110,7 +112,7 @@ internal static class DriveRpc
                                 session.Resume();
                                 break;
                             case DriveClientMessage.KindOneofCase.Abort:
-                                _ = session.AbortAsync();
+                                _ = session.AbortAsync(message.Abort, Invoke);
                                 break;
                             default:
                                 throw new BowireInvocationException(BowireInvocationFailure.InvalidInput,

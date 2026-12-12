@@ -368,37 +368,6 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
             BowireEndpointHelpers.ResolveServerUrl(options, http.Request), context.CancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>#1210: the mission's abort, called without a drive.</summary>
-    public override async Task<AbortMissionResponse> AbortMission(AbortMissionRequest request, ServerCallContext context)
-    {
-        var abort = request.Mission?.Abort;
-        if (abort is null || string.IsNullOrEmpty(abort.Service) || string.IsNullOrEmpty(abort.Method))
-            throw ControlStatus.InvalidInput("The mission names no abort call: it needs a service and a method.", ("field", "mission.abort"));
-        try
-        {
-            ControlTemplate.Check(string.IsNullOrWhiteSpace(abort.Template) ? "{}" : abort.Template);
-        }
-        catch (BowireInvocationException ex)
-        {
-            throw ControlStatus.InvalidInput("The mission's abort request is not a JSON object: " + ex.Message, ("field", "mission.abort.template"));
-        }
-        var http = context.GetHttpContext();
-        var options = services.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
-        var serverUrl = string.IsNullOrEmpty(request.ServerUrl) ? BowireEndpointHelpers.ResolveServerUrl(options, http.Request) ?? "" : request.ServerUrl;
-        var protocol = string.IsNullOrEmpty(request.Protocol) ? DriveRpc.SchemeProtocol(serverUrl) : request.Protocol;
-        try
-        {
-            await BowireInvocationPipeline.ForRequest(options, http).InvokeAsync(
-                new BowireInvocation(serverUrl, protocol, abort.Service, abort.Method,
-                    [string.IsNullOrWhiteSpace(abort.Template) ? "{}" : abort.Template], null), context.CancellationToken).ConfigureAwait(false);
-        }
-        catch (BowireInvocationException ex)
-        {
-            throw InvokeStatus.ToRpcException(ex);
-        }
-        return new AbortMissionResponse();
-    }
-
     public override async Task Drive(IAsyncStreamReader<DriveClientMessage> requestStream,
         IServerStreamWriter<DriveServerMessage> responseStream, ServerCallContext context)
     {

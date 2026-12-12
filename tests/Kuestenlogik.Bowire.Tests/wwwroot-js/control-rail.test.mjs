@@ -744,7 +744,7 @@ function drives(doc, extra) {
         config: { prefix: '/bowire' },
         bowireOpenDrive: (url, bindings, handlers) => {
             const d = { handlers, closed: false, inputs: [], commands: [], take() {}, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {},
-                fly(m) { d.commands.push(['fly', m]); }, pause() { d.commands.push(['pause']); }, resume() { d.commands.push(['resume']); }, abort() { d.commands.push(['abort']); } };
+                fly(m) { d.commands.push(['fly', m]); }, pause() { d.commands.push(['pause']); }, resume() { d.commands.push(['resume']); }, abort(m) { d.commands.push(m ? ['abort', m] : ['abort']); } };
             opened.push(d);
             return d;
         },
@@ -761,6 +761,17 @@ function drives(doc, extra) {
     s.bindings = [bind('roll', 'left.x'), bind('thr', 'thr', { min: 0, max: 1, neutral: 0 }), bind('pan', 'hold.x', { neutral: 0.5 })];
     return { api, s, opened };
 }
+
+// #1214: the deck shows its controls at neutral, but no value goes out until
+// one moves: a device could read neutral as the operator taking over its mission.
+test('taking control sends no input until a control moves (#1214)', () => {
+    const { api, opened } = drives();
+    api.take();
+    opened[0].handlers.onOpened({});
+    api.renderMain();
+
+    assert.deepEqual(opened[0].inputs, []);
+});
 
 test('a drive that was let go cannot touch the one opened after it', () => {
     const { api, s, opened } = drives();
@@ -1116,26 +1127,22 @@ test("the bar names what is open: a preset by its name, not the name field's (#1
 });
 
 // #1210 — a mission the device flies on without the ground link: ending the
-// drive hands it over instead of stopping it, Watch says so and offers its
-// abort, which goes out without a drive.
+// drive hands it over instead of stopping it. #1214 — aborting it is an
+// intervention: Watch says to take control, and the drive in control aborts it.
 const missionFlown = (extra) => {
-    const fetches = [];
-    const reply = (extra && extra.reply) || { ok: true, status: 200, body: {} };
-    const { api, s, opened } = drives(undefined, { fetch: async (url, init) => {
-        fetches.push({ url, init });
-        return { ok: reply.ok, status: reply.status, json: async () => reply.body };
-    } });
+    const { api, s, opened } = drives();
     s.loaded = true;
     s.elements.push(routeMap({ guidance: undefined, mission: Object.assign({
         abort: { service: 'Mission', method: 'Abort', template: '{"Id":7}' } }, (extra && extra.mission) || {}) }));
     api.take();
     opened[0].handlers.onOpened({});
     opened[0].handlers.onRoute({ element: 'map', state: 'flying', active: 0, distanceM: 40 });
-    return { api, s, fetches };
+    return { api, s, opened };
 };
-const abortMissionIn = (main) => find(main, byId('bowire-control-abort-mission'));
+const autonomousHintIn = (main) => find(main, byId('bowire-control-autonomous-hint'));
+const mapRoute = (api, s) => api.instrumentContext(s.elements.find(e => e.id === 'map'), { values: [] }).route;
 
-test('releasing control hands a mission the device flies on to it, and Watch says so (#1210)', () => {
+test('releasing control hands a mission the device flies on to it, and Watch says to take control to abort it (#1210, #1214)', () => {
     const { api, s } = missionFlown({ mission: { continuesWithoutDrive: true } });
 
     api.release();
@@ -1143,42 +1150,49 @@ test('releasing control hands a mission the device flies on to it, and Watch say
 
     assert.equal(s.routes.map.state, 'autonomous');
     assert.match(textOf(barIn(main)), new RegExp(t('control.route.autonomous')));
-    assert.ok(abortMissionIn(barIn(main)), 'Watch offers its abort');
+    assert.match(textOf(autonomousHintIn(barIn(main))), new RegExp(t('control.route.takeToAbort')));
+    assert.equal(find(main, byId('bowire-control-abort-mission')), null, 'Watch offers no abort');
+    assert.equal(mapRoute(api, s).inControl, false, 'the map hides its abort');
 });
 
-test('without the capability, releasing control stops the mission as before and offers no abort (#1210)', () => {
+test('without the capability, releasing control stops the mission as before and says nothing of taking control (#1210)', () => {
     const { api, s } = missionFlown();
 
     api.release();
 
     assert.equal(s.routes.map.state, 'stopped');
-    assert.equal(abortMissionIn(api.renderMain()), null);
+    assert.equal(autonomousHintIn(api.renderMain()), null);
 });
 
-test('the abort goes out without a drive, with the mission and the server, and stops it (#1210)', async () => {
-    const { api, s, fetches } = missionFlown({ mission: { continuesWithoutDrive: true } });
+test('with control taken again, the abort goes over the drive with the element and its mission (#1214)', () => {
+    const { api, s, opened } = missionFlown({ mission: { continuesWithoutDrive: true } });
     api.release();
+    api.take();
+    opened[1].handlers.onOpened({});
 
-    await abortMissionIn(api.renderMain()).attrs.onClick();
+    const route = mapRoute(api, s);
+    assert.equal(route.inControl, true);
+    route.abort();
 
-    const call = fetches.find(f => f.url.startsWith('/bowire/api/v1/control:abortMission'));
-    assert.ok(call, 'AbortMission was called');
-    const body = JSON.parse(call.init.body);
-    assert.equal(body.serverUrl, 'http://twin');
-    assert.deepEqual(body.mission.abort, { service: 'Mission', method: 'Abort', template: '{"Id":7}' });
+    const [command, sent] = opened[1].commands[0];
+    assert.equal(command, 'abort');
+    assert.equal(sent.element, 'map');
+    assert.deepEqual(sent.mission.abort, { service: 'Mission', method: 'Abort', template: '{"Id":7}' });
+    opened[1].handlers.onRoute({ element: 'map', state: 'stopped', reason: 'abort' });
     assert.equal(s.routes.map.state, 'stopped');
-    assert.equal(s.routes.map.reason, 'abort');
 });
 
-test('a refused abort says why, and the mission still flies on (#1210)', async () => {
-    const { api, s } = missionFlown({ mission: { continuesWithoutDrive: true }, reply: { ok: false, status: 409, body: { message: 'mission is landing' } } });
+test('a refused abort says why, and the mission still flies on (#1214)', () => {
+    const { api, s, opened } = missionFlown({ mission: { continuesWithoutDrive: true } });
     api.release();
+    api.take();
+    opened[1].handlers.onOpened({});
 
-    await abortMissionIn(api.renderMain()).attrs.onClick();
+    mapRoute(api, s).abort();
+    opened[1].handlers.onRoute({ element: 'map', state: 'autonomous', reason: 'the target refused the abort: mission is landing' });
 
     assert.equal(s.routes.map.state, 'autonomous');
-    assert.match(s.error, /mission is landing/);
-    assert.ok(abortMissionIn(api.renderMain()), 'the abort is still offered');
+    assert.match(mapRoute(api, s).text, /mission is landing/);
 });
 
 test('a mission the target reports as flying on after the dead man reads the same (#1210)', () => {

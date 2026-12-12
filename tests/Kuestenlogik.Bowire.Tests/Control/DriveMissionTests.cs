@@ -101,20 +101,22 @@ public sealed class DriveMissionTests
                 });
         }
 
-        public async Task Start()
+        public async Task Start(bool takeControl = true)
         {
             await Session.OpenAsync(TestContext.Current.CancellationToken);
-            Session.TakeControl();
+            if (takeControl) Session.TakeControl();
         }
 
-        public void Fly(DriveFly fly) => Session.Fly(fly,
-            (_, ct) => Status.Reader.ReadAllAsync(ct),
-            (service, method, json, _) =>
-            {
-                Calls.Enqueue((method, json));
-                _signal.Release();
-                return Refuse(method) is { } refused ? Task.FromException(refused) : Task.CompletedTask;
-            });
+        public void Fly(DriveFly fly) => Session.Fly(fly, (_, ct) => Status.Reader.ReadAllAsync(ct), Invoke);
+
+        public Task Abort(DriveAbort? abort = null) => Session.AbortAsync(abort ?? new DriveAbort(), Invoke);
+
+        private Task Invoke(string service, string method, string json, CancellationToken ct)
+        {
+            Calls.Enqueue((method, json));
+            _signal.Release();
+            return Refuse(method) is { } refused ? Task.FromException(refused) : Task.CompletedTask;
+        }
 
         public Task Says(string status) => Status.Writer.WriteAsync(status, TestContext.Current.CancellationToken).AsTask();
 
@@ -200,7 +202,7 @@ public sealed class DriveMissionTests
         rig.Fly(Route());
         await rig.Until(r => r.Methods().Count == 2);
 
-        await rig.Session.AbortAsync();
+        await rig.Abort();
 
         await rig.Until(r => r.Methods().Contains("Abort") && r.Routes().Any(x => x.State == "stopped" && x.Reason == "abort"));
     }
@@ -290,8 +292,95 @@ public sealed class DriveMissionTests
         rig.Fly(Route(Autonomous()));
         await rig.Until(r => r.Methods().Count == 2);
 
-        await rig.Session.AbortAsync();
+        await rig.Abort();
 
         await rig.Until(r => r.Methods().Contains("Abort") && r.Routes().Any(x => x.State == "stopped" && x.Reason == "abort"));
+    }
+
+    // #1214 — a mission the device flies on its own is aborted from a drive in
+    // control: the drive's abort names the element and its mission.
+    private static DriveAbort AbortOf(ControlMission mission) => new() { Element = "map", Mission = mission };
+
+    [Fact]
+    public async Task AnAutonomousMission_IsAbortedOverTheDrive_InControl()
+    {
+        await using var rig = new Rig();
+        await rig.Start();
+
+        await rig.Abort(AbortOf(Autonomous()));
+
+        Assert.Equal([("Abort", """{"Id":7}""")], rig.Calls);
+        var route = Assert.Single(rig.Routes());
+        Assert.Equal(("map", "stopped", "abort"), (route.Element, route.State, route.Reason));
+        Assert.Empty(rig.Axis);
+    }
+
+    [Fact]
+    public async Task AnAutonomousMission_RefusingItsAbort_FliesOn_AndSaysWhy()
+    {
+        await using var rig = new Rig { Refuse = m => m == "Abort" ? new BowireInvocationException(BowireInvocationFailure.UpstreamError, "mission is landing") : null };
+        await rig.Start();
+
+        await rig.Abort(AbortOf(Autonomous()));
+
+        var route = Assert.Single(rig.Routes());
+        Assert.Equal("autonomous", route.State);
+        Assert.Contains("mission is landing", route.Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnAutonomousMission_IsNotAborted_WithoutControl()
+    {
+        await using var rig = new Rig();
+        await rig.Start(takeControl: false);
+
+        await rig.Abort(AbortOf(Autonomous()));
+
+        Assert.Empty(rig.Calls);
+        var route = Assert.Single(rig.Routes());
+        Assert.Equal(("autonomous", "take control first"), (route.State, route.Reason));
+    }
+
+    [Fact]
+    public async Task AnAutonomousMission_WithoutAnAbortCall_IsRefused_AndCallsNothing()
+    {
+        await using var rig = new Rig();
+        await rig.Start();
+        var mission = Autonomous();
+        mission.Abort = new ControlMissionCall { Service = "Mission" };
+
+        await rig.Abort(AbortOf(mission));
+
+        Assert.Empty(rig.Calls);
+        Assert.Equal("autonomous", Assert.Single(rig.Routes()).State);
+    }
+
+    [Fact]
+    public async Task AMissionLeftToTheDevice_IsAbortedAfterTakingControlAgain_InTheSameDrive()
+    {
+        await using var rig = new Rig();
+        await rig.Start();
+        rig.Fly(Route(Autonomous()));
+        await rig.Until(r => r.Methods().Count == 2);
+        rig.Time.Advance(TimeSpan.FromMilliseconds(s_options.DeadManMs));
+        await rig.Until(r => r.Routes().Any(x => x.State == "autonomous"));
+
+        rig.Session.TakeControl();
+        await rig.Abort(AbortOf(Autonomous()));
+
+        Assert.Equal(["Store", "Perform", "Abort"], rig.Methods());
+        Assert.Equal(("stopped", "abort"), (rig.Routes()[^1].State, rig.Routes()[^1].Reason));
+    }
+
+    [Fact]
+    public async Task AnAbortNamingNoMission_WithNothingFlown_CallsNothing()
+    {
+        await using var rig = new Rig();
+        await rig.Start();
+
+        await rig.Abort();
+
+        Assert.Empty(rig.Calls);
+        Assert.Empty(rig.Routes());
     }
 }

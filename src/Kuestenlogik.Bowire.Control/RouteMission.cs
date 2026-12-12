@@ -14,6 +14,8 @@ namespace Kuestenlogik.Bowire.Control;
 /// waypoint and the target's state, which ends it as done or stopped. Bowire
 /// ending it (abort, the dead man, the drive closing or lost) calls the
 /// mission's abort: nobody is left to watch a mission the panel let go of.
+/// #1214: a mission the device flies on its own (<see cref="Autonomous"/>) is
+/// aborted from a drive in control; a refused abort leaves it flying on.
 /// Every method and shape comes from the <see cref="ControlMission"/>.
 /// </summary>
 internal sealed class RouteMission(string element, ControlMission mission, IReadOnlyList<BowireControlWaypoint> waypoints,
@@ -27,6 +29,34 @@ internal sealed class RouteMission(string element, ControlMission mission, IRead
     private string _state = "starting";
     private bool _performed;
     private int _active;
+
+    /// <summary>
+    /// #1214: the mission the device flies on its own, taken up by a drive in
+    /// control so that ending it with <c>abort</c> calls the mission's abort.
+    /// </summary>
+    public static RouteMission Autonomous(string element, ControlMission mission,
+        Func<string, string, string, CancellationToken, Task> invoke, Action<DriveServerMessage> emit)
+        => new(element, mission, [], invoke, emit) { _state = "autonomous", _performed = true };
+
+    /// <summary>#1214: what keeps the mission's abort from being called, or null.</summary>
+    public static string? AbortProblem(ControlMission m)
+    {
+        ArgumentNullException.ThrowIfNull(m);
+        if (m.Abort is not { } abort || abort.Service.Length == 0 || abort.Method.Length == 0)
+            return "the mission's abort call needs a service and a method";
+        try
+        {
+            ControlTemplate.Check(abort.Template);
+        }
+        catch (BowireInvocationException ex)
+        {
+            return $"the mission's abort request is not a JSON object: {ex.Message.TrimEnd('.')}";
+        }
+        return null;
+    }
+
+    /// <summary>The abort, once called; complete before.</summary>
+    public Task Ending => _abort;
 
     /// <summary>What keeps a mission from being handed over, or null.</summary>
     public static string? Problem(ControlMission m)
@@ -163,20 +193,26 @@ internal sealed class RouteMission(string element, ControlMission mission, IRead
         return true;
     }
 
-    /// <summary>Bowire ends it: the mission's abort, once it was performed.</summary>
+    /// <summary>
+    /// Bowire ends it: the mission's abort, once it was performed. #1214: an
+    /// autonomous mission ends only by <c>abort</c>; refused, it flies on.
+    /// </summary>
     public void End(string state, string reason, bool neutral)
     {
         bool performed;
+        bool flyingOn;
         lock (_lock)
         {
-            if (_state is not ("starting" or "flying")) return;
+            flyingOn = _state == "autonomous" && reason == "abort";
+            if (!flyingOn && _state is not ("starting" or "flying")) return;
             performed = _performed;
             // #1210: a device that flies on without the ground link keeps its mission; only an abort stops it.
             if (performed && mission.ContinuesWithoutDrive && reason != "abort") state = "autonomous";
-            _state = state;
+            // While the abort is out, a second one waits for its answer: aborting is no state that ends again.
+            _state = flyingOn ? "aborting" : state;
         }
         _cts.Cancel();
-        _abort = !performed || state == "autonomous" ? Reported(state, reason) : AbortAsync(state, reason);
+        _abort = !performed || state == "autonomous" ? Reported(state, reason) : AbortAsync(state, reason, flyingOn);
     }
 
     private Task Reported(string state, string reason)
@@ -185,11 +221,15 @@ internal sealed class RouteMission(string element, ControlMission mission, IRead
         return Task.CompletedTask;
     }
 
-    private async Task AbortAsync(string state, string reason)
+    private async Task AbortAsync(string state, string reason, bool flyingOn)
     {
         try
         {
             await invoke(mission.Abort.Service, mission.Abort.Method, mission.Abort.Template, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (BowireInvocationException ex) when (flyingOn)
+        {
+            (state, reason) = ("autonomous", $"the target refused the abort: {ex.Message}");
         }
         catch (BowireInvocationException ex)
         {

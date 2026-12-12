@@ -212,11 +212,33 @@ internal sealed class DriveSession : IAsyncDisposable
     /// <summary>#1207: fly on from the active waypoint.</summary>
     public void Resume() => Flight?.Resume();
 
-    /// <summary>#1207: stop the route, neutral on the guidance's bindings.</summary>
-    public Task AbortAsync()
+    /// <summary>
+    /// #1207: stop the route, neutral on the guidance's bindings. #1214: with
+    /// no route running, the element and mission of <paramref name="abort"/>
+    /// name a mission the device flies on its own; in control, its abort is
+    /// called through <paramref name="invoke"/> and the route reported stopped,
+    /// or the target's refusal with the mission flying on.
+    /// </summary>
+    public Task AbortAsync(DriveAbort abort, Func<string, string, string, CancellationToken, Task> invoke)
     {
-        Flight?.End("stopped", "abort", neutral: true);
-        return Tail();
+        ArgumentNullException.ThrowIfNull(abort);
+        ArgumentNullException.ThrowIfNull(invoke);
+        if (Flight is { Holding: true } running)
+        {
+            running.End("stopped", "abort", neutral: true);
+            return Tail();
+        }
+        if (abort.Element.Length == 0 || abort.Mission is null) return Tail();
+        var problem = _inControl ? RouteMission.AbortProblem(abort.Mission) : "take control first";
+        if (problem is not null)
+        {
+            _emit(new DriveServerMessage { Route = new DriveRoute { Element = abort.Element, State = "autonomous", Reason = problem } });
+            return Task.CompletedTask;
+        }
+        var mission = RouteMission.Autonomous(abort.Element, abort.Mission, invoke, _emit);
+        lock (_runs) _runs.Add(mission);
+        mission.End("stopped", "abort", neutral: false);
+        return mission.Ending;
     }
 
     /// <summary>#1207: the route flown last, if any.</summary>

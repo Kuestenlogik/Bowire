@@ -4532,7 +4532,8 @@
         // #1208: a mission is the target's: it is not held.
         bar.pause.hidden = !flying || !!route.mission;
         bar.resume.hidden = !paused || !!route.mission;
-        bar.abort.hidden = !flying && !paused && !autonomous;
+        // #1214: aborting a mission the target flies on its own needs control taken.
+        bar.abort.hidden = !flying && !paused && !(autonomous && route.inControl);
     }
 
     function bowireControlMapRouteButton(cm, command) {

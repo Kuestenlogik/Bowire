@@ -554,9 +554,9 @@ function bowireControlStateBar(stage) {
     else if (s.note) parts.push(el('span', { className: 'bowire-control-state-reason' }, s.note));
     if (stage === 'operate' && held.length) parts.push(el('span', { className: 'bowire-control-state-hold' }, t('control.centre', { names: held.join(', ') })));
     if (route) parts.push(el('span', { className: 'bowire-control-state-route' }, route));
+    // #1214: aborting is an intervention; Watch says how to get there instead of offering it.
     var autonomous = stage !== 'operate' && typeof bowireControlAutonomous === 'function' ? bowireControlAutonomous() : null;
-    if (autonomous) parts.push(el('button', { id: 'bowire-control-abort-mission', type: 'button', className: 'bowire-settings-action-btn bowire-control-abort-mission',
-        title: t('control.route.abortMissionHint'), onClick: function () { return bowireControlAbortMission(autonomous.id); } }, t('control.route.abortMission')));
+    if (autonomous) parts.push(el('span', { id: 'bowire-control-autonomous-hint', className: 'bowire-control-state-reason' }, t('control.route.takeToAbort')));
     parts.push(el('span', { className: 'bowire-control-state-actions' }, stage === 'operate'
         ? [el('button', { id: 'bowire-control-release', type: 'button', className: 'bowire-control-take bowire-control-in-control', title: t('control.releaseHint'),
             onClick: bowireControlRelease }, t('control.release'))]

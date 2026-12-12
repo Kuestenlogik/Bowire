@@ -219,7 +219,7 @@ public sealed class DriveFlightTests
         await rig.Position(0);
         await rig.Until(r => r.Values(1).Count > 0);
 
-        await rig.Session.AbortAsync();
+        await rig.Session.AbortAsync(new DriveAbort(), (_, _, _, _) => Task.CompletedTask);
         await rig.Until(r => r.Routes().Any(x => x.State == "stopped" && x.Reason == "abort") && r.Values(1)[^1] == 0 && r.Values(2)[^1] == 0);
     }
 

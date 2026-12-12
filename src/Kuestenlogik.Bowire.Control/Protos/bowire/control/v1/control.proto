@@ -89,17 +89,6 @@ service Control {
     };
   }
 
-  // #1210: stop a mission the device flies on without a drive (the drive's
-  // own abort stops one it still follows). Calls the mission's abort method;
-  // INVALID_ARGUMENT when the mission names none, the target's refusal as its
-  // status otherwise.
-  rpc AbortMission(AbortMissionRequest) returns (AbortMissionResponse) {
-    option (google.api.http) = {
-      post: "/api/v1/control:abortMission"
-      body: "*"
-    };
-  }
-
   // One drive session. The first client message is open; the server answers
   // opened, then sent / rejected per input, neutralised when it sends neutral
   // values, and done last. HTTP form: a WebSocket at /api/v1/control/drive
@@ -445,7 +434,14 @@ message DrivePause {}
 message DriveResume {}
 
 // Stop the route: neutral on the guidance's inputs, or the mission's abort.
-message DriveAbort {}
+// #1214: with no route flown in this drive, element and mission name a
+// mission the device flies on its own (DriveRoute "autonomous"); in control,
+// the drive calls that mission's abort and reports the route stopped, or the
+// target's refusal with the mission flying on.
+message DriveAbort {
+  string element = 1;
+  ControlMission mission = 2;
+}
 
 message DriveServerMessage {
   oneof kind {
@@ -501,15 +497,6 @@ message DriveRoute {
   // the reason is what ended the drive's part.
   string reason = 5;
 }
-
-message AbortMissionRequest {
-  // Empty: the host's default server. Its scheme names the protocol unless protocol does.
-  string server_url = 1;
-  string protocol = 2;
-  ControlMission mission = 3;
-}
-
-message AbortMissionResponse {}
 
 message WatchRequest {
   // Empty: the host's default server. Its scheme names the protocol unless protocol does.

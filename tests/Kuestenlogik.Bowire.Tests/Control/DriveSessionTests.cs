@@ -106,6 +106,24 @@ public sealed class DriveSessionTests
         }
     }
 
+    // #1214: no neutral values on take, which a device could read as the
+    // operator taking over the mission it flies on its own.
+    [Fact]
+    public async Task TakeControl_SendsNothing_UntilAnInputMoves()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0), Zoom());
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+
+        session.TakeControl();
+        session.Heartbeat();
+        rig.Time.Advance(TimeSpan.FromMilliseconds(s_options.DeadManMs - 1));
+
+        Assert.DoesNotContain(rig.Log, l => !l.EndsWith(" close", StringComparison.Ordinal) && !l.EndsWith(" dispose", StringComparison.Ordinal));
+        await session.InputAsync("roll", 0.5);
+        Assert.Equal([0.5], rig.Values(0));
+    }
+
     [Fact]
     public async Task Input_IsClampedToTheBindingsRange()
     {
@@ -236,7 +254,7 @@ public sealed class DriveSessionTests
     }
 
     [Fact]
-    public async Task AfterTheDeadMan_InputIsIgnoredUntilArm()
+    public async Task AfterTheDeadMan_InputIsIgnoredUntilControlIsTakenAgain()
     {
         var rig = new Rig();
         await using var session = rig.Session(Axis("roll", 0));
@@ -256,7 +274,7 @@ public sealed class DriveSessionTests
     }
 
     [Fact]
-    public async Task Heartbeats_KeepTheSessionArmed()
+    public async Task Heartbeats_KeepControl()
     {
         var rig = new Rig();
         await using var session = rig.Session(Axis("roll", 0));
@@ -275,7 +293,7 @@ public sealed class DriveSessionTests
     }
 
     [Fact]
-    public async Task Release_SendsNeutral_AndStaysArmed()
+    public async Task Release_SendsNeutral_AndKeepsControl()
     {
         var rig = new Rig();
         await using var session = rig.Session(Axis("roll", 0), Zoom());
@@ -382,7 +400,7 @@ public sealed class DriveSessionTests
     }
 
     [Fact]
-    public async Task AfterTheShutdownNeutral_ArmingSendsNothing()
+    public async Task AfterTheShutdownNeutral_TakingControlSendsNothing()
     {
         var rig = new Rig();
         await using var session = rig.Session(Axis("roll", 0));

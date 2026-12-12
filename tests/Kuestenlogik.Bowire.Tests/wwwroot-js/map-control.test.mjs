@@ -393,14 +393,24 @@ describe('flying the route (#1207)', () => {
         assert.deepEqual(walk(bar, (n) => n.tagName === 'BUTTON' && !n.hidden).map((b) => b.textContent), [t('control.route.abort')]);
     });
 
-    it('a mission the target flies on its own offers its abort, not a new flight (#1210)', async () => {
+    it('a mission the target flies on its own offers its abort in control, not a new flight (#1210, #1214)', async () => {
         const { def } = load();
         const el = { ...element, id: 'fly-map', waypoints: waypoints() };
-        const node = def.render(ctx({}, { element: el, route: route([], 'autonomous', { mission: true }) }));
+        const node = def.render(ctx({}, { element: el, route: route([], 'autonomous', { mission: true, inControl: true }) }));
         await settle();
         const bar = walk(node, (n) => /bowire-control-map-route-bar/.test(n.className || ''))[0];
 
         assert.deepEqual(walk(bar, (n) => n.tagName === 'BUTTON' && !n.hidden).map((b) => b.textContent), [t('control.route.abort')]);
+    });
+
+    it('watching, a mission the target flies on its own offers no abort (#1214)', async () => {
+        const { def } = load();
+        const el = { ...element, id: 'fly-map', waypoints: waypoints() };
+        const node = def.render(ctx({}, { element: el, route: route([], 'autonomous', { mission: true, inControl: false }) }));
+        await settle();
+        const bar = walk(node, (n) => /bowire-control-map-route-bar/.test(n.className || ''))[0];
+
+        assert.deepEqual(walk(bar, (n) => n.tagName === 'BUTTON' && !n.hidden).map((b) => b.textContent), []);
     });
 
     it('marks the waypoint being flown to', async () => {
