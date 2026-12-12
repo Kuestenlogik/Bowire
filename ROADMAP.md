@@ -12,12 +12,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**13/17 done** · 4 backlog
+**14/17 done** · 3 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
-| [1210](https://github.com/Kuestenlogik/Bowire/issues/1210) | Bowire | [Control panel: a mission that outlives the drive, where the device says so](#issue-kuestenlogik-bowire-1210) | ⬜ Backlog |  |
 | [1211](https://github.com/Kuestenlogik/Bowire/issues/1211) | Bowire | [Control panel: one operator per target on a host](#issue-kuestenlogik-bowire-1211) | ⬜ Backlog |  |
 | [1212](https://github.com/Kuestenlogik/Bowire/issues/1212) | Bowire | [Workbench: focus mode](#issue-kuestenlogik-bowire-1212) | ⬜ Backlog |  |
 | [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
@@ -33,6 +32,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1207](https://github.com/Kuestenlogik/Bowire/issues/1207) | Bowire | [Control panel: fly the route — guidance in the drive session (#1190 slice 2)](#issue-kuestenlogik-bowire-1207) | ✅ Done |  |
 | [1208](https://github.com/Kuestenlogik/Bowire/issues/1208) | Bowire | [Control panel: a route as a mission where the target has one (#1190 slice 3)](#issue-kuestenlogik-bowire-1208) | ✅ Done |  |
 | [1209](https://github.com/Kuestenlogik/Bowire/issues/1209) | Bowire | [Control panel: prepare, watch, operate](#issue-kuestenlogik-bowire-1209) | ✅ Done |  |
+| [1210](https://github.com/Kuestenlogik/Bowire/issues/1210) | Bowire | [Control panel: a mission that outlives the drive, where the device says so](#issue-kuestenlogik-bowire-1210) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -171,10 +171,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 Seen on 2026-12-12 in the push gate for #1197 (clean clone, Release, Windows 11, .NET 10.0.16, xunit v3 in-process runner 4.0.4). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1199)
 
-#### <a id="issue-kuestenlogik-bowire-1210"></a>⬜ Backlog · [#1210](https://github.com/Kuestenlogik/Bowire/issues/1210) Control panel: a mission that outlives the drive, where the device says so
-
-Whether a mission flies on when the ground link goes is the device's capability. The plugin declares it in the preset; the core decides nothing. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md` (follow-ups). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1210)
-
 #### <a id="issue-kuestenlogik-bowire-1211"></a>⬜ Backlog · [#1211](https://github.com/Kuestenlogik/Bowire/issues/1211) Control panel: one operator per target on a host
 
 Watch invites a second person to look on from another browser, and nothing stops them arming too: two drive sessions would then steer one target. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md` (follow-ups). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1211)
@@ -234,6 +230,10 @@ Third slice of #1190: when a binding names a mission method, the route goes to t
 #### <a id="issue-kuestenlogik-bowire-1209"></a>✅ Done · [#1209](https://github.com/Kuestenlogik/Bowire/issues/1209) Control panel: prepare, watch, operate
 
 Operating is where the time goes, yet the server field, cockpit picker, Design and Arm stay in the rail's header all through a flight. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1209)
+
+#### <a id="issue-kuestenlogik-bowire-1210"></a>✅ Done · [#1210](https://github.com/Kuestenlogik/Bowire/issues/1210) Control panel: a mission that outlives the drive, where the device says so
+
+Whether a mission flies on when the ground link goes is the device's capability. The plugin declares it in the preset; the core decides nothing. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md` (follow-ups). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1210)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
