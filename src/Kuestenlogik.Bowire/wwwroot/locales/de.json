@@ -3912,6 +3912,8 @@
   "control.instrument.heading": "Kurskreisel",
   "control.instrument.speed": "Fahrtmesser",
   "control.instrument.verticalSpeed": "Variometer",
+  "control.instrument.map": "Karte",
+  "control.map.follow": "Mitführen",
   "control.gamepad": "Controller",
   "control.gamepadHint": "Ein Gamecontroller oder Joystick bewegt die Elemente wie die auf dem Bildschirm, solange das Pult scharf geschaltet ist. Der Browser zeigt einen Controller erst, nachdem einmal eine Taste darauf gedrückt wurde.",
   "control.noGamepad": "Kein Controller verbunden.",

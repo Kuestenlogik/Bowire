@@ -214,7 +214,7 @@ function bowireControlKindChoices() {
 function bowireControlRenderGallery() {
     var s = bowireControl;
     var cards = bowireControlKindChoices().map(function (choice) {
-        var sample = { id: 'gallery.' + choice.value, kind: choice.value, label: choice.label, orientation: 'horizontal' };
+        var sample = { id: 'gallery.' + choice.value, kind: choice.value, label: choice.label, orientation: 'horizontal', preview: true };
         return el('button', {
             id: 'bowire-control-gallery-' + choice.value, type: 'button', className: 'bowire-control-gallery-card',
             role: 'listitem', disabled: bowireControlLocked(),

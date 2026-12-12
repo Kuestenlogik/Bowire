@@ -360,7 +360,8 @@ function bowireControlInstrumentContext(element, def) {
         values[name] = reading.values ? reading.values[name] : undefined;
         feeds[name] = (s.feeds || []).find(function (f) { return f.element === element.id && f.value === name; }) || null;
     });
-    return { element: element, values: values, feeds: feeds, error: reading.error || '', ended: !!reading.ended, at: reading.at };
+    // preview: a gallery card, which an extension may draw as a sketch.
+    return { element: element, values: values, feeds: feeds, error: reading.error || '', ended: !!reading.ended, at: reading.at, preview: !!element.preview };
 }
 
 function bowireControlRenderInstrument(element) {

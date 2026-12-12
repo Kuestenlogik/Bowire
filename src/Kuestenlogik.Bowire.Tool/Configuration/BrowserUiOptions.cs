@@ -185,6 +185,13 @@ internal sealed class BrowserUiOptions
     public string? MapBasemap { get; set; }
 
     /// <summary>
+    /// Seconds of track the control panel's map keeps behind the vehicle,
+    /// bound from <c>Bowire:MapTrackSeconds</c>. See
+    /// <see cref="BowireOptions.MapTrackSeconds"/>.
+    /// </summary>
+    public double? MapTrackSeconds { get; set; }
+
+    /// <summary>
     /// True when the user (or config) locked discovery to a fixed URL
     /// list — the UI disables the URL input in that case, and the
     /// server-side endpoints refuse every target outside

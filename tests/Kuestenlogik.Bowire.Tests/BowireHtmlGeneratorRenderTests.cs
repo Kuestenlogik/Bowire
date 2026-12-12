@@ -224,6 +224,23 @@ public class BowireHtmlGeneratorRenderTests
     }
 
     [Fact]
+    public void GenerateIndexHtml_MapTrackSeconds_Unset_Is_Null()
+    {
+        // #1195: unset, the control panel's map keeps no track.
+        var html = BowireHtmlGenerator.GenerateIndexHtml(new BowireOptions(), BuildRequest());
+
+        Assert.Contains("mapTrackSeconds: null", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GenerateIndexHtml_MapTrackSeconds_Round_Trips_As_A_Number()
+    {
+        var html = BowireHtmlGenerator.GenerateIndexHtml(new BowireOptions { MapTrackSeconds = 90.5 }, BuildRequest());
+
+        Assert.Contains("mapTrackSeconds: 90.5", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GenerateIndexHtml_MapBasemap_Defaults_To_Null()
     {
         // Unset MapBasemap (the empty-state default) emits JSON null

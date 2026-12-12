@@ -311,6 +311,46 @@
     }
 
     /**
+     * The MapLibre style for a basemap spec from bowireMapBasemapSpec():
+     * the style URL itself, a raster style around a tile URL, or the blank
+     * offline style. Shared by the viewer and the control panel's map.
+     */
+    function bowireMapStyle(basemap, themeMode) {
+        if (basemap.kind === 'styleUrl') {
+            // MapLibre accepts a style URL directly — that's the path
+            // for demotiles and other style.json-shaped basemaps. The
+            // map constructor fetches it and wires glyphs/sprite if
+            // the style declares them.
+            return basemap.url;
+        } else if (basemap.kind === 'raster') {
+            // Self-built raster style for a single tile URL. Custom
+            // mapserver setups and the OSM alias both land here.
+            // glyphs/sprite stay omitted because the workbench's
+            // pin-rendering doesn't use them — adding either would
+            // silently widen the egress surface.
+            return {
+                version: 8,
+                sources: {
+                    'bowire-tiles': {
+                        type: 'raster',
+                        tiles: [basemap.url],
+                        tileSize: 256,
+                        attribution: basemap.attribution || ''
+                    }
+                },
+                layers: [{
+                    id: 'bowire-tiles-layer',
+                    type: 'raster',
+                    source: 'bowire-tiles'
+                }]
+            };
+        } else {
+            // `mapBasemap: 'none'` — true offline fallback.
+            return bowireMapBlankStyle(themeMode);
+        }
+    }
+
+    /**
      * Walk a JSON value down a (limited) JSONPath expression. The path
      * shapes the extension framework emits look like `$.position.lat`
      * or `$.items[0].lat` — enough to round-trip the auto-detector
@@ -1242,39 +1282,7 @@
         var overlay = bowireMapOverlayPalette(ctx.theme);
 
         var basemap = bowireMapBasemapSpec();
-        var style;
-        if (basemap.kind === 'styleUrl') {
-            // MapLibre accepts a style URL directly — that's the path
-            // for demotiles and other style.json-shaped basemaps. The
-            // map constructor fetches it and wires glyphs/sprite if
-            // the style declares them.
-            style = basemap.url;
-        } else if (basemap.kind === 'raster') {
-            // Self-built raster style for a single tile URL. Custom
-            // mapserver setups and the OSM alias both land here.
-            // glyphs/sprite stay omitted because the workbench's
-            // pin-rendering doesn't use them — adding either would
-            // silently widen the egress surface.
-            style = {
-                version: 8,
-                sources: {
-                    'bowire-tiles': {
-                        type: 'raster',
-                        tiles: [basemap.url],
-                        tileSize: 256,
-                        attribution: basemap.attribution || ''
-                    }
-                },
-                layers: [{
-                    id: 'bowire-tiles-layer',
-                    type: 'raster',
-                    source: 'bowire-tiles'
-                }]
-            };
-        } else {
-            // `mapBasemap: 'none'` — true offline fallback.
-            style = bowireMapBlankStyle(ctx.theme && ctx.theme.mode);
-        }
+        var style = bowireMapStyle(basemap, ctx.theme && ctx.theme.mode);
 
         var map = new maplibregl.Map({
             container: container,
@@ -4365,6 +4373,217 @@
             }
         });
     }
+
+    // ---------------------------------------------------------------
+    // #1195 — the vehicle on a map, as a control panel element.
+    //
+    // Registered with the control panel through the element-kind
+    // extension point (#1193): `kuestenlogik.map` takes a latitude, a
+    // longitude and, optionally, a heading, each from a feed. The map
+    // is the same MapLibre the viewer uses, on the configured basemap;
+    // the vehicle is an HTML marker (no glyphs, no sprites) and its
+    // track a line layer, so the offline lockdown holds. The track
+    // keeps `Bowire:MapTrackSeconds` of positions; unset, there is none.
+    // ---------------------------------------------------------------
+
+    /** How close the map comes to the vehicle on its first position. */
+    var BOWIRE_CONTROL_MAP_ZOOM = 16;
+
+    /** One map per cockpit element, so the panel drawing again keeps it. */
+    var bowireControlMaps = {};
+
+    /** Seconds of track to keep, from the host's configuration; 0 for none. */
+    function bowireControlMapTrackMs() {
+        var cfg = window.__BOWIRE_CONFIG__ || {};
+        var seconds = Number(cfg.mapTrackSeconds);
+        return isFinite(seconds) && seconds > 0 ? seconds * 1000 : 0;
+    }
+
+    function bowireControlMapFinite(v) {
+        return typeof v === 'number' && isFinite(v);
+    }
+
+    /**
+     * Fold a reading into the element's state: the position and heading
+     * shown, whether the vehicle is off, and the track trimmed to its
+     * length. Pure, so the timing rules are tested without a map.
+     */
+    function bowireControlMapStep(state, ctx, trackMs) {
+        var v = ctx.values || {};
+        var has = bowireControlMapFinite(v.latitude) && bowireControlMapFinite(v.longitude);
+        state.off = !has || !!ctx.error || !!ctx.ended;
+        if (!has) return state;
+        state.position = [v.longitude, v.latitude];
+        if (bowireControlMapFinite(v.heading)) state.heading = v.heading;
+        var at = bowireControlMapFinite(ctx.at) ? ctx.at : Date.now();
+        if (trackMs > 0) {
+            var last = state.track[state.track.length - 1];
+            if (!last || last.at !== at) state.track.push({ at: at, position: state.position });
+            while (state.track.length && at - state.track[0].at > trackMs) state.track.shift();
+        } else {
+            state.track = [];
+        }
+        return state;
+    }
+
+    function bowireControlMapTrackData(state) {
+        return {
+            type: 'Feature', properties: {},
+            geometry: { type: 'LineString', coordinates: state.track.map(function (p) { return p.position; }) }
+        };
+    }
+
+    /** Move the map's parts to the element's state; a no-op until the map has loaded. */
+    function bowireControlMapShow(node) {
+        var cm = node.__bowireControlMap;
+        if (!cm || !cm.map || !cm.loaded) return;
+        var state = cm.state;
+        var source = cm.map.getSource('bowire-control-map-track');
+        if (source) source.setData(bowireControlMapTrackData(state));
+        cm.vehicle.classList.toggle('bowire-control-map-off', state.off);
+        if (!state.position) return;
+        cm.marker.setLngLat(state.position).setRotation(state.heading || 0);
+        if (!cm.markerAdded) { cm.marker.addTo(cm.map); cm.markerAdded = true; }
+        if (!cm.zoomedIn) {
+            // The map opens on the whole world when no position is known
+            // yet; the first fix brings the vehicle close. After that the
+            // zoom is the user's.
+            cm.zoomedIn = true;
+            cm.map.jumpTo({ center: state.position, zoom: BOWIRE_CONTROL_MAP_ZOOM });
+        } else if (cm.follow) {
+            cm.map.jumpTo({ center: state.position });
+        }
+    }
+
+    function bowireControlMapCreate(node, maplibregl) {
+        var cm = node.__bowireControlMap;
+        var mode = document.documentElement && document.documentElement.getAttribute
+            ? document.documentElement.getAttribute('data-theme') : null;
+        var basemap = bowireMapBasemapSpec();
+        var map = new maplibregl.Map({
+            container: cm.canvas,
+            style: bowireMapStyle(basemap, mode === 'light' ? 'light' : 'dark'),
+            center: [0, 0],
+            zoom: 1,
+            attributionControl: basemap.kind !== 'blank' ? { compact: true } : false
+        });
+        map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+        cm.map = map;
+        cm.vehicle = document.createElement('div');
+        cm.vehicle.className = 'bowire-control-map-vehicle bowire-control-map-off';
+        cm.marker = new maplibregl.Marker({ element: cm.vehicle, rotationAlignment: 'map' });
+        map.on('dragstart', function () {
+            cm.follow = false;
+            cm.followButton.hidden = false;
+        });
+        map.on('load', function () {
+            map.addSource('bowire-control-map-track', { type: 'geojson', data: bowireControlMapTrackData(cm.state) });
+            map.addLayer({
+                id: 'bowire-control-map-track-line',
+                type: 'line',
+                source: 'bowire-control-map-track',
+                paint: { 'line-color': '#f59e0b', 'line-width': 2 }
+            });
+            cm.loaded = true;
+            bowireControlMapShow(node);
+        });
+    }
+
+    /** The control panel map's look, once per page. */
+    function bowireControlMapInjectStyles() {
+        var styleId = 'bowire-control-map-styles';
+        if (document.getElementById(styleId)) return;
+        var css = [
+            '.bowire-control-map{position:relative;width:360px;height:260px;border-radius:12px;overflow:hidden;', // i18n-exempt: CSS
+            'border:1px solid var(--bowire-border-subtle);background:var(--bowire-bg-elevated);}', // i18n-exempt: CSS
+            // MapLibre makes its container position:relative, so the size is set outright.
+            '.bowire-control-map-canvas{position:absolute;left:0;top:0;width:100%;height:100%;}', // i18n-exempt: CSS
+            '.bowire-control-map-vehicle{width:22px;height:26px;background:var(--bowire-accent, #4f46e5);', // i18n-exempt: CSS
+            'clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%);filter:drop-shadow(0 1px 2px rgba(0,0,0,0.5));}', // i18n-exempt: CSS
+            '.bowire-control-map-vehicle.bowire-control-map-off{background:#8a8f98;opacity:0.6;}', // i18n-exempt: CSS
+            '.bowire-control-map-preview{display:flex;align-items:center;justify-content:center;', // i18n-exempt: CSS
+            'background:repeating-linear-gradient(0deg,transparent 0 29px,var(--bowire-border-subtle) 29px 30px),', // i18n-exempt: CSS
+            'repeating-linear-gradient(90deg,transparent 0 29px,var(--bowire-border-subtle) 29px 30px),var(--bowire-bg-elevated);}', // i18n-exempt: CSS
+            '.bowire-control-map-follow{position:absolute;left:8px;bottom:8px;z-index:2;padding:4px 10px;', // i18n-exempt: CSS
+            'border-radius:6px;border:1px solid var(--bowire-border-subtle);background:var(--bowire-bg-elevated);', // i18n-exempt: CSS
+            'color:var(--bowire-text-primary);font:12px system-ui,sans-serif;cursor:pointer;}', // i18n-exempt: CSS
+            '.bowire-control-map-follow[hidden]{display:none;}' // i18n-exempt: CSS
+        ].join('');
+        var tag = document.createElement('style');
+        tag.id = styleId;
+        tag.textContent = css;
+        document.head.appendChild(tag);
+    }
+
+    function bowireControlMapRender(ctx) {
+        var id = ctx.element && ctx.element.id;
+        if (!ctx.preview && id && bowireControlMaps[id]) return bowireControlMaps[id];
+
+        var node = document.createElement('div');
+        node.className = 'bowire-control-map';
+        node.setAttribute('role', 'img');
+        node.setAttribute('aria-label', t('control.instrument.map'));
+        if (ctx.preview) {
+            // The gallery's card: a sketch, without loading MapLibre.
+            node.classList.add('bowire-control-map-preview');
+            var sketch = document.createElement('div');
+            sketch.className = 'bowire-control-map-vehicle';
+            node.appendChild(sketch);
+            return node;
+        }
+
+        var canvas = document.createElement('div');
+        canvas.className = 'bowire-control-map-canvas';
+        node.appendChild(canvas);
+        var followButton = document.createElement('button');
+        followButton.type = 'button';
+        followButton.className = 'bowire-control-map-follow';
+        followButton.textContent = t('control.map.follow');
+        followButton.hidden = true;
+        node.appendChild(followButton);
+
+        var cm = {
+            canvas: canvas, followButton: followButton, follow: true,
+            map: null, loaded: false, marker: null, markerAdded: false, vehicle: null, zoomedIn: false,
+            state: { position: null, heading: 0, off: true, track: [] }
+        };
+        node.__bowireControlMap = cm;
+        followButton.addEventListener('click', function () {
+            cm.follow = true;
+            followButton.hidden = true;
+            bowireControlMapShow(node);
+        });
+        bowireControlMapStep(cm.state, ctx, bowireControlMapTrackMs());
+        if (id) bowireControlMaps[id] = node;
+
+        bowireLoadMapLibre().then(function (maplibregl) {
+            bowireControlMapCreate(node, maplibregl);
+        }, function (e) {
+            console.warn('[bowire-map] failed to load MapLibre for the control panel:', e);
+            canvas.textContent = t('map.unavailable');
+        });
+        return node;
+    }
+
+    function bowireControlMapUpdate(node, ctx) {
+        var cm = node && node.__bowireControlMap;
+        if (!cm) return;
+        bowireControlMapStep(cm.state, ctx, bowireControlMapTrackMs());
+        bowireControlMapShow(node);
+    }
+
+    (function () {
+        var api = window.BowireExtensions;
+        if (!api || typeof api.registerControlElement !== 'function') return;
+        bowireControlMapInjectStyles();
+        api.registerControlElement({
+            kind: 'kuestenlogik.map',
+            get label() { return t('control.instrument.map'); },
+            values: ['latitude', 'longitude', 'heading'],
+            render: bowireControlMapRender,
+            update: bowireControlMapUpdate
+        });
+    })();
 
     // ---------------------------------------------------------------
     // Register against the framework. Calls the internal register so

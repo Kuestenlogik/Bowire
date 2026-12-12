@@ -9,14 +9,8 @@ before Highlights drops into specifics.>
 
 ## Highlights
 
-### <Headline of the first major change> (#issue)
-
-<2-4 sentences. What changed, why it matters to the user, where to
-look in the docs / settings.>
-
-### <Headline of the second major change> (#issue)
-
-<...>
+### The vehicle on a map in the control panel (#1195)
+A cockpit can show the vehicle on a map, fed by a latitude, a longitude and a heading, like the flight instruments. The map follows the vehicle until the user pans, keeps a track of `Bowire:MapTrackSeconds`, and greys the vehicle out when its stream ends. It comes with `Kuestenlogik.Bowire.Map`; see [Control panel](../architecture/control-panel.md#the-vehicle-on-a-map).
 
 ## Breaking changes
 

@@ -124,7 +124,7 @@ A separate package because this is a *provisioning API*: an embedded desktop hos
 
 ### `Kuestenlogik.Bowire.Map`
 
-UI extension — adds the live-map widget to the workbench. Implements `IBowireUiExtension`. Ships separately because the MapLibre runtime (~870 KB of JS + CSS) doesn't belong in every install.
+UI extension — adds the live-map widget to the workbench, and the control panel's map element (`kuestenlogik.map`, #1195). Implements `IBowireUiExtension`. Ships separately because the MapLibre runtime (~870 KB of JS + CSS) doesn't belong in every install.
 
 ### `Kuestenlogik.Bowire.Sequence`
 

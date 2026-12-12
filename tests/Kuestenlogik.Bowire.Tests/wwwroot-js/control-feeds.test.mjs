@@ -339,6 +339,7 @@ test('an instrument of an extension is drawn by it, with every value it shows', 
     const deck = api.renderDeck();
     const drawn = findNode(deck, (n) => n.tag === 'svg');
     assert.ok(drawn, 'the extension draws the element');
+    assert.equal(drawn.ctx.preview, false, 'an element on the panel is not a preview');
     assert.deepEqual(Object.keys(drawn.ctx.values), ['roll', 'pitch']);
     assert.equal(drawn.ctx.values.roll, undefined, 'no value has come yet');
     assert.equal(drawn.ctx.element.id, 'att');
@@ -411,6 +412,7 @@ test('one button adds a control, from a gallery of every kind with a preview', (
     assert.ok(ids.includes('bowire-control-gallery-gauge'));
     assert.ok(ids.includes('bowire-control-gallery-test.attitude'), 'an extension\'s kind is offered with the built-in ones');
     assert.ok(kind.drawn.length > 0, 'the gallery draws a preview of the extension\'s instrument');
+    assert.ok(kind.drawn.every((ctx) => ctx.preview === true), 'a gallery card tells the extension it draws a preview');
     cards.find((c) => c.attrs.id === 'bowire-control-gallery-test.attitude').attrs.onClick();
     assert.equal(s.elements.length, before + 1);
     assert.equal(s.elements[s.elements.length - 1].kind, 'test.attitude');

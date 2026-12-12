@@ -33,6 +33,16 @@ public sealed class MapLibreExtensionTests
     }
 
     [Fact]
+    public void Declares_The_Map_As_A_Control_Panel_Element()
+    {
+        // #1195: the vehicle on a map, as a cockpit element fed by a
+        // latitude, a longitude and, optionally, a heading.
+        var kind = Assert.Single(((IBowireUiExtension)new MapLibreExtension()).ControlElements);
+        Assert.Equal("kuestenlogik.map", kind.Kind);
+        Assert.Equal(["latitude", "longitude", "heading"], kind.Values);
+    }
+
+    [Fact]
     public void Declares_Viewer_And_Editor_Capabilities()
     {
         var ext = new MapLibreExtension();

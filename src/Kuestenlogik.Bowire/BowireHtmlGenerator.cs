@@ -181,6 +181,10 @@ internal static class BowireHtmlGenerator
         var mapBasemap = string.IsNullOrEmpty(options.MapBasemap)
             ? "null"
             : "\"" + EscapeJs(options.MapBasemap) + "\"";
+        // #1195 — the control panel map's track length, a number or null.
+        var mapTrackSeconds = options.MapTrackSeconds is { } seconds && double.IsFinite(seconds) && seconds > 0
+            ? seconds.ToString("R", System.Globalization.CultureInfo.InvariantCulture)
+            : "null";
 
         // Build the serverUrls JSON array. Merge in the legacy single ServerUrl if
         // it isn't already in the list, so existing setups keep working unchanged.
@@ -257,6 +261,7 @@ internal static class BowireHtmlGenerator
                            // Names the workspace an embedded first run seeds.
                            hostName: "{{hostName}}",
                            mapBasemap: {{mapBasemap}},
+                           mapTrackSeconds: {{mapTrackSeconds}},
                            scriptLimits: {{scriptLimits}},
                            logoIcon: "{{FaviconDataUrl.Value}}",
                            logoIconMono: "{{FaviconMonoDataUrl.Value}}",

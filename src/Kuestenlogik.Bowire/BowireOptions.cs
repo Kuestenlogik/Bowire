@@ -297,6 +297,14 @@ public sealed class BowireOptions
     public string? MapBasemap { get; set; }
 
     /// <summary>
+    /// Seconds of track the control panel's map keeps behind the vehicle
+    /// (#1195). Read from <c>Bowire:MapTrackSeconds</c>; flows out to the JS
+    /// bundle as <c>window.__BOWIRE_CONFIG__.mapTrackSeconds</c>. Unset, the
+    /// map shows the vehicle without a track.
+    /// </summary>
+    public double? MapTrackSeconds { get; set; }
+
+    /// <summary>
     /// Registers this Bowire with a central Bowire hub (#128). Off until
     /// <see cref="AgentHub.BowireAgentOptions.HubUrl"/> is set here or as
     /// <c>Bowire:Agent:HubUrl</c>.

@@ -3914,6 +3914,8 @@
   "control.instrument.heading": "Heading indicator",
   "control.instrument.speed": "Speed indicator",
   "control.instrument.verticalSpeed": "Vertical speed indicator",
+  "control.instrument.map": "Map",
+  "control.map.follow": "Follow",
   "control.gamepad": "Controller",
   "control.gamepadHint": "A game controller or joystick moves the elements while the panel is armed, as the on-screen ones would. The browser shows a controller once a button on it was pressed.",
   "control.noGamepad": "No controller connected.",

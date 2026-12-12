@@ -97,7 +97,7 @@ BowireExtensions.registerControlElement({
 });
 ```
 
-`ctx` holds the `element`, its `values` by name (`undefined` until one arrives), the `feeds` behind them (for their unit and range), and `error` and `ended` when the stream failed or ended. `update` runs on every message; without it the panel draws the element again.
+`ctx` holds the `element`, its `values` by name (`undefined` until one arrives), the `feeds` behind them (for their unit and range), `error` and `ended` when the stream failed or ended, and `preview` when the gallery draws a card, where an element may show a sketch instead of loading what it needs. `update` runs on every message; without it the panel draws the element again.
 
 The host takes a cockpit element of such a kind only while an extension declares it: a save with an unknown kind is refused. A stored cockpit whose extension is gone still loads; its element shows that the extension is missing and keeps its feeds. Extension elements take no input, so no binding or controller mapping goes to them.
 
@@ -114,6 +114,15 @@ The host takes a cockpit element of such a kind only while an extension declares
 | `kuestenlogik.vertical-speed` — vertical speed indicator | `climb` (m/s) | `m/s` or `ft/min`; the feed's max ends the scale |
 
 Values arrive in SI units; the feed's unit picks what the instrument shows. An instrument without a value, or whose stream ended or failed, shows its off flag rather than a needle at rest. Positions alone feed the altimeter, the vertical speed indicator (a `rate`), the heading indicator (a `course`) and the speed indicator (a `ground_speed`).
+
+### The vehicle on a map
+
+`Kuestenlogik.Bowire.Map` adds `kuestenlogik.map` (#1195): the vehicle on a MapLibre map, from feeds for `latitude`, `longitude` and, optionally, `heading` in degrees from north (a `course` derived from the same positions will do). The map uses the configured basemap (`Bowire:MapBasemap`) and keeps the offline lockdown: the vehicle is an HTML marker and its track a line, with no glyphs or sprites.
+
+- The first position brings the map close to the vehicle; it follows the vehicle until the user pans, and 'Follow' takes it back.
+- The track keeps `Bowire:MapTrackSeconds` of positions. Unset, there is no track.
+- Without a position, or when the stream ended or failed, the vehicle is greyed out.
+- The panel drawing again keeps the map, its view and its track.
 
 ## Configuration
 

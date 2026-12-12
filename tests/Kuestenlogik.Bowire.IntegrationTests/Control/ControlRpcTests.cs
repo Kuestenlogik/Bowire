@@ -8,6 +8,7 @@ using Kuestenlogik.Bowire.Control;
 using Kuestenlogik.Bowire.Control.Instruments;
 using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Plugins;
+using Kuestenlogik.Bowire.Semantics.Extensions;
 
 namespace Kuestenlogik.Bowire.IntegrationTests.Control;
 
@@ -25,6 +26,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
     {
         _ = typeof(BowireControlServiceContribution).Assembly;
         _ = typeof(FlightInstrumentsExtension).Assembly;
+        _ = typeof(MapLibreExtension).Assembly;
         _root = Path.Combine(Path.GetTempPath(), $"control-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
         _host = await InvokeServiceTests.StartAsync(_plugin);
@@ -371,6 +373,32 @@ public sealed class ControlRpcTests : IAsyncLifetime
 
         var feeds = (await Cockpit("Drone")).GetProperty("feeds").EnumerateArray().ToList();
         Assert.Equal("rate", feeds[1].GetProperty("derive").GetString());
+    }
+
+    [Fact]
+    public async Task TheMap_IsAControlElementOfTheMapExtension()
+    {
+        // #1195: the vehicle on a map, from the Map package's own extension.
+        var catalogue = await GetJson("/api/ui/extensions");
+
+        var ext = catalogue.GetProperty("extensions").EnumerateArray()
+            .Single(e => e.GetProperty("id").GetString() == "kuestenlogik.maplibre");
+        var kind = Assert.Single(ext.GetProperty("controlElements").EnumerateArray());
+        Assert.Equal("kuestenlogik.map", kind.GetProperty("kind").GetString());
+        Assert.Equal(["latitude", "longitude", "heading"], kind.GetProperty("values").EnumerateArray().Select(v => v.GetString()));
+    }
+
+    [Fact]
+    public async Task SaveCockpit_KeepsAMapFedByAPositionAndItsCourse()
+    {
+        using (var saved = await Save(Document(0, elements: [.. RightStick, new { id = "map", kind = "kuestenlogik.map", label = "Map" }],
+            feeds: [ValueFeed("lat", "map", "latitude"), ValueFeed("lon", "map", "longitude"),
+                    ValueFeed("hdg", "map", "heading", "course", "Attitudes[0].Pitch")])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var feeds = (await Cockpit("Drone")).GetProperty("feeds").EnumerateArray().ToList();
+        Assert.Equal(["latitude", "longitude", "heading"], feeds.Select(f => f.GetProperty("value").GetString()));
+        Assert.Equal("course", feeds[2].GetProperty("derive").GetString());
     }
 
     [Fact]

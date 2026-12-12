@@ -847,6 +847,8 @@ internal static class BrowserUiHost
             // widget picks the operator-chosen basemap (osm / satellite /
             // demotiles / custom URL) instead of the bundled default.
             options.MapBasemap = ui.MapBasemap;
+            // Bowire:MapTrackSeconds — the control panel map's track (#1195).
+            options.MapTrackSeconds = ui.MapTrackSeconds;
             // Forward --auto-create-initial-workspace / Bowire:AutoCreate
             // InitialWorkspace. Null (the usual case) means "no host
             // stance" and the workbench falls back to the mode default,

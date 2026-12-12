@@ -53,6 +53,14 @@ public sealed class MapLibreExtension : IBowireUiExtension
     /// <inheritdoc/>
     public IReadOnlyList<string> Kinds { get; } = ["coordinate.wgs84"];
 
+    /// <summary>
+    /// #1195: the vehicle on a map, as a control panel element. Its
+    /// latitude, longitude and optional heading each come from a feed; the
+    /// bundle draws it through <c>BowireExtensions.registerControlElement</c>.
+    /// </summary>
+    public IReadOnlyList<Kuestenlogik.Bowire.Control.BowireControlElementKind> ControlElements { get; } =
+        [new("kuestenlogik.map", "Map", ["latitude", "longitude", "heading"])];
+
     /// <inheritdoc/>
     public ExtensionCapabilities Capabilities
         => ExtensionCapabilities.Viewer | ExtensionCapabilities.Editor;
