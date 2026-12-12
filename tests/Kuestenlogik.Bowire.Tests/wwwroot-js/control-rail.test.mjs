@@ -15,7 +15,7 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
-    ['el', 'render', 'fetch', 'config', 'bowireOpenDrive', 'workspaceParam', 'document', 'window', 'serverUrls'],
+    ['el', 'render', 'fetch', 'config', 'bowireOpenDrive', 'workspaceParam', 'document', 'window', 'serverUrls', 'sessionStorage', 'navigator'],
     js('control-deck.js') + '\n' + js('control-arrange.js') + '\n' + js('control-route.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + `
     function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
     function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
@@ -48,11 +48,12 @@ const load = compileFragment(
         fly: bowireControlFly,
         routeProblem: bowireControlRouteProblem,
         instrumentContext: bowireControlInstrumentContext,
+        reading: bowireControlReading,
     };
 `);
 
 // routes: (method, path) => body or undefined (then a 200 with a cockpit at revision 8).
-function rig(routes) {
+function rig(routes, extra) {
     const calls = { inputs: [], releases: 0, fetches: [] };
     const drive = {
         input: (id, v) => calls.inputs.push([id, v]),
@@ -61,7 +62,7 @@ function rig(routes) {
     };
     const api = load({
         el: (tag, attrs, ...children) => ({ tag, attrs: attrs || {}, children }),
-        render: () => {},
+        render: () => { calls.renders = (calls.renders || 0) + 1; },
         fetch: async (url, init) => {
             calls.fetches.push({ url, init });
             const method = (init && init.method) || 'GET';
@@ -75,6 +76,8 @@ function rig(routes) {
         document: { getElementById: () => null },
         window: { __bowireRailRenderers: {} },
         serverUrls: ['http://twin'],
+        sessionStorage: (extra && extra.sessionStorage) || undefined,
+        navigator: (extra && extra.navigator) || undefined,
     });
     return { api, calls, drive };
 }
@@ -546,14 +549,15 @@ function opened(api) {
     return s;
 }
 
-test('operating shows the deck and arming, and no configuration (#1202)', () => {
+test('outside designing, arming is offered and no configuration (#1202, #1209)', () => {
     const { api } = rig();
-    opened(api);
+    const s = opened(api);
 
-    const main = api.renderMain();
-
+    let main = api.renderMain();
     assert.ok(find(main, byId('bowire-control-arm')));
     assert.ok(find(main, byId('bowire-control-design')));
+    s.mode = 'watch';
+    main = api.renderMain();
     assert.ok(find(main, n => n.attrs && /bowire-control-deck/.test(n.attrs.className || '')));
     for (const id of ['bowire-control-add-element', 'bowire-control-add-binding', 'bowire-control-save', 'bowire-control-delete', 'bowire-control-default'])
         assert.equal(find(main, byId(id)), null, id + ' is not shown while operating');
@@ -598,12 +602,15 @@ test('arming is not offered while designing, and designing not while armed (#120
     s.designing = false;
     s.armed = true;
     s.drive = {};
-    assert.equal(find(api.renderMain(), byId('bowire-control-design')).attrs.disabled, 'disabled');
+    assert.equal(find(api.renderMain(), byId('bowire-control-design')), null, 'armed, designing is not even shown (#1209)');
 });
 
 // #1203 — controls that belong together sit together: a group is a framed
 // section titled by its name; inside, placed rows come first, then the rest.
-const deckOf = (api) => find(api.renderMain(), n => n.attrs && /bowire-control-deck/.test(n.attrs.className || ''));
+const deckOf = (api) => {
+    api.state().mode = 'watch'; // #1209: the deck is drawn from watch on
+    return find(api.renderMain(), n => n.attrs && /bowire-control-deck/.test(n.attrs.className || ''));
+};
 const children = (n) => (n.children || []).flat(Infinity).filter(c => c && typeof c === 'object');
 const idsIn = (node) => {
     const out = [];
@@ -728,7 +735,7 @@ test('designing, the whole element takes a drop, not only its grip (#1206)', () 
 });
 
 // A rig whose drives are separate objects that keep their handlers, as the real client does.
-function drives() {
+function drives(doc, extra) {
     const opened = [];
     const api = load({
         el: (tag, attrs, ...children) => ({ tag, attrs: attrs || {}, children }),
@@ -742,9 +749,11 @@ function drives() {
             return d;
         },
         workspaceParam: () => '?workspaceId=ws-1',
-        document: { getElementById: () => null },
+        document: Object.assign({ getElementById: () => null }, doc || {}),
         window: { __bowireRailRenderers: {} },
         serverUrls: ['http://twin'],
+        sessionStorage: (extra && extra.sessionStorage) || undefined,
+        navigator: (extra && extra.navigator) || undefined,
     });
     const s = api.state();
     s.serverUrl = 'http://twin';
@@ -891,9 +900,217 @@ test('a route flown as a mission goes with its mission, without guidance or posi
     assert.equal(flown[0].guidance, undefined);
     assert.equal(flown[0].latitude, undefined);
 
+    s.armed = false; // designing happens disarmed, in prepare
+    s.drive = null;
     s.designing = true;
     s.designTab = 'route';
     const tree = api.renderMain();
     assert.ok(find(tree, n => n.attrs && n.attrs.className === 'bowire-control-guide-mission'), 'the tab says the target flies it');
     assert.equal(find(tree, n => n.attrs && n.attrs.id === 'bowire-control-guide-map'), null, 'and offers no guidance for it');
+});
+
+// #1209 — the rail in three states: prepare (picking and checking, no deck),
+// watch (the deck, nothing sent) and operate (armed: the deck, a slim bar
+// with disarm). Every way out of operate lands in watch with the reason.
+const deckIn = (main) => find(main, n => n.attrs && /bowire-control-deck/.test(n.attrs.className || ''));
+const barIn = (main) => find(main, n => n.attrs && /bowire-control-statebar/.test(n.attrs.className || ''));
+const textOf = (node) => JSON.stringify(node);
+
+test('the rail opens in prepare: the cockpit, design, watch and arm, no deck (#1209)', () => {
+    const { api } = rig();
+    const s = opened(api);
+
+    const main = api.renderMain();
+
+    assert.equal(s.mode, 'prepare');
+    for (const id of ['bowire-control-design', 'bowire-control-watch', 'bowire-control-arm'])
+        assert.ok(find(main, byId(id)), id);
+    assert.ok(find(main, n => n.attrs && /bowire-control-preset/.test(n.attrs.className || '')), 'the cockpit picker');
+    assert.equal(deckIn(main), null, 'no deck while preparing');
+    assert.ok(find(main, n => n.attrs && /bowire-control-checklist/.test(n.attrs.className || '')), 'a checklist');
+});
+
+test('watch shows the deck under a slim bar with arm and back, and nothing to pick or design (#1209)', () => {
+    const { api } = rig();
+    const s = opened(api);
+
+    find(api.renderMain(), byId('bowire-control-watch')).attrs.onClick();
+    const main = api.renderMain();
+
+    assert.equal(s.mode, 'watch');
+    assert.ok(deckIn(main));
+    const bar = barIn(main);
+    assert.ok(bar, 'a slim bar');
+    assert.equal(bar.attrs.role, 'status');
+    assert.equal(bar.attrs['aria-live'], 'polite');
+    assert.match(textOf(bar), new RegExp(t('control.state.watching')));
+    assert.ok(find(bar, byId('bowire-control-arm')));
+    for (const id of ['bowire-control-design'])
+        assert.equal(find(main, byId(id)), null, id + ' is not shown while watching');
+    assert.equal(find(main, n => n.attrs && /bowire-control-preset/.test(n.attrs.className || '')), null);
+
+    find(bar, byId('bowire-control-back')).attrs.onClick();
+    assert.equal(s.mode, 'prepare');
+});
+
+test('operating shows the deck under a bar with disarm only: no back, no picking, no designing (#1209)', () => {
+    const { api, s, opened: drv } = drives();
+    s.loaded = true;
+    api.arm();
+    drv[0].handlers.onOpened({});
+
+    const main = api.renderMain();
+
+    assert.ok(deckIn(main));
+    const bar = barIn(main);
+    assert.match(textOf(bar), new RegExp(t('control.state.armed')));
+    assert.ok(find(bar, byId('bowire-control-disarm')));
+    for (const id of ['bowire-control-back', 'bowire-control-design', 'bowire-control-watch', 'bowire-control-arm'])
+        assert.equal(find(main, byId(id)), null, id + ' is not shown while armed');
+});
+
+test('disarming, a dead man or a lost drive land in watch with the reason, never in prepare (#1209)', () => {
+    const { api, s, opened: drv } = drives();
+    s.loaded = true;
+
+    api.arm();
+    drv[0].handlers.onOpened({});
+    api.disarm();
+    assert.equal(s.mode, 'watch');
+
+    api.arm();
+    drv[1].handlers.onOpened({});
+    drv[1].handlers.onNeutralised('dead_man');
+    assert.equal(s.mode, 'watch');
+    assert.match(textOf(barIn(api.renderMain())), new RegExp(t('control.neutralised.deadMan')));
+
+    api.arm();
+    drv[1].handlers.onOpened({});
+    drv[1].handlers.onLost();
+    assert.equal(s.mode, 'watch');
+    assert.match(textOf(barIn(api.renderMain())), new RegExp(t('control.lost')));
+});
+
+test('arming puts every stick and lever at its neutral, latching ones too; steppers and toggles keep their state (#1209)', () => {
+    const { api, s, opened: drv } = drives();
+    s.elements.push(element('zoom', 'stepper'), element('light', 'toggle'));
+    s.bindings.push(bind('pan2', 'hold.y', { neutral: -0.5, deadMan: false }), bind('zoom', 'zoom', { min: 0, max: 7, deadMan: false }),
+        bind('light', 'light', { min: 0, max: 1, deadMan: false }));
+    s.values = { left: { x: 0.4, y: 0.2 }, thr: 0.7, hold: { x: -0.4, y: 0.9 }, zoom: 3, light: true };
+
+    api.arm();
+    drv[0].handlers.onOpened({});
+
+    assert.deepEqual(s.values.left, { x: 0, y: 0 });
+    assert.equal(s.values.thr, 0);
+    assert.deepEqual(s.values.hold, { x: 0.5, y: -0.5 }, 'a latching stick at the neutral of its bindings');
+    assert.equal(s.values.zoom, 3, 'a stepper mirrors the target and keeps its state');
+    assert.equal(s.values.light, true);
+});
+
+test('Esc disarms an armed panel wherever the focus is; disarmed, it does nothing (#1209)', () => {
+    const listeners = {};
+    const { api, s, opened: drv } = drives({ addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); } });
+    s.loaded = true;
+    api.renderMain();
+    const key = (k) => { const ev = { key: k, prevented: false, preventDefault() { ev.prevented = true; } }; (listeners.keydown || []).forEach((fn) => fn(ev)); return ev; };
+
+    assert.equal(key('Escape').prevented, false, 'disarmed: Esc is left to the page');
+    api.arm();
+    drv[0].handlers.onOpened({});
+    api.renderMain();
+    const ev = key('Escape');
+
+    assert.equal(s.armed, false);
+    assert.equal(drv[0].closed, true);
+    assert.equal(ev.prevented, true);
+    assert.equal(s.mode, 'watch');
+    assert.equal((listeners.keydown || []).length, 1, 'one listener, however often the rail is drawn');
+});
+
+test('a reload of a page that watched a cockpit opens that cockpit in watch, never armed (#1209)', async () => {
+    const store = { 'bowire.control.watching': 'cockpit:Drone' };
+    const sessionStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+    const { api } = rig(async (method, path) => {
+        if (path === '/presets') return { presets: [] };
+        if (path === '/cockpits') return { cockpits: [{ name: 'Drone', revision: 2 }, { name: 'Other', revision: 1 }] };
+        if (path === '/default') return { cockpit: 'Other' };
+        if (path.startsWith('/cockpits/')) return { name: decodeURIComponent(path.slice(10)), revision: 2, elements: [], bindings: [bind('roll', 'left.x')] };
+        return undefined;
+    }, { sessionStorage });
+
+    await api.load();
+    const s = api.state();
+
+    assert.equal(s.cockpit, 'Drone');
+    assert.equal(s.mode, 'watch');
+    assert.equal(s.armed, false);
+
+    find(barIn(api.renderMain()), byId('bowire-control-back')).attrs.onClick();
+    assert.equal(store['bowire.control.watching'], undefined, 'back in prepare, a reload opens prepare');
+});
+
+test('prepare says what is ready, and why arming is not (#1209)', () => {
+    const { api } = rig();
+    const s = opened(api);
+    s.feeds = [{ id: 'alt', element: 'left', value: 'altitude', service: 'S', method: 'M', request: '{}', valuePath: 'A' },
+        { id: 'lat', element: 'left', value: 'latitude', service: 'S', method: 'M', request: '{}', valuePath: 'L' }];
+    api.renderMain(); // the feeds start, and start with no readings
+    s.readings = { left: { values: { altitude: 120 } } };
+
+    let list = find(api.renderMain(), n => n.attrs && /bowire-control-checklist/.test(n.attrs.className || ''));
+    assert.match(textOf(list), new RegExp(t('control.check.feeds', { n: 1, m: 2 })));
+    assert.match(textOf(list), new RegExp(t('control.check.noPosition')));
+
+    s.bindings = [];
+    const main = api.renderMain();
+    assert.equal(find(main, byId('bowire-control-arm')).attrs.disabled, 'disabled');
+    assert.match(textOf(find(main, n => n.attrs && /bowire-control-checklist/.test(n.attrs.className || ''))), new RegExp(t('control.check.noBindings')));
+});
+
+test('operating keeps the screen awake, and lets go of it when disarmed (#1209)', async () => {
+    const locks = [];
+    const navigator = { wakeLock: { request: async (type) => { const l = { type, released: false, release: async () => { l.released = true; } }; locks.push(l); return l; } } };
+    const { api, s, opened: drv } = drives({}, { navigator });
+
+    api.arm();
+    drv[0].handlers.onOpened({});
+    await Promise.resolve();
+    await Promise.resolve();
+
+    assert.equal(locks.length, 1);
+    assert.equal(locks[0].type, 'screen');
+    api.disarm();
+    await Promise.resolve();
+    assert.equal(locks[0].released, true);
+    assert.equal(s.armed, false);
+});
+
+test('preparing, the first value of a feed redraws the checklist; later values do not (#1209)', () => {
+    const { api, calls } = rig();
+    const s = opened(api);
+    const feed = { id: 'alt', element: 'left', value: 'altitude', service: 'S', method: 'M', request: '{}', valuePath: 'A' };
+    s.feeds = [feed];
+    api.renderMain();
+    const before = calls.renders || 0;
+
+    api.reading(feed, { data: '{"A":120}', receivedAt: '2026-12-12T20:00:00Z' });
+    api.reading(feed, { data: '{"A":121}', receivedAt: '2026-12-12T20:00:01Z' });
+
+    assert.equal((calls.renders || 0) - before, 1);
+});
+
+test("the bar names what is open: a preset by its name, not the name field's (#1209)", () => {
+    const { api } = rig();
+    const s = api.state();
+    s.loaded = true;
+    s.name = 'Old cockpit';
+    s.presets = [{ pluginId: 'p', id: 'drone', displayName: 'Drone preset', elements: [element('left', 'stick_spring')], bindings: [bind('roll', 'left.x')] }];
+    api.usePreset(s.presets[0]);
+    s.mode = 'watch';
+
+    const bar = barIn(api.renderMain());
+
+    assert.match(textOf(bar), /Drone preset/);
+    assert.doesNotMatch(textOf(bar), /Old cockpit/);
 });

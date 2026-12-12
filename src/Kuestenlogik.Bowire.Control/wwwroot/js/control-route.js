@@ -83,6 +83,13 @@ function bowireControlRouteCommand(command) {
     if (drive && typeof drive[command] === 'function') drive[command]();
 }
 
+/** #1209 — the state bar's line on a route being flown, or '' when none is. */
+function bowireControlRouteSummary() {
+    var routes = bowireControl.routes || {};
+    var id = Object.keys(routes).find(function (k) { return routes[k] && (routes[k].state === 'flying' || routes[k].state === 'paused'); });
+    return id ? bowireControlRouteText(routes[id]) : '';
+}
+
 /** What the drive last said of an element's route. */
 function bowireControlRouteReported(route) {
     var s = bowireControl;

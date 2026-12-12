@@ -4,7 +4,9 @@
 // #1185, #1186 — the control rail: which cockpit is open (a saved one, a
 // plugin preset, empty), saving, renaming and deleting cockpits, the default
 // the rail opens with, and arming the drive. Nothing is sent until the panel
-// is armed. The deck (control-deck.js) draws the elements and sends their
+// is armed. #1209 — the rail is in one of three states: prepare (picking,
+// checking, designing; no deck), watch (the deck, nothing sent) and operate
+// (armed). Every way out of operate lands in watch. The deck (control-deck.js) draws the elements and sends their
 // values; control-config.js edits elements and bindings.
 
 var bowireControl = {
@@ -34,7 +36,7 @@ var bowireControl = {
     // controller in use (null: the first connected one), the running frame
     // request, and per element what was last read and whether it holds it.
     gamepad: [],
-    pad: { index: null, frame: 0, seen: false, last: {}, down: {}, held: {}, base: {} },
+    pad: { index: null, frame: 0, seen: false, last: {}, down: {}, held: {}, base: {}, gate: {}, wasArmed: false },
     serverUrl: '',
     drive: null,
     armed: false,
@@ -62,7 +64,92 @@ var bowireControl = {
     // side panel, one tab at a time: 'elements', 'bindings', 'feeds' or 'gamepad'.
     designing: false,
     designTab: 'elements',
+    // #1209 — 'prepare' or 'watch'; armed, the rail operates whatever this says.
+    mode: 'prepare',
+    // The screen wake lock while operating: a lock, 'pending' while asked for, or null.
+    wake: null,
+    // Whether the rail listens for its emergency key.
+    keys: false,
 };
+
+var BOWIRE_CONTROL_WATCHING_KEY = 'bowire.control.watching'; // i18n-exempt: a storage key
+
+/** #1209 — the state the rail is in: 'prepare', 'watch' or 'operate'. */
+function bowireControlStage() {
+    var s = bowireControl;
+    return s.armed ? 'operate' : s.mode === 'watch' ? 'watch' : 'prepare';
+}
+
+/** Remember the cockpit being watched or flown, so a reload opens it in watch; '' forgets it. */
+function bowireControlRemember(source) {
+    try {
+        if (typeof sessionStorage === 'undefined' || !sessionStorage) return;
+        if (source) sessionStorage.setItem(BOWIRE_CONTROL_WATCHING_KEY, source);
+        else sessionStorage.removeItem(BOWIRE_CONTROL_WATCHING_KEY);
+    } catch (e) { /* storage refused: a reload opens prepare */ }
+}
+
+function bowireControlRemembered() {
+    try {
+        return typeof sessionStorage !== 'undefined' && sessionStorage ? sessionStorage.getItem(BOWIRE_CONTROL_WATCHING_KEY) : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function bowireControlWatch() {
+    var s = bowireControl;
+    s.mode = 'watch';
+    s.designing = false;
+    bowireControlRemember(s.source);
+    render();
+}
+
+function bowireControlBack() {
+    var s = bowireControl;
+    if (s.armed || s.opening) return;
+    s.mode = 'prepare';
+    bowireControlRemember('');
+    render();
+}
+
+/** Operating keeps the screen awake where the browser can; anything else lets go of it. */
+function bowireControlWake(on) {
+    var s = bowireControl;
+    if (!on) {
+        var lock = s.wake;
+        s.wake = null;
+        if (lock && lock !== 'pending' && typeof lock.release === 'function') lock.release().catch(function () {});
+        return;
+    }
+    if (s.wake || typeof navigator === 'undefined' || !navigator || !navigator.wakeLock) return;
+    s.wake = 'pending';
+    navigator.wakeLock.request('screen').then(function (got) {
+        if (s.wake === 'pending' && s.armed) s.wake = got;
+        else got.release().catch(function () {});
+    }, function () {
+        if (s.wake === 'pending') s.wake = null;
+    });
+}
+
+/** Esc disarms an armed panel wherever the focus is: stopping comes before anything else the key does. */
+function bowireControlKey(ev) {
+    var s = bowireControl;
+    if (ev.key !== 'Escape' || !(s.armed || s.drive)) return;
+    ev.preventDefault();
+    bowireControlDisarm();
+}
+
+/** Armed: every stick and lever stands at its neutral, the controller held where it is not. */
+function bowireControlArmed() {
+    var s = bowireControl;
+    s.armed = true;
+    s.mode = 'watch';
+    s.held = {};
+    bowireControlArmNeutral();
+    bowireControlRemember(s.source);
+    bowireControlWake(true);
+}
 
 var BOWIRE_CONTROL_DESIGN_TABS = ['elements', 'bindings', 'feeds', 'gamepad', 'route'];
 
@@ -227,7 +314,13 @@ async function bowireControlLoad() {
         s.cockpits = cockpits;
         var chosen = await bowireControlFetch('/default');
         s.defaultChoice = chosen.cockpit ? { cockpit: chosen.cockpit } : chosen.preset ? { preset: chosen.preset } : {};
+        // #1209 — a reload of a page that watched or flew a cockpit opens it in watch, never armed.
+        var remembered = bowireControlRemembered();
         if (ticket !== s.choice) { /* the user picked something first */ }
+        else if (remembered && bowireControlChoices().some(function (c) { return c.value === remembered; })) {
+            await bowireControlPick(remembered);
+            s.mode = 'watch';
+        }
         else if (s.defaultChoice.cockpit) await bowireControlOpen(s.defaultChoice.cockpit, ticket);
         else if (s.defaultChoice.preset) await bowireControlPick(s.defaultChoice.preset);
     } catch (e) {
@@ -330,12 +423,15 @@ function bowireControlArm() {
     var s = bowireControl;
     if (s.drive) {
         s.drive.arm();
-        s.armed = true;
         s.note = '';
+        bowireControlArmed();
         render();
         return;
     }
     if (!s.bindings.length || s.opening) return;
+    // Arming shows the deck at once; however it ends, the rail stays there.
+    s.mode = 'watch';
+    s.designing = false;
     s.opening = true;
     s.error = '';
     s.note = '';
@@ -347,7 +443,7 @@ function bowireControlArm() {
             if (!mine()) return;
             s.opening = false;
             drive.arm();
-            s.armed = true;
+            bowireControlArmed();
             render();
         },
         onSent: function (m) {
@@ -362,7 +458,10 @@ function bowireControlArm() {
         },
         onNeutralised: function (cause) {
             if (!mine()) return;
-            if (cause !== 'release') s.armed = false;
+            if (cause !== 'release') {
+                s.armed = false;
+                bowireControlWake(false);
+            }
             bowireControlShowNeutral();
             s.note = t('control.neutralised.' + bowireControlCamel(cause));
             render();
@@ -387,6 +486,7 @@ function bowireControlEnded(error) {
     s.armed = false;
     s.opening = false;
     s.held = {};
+    bowireControlWake(false);
     if (error) s.error = error;
     render();
 }
@@ -400,7 +500,70 @@ function bowireControlDisarm() {
     s.armed = false;
     s.opening = false;
     s.held = {};
+    s.note = t('control.disarmed');
+    bowireControlWake(false);
     render();
+}
+
+/** #1209 — prepare: what is ready to fly, and why arming is not. */
+function bowireControlChecklist() {
+    var s = bowireControl;
+    var items = [];
+    function item(ok, text) { items.push({ ok: ok, text: text }); }
+    item(!!s.serverUrl, s.serverUrl ? t('control.check.connection', { url: s.serverUrl }) : t('control.check.noConnection'));
+    item(s.bindings.length > 0, s.bindings.length ? t('control.check.bindings', { n: s.bindings.length }) : t('control.check.noBindings'));
+    function has(f) {
+        var r = s.readings[f.element];
+        return !!r && (f.value ? !!r.values && r.values[f.value] !== undefined : r.value !== undefined);
+    }
+    if (s.feeds.length) item(s.feeds.every(has), t('control.check.feeds', { n: s.feeds.filter(has).length, m: s.feeds.length }));
+    var position = s.feeds.filter(function (f) { return f.value === 'latitude'; });
+    if (position.length) item(position.some(has), position.some(has) ? t('control.check.position') : t('control.check.noPosition'));
+    if (s.gamepad.length) {
+        var pad = typeof bowireControlPadInUse === 'function' ? bowireControlPadInUse() : null;
+        item(!!pad, pad ? t('control.check.controller', { name: pad.id }) : t('control.check.noController'));
+    }
+    return el('ul', { className: 'bowire-control-checklist', 'aria-label': t('control.check.title') }, items.map(function (i) {
+        return el('li', { className: i.ok ? 'bowire-control-check-ok' : 'bowire-control-check-open' }, [
+            el('span', { className: 'bowire-control-check-mark', 'aria-hidden': 'true' }, i.ok ? '\u2713' : '\u2717'),
+            el('span', {}, i.text),
+        ]);
+    }));
+}
+
+/** #1209 — what is open: a saved cockpit by its name, a preset by its own; never the name field, which names a copy to save. */
+function bowireControlOpenLabel() {
+    var s = bowireControl;
+    if (s.cockpit) return s.cockpit;
+    var preset = (s.presets || []).find(function (p) { return p.pluginId + '/' + p.id === s.source; });
+    return preset ? (preset.displayName || preset.id) : '';
+}
+
+/** #1209 — watch and operate: the state, the reason, and the one way on and back. */
+function bowireControlStateBar(stage) {
+    var s = bowireControl;
+    var held = typeof bowireControlPadHeldLabels === 'function' ? bowireControlPadHeldLabels() : [];
+    var route = typeof bowireControlRouteSummary === 'function' ? bowireControlRouteSummary() : '';
+    var parts = [
+        el('span', { className: 'bowire-control-state' }, stage === 'operate'
+            ? ['\u25CF ', t('control.state.armed')]
+            : ['\u25C9 ', s.opening ? t('control.state.arming') : t('control.state.watching')]),
+        el('span', { className: 'bowire-control-state-name' }, bowireControlOpenLabel()),
+    ];
+    if (s.error) parts.push(el('span', { className: 'bowire-control-state-reason bowire-control-error' }, s.error));
+    else if (s.note) parts.push(el('span', { className: 'bowire-control-state-reason' }, s.note));
+    if (stage === 'operate' && held.length) parts.push(el('span', { className: 'bowire-control-state-hold' }, t('control.centre', { names: held.join(', ') })));
+    if (route) parts.push(el('span', { className: 'bowire-control-state-route' }, route));
+    parts.push(el('span', { className: 'bowire-control-state-actions' }, stage === 'operate'
+        ? [el('button', { id: 'bowire-control-disarm', type: 'button', className: 'bowire-control-arm bowire-control-armed', title: t('control.disarmHint'),
+            onClick: bowireControlDisarm }, t('control.disarm'))]
+        : [
+            el('button', { id: 'bowire-control-arm', type: 'button', className: 'bowire-control-arm',
+                disabled: s.bindings.length && !s.opening ? null : 'disabled', onClick: bowireControlArm }, t('control.arm')),
+            el('button', { id: 'bowire-control-back', type: 'button', className: 'bowire-settings-action-btn',
+                disabled: s.opening ? 'disabled' : null, onClick: bowireControlBack }, t('control.back')),
+        ]));
+    return el('div', { className: 'bowire-control-statebar bowire-control-statebar-' + stage, role: 'status', 'aria-live': 'polite' }, parts);
 }
 
 function renderControlMain() {
@@ -409,6 +572,21 @@ function renderControlMain() {
     if (!s.serverUrl && typeof serverUrls !== 'undefined' && serverUrls[0]) s.serverUrl = serverUrls[0];
     if (typeof bowireControlStartFeeds === 'function') bowireControlStartFeeds();
     if (typeof bowireControlStartPad === 'function') bowireControlStartPad();
+    if (!s.keys && typeof document !== 'undefined' && document && typeof document.addEventListener === 'function') {
+        s.keys = true;
+        document.addEventListener('keydown', bowireControlKey);
+    }
+
+    var stage = bowireControlStage();
+    var deck = (!s.elements.length && !s.bindings.length)
+        ? el('div', { className: 'bowire-empty-state' }, (s.presets && !s.presets.length) ? t('control.noPresets') : t('control.empty'))
+        : null;
+    if (stage !== 'prepare') {
+        return el('div', { className: 'bowire-control-main bowire-control-' + stage }, [
+            bowireControlStateBar(stage),
+            deck || bowireControlRenderDeck(),
+        ]);
+    }
 
     var options = bowireControlChoices().map(function (c) {
         return el('option', { value: c.value, selected: c.value === s.source ? 'selected' : null }, c.label);
@@ -429,23 +607,24 @@ function renderControlMain() {
             'aria-pressed': s.designing ? 'true' : 'false', disabled: s.drive ? 'disabled' : null, title: t('control.designHint'),
             onClick: function () { s.designing = !s.designing; render(); },
         }, s.designing ? t('control.designDone') : t('control.design')),
-        s.armed
-            ? el('button', { id: 'bowire-control-disarm', type: 'button', className: 'bowire-control-arm bowire-control-armed', onClick: bowireControlDisarm }, t('control.disarm'))
-            : el('button', { id: 'bowire-control-arm', type: 'button', className: 'bowire-control-arm',
-                disabled: s.bindings.length && !s.opening && !s.designing ? null : 'disabled',
-                onClick: bowireControlArm }, t('control.arm')),
+        el('button', { id: 'bowire-control-watch', type: 'button', className: 'bowire-settings-action-btn', title: t('control.watchHint'),
+            disabled: s.designing || (!s.elements.length && !s.bindings.length) ? 'disabled' : null,
+            onClick: bowireControlWatch }, t('control.watch')),
+        el('button', { id: 'bowire-control-arm', type: 'button', className: 'bowire-control-arm',
+            disabled: s.bindings.length && !s.opening && !s.designing ? null : 'disabled',
+            onClick: bowireControlArm }, t('control.arm')),
     ]);
 
     var body = [toolbar];
     if (s.error) body.push(el('div', { className: 'bowire-control-error', role: 'alert' }, s.error));
-    body.push(el('div', { className: 'bowire-control-note' }, s.note || (s.armed || s.designing ? '' : t('control.armHint'))));
-    var deck = (!s.elements.length && !s.bindings.length)
-        ? el('div', { className: 'bowire-empty-state' }, (s.presets && !s.presets.length) ? t('control.noPresets') : t('control.empty'))
-        : bowireControlRenderDeck();
+    if (s.note) body.push(el('div', { className: 'bowire-control-note' }, s.note));
     body.push(s.designing
-        ? el('div', { className: 'bowire-control-designer' }, [el('div', { className: 'bowire-control-designer-deck' }, [deck]), bowireControlRenderDesignPanel()])
-        : deck);
-    return el('div', { className: 'bowire-control-main' }, body);
+        ? el('div', { className: 'bowire-control-designer' }, [el('div', { className: 'bowire-control-designer-deck' }, [deck || bowireControlRenderDeck()]), bowireControlRenderDesignPanel()])
+        : deck || el('div', { className: 'bowire-control-prepare' }, [
+            bowireControlChecklist(),
+            el('div', { className: 'bowire-control-hint' }, t('control.armHint')),
+        ]));
+    return el('div', { className: 'bowire-control-main bowire-control-prepare-main' }, body);
 }
 
 /** #1202 — the side panel while designing: saving, then one configuration tab. */

@@ -66,6 +66,60 @@ function bowireControlPadSlider(element, value) {
     if (slider) slider.value = String(value);
 }
 
+/** #1209 — where a latching element's bindings send their neutral, per axis of the controller's value. */
+function bowireControlPadNeutral(e) {
+    var bindings = bowireControlBindingsOf(e);
+    if (!bowireControlIsStick(e.kind)) return { v: bindings.length ? bowireControlNeutralRaw(bindings[0], e) : 0 };
+    var at = { x: 0, y: 0 };
+    bindings.forEach(function (b) {
+        var axis = b.input.slice(e.id.length + 1);
+        if (axis === 'x' || axis === 'y') at[axis] = bowireControlNeutralRaw(b, e);
+    });
+    return at;
+}
+
+/**
+ * #1209 — whether a held latching element has now passed through its neutral:
+ * every axis at it, or across it since the last reading (a fast move can skip
+ * the frame at neutral).
+ */
+function bowireControlPadThrough(e, value, gate) {
+    var neutral = bowireControlPadNeutral(e);
+    var v = bowireControlIsStick(e.kind) ? value : { v: value };
+    var rest = bowireControlPadRest(e);
+    var through = true;
+    Object.keys(neutral).forEach(function (axis) {
+        if (gate.done[axis]) return;
+        var d = v[axis] - neutral[axis];
+        var below = d < 0;
+        if (Math.abs(d) <= rest || (gate.side[axis] !== undefined && below !== gate.side[axis])) gate.done[axis] = true;
+        else {
+            gate.side[axis] = below;
+            through = false;
+        }
+    });
+    return through;
+}
+
+/** #1209 — armed: every latching stick and lever the controller moves is held until it passes through neutral. */
+function bowireControlPadGate() {
+    var s = bowireControl;
+    var p = s.pad;
+    p.gate = {};
+    bowireControlPadGroups().forEach(function (group) {
+        var e = group.element;
+        if ((bowireControlIsStick(e.kind) || e.kind === 'lever') && !bowireControlSprings(e)) p.gate[e.id] = { side: {}, done: {} };
+    });
+}
+
+/** #1209 — the labels of the controls still to be centred before the controller moves them. */
+function bowireControlPadHeldLabels() {
+    var s = bowireControl;
+    var gate = s.pad.gate || {};
+    if (!s.armed) return [];
+    return s.elements.filter(function (e) { return gate[e.id]; }).map(function (e) { return e.label || e.id; });
+}
+
 /** A stick or a lever: where the controller puts it, or nothing while a springing one rests. */
 function bowireControlPadMove(group, pad, first) {
     var s = bowireControl;
@@ -87,6 +141,14 @@ function bowireControlPadMove(group, pad, first) {
     // Where it stood when reading started is its rest: a trigger reported as an axis rests at -1.
     if (first) p.base[e.id] = value;
     if (!bowireControlSprings(e)) {
+        var gate = p.gate && p.gate[e.id];
+        if (gate && s.armed) {
+            if (!bowireControlPadThrough(e, value, gate)) return;
+            // Taken over at neutral: from the next move on, it sends where it stands.
+            delete p.gate[e.id];
+            render();
+            return;
+        }
         if (first || !changed) return;
         if (bowireControlIsStick(e.kind)) bowireControlMoveStick(e, value.x, value.y);
         else { bowireControlMoveLever(e, value); bowireControlPadSlider(e, value); }
@@ -173,6 +235,8 @@ function bowireControlPadLetGoAll() {
     p.down = {};
     p.base = {};
     p.seen = false;
+    p.wasArmed = false;
+    p.gate = {};
     if (!ids.length) return;
     var elements = ids.map(function (id) { return s.elements.find(function (e) { return e.id === id; }); }).filter(Boolean);
     elements.forEach(function (e) {
@@ -192,10 +256,12 @@ function bowireControlPadLetGoAll() {
     });
 }
 
+/** Armed, the controller steers; watching (#1209), it moves the deck as a pre-flight check and sends nothing. */
 function bowireControlPadShouldRun() {
     var s = bowireControl;
     var visible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
-    return s.armed && !!s.drive && s.gamepad.length > 0 && visible;
+    var live = s.armed ? !!s.drive : s.mode === 'watch';
+    return live && s.gamepad.length > 0 && visible;
 }
 
 function bowireControlPadTick() {
@@ -207,6 +273,10 @@ function bowireControlPadTick() {
     }
     // The next frame is asked for first: a press that redraws the panel finds the loop running.
     p.frame = requestAnimationFrame(bowireControlPadTick);
+    // #1209 — the moment the panel is armed, latching controls away from neutral are held.
+    var s = bowireControl;
+    if (s.armed && !p.wasArmed) bowireControlPadGate();
+    p.wasArmed = s.armed;
     var pad = bowireControlPadInUse();
     if (pad) bowireControlPadApply(pad);
     else bowireControlPadLetGoAll();

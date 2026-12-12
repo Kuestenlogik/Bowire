@@ -127,6 +127,31 @@ function bowireControlNeutralRaw(binding, element) {
 }
 
 /**
+ * #1209 — arming: every stick and lever stands at the neutral of its bindings,
+ * latching ones too, so the next value sent starts from there. Steppers and
+ * toggles mirror the target's state and keep it.
+ */
+function bowireControlArmNeutral() {
+    var s = bowireControl;
+    s.elements.forEach(function (e) {
+        var bindings = bowireControlBindingsOf(e);
+        if (bowireControlIsStick(e.kind)) {
+            var at = { x: 0, y: 0 };
+            bindings.forEach(function (b) {
+                var axis = b.input.slice(e.id.length + 1);
+                if (axis === 'x' || axis === 'y') at[axis] = bowireControlNeutralRaw(b, e);
+            });
+            s.values[e.id] = at;
+            bowireControlKnob(e);
+        } else if (e.kind === 'lever') {
+            s.values[e.id] = bindings.length ? bowireControlNeutralRaw(bindings[0], e) : 0;
+            var slider = document.getElementById(bowireControlElementKey(e, e.orientation === 'vertical' ? 'v' : 'h'));
+            if (slider) slider.value = String(s.values[e.id]);
+        }
+    });
+}
+
+/**
  * After a neutral: every element with a dead-man binding shows what the target
  * now holds, so the panel never claims a position the target does not have.
  */

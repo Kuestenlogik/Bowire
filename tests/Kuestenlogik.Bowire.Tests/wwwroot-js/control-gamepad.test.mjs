@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compileFragment } from './_load-fragment.mjs';
+import { compileFragment, t } from './_load-fragment.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js', name), 'utf8');
@@ -116,17 +116,37 @@ function armed(r) {
 
 const sentTo = (calls, id) => calls.inputs.filter(([b]) => b === id).map(([, v]) => v);
 
-test('arming polls the controller once an animation frame; disarmed, nothing is polled', () => {
+test('arming polls the controller once an animation frame; preparing, nothing is polled', () => {
     const r = rig();
     const s = armed(r);
     assert.equal(r.frames.length, 1);
     r.frame();
     assert.equal(r.frames.length, 1, 'each frame asks for the next');
     s.armed = false;
+    s.mode = 'prepare';
     r.frame();
     assert.equal(r.frames.length, 0);
     r.api.renderMain();
     assert.equal(r.frames.length, 0);
+});
+
+// #1209 — watching, the controller moves the deck as a pre-flight check and sends nothing.
+test('watching, the controller moves the deck and sends nothing (#1209)', () => {
+    const r = rig();
+    const s = armed(r);
+    s.armed = false;
+    s.drive = null;
+    s.mode = 'watch';
+    r.api.renderMain();
+    r.frame();
+
+    r.pads[0].axes[0] = 0.5;
+    r.frame();
+
+    assert.equal(s.values.left.x, 0.5);
+    assert.equal(Math.abs(s.values.left.y), 0);
+    assert.deepEqual(r.calls.inputs, []);
+    assert.equal(r.frames.length, 1, 'watching polls');
 });
 
 test('arming sends nothing for a controller at rest, wherever its levers stand', () => {
@@ -143,9 +163,53 @@ test('arming sends nothing for a controller at rest, wherever its levers stand',
     r.frame();
     r.frame();
     assert.deepEqual(r.calls.inputs, []);
+});
+
+// #1209 — a latching control sends where it stands: one away from its
+// neutral at arming is held until it has passed through neutral once.
+test('armed, a lever standing away from its neutral is held until it passes through neutral, and the deck says which (#1209)', () => {
+    const r = rig();
+    const s = armed(r);
+    s.armed = false;
+    s.mode = 'watch';
+    s.gamepad = [{ input: 'throttle', source: 'axis', index: 2 }];
+    r.pads[0].axes[2] = 0; // half throttle
+    r.frame();
+    s.armed = true;
+    r.api.renderMain();
+    r.frame();
+
     r.pads[0].axes[2] = 0.5;
     r.frame();
-    assert.deepEqual(sentTo(r.calls, 'thr'), [75], 'moving it sends');
+    assert.deepEqual(sentTo(r.calls, 'thr'), [], 'held: 75 % is not sent');
+    assert.ok(JSON.stringify(r.api.renderMain()).includes(t('control.centre', { names: 'throttle' })), 'the bar names the control to centre');
+
+    r.pads[0].axes[2] = -1; // through neutral
+    r.frame();
+    r.pads[0].axes[2] = -0.5;
+    r.frame();
+    assert.deepEqual(sentTo(r.calls, 'thr'), [25], 'taken over from neutral on');
+});
+
+test('armed, a lever that jumps across its neutral between two frames is taken over too (#1209)', () => {
+    const r = rig();
+    const s = armed(r);
+    s.elements.push({ id: 'trim', kind: 'lever', label: 'trim', centered: true });
+    s.bindings.push(binding('trim', 'trim', -1, 1));
+    s.armed = false;
+    s.gamepad = [{ input: 'trim', source: 'axis', index: 2 }];
+    r.pads[0].axes[2] = 0.6;
+    r.frame();
+    s.armed = true;
+    r.api.renderMain();
+    r.frame();
+
+    r.pads[0].axes[2] = -0.4; // crossed 0 without a frame there
+    r.frame();
+    r.pads[0].axes[2] = -0.3;
+    r.frame();
+
+    assert.ok(Math.abs(sentTo(r.calls, 'trim').at(-1) + 0.3) < 1e-9);
 });
 
 test('a stick follows the controller axes, up made positive by invert', () => {

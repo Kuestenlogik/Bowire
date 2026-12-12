@@ -4,9 +4,21 @@ The control rail drives a target live: named sticks, levers, steppers, switches 
 
 It ships in the `Kuestenlogik.Bowire.Control` package. The contract (`IBowireControlPresets`, `BowireControlPreset` and its records) sits in the core so a protocol plugin can offer presets without depending on the package.
 
-## Operating and designing
+## Prepare, watch, operate
 
-The rail opens for operating: the deck, the choice of what is open, and Arm. **Design** adds a side panel beside the deck, with saving (name, Save, rename, delete, Default) and the configuration in four tabs: Elements, Bindings, Feeds and Controller. The panel scrolls on its own, so the deck stays in view while it is set up. Nothing can be armed while designing, and designing cannot start while the panel is armed.
+The rail is in one of three states, each showing only what it needs (#1209):
+
+| State | Shows | Way on |
+|---|---|---|
+| **Prepare** | The target, the choice of what is open, **Design**, and a checklist: the target, the bindings, how many feeds deliver, whether a position has arrived, whether the controller the cockpit maps is connected. No deck. | **Watch**, **Arm** |
+| **Watch** | The deck with live readings under a slim bar. The controls show where they and the controller stand, as a check before arming, but nothing is sent. | **Arm**, **Back to preparation** |
+| **Operate** | The same deck, armed, under a red bar with **Disarm**, what has to be centred, and the route being flown. | **Disarm** |
+
+Arming puts every stick and lever at the neutral of its bindings, latching ones too; steppers and toggles mirror the target and keep their state. A latching stick or lever that the controller moves and that stands away from its neutral at arming is held until it has passed through neutral once, so a throttle left half open does not jump the vehicle; the bar names it. **Esc** disarms wherever the focus is, and Space still lets go of a focused stick. Every way out of Operate (Disarm, the dead man, a lost or ended drive) lands in Watch with the reason, so the vehicle stays in view. While operating, the screen is kept awake where the browser allows. A page reloaded while watching or operating opens that cockpit in Watch, never armed.
+
+## Designing
+
+**Design**, offered in Prepare, adds a side panel beside the deck, with saving (name, Save, rename, delete, Default) and the configuration in tabs: Elements, Bindings, Feeds, Controller and Route. The panel scrolls on its own, so the deck stays in view while it is set up. Nothing can be armed while designing.
 
 Controls that belong together sit together: an element may name a **group**, drawn as a framed section titled by its name, in the order groups first appear (elements without a group form an unframed one). Inside a group, an element may name its **row** and its **column** in that row, both counting from 1: placed rows come first in row order, each ordered by column, and elements without a row follow in list order. The Elements tab edits all three. While designing, each element on the deck also carries a grip in its corner: drag it onto another element to sit before that one, onto the end of a row to join it, or onto a group to start a row of its own; focused, the grip moves the element with the arrow keys, within its row or to the row above or below. The element itself stays usable, so a map takes waypoints while designing. Where it lands is written to its group, row and column, as if edited in the table.
 

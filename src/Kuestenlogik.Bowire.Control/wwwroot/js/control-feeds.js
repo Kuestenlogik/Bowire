@@ -142,9 +142,12 @@ function bowireControlReading(feed, frame) {
             s.derived[feed.id] = out.state;
             var prior = s.readings[feed.element] || {};
             var next = { value: prior.value, values: Object.assign({}, prior.values), at: sample.at };
+            var first = feed.value ? prior.values === undefined || prior.values[feed.value] === undefined : prior.value === undefined;
             if (feed.value) next.values[feed.value] = out.value;
             else next.value = out.value;
             s.readings[feed.element] = next;
+            // #1209 — preparing, the checklist counts the feeds that deliver: their first value redraws it.
+            if (first && typeof bowireControlStage === 'function' && bowireControlStage() === 'prepare') render();
         }
     }
     bowireControlShowReading(feed.element);
@@ -397,6 +400,7 @@ function bowireControlLeaveRail() {
     s.armed = false;
     s.opening = false;
     s.held = {};
+    if (typeof bowireControlWake === 'function') bowireControlWake(false);
 }
 
 if (typeof window !== 'undefined') {
