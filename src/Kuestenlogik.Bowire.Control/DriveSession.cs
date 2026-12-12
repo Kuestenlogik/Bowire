@@ -257,8 +257,10 @@ internal sealed class DriveSession : IAsyncDisposable
         if (!_byId.TryAdd(binding.Id, binding)) throw Invalid(binding, "the id is used twice");
         if (string.IsNullOrWhiteSpace(binding.Service) || string.IsNullOrWhiteSpace(binding.Method))
             throw Invalid(binding, "service and method are required");
-        if (!double.IsFinite(binding.Min) || !double.IsFinite(binding.Max) || binding.Min >= binding.Max)
-            throw Invalid(binding, $"min ({binding.Min}) must be below max ({binding.Max})");
+        // #1201: min equal to max is a binding that sends one fixed value, as
+        // a button that sends a fixed command does; only min above max is wrong.
+        if (!double.IsFinite(binding.Min) || !double.IsFinite(binding.Max) || binding.Min > binding.Max)
+            throw Invalid(binding, $"min ({binding.Min}) must not be above max ({binding.Max})");
         if (binding.Neutral < binding.Min || binding.Neutral > binding.Max)
             throw Invalid(binding, $"neutral ({binding.Neutral}) must be within {binding.Min}..{binding.Max}");
         try

@@ -15,6 +15,9 @@ A cockpit can show the vehicle on a map, fed by a latitude, a longitude and a he
 ### Instruments read when a message was taken (#1200)
 A feed can name where its messages say when they were taken. Climb rates, ground speeds and courses are then worked out over those times, so a stream that replays a backlog when it opens no longer throws a needle off, and an old message never moves an instrument back. See [Derived values](../architecture/control-panel.md#derived-values).
 
+### A button can send a fixed command (#1201)
+A binding whose min equals its max sends that one value, so a button can send a fixed command, such as turning a gimbal to face forward. Until now the panel refused to arm with such a binding.
+
 ## Breaking changes
 
 Each change has been on a back-compat ramp through the prior minor and

@@ -163,16 +163,31 @@ public sealed class DriveSessionTests
     }
 
     [Fact]
-    public async Task Open_ABindingWithMinNotBelowMax_IsInvalidInputNamingTheBinding()
+    public async Task Open_ABindingWithMinAboveMax_IsInvalidInputNamingTheBinding()
     {
         var rig = new Rig();
-        await using var session = rig.Session(Axis("roll", 0), Axis("pitch", 1, min: 1, max: 1));
+        await using var session = rig.Session(Axis("roll", 0), Axis("pitch", 1, min: 1, max: 0, neutral: 0.5));
 
         var ex = await Assert.ThrowsAsync<BowireInvocationException>(() => session.OpenAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(BowireInvocationFailure.InvalidInput, ex.Failure);
         Assert.Contains("pitch", ex.Message, StringComparison.Ordinal);
         Assert.Equal(0, rig.Opened);
+    }
+
+    // #1201: a button that sends a fixed command (turn the gimbal forward)
+    // sends the same value on press and release.
+    [Fact]
+    public async Task ABindingWithMinEqualToMax_SendsThatOneValue()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("forward", 0, min: 0, max: 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.Arm();
+
+        await session.InputAsync("forward", 0);
+
+        Assert.Equal([0.0], rig.Values(0));
     }
 
     [Fact]
