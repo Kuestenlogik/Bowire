@@ -12,12 +12,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**11/13 done** · 2 backlog
+**12/13 done** · 1 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
-| [1208](https://github.com/Kuestenlogik/Bowire/issues/1208) | Bowire | [Control panel: a route as a mission where the target has one (#1190 slice 3)](#issue-kuestenlogik-bowire-1208) | ⬜ Backlog |  |
 | [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
 | [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ✅ Done |  |
 | [1198](https://github.com/Kuestenlogik/Bowire/issues/1198) | Bowire | [Control panel map: the track lags behind the vehicle on a fast position stream](#issue-kuestenlogik-bowire-1198) | ✅ Done |  |
@@ -29,6 +28,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1205](https://github.com/Kuestenlogik/Bowire/issues/1205) | Bowire | [Control panel: a binding's value path may go through list entries ([n]), as a feed's does](#issue-kuestenlogik-bowire-1205) | ✅ Done |  |
 | [1206](https://github.com/Kuestenlogik/Bowire/issues/1206) | Bowire | [Control panel: a route on the map — waypoints set, kept in the cockpit (#1190 slice 1)](#issue-kuestenlogik-bowire-1206) | ✅ Done |  |
 | [1207](https://github.com/Kuestenlogik/Bowire/issues/1207) | Bowire | [Control panel: fly the route — guidance in the drive session (#1190 slice 2)](#issue-kuestenlogik-bowire-1207) | ✅ Done |  |
+| [1208](https://github.com/Kuestenlogik/Bowire/issues/1208) | Bowire | [Control panel: a route as a mission where the target has one (#1190 slice 3)](#issue-kuestenlogik-bowire-1208) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -167,10 +167,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 Seen on 2026-12-12 in the push gate for #1197 (clean clone, Release, Windows 11, .NET 10.0.16, xunit v3 in-process runner 4.0.4). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1199)
 
-#### <a id="issue-kuestenlogik-bowire-1208"></a>⬜ Backlog · [#1208](https://github.com/Kuestenlogik/Bowire/issues/1208) Control panel: a route as a mission where the target has one (#1190 slice 3)
-
-Third slice of #1190: when a binding names a mission method, the route goes to the target as a mission instead of being flown by guidance: `ConfigStoreMission` then `CmdPerformMission`, `CmdAbortMission` to abort; progress from `ReportMissionStatus`. Tests against a mock target: store, perform, abort, status.
-
 #### <a id="issue-kuestenlogik-bowire-1195"></a>✅ Done · [#1195](https://github.com/Kuestenlogik/Bowire/issues/1195) Control panel: the vehicle on a map, as a cockpit element fed by positions
 
 The control panel shows the vehicle on a map: a cockpit element whose position comes from feeds, like the flight instruments. It is the base the route element of #1190 builds on. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1195)
@@ -214,6 +210,10 @@ First slice of #1190. [[more]](https://github.com/Kuestenlogik/Bowire/issues/120
 #### <a id="issue-kuestenlogik-bowire-1207"></a>✅ Done · [#1207](https://github.com/Kuestenlogik/Bowire/issues/1207) Control panel: fly the route — guidance in the drive session (#1190 slice 2)
 
 Second slice of #1190: the vehicle flies the map's route where the target only takes stick input (the onboardapi digital twin). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1207)
+
+#### <a id="issue-kuestenlogik-bowire-1208"></a>✅ Done · [#1208](https://github.com/Kuestenlogik/Bowire/issues/1208) Control panel: a route as a mission where the target has one (#1190 slice 3)
+
+Third slice of #1190: when a binding names a mission method, the route goes to the target as a mission instead of being flown by guidance: `ConfigStoreMission` then `CmdPerformMission`, `CmdAbortMission` to abort; progress from `ReportMissionStatus`. Tests against a mock target: store, perform, abort, status.
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
