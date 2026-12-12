@@ -12,12 +12,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**8/13 done** · 5 backlog
+**9/13 done** · 4 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
-| [1204](https://github.com/Kuestenlogik/Bowire/issues/1204) | Bowire | [Control panel: move elements by drag and drop in design mode](#issue-kuestenlogik-bowire-1204) | ⬜ Backlog |  |
 | [1206](https://github.com/Kuestenlogik/Bowire/issues/1206) | Bowire | [Control panel: a route on the map — waypoints set, kept in the cockpit (#1190 slice 1)](#issue-kuestenlogik-bowire-1206) | ⬜ Backlog |  |
 | [1207](https://github.com/Kuestenlogik/Bowire/issues/1207) | Bowire | [Control panel: fly the route — guidance in the drive session (#1190 slice 2)](#issue-kuestenlogik-bowire-1207) | ⬜ Backlog |  |
 | [1208](https://github.com/Kuestenlogik/Bowire/issues/1208) | Bowire | [Control panel: a route as a mission where the target has one (#1190 slice 3)](#issue-kuestenlogik-bowire-1208) | ⬜ Backlog |  |
@@ -28,6 +27,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1201](https://github.com/Kuestenlogik/Bowire/issues/1201) | Bowire | [Control panel: a binding may send one fixed value (min equal to max), for a button that sends a fixed command](#issue-kuestenlogik-bowire-1201) | ✅ Done |  |
 | [1202](https://github.com/Kuestenlogik/Bowire/issues/1202) | Bowire | [Control panel: operate and design are separate modes; configuration moves to a side panel](#issue-kuestenlogik-bowire-1202) | ✅ Done |  |
 | [1203](https://github.com/Kuestenlogik/Bowire/issues/1203) | Bowire | [Control panel: group elements in framed groups and place them on a grid](#issue-kuestenlogik-bowire-1203) | ✅ Done |  |
+| [1204](https://github.com/Kuestenlogik/Bowire/issues/1204) | Bowire | [Control panel: move elements by drag and drop in design mode](#issue-kuestenlogik-bowire-1204) | ✅ Done |  |
 | [1205](https://github.com/Kuestenlogik/Bowire/issues/1205) | Bowire | [Control panel: a binding's value path may go through list entries ([n]), as a feed's does](#issue-kuestenlogik-bowire-1205) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
@@ -167,10 +167,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 Seen on 2026-12-12 in the push gate for #1197 (clean clone, Release, Windows 11, .NET 10.0.16, xunit v3 in-process runner 4.0.4). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1199)
 
-#### <a id="issue-kuestenlogik-bowire-1204"></a>⬜ Backlog · [#1204](https://github.com/Kuestenlogik/Bowire/issues/1204) Control panel: move elements by drag and drop in design mode
-
-In design mode, an element can be dragged to another grid cell or into another group; the row, column and group it lands in are written to the element, as if edited in the table. Keyboard alternative: move with the arrow keys while an element is selected. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1204)
-
 #### <a id="issue-kuestenlogik-bowire-1206"></a>⬜ Backlog · [#1206](https://github.com/Kuestenlogik/Bowire/issues/1206) Control panel: a route on the map — waypoints set, kept in the cockpit (#1190 slice 1)
 
 First slice of #1190. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1206)
@@ -210,6 +206,10 @@ Someone who flies a cockpit does not care how it is built. Today the elements, b
 #### <a id="issue-kuestenlogik-bowire-1203"></a>✅ Done · [#1203](https://github.com/Kuestenlogik/Bowire/issues/1203) Control panel: group elements in framed groups and place them on a grid
 
 For orientation, controls that belong together sit together. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1203)
+
+#### <a id="issue-kuestenlogik-bowire-1204"></a>✅ Done · [#1204](https://github.com/Kuestenlogik/Bowire/issues/1204) Control panel: move elements by drag and drop in design mode
+
+In design mode, an element can be dragged to another grid cell or into another group; the row, column and group it lands in are written to the element, as if edited in the table. Keyboard alternative: move with the arrow keys while an element is selected. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1204)
 
 #### <a id="issue-kuestenlogik-bowire-1205"></a>✅ Done · [#1205](https://github.com/Kuestenlogik/Bowire/issues/1205) Control panel: a binding's value path may go through list entries ([n]), as a feed's does
 
