@@ -12,13 +12,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**2/4 done** · 2 backlog
+**3/4 done** · 1 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ⬜ Backlog |  |
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
 | [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
+| [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ✅ Done |  |
 | [1198](https://github.com/Kuestenlogik/Bowire/issues/1198) | Bowire | [Control panel map: the track lags behind the vehicle on a fast position stream](#issue-kuestenlogik-bowire-1198) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
@@ -154,10 +154,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-#### <a id="issue-kuestenlogik-bowire-1197"></a>⬜ Backlog · [#1197](https://github.com/Kuestenlogik/Bowire/issues/1197) Control panel: a default cockpit that loads late replaces the cockpit the user opened
-
-1. Load the workbench with a default cockpit set (here "Virtual gamecontroller") and open the Control rail. 2. Pick a plugin preset in "Open" right away, while the default cockpit is still loading. 3. The preset opens and its instruments show values. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1197)
-
 #### <a id="issue-kuestenlogik-bowire-1199"></a>⬜ Backlog · [#1199](https://github.com/Kuestenlogik/Bowire/issues/1199) IntegrationTests process crashes with a segmentation fault right after 'Starting'
 
 Seen on 2026-12-12 in the push gate for #1197 (clean clone, Release, Windows 11, .NET 10.0.16, xunit v3 in-process runner 4.0.4). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1199)
@@ -165,6 +161,10 @@ Seen on 2026-12-12 in the push gate for #1197 (clean clone, Release, Windows 11,
 #### <a id="issue-kuestenlogik-bowire-1195"></a>✅ Done · [#1195](https://github.com/Kuestenlogik/Bowire/issues/1195) Control panel: the vehicle on a map, as a cockpit element fed by positions
 
 The control panel shows the vehicle on a map: a cockpit element whose position comes from feeds, like the flight instruments. It is the base the route element of #1190 builds on. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1195)
+
+#### <a id="issue-kuestenlogik-bowire-1197"></a>✅ Done · [#1197](https://github.com/Kuestenlogik/Bowire/issues/1197) Control panel: a default cockpit that loads late replaces the cockpit the user opened
+
+1. Load the workbench with a default cockpit set (here "Virtual gamecontroller") and open the Control rail. 2. Pick a plugin preset in "Open" right away, while the default cockpit is still loading. 3. The preset opens and its instruments show values. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1197)
 
 #### <a id="issue-kuestenlogik-bowire-1198"></a>✅ Done · [#1198](https://github.com/Kuestenlogik/Bowire/issues/1198) Control panel map: the track lags behind the vehicle on a fast position stream
 
