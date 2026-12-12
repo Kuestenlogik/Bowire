@@ -158,10 +158,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [10](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10) | Protocol.OnboardApi | [Slice 1 review: smaller hardening points](#issue-kuestenlogik-bowire-protocol-onboardapi-10) | ⬜ Backlog |  |
+| [16](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/16) | Protocol.OnboardApi | [Drone preset: the drone on the map](#issue-kuestenlogik-bowire-protocol-onboardapi-16) | ⬜ Backlog |  |
+| [17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) | Protocol.OnboardApi | [Plugin's own cockpit displays: gimbal pan and tilt from MultiMount](#issue-kuestenlogik-bowire-protocol-onboardapi-17) | ⬜ Backlog |  |
+| [18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) | Protocol.OnboardApi | [Twin tests: a failing flight test makes the catalogue test create HidJoystick twice](#issue-kuestenlogik-bowire-protocol-onboardapi-18) | ⬜ Backlog |  |
+| [19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) | Protocol.OnboardApi | [Control panel: a new subscriber's replayed old position shows on the instruments](#issue-kuestenlogik-bowire-protocol-onboardapi-19) | ⬜ Backlog |  |
 | [166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) | Protocol.Akka | [Flaky: WithBowireTests.Code_changes_what_the_configuration_says](#issue-kuestenlogik-bowire-protocol-akka-166) | ⬜ Backlog |  |
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
-| [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ⬜ Backlog |  |
 | [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ⬜ Backlog |  |
 
 ## Details
@@ -546,6 +549,22 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 
 Smaller points from the slice 1 review, deferred: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-16"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#16](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/16) Drone preset: the drone on the map
+
+The twin's drone preset shows the drone on a map next to its instruments. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/16)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-17"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) Plugin's own cockpit displays: gimbal pan and tilt from MultiMount
+
+Displays that only make sense for onboardapi ship with this plugin, as its own UI extension, and register their element kinds with Bowire's control panel (Kuestenlogik/Bowire#1193). [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-18"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) Twin tests: a failing flight test makes the catalogue test create HidJoystick twice
+
+`TwinCatalogueTests.Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis)` fails with the runtime's assertion "Created HidJoystick twice?" when a `TwinFlightTests` test fails in the same run. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-19"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) Control panel: a new subscriber's replayed old position shows on the instruments
+
+The twin sends a new subscriber an old position first (noted in #13). The control panel's instruments then show that old value for a moment, and a derived rate or ground speed between the old and the first fresh sample is far off. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19)
+
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-166"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) Flaky: WithBowireTests.Code_changes_what_the_configuration_says
 
 `WithBowireTests.Code_changes_what_the_configuration_says...` in the Hosting tests fails intermittently, also on HEAD before the ctx.host.invoke change (seen 2026-12-09). Find the cause; do not serialise the tests.
@@ -558,14 +577,10 @@ Smaller points from the slice 1 review, deferred: [[more]](https://github.com/Ku
 
 Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
 
-#### <a id="issue-kuestenlogik-bowire-1195"></a>⬜ Backlog · [#1195](https://github.com/Kuestenlogik/Bowire/issues/1195) Control panel: the vehicle on a map, as a cockpit element fed by positions
-
-The control panel shows the vehicle on a map: a cockpit element whose position comes from feeds, like the flight instruments. It is the base the route element of #1190 builds on. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1195)
-
 #### <a id="issue-kuestenlogik-bowire-1197"></a>⬜ Backlog · [#1197](https://github.com/Kuestenlogik/Bowire/issues/1197) Control panel: a default cockpit that loads late replaces the cockpit the user opened
 
 1. Load the workbench with a default cockpit set (here "Virtual gamecontroller") and open the Control rail. 2. Pick a plugin preset in "Open" right away, while the default cockpit is still loading. 3. The preset opens and its instruments show values. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1197)
 
 ---
 
-*Generated 2026-12-11 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-12 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
