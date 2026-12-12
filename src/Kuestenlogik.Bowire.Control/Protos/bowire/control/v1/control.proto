@@ -89,6 +89,17 @@ service Control {
     };
   }
 
+  // #1210: stop a mission the device flies on without a drive (the drive's
+  // own abort stops one it still follows). Calls the mission's abort method;
+  // INVALID_ARGUMENT when the mission names none, the target's refusal as its
+  // status otherwise.
+  rpc AbortMission(AbortMissionRequest) returns (AbortMissionResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/control:abortMission"
+      body: "*"
+    };
+  }
+
   // One drive session. The first client message is open; the server answers
   // opened, then sent / rejected per input, neutralised when it sends neutral
   // values, and done last. HTTP form: a WebSocket at /api/v1/control/drive
@@ -174,6 +185,11 @@ message ControlMission {
   // The target's states that end the mission as done, or as stopped.
   repeated string done_states = 11;
   repeated string stopped_states = 12;
+  // #1210: the device flies the mission on when the ground link goes. A
+  // capability of the device, declared by its plugin. Set, the dead man and a
+  // closed or lost drive leave the mission running (DriveRoute "autonomous")
+  // and only an abort stops it; unset, they abort it.
+  bool continues_without_drive = 13;
 }
 
 message ControlMissionCall {
@@ -472,7 +488,7 @@ message DriveDone {}
 // changes, and while flying at the drive's progress interval.
 message DriveRoute {
   string element = 1;
-  // flying, paused, done, stopped, lost or refused.
+  // flying, paused, done, stopped, lost, refused, or (#1210) autonomous.
   string state = 2;
   // The waypoint flown to, from 0.
   int32 active = 3;
@@ -480,9 +496,20 @@ message DriveRoute {
   double distance_m = 4;
   // Why it stopped or was refused: abort, taken_over, the neutralising cause
   // (dead_man, close, stream_lost, shutdown), no position for a while (lost),
-  // a mission's stopped state, or what makes the route unflyable.
+  // a mission's stopped state, or what makes the route unflyable. #1210:
+  // "autonomous" hands a mission the device flies on to its own status feed;
+  // the reason is what ended the drive's part.
   string reason = 5;
 }
+
+message AbortMissionRequest {
+  // Empty: the host's default server. Its scheme names the protocol unless protocol does.
+  string server_url = 1;
+  string protocol = 2;
+  ControlMission mission = 3;
+}
+
+message AbortMissionResponse {}
 
 message WatchRequest {
   // Empty: the host's default server. Its scheme names the protocol unless protocol does.

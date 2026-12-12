@@ -15,6 +15,9 @@ A cockpit can show the vehicle on a map, fed by a latitude, a longitude and a he
 ### Flying the route (#1207)
 A map's route can now be flown where the target takes only stick input. The Route tab sets which sticks guidance moves and how the vehicle answers them; operating, the map's **Fly** button flies the route on the armed drive, with pause, resume and abort, the waypoint being flown to marked, and the distance to it shown. Every end puts the guided sticks to neutral, and moving one of them by hand takes over. New settings: `Bowire:Control:RouteFixTimeoutMs` and `RouteProgressMs`.
 
+### A mission that outlives the drive (#1210)
+A device that flies its mission on when the ground link goes says so in its preset (`continues_without_drive` on the mission). For such a mission, disarming, the dead man or a lost drive no longer abort it: the route reads *autonomous*, and Watch and the map offer **Abort mission**, which reaches the target without a drive through the new `AbortMission` call (`POST /api/v1/control:abortMission`). Without the declaration nothing changes. See [A route the target flies itself](../architecture/control-panel.md#a-route-the-target-flies-itself).
+
 ### Prepare, watch, operate (#1209)
 The control rail no longer keeps its pickers in view while flying. **Prepare** picks the cockpit and checks what is ready (target, bindings, feeds delivering, a position, the controller); **Watch** shows the deck live and sends nothing, the controls previewing where they stand; **Operate** is the armed deck under a bar with Disarm. Esc disarms from anywhere, and every way out of operating lands in Watch with the reason. Arming puts every stick and lever at its neutral, and a controller's throttle or latching stick left away from neutral is held until it passes through it. The screen stays awake while operating, and a reload opens the cockpit in Watch. See [Prepare, watch, operate](../architecture/control-panel.md#prepare-watch-operate).
 

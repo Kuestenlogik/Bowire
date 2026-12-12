@@ -740,7 +740,7 @@ function drives(doc, extra) {
     const api = load({
         el: (tag, attrs, ...children) => ({ tag, attrs: attrs || {}, children }),
         render: () => {},
-        fetch: async () => ({ ok: true, status: 200, json: async () => ({}) }),
+        fetch: (extra && extra.fetch) || (async () => ({ ok: true, status: 200, json: async () => ({}) })),
         config: { prefix: '/bowire' },
         bowireOpenDrive: (url, bindings, handlers) => {
             const d = { handlers, closed: false, inputs: [], commands: [], arm() {}, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {},
@@ -1113,4 +1113,80 @@ test("the bar names what is open: a preset by its name, not the name field's (#1
 
     assert.match(textOf(bar), /Drone preset/);
     assert.doesNotMatch(textOf(bar), /Old cockpit/);
+});
+
+// #1210 — a mission the device flies on without the ground link: ending the
+// drive hands it over instead of stopping it, Watch says so and offers its
+// abort, which goes out without a drive.
+const missionFlown = (extra) => {
+    const fetches = [];
+    const reply = (extra && extra.reply) || { ok: true, status: 200, body: {} };
+    const { api, s, opened } = drives(undefined, { fetch: async (url, init) => {
+        fetches.push({ url, init });
+        return { ok: reply.ok, status: reply.status, json: async () => reply.body };
+    } });
+    s.loaded = true;
+    s.elements.push(routeMap({ guidance: undefined, mission: Object.assign({
+        abort: { service: 'Mission', method: 'Abort', template: '{"Id":7}' } }, (extra && extra.mission) || {}) }));
+    api.arm();
+    opened[0].handlers.onOpened({});
+    opened[0].handlers.onRoute({ element: 'map', state: 'flying', active: 0, distanceM: 40 });
+    return { api, s, fetches };
+};
+const abortMissionIn = (main) => find(main, byId('bowire-control-abort-mission'));
+
+test('disarming hands a mission the device flies on to it, and Watch says so (#1210)', () => {
+    const { api, s } = missionFlown({ mission: { continuesWithoutDrive: true } });
+
+    api.disarm();
+    const main = api.renderMain();
+
+    assert.equal(s.routes.map.state, 'autonomous');
+    assert.match(textOf(barIn(main)), new RegExp(t('control.route.autonomous')));
+    assert.ok(abortMissionIn(barIn(main)), 'Watch offers its abort');
+});
+
+test('without the capability, disarming stops the mission as before and offers no abort (#1210)', () => {
+    const { api, s } = missionFlown();
+
+    api.disarm();
+
+    assert.equal(s.routes.map.state, 'stopped');
+    assert.equal(abortMissionIn(api.renderMain()), null);
+});
+
+test('the abort goes out without a drive, with the mission and the server, and stops it (#1210)', async () => {
+    const { api, s, fetches } = missionFlown({ mission: { continuesWithoutDrive: true } });
+    api.disarm();
+
+    await abortMissionIn(api.renderMain()).attrs.onClick();
+
+    const call = fetches.find(f => f.url.startsWith('/bowire/api/v1/control:abortMission'));
+    assert.ok(call, 'AbortMission was called');
+    const body = JSON.parse(call.init.body);
+    assert.equal(body.serverUrl, 'http://twin');
+    assert.deepEqual(body.mission.abort, { service: 'Mission', method: 'Abort', template: '{"Id":7}' });
+    assert.equal(s.routes.map.state, 'stopped');
+    assert.equal(s.routes.map.reason, 'abort');
+});
+
+test('a refused abort says why, and the mission still flies on (#1210)', async () => {
+    const { api, s } = missionFlown({ mission: { continuesWithoutDrive: true }, reply: { ok: false, status: 409, body: { message: 'mission is landing' } } });
+    api.disarm();
+
+    await abortMissionIn(api.renderMain()).attrs.onClick();
+
+    assert.equal(s.routes.map.state, 'autonomous');
+    assert.match(s.error, /mission is landing/);
+    assert.ok(abortMissionIn(api.renderMain()), 'the abort is still offered');
+});
+
+test('a mission the target reports as flying on after the dead man reads the same (#1210)', () => {
+    const { api, s, opened } = drives();
+    s.elements.push(routeMap({ guidance: undefined, mission: { continuesWithoutDrive: true, abort: { service: 'Mission', method: 'Abort' } } }));
+    api.arm();
+    opened[0].handlers.onOpened({});
+    opened[0].handlers.onRoute({ element: 'map', state: 'autonomous', reason: 'dead_man' });
+
+    assert.match(textOf(barIn(api.renderMain())), new RegExp(t('control.route.autonomous')));
 });

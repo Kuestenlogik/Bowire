@@ -245,4 +245,53 @@ public sealed class DriveMissionTests
         Assert.Contains("Mission.Legs", rig.Routes().Single().Reason, StringComparison.Ordinal);
         Assert.Empty(rig.Calls);
     }
+
+    // #1210 — a device that flies its mission on when the ground link goes
+    // says so in the preset: then only an explicit abort stops it.
+    private static ControlMission Autonomous()
+    {
+        var m = Mission();
+        m.ContinuesWithoutDrive = true;
+        return m;
+    }
+
+    [Fact]
+    public async Task AMissionThatContinuesWithoutTheDrive_IsNotAbortedByTheDeadMan_AndGoesAutonomous()
+    {
+        await using var rig = new Rig();
+        await rig.Start();
+        rig.Fly(Route(Autonomous()));
+        await rig.Until(r => r.Methods().Count == 2);
+
+        rig.Time.Advance(TimeSpan.FromMilliseconds(s_options.DeadManMs));
+
+        await rig.Until(r => r.Routes().Any(x => x.State == "autonomous" && x.Reason == "dead_man"));
+        Assert.DoesNotContain("Abort", rig.Methods());
+    }
+
+    [Fact]
+    public async Task AMissionThatContinuesWithoutTheDrive_IsNotAbortedWhenTheDriveCloses()
+    {
+        var rig = new Rig();
+        await rig.Start();
+        rig.Fly(Route(Autonomous()));
+        await rig.Until(r => r.Methods().Count == 2);
+
+        await rig.DisposeAsync();
+
+        Assert.DoesNotContain("Abort", rig.Methods());
+    }
+
+    [Fact]
+    public async Task AMissionThatContinuesWithoutTheDrive_IsStillAbortedOnAbort()
+    {
+        await using var rig = new Rig();
+        await rig.Start();
+        rig.Fly(Route(Autonomous()));
+        await rig.Until(r => r.Methods().Count == 2);
+
+        await rig.Session.AbortAsync();
+
+        await rig.Until(r => r.Methods().Contains("Abort") && r.Routes().Any(x => x.State == "stopped" && x.Reason == "abort"));
+    }
 }

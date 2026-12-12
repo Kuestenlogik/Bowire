@@ -86,8 +86,34 @@ function bowireControlRouteCommand(command) {
 /** #1209 — the state bar's line on a route being flown, or '' when none is. */
 function bowireControlRouteSummary() {
     var routes = bowireControl.routes || {};
-    var id = Object.keys(routes).find(function (k) { return routes[k] && (routes[k].state === 'flying' || routes[k].state === 'paused'); });
+    var id = Object.keys(routes).find(function (k) {
+        return routes[k] && (routes[k].state === 'flying' || routes[k].state === 'paused' || routes[k].state === 'autonomous');
+    });
     return id ? bowireControlRouteText(routes[id]) : '';
+}
+
+/** #1210 — the element whose mission the target flies on its own, or null. */
+function bowireControlAutonomous() {
+    var routes = bowireControl.routes || {};
+    return (bowireControl.elements || []).find(function (e) { return e.mission && routes[e.id] && routes[e.id].state === 'autonomous'; }) || null;
+}
+
+/** #1210 — stop a mission the target flies on its own: its abort, sent without a drive. */
+async function bowireControlAbortMission(elementId) {
+    var s = bowireControl;
+    var element = (s.elements || []).find(function (e) { return e.id === elementId; });
+    if (!element || !element.mission) return;
+    try {
+        await bowireControlFetch(':abortMission', { // i18n-exempt: an API path
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, // i18n-exempt: HTTP header
+            body: JSON.stringify({ serverUrl: s.serverUrl || '', protocol: s.protocol || '', mission: element.mission }),
+        });
+        s.routes[elementId] = { state: 'stopped', active: 0, distanceM: 0, reason: 'abort' };
+        s.error = '';
+    } catch (e) {
+        s.error = e && e.message ? e.message : String(e);
+    }
+    render();
 }
 
 /** What the drive last said of an element's route. */
@@ -104,7 +130,10 @@ function bowireControlRoutesEnded() {
     var routes = bowireControl.routes || {};
     Object.keys(routes).forEach(function (id) {
         if (routes[id].state === 'flying' || routes[id].state === 'paused') {
-            routes[id] = { state: 'stopped', active: routes[id].active, distanceM: 0, reason: 'close' };
+            // #1210: a device that flies its mission on without the ground link keeps it.
+            var element = (bowireControl.elements || []).find(function (e) { return e.id === id; });
+            var onItsOwn = !!(element && element.mission && element.mission.continuesWithoutDrive);
+            routes[id] = { state: onItsOwn ? 'autonomous' : 'stopped', active: routes[id].active, distanceM: 0, reason: 'close' };
         }
     });
 }
@@ -122,7 +151,10 @@ function bowireControlRouteContext(element) {
         fly: function () { bowireControlFly(element.id); },
         pause: function () { bowireControlRouteCommand('pause'); },
         resume: function () { bowireControlRouteCommand('resume'); },
-        abort: function () { bowireControlRouteCommand('abort'); },
+        abort: function () {
+            if (route.state === 'autonomous') bowireControlAbortMission(element.id);
+            else bowireControlRouteCommand('abort');
+        },
     };
 }
 
@@ -138,6 +170,7 @@ function bowireControlRouteText(route) {
         case 'stopped': return t('control.route.stopped', { reason: reason });
         case 'lost': return t('control.route.lost', { reason: reason });
         case 'refused': return t('control.route.refused', { reason: reason });
+        case 'autonomous': return t('control.route.autonomous');
         default: return '';
     }
 }

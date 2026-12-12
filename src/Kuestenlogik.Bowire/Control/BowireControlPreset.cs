@@ -99,6 +99,12 @@ public sealed record BowireControlMission
 
     /// <summary>The target's states that end the mission as stopped.</summary>
     public IReadOnlyList<string>? StoppedStates { get; init; }
+
+    /// <summary>
+    /// #1210: the device flies the mission on when the ground link goes, a capability its plugin declares.
+    /// Then the dead man and a closed drive leave it running; only an abort stops it.
+    /// </summary>
+    public bool ContinuesWithoutDrive { get; init; }
 }
 
 /// <summary>#1208: one call of a mission.</summary>

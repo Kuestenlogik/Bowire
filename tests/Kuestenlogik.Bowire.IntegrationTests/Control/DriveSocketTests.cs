@@ -304,6 +304,42 @@ public sealed class DriveSocketTests
         Assert.Contains(recorder.Log, l => l.StartsWith("Abort", StringComparison.Ordinal));
     }
 
+    // #1210: a mission the device flies on without the drive is aborted
+    // without one, through AbortMission and its REST form.
+    private static Uri AbortMission(Host host) => new UriBuilder(host.App.Urls.First()) { Path = "/bowire/api/v1/control:abortMission" }.Uri;
+
+    [Fact]
+    public async Task AbortMission_OverRest_CallsTheMissionsAbort()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+        using var http = new HttpClient();
+
+        using var body = new StringContent("""
+            {"serverUrl":"http://twin.example","mission":{"abort":{"service":"Mission","method":"Abort","template":"{\"Id\":7}"}}}
+            """, Encoding.UTF8, "application/json");
+        using var response = await http.PostAsync(AbortMission(host), body, TestContext.Current.CancellationToken);
+
+        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("""Abort {"Id":7}""", Assert.Single(recorder.Log));
+    }
+
+    [Fact]
+    public async Task AbortMission_WithoutAnAbortCall_IsRefused_AndCallsNothing()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+        using var http = new HttpClient();
+
+        using var body = new StringContent("""
+            {"serverUrl":"http://twin.example","mission":{}}
+            """, Encoding.UTF8, "application/json");
+        using var response = await http.PostAsync(AbortMission(host), body, TestContext.Current.CancellationToken);
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(recorder.Log);
+    }
+
     [Fact]
     public async Task Drive_OverTheWebSocket_SendsTheFilledTemplate()
     {

@@ -4523,14 +4523,16 @@
         if (bar.node.hidden) return;
         var flying = route.state === 'flying';
         var paused = route.state === 'paused';
+        // #1210: a mission the target flies on its own can only be aborted.
+        var autonomous = route.state === 'autonomous';
         bar.text.textContent = route.text || '';
-        bar.fly.hidden = flying || paused;
+        bar.fly.hidden = flying || paused || autonomous;
         bar.fly.disabled = !!route.problem;
         bar.fly.title = route.problem || '';
         // #1208: a mission is the target's: it is not held.
         bar.pause.hidden = !flying || !!route.mission;
         bar.resume.hidden = !paused || !!route.mission;
-        bar.abort.hidden = !flying && !paused;
+        bar.abort.hidden = !flying && !paused && !autonomous;
     }
 
     function bowireControlMapRouteButton(cm, command) {

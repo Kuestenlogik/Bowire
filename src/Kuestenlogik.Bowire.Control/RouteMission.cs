@@ -170,11 +170,13 @@ internal sealed class RouteMission(string element, ControlMission mission, IRead
         lock (_lock)
         {
             if (_state is not ("starting" or "flying")) return;
-            _state = state;
             performed = _performed;
+            // #1210: a device that flies on without the ground link keeps its mission; only an abort stops it.
+            if (performed && mission.ContinuesWithoutDrive && reason != "abort") state = "autonomous";
+            _state = state;
         }
         _cts.Cancel();
-        _abort = performed ? AbortAsync(state, reason) : Reported(state, reason);
+        _abort = !performed || state == "autonomous" ? Reported(state, reason) : AbortAsync(state, reason);
     }
 
     private Task Reported(string state, string reason)

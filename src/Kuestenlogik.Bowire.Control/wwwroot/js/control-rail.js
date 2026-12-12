@@ -554,6 +554,9 @@ function bowireControlStateBar(stage) {
     else if (s.note) parts.push(el('span', { className: 'bowire-control-state-reason' }, s.note));
     if (stage === 'operate' && held.length) parts.push(el('span', { className: 'bowire-control-state-hold' }, t('control.centre', { names: held.join(', ') })));
     if (route) parts.push(el('span', { className: 'bowire-control-state-route' }, route));
+    var autonomous = stage !== 'operate' && typeof bowireControlAutonomous === 'function' ? bowireControlAutonomous() : null;
+    if (autonomous) parts.push(el('button', { id: 'bowire-control-abort-mission', type: 'button', className: 'bowire-settings-action-btn bowire-control-abort-mission',
+        title: t('control.route.abortMissionHint'), onClick: function () { return bowireControlAbortMission(autonomous.id); } }, t('control.route.abortMission')));
     parts.push(el('span', { className: 'bowire-control-state-actions' }, stage === 'operate'
         ? [el('button', { id: 'bowire-control-disarm', type: 'button', className: 'bowire-control-arm bowire-control-armed', title: t('control.disarmHint'),
             onClick: bowireControlDisarm }, t('control.disarm'))]
