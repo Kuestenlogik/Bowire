@@ -109,7 +109,7 @@ public sealed class DriveFlightTests
         public async Task Start()
         {
             await Session.OpenAsync(TestContext.Current.CancellationToken);
-            Session.Arm();
+            Session.TakeControl();
         }
 
         public void Fly(DriveFly fly) => Session.Fly(fly, (feed, ct) =>
@@ -154,7 +154,7 @@ public sealed class DriveFlightTests
     }
 
     [Fact]
-    public async Task Fly_WhileDisarmed_IsRefused()
+    public async Task Fly_WithoutControl_IsRefused()
     {
         await using var rig = new Rig();
         await rig.Session.OpenAsync(TestContext.Current.CancellationToken);
@@ -162,7 +162,7 @@ public sealed class DriveFlightTests
         rig.Fly(Route());
 
         await rig.UntilState("refused");
-        Assert.Contains("arm", rig.Routes().Single().Reason, StringComparison.Ordinal);
+        Assert.Contains("take control", rig.Routes().Single().Reason, StringComparison.Ordinal);
     }
 
     [Fact]

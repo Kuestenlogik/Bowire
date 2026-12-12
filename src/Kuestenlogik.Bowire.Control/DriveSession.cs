@@ -11,9 +11,9 @@ namespace Kuestenlogik.Bowire.Control;
 /// One control panel driving its bindings (#1185). Input values are clamped,
 /// written into each binding's template and sent on one channel per method.
 /// The dead man: when no heartbeat arrives for <see cref="ControlOptions.DeadManMs"/>,
-/// every dead-man binding gets its neutral value and the session disarms; it
-/// sends nothing more until the panel arms it again. Release sends neutral and
-/// stays armed; closing sends neutral when armed, then closes the channels.
+/// every dead-man binding gets its neutral value and the session releases control; it
+/// sends nothing more until the panel takes control again. Release sends neutral and
+/// keeps control; closing sends neutral when in control, then closes the channels.
 /// Offering a value never waits for the target: the newest value per binding
 /// is kept and sent in order behind the one in flight, so a slow target can
 /// neither hold up the panel's heartbeats nor build a backlog of stale values.
@@ -33,8 +33,8 @@ internal sealed class DriveSession : IAsyncDisposable
     private readonly Dictionary<string, double> _pending = new(StringComparer.Ordinal);
     private readonly object _queue = new();
     private Task _tail = Task.CompletedTask;
-    private bool _armed;
-    // After the shutdown neutral nothing arms again.
+    private bool _inControl;
+    // After the shutdown neutral nothing takes control again.
     private bool _stopped;
     // Dead-man bindings whose neutral the target did not take: owed until it does.
     private readonly HashSet<string> _owed = new(StringComparer.Ordinal);
@@ -96,14 +96,14 @@ internal sealed class DriveSession : IAsyncDisposable
     }
 
     /// <summary>Start sending; also starts the dead-man watch. Refused once the host stops.</summary>
-    public void Arm()
+    public void TakeControl()
     {
         if (_stopped)
         {
             _emit(new DriveServerMessage { Neutralised = new DriveNeutralised { Cause = "shutdown" } });
             return;
         }
-        _armed = true;
+        _inControl = true;
         if (_watchdog is null)
             _watchdog = _time.CreateTimer(_ => _deadMan = NeutraliseAsync("dead_man"), null, DeadMan, Timeout.InfiniteTimeSpan);
         else
@@ -113,13 +113,13 @@ internal sealed class DriveSession : IAsyncDisposable
     /// <summary>The panel is alive: the dead man waits another window.</summary>
     public void Heartbeat()
     {
-        if (_armed) _watchdog?.Change(DeadMan, Timeout.InfiniteTimeSpan);
+        if (_inControl) _watchdog?.Change(DeadMan, Timeout.InfiniteTimeSpan);
     }
 
     /// <summary>
     /// Queue <paramref name="value"/> for a binding and return at once; a refused value is
     /// reported right away. The returned task completes when the queue has reached it.
-    /// Ignored while disarmed.
+    /// Ignored without control.
     /// </summary>
     public Task InputAsync(string bindingId, double value)
     {
@@ -183,7 +183,7 @@ internal sealed class DriveSession : IAsyncDisposable
 
     private string? FlyProblem(DriveFly fly)
     {
-        if (!_armed) return "arm the drive first";
+        if (!_inControl) return "take control first";
         if (Flight is { Holding: true }) return "a route is being flown; abort it first";
         if (fly.Waypoints.Count == 0) return "the route has no waypoints";
         if (fly.Waypoints.Any(w => !double.IsFinite(w.Latitude) || !double.IsFinite(w.Longitude) || Math.Abs(w.Latitude) > 90 || Math.Abs(w.Longitude) > 180))
@@ -265,7 +265,7 @@ internal sealed class DriveSession : IAsyncDisposable
                 due = [.. _pending];
                 _pending.Clear();
             }
-            if (!_armed || _disposed) return;
+            if (!_inControl || _disposed) return;
             foreach (var (id, value) in due) await SendAsync(_byId[id], value).ConfigureAwait(false);
         }
         finally
@@ -275,10 +275,10 @@ internal sealed class DriveSession : IAsyncDisposable
     }
 
     /// <summary>
-    /// Neutral on every dead-man binding when armed. <c>release</c> stays armed;
-    /// every other cause (dead_man, close, stream_lost, shutdown) disarms, and
+    /// Neutral on every dead-man binding when in control. <c>release</c> keeps control;
+    /// every other cause (dead_man, close, stream_lost, shutdown) releases control, and
     /// <c>shutdown</c> for good. A neutral the target did not take stays owed and
-    /// is sent again by the next cause, armed or not.
+    /// is sent again by the next cause, in control or not.
     /// </summary>
     public async Task NeutraliseAsync(string cause)
     {
@@ -297,8 +297,8 @@ internal sealed class DriveSession : IAsyncDisposable
         }
         try
         {
-            if (!_armed && _owed.Count == 0) return;
-            var due = _armed ? [.. _bindings.Where(b => b.DeadMan && !Kept(b))] : _bindings.Where(b => _owed.Contains(b.Id)).ToList();
+            if (!_inControl && _owed.Count == 0) return;
+            var due = _inControl ? [.. _bindings.Where(b => b.DeadMan && !Kept(b))] : _bindings.Where(b => _owed.Contains(b.Id)).ToList();
             lock (_queue)
             {
                 // A value queued before the neutral would undo it.
@@ -311,7 +311,7 @@ internal sealed class DriveSession : IAsyncDisposable
             }
             if (cause != "release")
             {
-                _armed = false;
+                _inControl = false;
                 _watchdog?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
             }
             _emit(new DriveServerMessage { Neutralised = new DriveNeutralised { Cause = cause } });

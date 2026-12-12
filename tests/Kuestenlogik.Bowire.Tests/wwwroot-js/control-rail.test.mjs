@@ -43,8 +43,8 @@ const load = compileFragment(
         step: bowireControlStep,
         moveLever: bowireControlMoveLever,
         letGo: bowireControlLetGo,
-        arm: bowireControlArm,
-        disarm: bowireControlDisarm,
+        take: bowireControlTake,
+        release: bowireControlRelease,
         fly: bowireControlFly,
         routeProblem: bowireControlRouteProblem,
         instrumentContext: bowireControlInstrumentContext,
@@ -58,7 +58,7 @@ function rig(routes, extra) {
     const drive = {
         input: (id, v) => calls.inputs.push([id, v]),
         release: () => { calls.releases++; },
-        arm: () => {}, close: () => {},
+        take: () => {}, close: () => {},
     };
     const api = load({
         el: (tag, attrs, ...children) => ({ tag, attrs: attrs || {}, children }),
@@ -86,12 +86,12 @@ const bind = (id, input, extra) => Object.assign({ id, input, service: 'HidJoyst
     template: '{"KeyAxisIndex":0,"Value":0}', valuePath: 'Value', min: -1, max: 1, neutral: 0, deadMan: true, deadZone: 0 }, extra || {});
 const element = (id, kind, extra) => Object.assign({ id, kind, label: id }, extra || {});
 
-function armed(api, drive, elements, bindings) {
+function controlled(api, drive, elements, bindings) {
     const s = api.state();
     s.elements = elements;
     s.bindings = bindings;
     s.drive = drive;
-    s.armed = true;
+    s.inControl = true;
     return s;
 }
 
@@ -131,14 +131,14 @@ test('each kind of element turns its raw value into the binding range its own wa
     assert.equal(api.valueFor(bind('b', 'light', { min: 0, max: 1 }), false, 'toggle'), 0);
 });
 
-test('disarmed, input sends nothing; armed, every binding of the input sends', () => {
+test('without control, input sends nothing; in control, every binding of the input sends', () => {
     const { api, calls, drive } = rig();
-    const s = armed(api, drive, [element('right', 'stick_spring')],
+    const s = controlled(api, drive, [element('right', 'stick_spring')],
         [bind('roll', 'right.x'), bind('yaw', 'right.x', { invert: true }), bind('pitch', 'right.y')]);
-    s.armed = false;
+    s.inControl = false;
     api.input('right.x', 0.5);
     assert.deepEqual(calls.inputs, []);
-    s.armed = true;
+    s.inControl = true;
     api.input('right.x', 0.5);
     assert.deepEqual(calls.inputs, [['roll', 0.5], ['yaw', -0.5]]);
 });
@@ -147,7 +147,7 @@ test('letting go of one stick while the other is held sends its neutrals; lettin
     const { api, calls, drive } = rig();
     const left = element('left', 'stick_spring');
     const right = element('right', 'stick_spring');
-    armed(api, drive, [left, right], [bind('lift', 'left.y', { neutral: 0 }), bind('roll', 'right.x', { neutral: 0.1, min: 0, max: 1 })]);
+    controlled(api, drive, [left, right], [bind('lift', 'left.y', { neutral: 0 }), bind('roll', 'right.x', { neutral: 0.1, min: 0, max: 1 })]);
     const leftPad = pad(api.renderElement(left));
     const rightPad = pad(api.renderElement(right));
     const at = { currentTarget: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }), setPointerCapture() {} } };
@@ -166,7 +166,7 @@ test('letting go of one stick while the other is held sends its neutrals; lettin
 test('a springing pad lets go on a cancelled or lost pointer and on Space', () => {
     const { api, calls, drive } = rig();
     const right = element('right', 'stick_spring');
-    armed(api, drive, [right], [bind('roll', 'right.x')]);
+    controlled(api, drive, [right], [bind('roll', 'right.x')]);
     const p = pad(api.renderElement(right));
     p.attrs.onPointercancel({ pointerId: 1 });
     p.attrs.onLostpointercapture({ pointerId: 1 });
@@ -177,7 +177,7 @@ test('a springing pad lets go on a cancelled or lost pointer and on Space', () =
 test('a holding stick stays where it is left', () => {
     const { api, calls, drive } = rig();
     const gimbal = element('gimbal', 'stick_hold');
-    const s = armed(api, drive, [gimbal], [bind('pan', 'gimbal.x', { deadMan: false })]);
+    const s = controlled(api, drive, [gimbal], [bind('pan', 'gimbal.x', { deadMan: false })]);
     const p = pad(api.renderElement(gimbal));
     const at = { currentTarget: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }), setPointerCapture() {} } };
     p.attrs.onPointerdown({ ...at, pointerId: 1, clientX: 100, clientY: 50 });
@@ -190,7 +190,7 @@ test('a holding stick stays where it is left', () => {
 test('a button sends its maximum while held and its minimum when let go', () => {
     const { api, calls, drive } = rig();
     const fire = element('fire', 'button');
-    armed(api, drive, [fire], [bind('trigger', 'fire', { min: 0, max: 1 })]);
+    controlled(api, drive, [fire], [bind('trigger', 'fire', { min: 0, max: 1 })]);
     const button = find(api.renderElement(fire), n => n.tag === 'button');
     button.attrs.onPointerdown({});
     button.attrs.onPointerleave({});
@@ -202,7 +202,7 @@ test('a button sends its maximum while held and its minimum when let go', () => 
 test('a stepper starts at its binding neutral and steps within the range', () => {
     const { api, calls, drive } = rig();
     const zoom = element('zoom', 'stepper');
-    armed(api, drive, [zoom], [bind('level', 'zoom', { min: 0, max: 2, neutral: 1, deadMan: false })]);
+    controlled(api, drive, [zoom], [bind('level', 'zoom', { min: 0, max: 2, neutral: 1, deadMan: false })]);
     assert.equal(api.step(zoom, 1), 2);
     assert.equal(api.step(zoom, 1), 2);
     assert.equal(api.step(zoom, -1), 1);
@@ -212,25 +212,25 @@ test('a stepper starts at its binding neutral and steps within the range', () =>
 test('a toggle switches on and off', () => {
     const { api, calls, drive } = rig();
     const light = element('light', 'toggle');
-    armed(api, drive, [light], [bind('lamp', 'light', { min: 0, max: 1, deadMan: false })]);
+    controlled(api, drive, [light], [bind('lamp', 'light', { min: 0, max: 1, deadMan: false })]);
     find(api.renderElement(light), n => n.tag === 'button').attrs.onClick();
     find(api.renderElement(light), n => n.tag === 'button').attrs.onClick();
     assert.deepEqual(calls.inputs, [['lamp', 1], ['lamp', 0]]);
 });
 
-test('arm and disarm are different elements, so a re-render never keeps the other click handler', () => {
+test('take and release are different elements, so a re-render never keeps the other click handler', () => {
     // morphdom keeps a node it can match and drops the new node's listeners;
-    // a button that only changes its label would go on arming after the first disarm.
+    // a button that only changes its label would go on taking control after the first release.
     const { api } = rig();
     const s = api.state();
     s.loaded = true;
     s.elements = [element('right', 'stick_spring')];
     s.bindings = [bind('roll', 'right.x')];
-    s.armed = false;
-    const arm = find(api.renderMain(), n => n.attrs && /bowire-control-arm/.test(n.attrs.className || ''));
-    s.armed = true;
-    const disarm = find(api.renderMain(), n => n.attrs && /bowire-control-arm/.test(n.attrs.className || ''));
-    assert.ok(arm.attrs.id && disarm.attrs.id && arm.attrs.id !== disarm.attrs.id);
+    s.inControl = false;
+    const take = find(api.renderMain(), n => n.attrs && /bowire-control-take/.test(n.attrs.className || ''));
+    s.inControl = true;
+    const release = find(api.renderMain(), n => n.attrs && /bowire-control-take/.test(n.attrs.className || ''));
+    assert.ok(take.attrs.id && release.attrs.id && take.attrs.id !== release.attrs.id);
 });
 
 test('fields are keyed by the bindings they belong to', () => {
@@ -507,7 +507,7 @@ test('a springing lever goes back to rest when let go; a holding one stays', () 
     const { api, calls, drive } = rig();
     const lift = element('lift', 'lever', { centered: true, springs: true, orientation: 'vertical' });
     const trim = element('trim', 'lever');
-    const s = armed(api, drive, [lift, trim], [bind('up', 'lift'), bind('t', 'trim', { min: 0, max: 1, deadMan: false })]);
+    const s = controlled(api, drive, [lift, trim], [bind('up', 'lift'), bind('t', 'trim', { min: 0, max: 1, deadMan: false })]);
     api.moveLever(lift, 0.5);
     api.moveLever(trim, 0.4);
     api.letGo(trim);
@@ -535,7 +535,7 @@ test('the add-binding button drawn before any element existed still adds one lat
 });
 
 // #1202 — someone who flies a cockpit does not care how it is built:
-// operating shows the deck and arming; designing puts the configuration in
+// operating shows the deck and taking control; designing puts the configuration in
 // a side panel with one tab at a time.
 const byId = (id) => (n) => n.attrs && n.attrs.id === id;
 
@@ -549,12 +549,12 @@ function opened(api) {
     return s;
 }
 
-test('outside designing, arming is offered and no configuration (#1202, #1209)', () => {
+test('outside designing, taking control is offered and no configuration (#1202, #1209)', () => {
     const { api } = rig();
     const s = opened(api);
 
     let main = api.renderMain();
-    assert.ok(find(main, byId('bowire-control-arm')));
+    assert.ok(find(main, byId('bowire-control-take')));
     assert.ok(find(main, byId('bowire-control-design')));
     s.mode = 'watch';
     main = api.renderMain();
@@ -592,17 +592,17 @@ test('designing shows the configuration beside the deck, one tab at a time (#120
     assert.equal(find(api.renderMain(), byId('bowire-control-add-binding')), null);
 });
 
-test('arming is not offered while designing, and designing not while armed (#1202)', () => {
+test('taking control is not offered while designing, and designing not while in control (#1202)', () => {
     const { api } = rig();
     const s = opened(api);
 
     s.designing = true;
-    assert.equal(find(api.renderMain(), byId('bowire-control-arm')).attrs.disabled, 'disabled');
+    assert.equal(find(api.renderMain(), byId('bowire-control-take')).attrs.disabled, 'disabled');
 
     s.designing = false;
-    s.armed = true;
+    s.inControl = true;
     s.drive = {};
-    assert.equal(find(api.renderMain(), byId('bowire-control-design')), null, 'armed, designing is not even shown (#1209)');
+    assert.equal(find(api.renderMain(), byId('bowire-control-design')), null, 'in control, designing is not even shown (#1209)');
 });
 
 // #1203 — controls that belong together sit together: a group is a framed
@@ -743,7 +743,7 @@ function drives(doc, extra) {
         fetch: (extra && extra.fetch) || (async () => ({ ok: true, status: 200, json: async () => ({}) })),
         config: { prefix: '/bowire' },
         bowireOpenDrive: (url, bindings, handlers) => {
-            const d = { handlers, closed: false, inputs: [], commands: [], arm() {}, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {},
+            const d = { handlers, closed: false, inputs: [], commands: [], take() {}, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {},
                 fly(m) { d.commands.push(['fly', m]); }, pause() { d.commands.push(['pause']); }, resume() { d.commands.push(['resume']); }, abort() { d.commands.push(['abort']); } };
             opened.push(d);
             return d;
@@ -764,28 +764,28 @@ function drives(doc, extra) {
 
 test('a drive that was let go cannot touch the one opened after it', () => {
     const { api, s, opened } = drives();
-    api.arm();
+    api.take();
     opened[0].handlers.onOpened({});
-    api.disarm();
+    api.release();
     assert.equal(opened[0].closed, true);
-    assert.equal(s.drive, null, 'disarming forgets the drive at once');
-    api.arm();
+    assert.equal(s.drive, null, 'releasing control forgets the drive at once');
+    api.take();
     opened[1].handlers.onOpened({});
-    assert.equal(s.armed, true);
+    assert.equal(s.inControl, true);
     opened[0].handlers.onNeutralised('close');
     opened[0].handlers.onDone();
     assert.equal(s.drive, opened[1]);
-    assert.equal(s.armed, true);
+    assert.equal(s.inControl, true);
 });
 
 test('after a neutral the panel shows what the target got: dead-man elements at their neutral', () => {
     const { api, s, opened } = drives();
-    api.arm();
+    api.take();
     opened[0].handlers.onOpened({});
     s.values.thr = 0.7;
     s.values.hold = { x: -0.4, y: 0 };
     opened[0].handlers.onNeutralised('dead_man');
-    assert.equal(s.armed, false);
+    assert.equal(s.inControl, false);
     assert.equal(s.values.thr, 0);
     assert.deepEqual(s.values.hold, { x: 0.5, y: 0 }, 'a stick shows the neutral of its bindings');
 });
@@ -809,7 +809,7 @@ const flyable = (s) => {
 test('flying sends the route, its guidance and the position feeds, the altitude from the altimeter on the same call (#1207)', () => {
     const { api } = rig();
     const flown = [];
-    const s = flyable(armed(api, { fly: (m) => flown.push(m) },
+    const s = flyable(controlled(api, { fly: (m) => flown.push(m) },
         [element('left', 'stick_spring'), element('right', 'stick_spring'), routeMap(), element('altimeter', 'kuestenlogik.altitude')],
         [bind('fwd', 'left.y'), bind('yaw', 'right.x')]));
 
@@ -825,12 +825,12 @@ test('flying sends the route, its guidance and the position feeds, the altitude 
 
 test('a route that cannot be flown says why (#1207)', () => {
     const { api } = rig();
-    const s = flyable(armed(api, { fly() {} }, [element('left', 'stick_spring'), routeMap()], [bind('fwd', 'left.y')]));
+    const s = flyable(controlled(api, { fly() {} }, [element('left', 'stick_spring'), routeMap()], [bind('fwd', 'left.y')]));
     const map = s.elements[1];
 
-    s.armed = false;
-    assert.equal(api.routeProblem(map), t('control.route.armFirst'));
-    s.armed = true;
+    s.inControl = false;
+    assert.equal(api.routeProblem(map), t('control.route.takeFirst'));
+    s.inControl = true;
     s.feeds = [];
     assert.equal(api.routeProblem(map), t('control.route.noPosition'));
     delete map.guidance;
@@ -843,7 +843,7 @@ test("an instrument learns its route's progress from the drive, and pauses, resu
     const { api, s, opened } = drives();
     s.elements.push(routeMap());
     flyable(s);
-    api.arm();
+    api.take();
     opened[0].handlers.onOpened({});
 
     opened[0].handlers.onRoute({ element: 'map', state: 'flying', active: 1, distanceM: 35.4 });
@@ -889,7 +889,7 @@ test('a route flown as a mission goes with its mission, without guidance or posi
     const { api } = rig();
     const flown = [];
     const mission = { store: { service: 'Mission', method: 'Store', template: '{"Points":[]}' }, waypointsPath: 'Points' };
-    const s = armed(api, { fly: (m) => flown.push(m) }, [routeMap({ guidance: undefined, mission })], []);
+    const s = controlled(api, { fly: (m) => flown.push(m) }, [routeMap({ guidance: undefined, mission })], []);
     s.feeds = [];
 
     assert.equal(api.routeProblem(s.elements[0]), '');
@@ -900,7 +900,7 @@ test('a route flown as a mission goes with its mission, without guidance or posi
     assert.equal(flown[0].guidance, undefined);
     assert.equal(flown[0].latitude, undefined);
 
-    s.armed = false; // designing happens disarmed, in prepare
+    s.inControl = false; // designing happens released, in prepare
     s.drive = null;
     s.designing = true;
     s.designTab = 'route';
@@ -910,27 +910,27 @@ test('a route flown as a mission goes with its mission, without guidance or posi
 });
 
 // #1209 — the rail in three states: prepare (picking and checking, no deck),
-// watch (the deck, nothing sent) and operate (armed: the deck, a slim bar
-// with disarm). Every way out of operate lands in watch with the reason.
+// watch (the deck, nothing sent) and operate (inControl: the deck, a slim bar
+// with release). Every way out of operate lands in watch with the reason.
 const deckIn = (main) => find(main, n => n.attrs && /bowire-control-deck/.test(n.attrs.className || ''));
 const barIn = (main) => find(main, n => n.attrs && /bowire-control-statebar/.test(n.attrs.className || ''));
 const textOf = (node) => JSON.stringify(node);
 
-test('the rail opens in prepare: the cockpit, design, watch and arm, no deck (#1209)', () => {
+test('the rail opens in prepare: the cockpit, design, watch and take control, no deck (#1209)', () => {
     const { api } = rig();
     const s = opened(api);
 
     const main = api.renderMain();
 
     assert.equal(s.mode, 'prepare');
-    for (const id of ['bowire-control-design', 'bowire-control-watch', 'bowire-control-arm'])
+    for (const id of ['bowire-control-design', 'bowire-control-watch', 'bowire-control-take'])
         assert.ok(find(main, byId(id)), id);
     assert.ok(find(main, n => n.attrs && /bowire-control-preset/.test(n.attrs.className || '')), 'the cockpit picker');
     assert.equal(deckIn(main), null, 'no deck while preparing');
     assert.ok(find(main, n => n.attrs && /bowire-control-checklist/.test(n.attrs.className || '')), 'a checklist');
 });
 
-test('watch shows the deck under a slim bar with arm and back, and nothing to pick or design (#1209)', () => {
+test('watch shows the deck under a slim bar with take control and back, and nothing to pick or design (#1209)', () => {
     const { api } = rig();
     const s = opened(api);
 
@@ -944,7 +944,7 @@ test('watch shows the deck under a slim bar with arm and back, and nothing to pi
     assert.equal(bar.attrs.role, 'status');
     assert.equal(bar.attrs['aria-live'], 'polite');
     assert.match(textOf(bar), new RegExp(t('control.state.watching')));
-    assert.ok(find(bar, byId('bowire-control-arm')));
+    assert.ok(find(bar, byId('bowire-control-take')));
     for (const id of ['bowire-control-design'])
         assert.equal(find(main, byId(id)), null, id + ' is not shown while watching');
     assert.equal(find(main, n => n.attrs && /bowire-control-preset/.test(n.attrs.className || '')), null);
@@ -953,52 +953,52 @@ test('watch shows the deck under a slim bar with arm and back, and nothing to pi
     assert.equal(s.mode, 'prepare');
 });
 
-test('operating shows the deck under a bar with disarm only: no back, no picking, no designing (#1209)', () => {
+test('operating shows the deck under a bar with release only: no back, no picking, no designing (#1209)', () => {
     const { api, s, opened: drv } = drives();
     s.loaded = true;
-    api.arm();
+    api.take();
     drv[0].handlers.onOpened({});
 
     const main = api.renderMain();
 
     assert.ok(deckIn(main));
     const bar = barIn(main);
-    assert.match(textOf(bar), new RegExp(t('control.state.armed')));
-    assert.ok(find(bar, byId('bowire-control-disarm')));
-    for (const id of ['bowire-control-back', 'bowire-control-design', 'bowire-control-watch', 'bowire-control-arm'])
-        assert.equal(find(main, byId(id)), null, id + ' is not shown while armed');
+    assert.match(textOf(bar), new RegExp(t('control.state.inControl')));
+    assert.ok(find(bar, byId('bowire-control-release')));
+    for (const id of ['bowire-control-back', 'bowire-control-design', 'bowire-control-watch', 'bowire-control-take'])
+        assert.equal(find(main, byId(id)), null, id + ' is not shown while in control');
 });
 
-test('disarming, a dead man or a lost drive land in watch with the reason, never in prepare (#1209)', () => {
+test('releasing control, a dead man or a lost drive land in watch with the reason, never in prepare (#1209)', () => {
     const { api, s, opened: drv } = drives();
     s.loaded = true;
 
-    api.arm();
+    api.take();
     drv[0].handlers.onOpened({});
-    api.disarm();
+    api.release();
     assert.equal(s.mode, 'watch');
 
-    api.arm();
+    api.take();
     drv[1].handlers.onOpened({});
     drv[1].handlers.onNeutralised('dead_man');
     assert.equal(s.mode, 'watch');
     assert.match(textOf(barIn(api.renderMain())), new RegExp(t('control.neutralised.deadMan')));
 
-    api.arm();
+    api.take();
     drv[1].handlers.onOpened({});
     drv[1].handlers.onLost();
     assert.equal(s.mode, 'watch');
     assert.match(textOf(barIn(api.renderMain())), new RegExp(t('control.lost')));
 });
 
-test('arming puts every stick and lever at its neutral, latching ones too; steppers and toggles keep their state (#1209)', () => {
+test('taking control puts every stick and lever at its neutral, latching ones too; steppers and toggles keep their state (#1209)', () => {
     const { api, s, opened: drv } = drives();
     s.elements.push(element('zoom', 'stepper'), element('light', 'toggle'));
     s.bindings.push(bind('pan2', 'hold.y', { neutral: -0.5, deadMan: false }), bind('zoom', 'zoom', { min: 0, max: 7, deadMan: false }),
         bind('light', 'light', { min: 0, max: 1, deadMan: false }));
     s.values = { left: { x: 0.4, y: 0.2 }, thr: 0.7, hold: { x: -0.4, y: 0.9 }, zoom: 3, light: true };
 
-    api.arm();
+    api.take();
     drv[0].handlers.onOpened({});
 
     assert.deepEqual(s.values.left, { x: 0, y: 0 });
@@ -1008,27 +1008,27 @@ test('arming puts every stick and lever at its neutral, latching ones too; stepp
     assert.equal(s.values.light, true);
 });
 
-test('Esc disarms an armed panel wherever the focus is; disarmed, it does nothing (#1209)', () => {
+test('Esc releases control wherever the focus is; released, it does nothing (#1209)', () => {
     const listeners = {};
     const { api, s, opened: drv } = drives({ addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); } });
     s.loaded = true;
     api.renderMain();
     const key = (k) => { const ev = { key: k, prevented: false, preventDefault() { ev.prevented = true; } }; (listeners.keydown || []).forEach((fn) => fn(ev)); return ev; };
 
-    assert.equal(key('Escape').prevented, false, 'disarmed: Esc is left to the page');
-    api.arm();
+    assert.equal(key('Escape').prevented, false, 'released: Esc is left to the page');
+    api.take();
     drv[0].handlers.onOpened({});
     api.renderMain();
     const ev = key('Escape');
 
-    assert.equal(s.armed, false);
+    assert.equal(s.inControl, false);
     assert.equal(drv[0].closed, true);
     assert.equal(ev.prevented, true);
     assert.equal(s.mode, 'watch');
     assert.equal((listeners.keydown || []).length, 1, 'one listener, however often the rail is drawn');
 });
 
-test('a reload of a page that watched a cockpit opens that cockpit in watch, never armed (#1209)', async () => {
+test('a reload of a page that watched a cockpit opens that cockpit in watch, never in control (#1209)', async () => {
     const store = { 'bowire.control.watching': 'cockpit:Drone' };
     const sessionStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
     const { api } = rig(async (method, path) => {
@@ -1044,13 +1044,13 @@ test('a reload of a page that watched a cockpit opens that cockpit in watch, nev
 
     assert.equal(s.cockpit, 'Drone');
     assert.equal(s.mode, 'watch');
-    assert.equal(s.armed, false);
+    assert.equal(s.inControl, false);
 
     find(barIn(api.renderMain()), byId('bowire-control-back')).attrs.onClick();
     assert.equal(store['bowire.control.watching'], undefined, 'back in prepare, a reload opens prepare');
 });
 
-test('prepare says what is ready, and why arming is not (#1209)', () => {
+test('prepare says what is ready, and why taking control is not (#1209)', () => {
     const { api } = rig();
     const s = opened(api);
     s.feeds = [{ id: 'alt', element: 'left', value: 'altitude', service: 'S', method: 'M', request: '{}', valuePath: 'A' },
@@ -1064,26 +1064,26 @@ test('prepare says what is ready, and why arming is not (#1209)', () => {
 
     s.bindings = [];
     const main = api.renderMain();
-    assert.equal(find(main, byId('bowire-control-arm')).attrs.disabled, 'disabled');
+    assert.equal(find(main, byId('bowire-control-take')).attrs.disabled, 'disabled');
     assert.match(textOf(find(main, n => n.attrs && /bowire-control-checklist/.test(n.attrs.className || ''))), new RegExp(t('control.check.noBindings')));
 });
 
-test('operating keeps the screen awake, and lets go of it when disarmed (#1209)', async () => {
+test('operating keeps the screen awake, and lets go of it when control is released (#1209)', async () => {
     const locks = [];
     const navigator = { wakeLock: { request: async (type) => { const l = { type, released: false, release: async () => { l.released = true; } }; locks.push(l); return l; } } };
     const { api, s, opened: drv } = drives({}, { navigator });
 
-    api.arm();
+    api.take();
     drv[0].handlers.onOpened({});
     await Promise.resolve();
     await Promise.resolve();
 
     assert.equal(locks.length, 1);
     assert.equal(locks[0].type, 'screen');
-    api.disarm();
+    api.release();
     await Promise.resolve();
     assert.equal(locks[0].released, true);
-    assert.equal(s.armed, false);
+    assert.equal(s.inControl, false);
 });
 
 test('preparing, the first value of a feed redraws the checklist; later values do not (#1209)', () => {
@@ -1128,17 +1128,17 @@ const missionFlown = (extra) => {
     s.loaded = true;
     s.elements.push(routeMap({ guidance: undefined, mission: Object.assign({
         abort: { service: 'Mission', method: 'Abort', template: '{"Id":7}' } }, (extra && extra.mission) || {}) }));
-    api.arm();
+    api.take();
     opened[0].handlers.onOpened({});
     opened[0].handlers.onRoute({ element: 'map', state: 'flying', active: 0, distanceM: 40 });
     return { api, s, fetches };
 };
 const abortMissionIn = (main) => find(main, byId('bowire-control-abort-mission'));
 
-test('disarming hands a mission the device flies on to it, and Watch says so (#1210)', () => {
+test('releasing control hands a mission the device flies on to it, and Watch says so (#1210)', () => {
     const { api, s } = missionFlown({ mission: { continuesWithoutDrive: true } });
 
-    api.disarm();
+    api.release();
     const main = api.renderMain();
 
     assert.equal(s.routes.map.state, 'autonomous');
@@ -1146,10 +1146,10 @@ test('disarming hands a mission the device flies on to it, and Watch says so (#1
     assert.ok(abortMissionIn(barIn(main)), 'Watch offers its abort');
 });
 
-test('without the capability, disarming stops the mission as before and offers no abort (#1210)', () => {
+test('without the capability, releasing control stops the mission as before and offers no abort (#1210)', () => {
     const { api, s } = missionFlown();
 
-    api.disarm();
+    api.release();
 
     assert.equal(s.routes.map.state, 'stopped');
     assert.equal(abortMissionIn(api.renderMain()), null);
@@ -1157,7 +1157,7 @@ test('without the capability, disarming stops the mission as before and offers n
 
 test('the abort goes out without a drive, with the mission and the server, and stops it (#1210)', async () => {
     const { api, s, fetches } = missionFlown({ mission: { continuesWithoutDrive: true } });
-    api.disarm();
+    api.release();
 
     await abortMissionIn(api.renderMain()).attrs.onClick();
 
@@ -1172,7 +1172,7 @@ test('the abort goes out without a drive, with the mission and the server, and s
 
 test('a refused abort says why, and the mission still flies on (#1210)', async () => {
     const { api, s } = missionFlown({ mission: { continuesWithoutDrive: true }, reply: { ok: false, status: 409, body: { message: 'mission is landing' } } });
-    api.disarm();
+    api.release();
 
     await abortMissionIn(api.renderMain()).attrs.onClick();
 
@@ -1184,7 +1184,7 @@ test('a refused abort says why, and the mission still flies on (#1210)', async (
 test('a mission the target reports as flying on after the dead man reads the same (#1210)', () => {
     const { api, s, opened } = drives();
     s.elements.push(routeMap({ guidance: undefined, mission: { continuesWithoutDrive: true, abort: { service: 'Mission', method: 'Abort' } } }));
-    api.arm();
+    api.take();
     opened[0].handlers.onOpened({});
     opened[0].handlers.onRoute({ element: 'map', state: 'autonomous', reason: 'dead_man' });
 

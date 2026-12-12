@@ -11,7 +11,7 @@
  * onRejected({bindingId, code, reason, message}), onNeutralised(cause),
  * onRoute({element, state, active, distanceM, reason}) (#1207), onDone(),
  * onError(BowireCallError), onLost(). opts: { protocol }.
- * Returns { input(bindingId, value), arm(), release(), fly(route), pause(),
+ * Returns { input(bindingId, value), take(), release(), fly(route), pause(),
  * resume(), abort(), close() }.
  */
 function bowireOpenDrive(serverUrl, bindings, handlers, opts) {
@@ -130,7 +130,7 @@ function bowireOpenDrive(serverUrl, bindings, handlers, opts) {
                 }, intervalMs);
             }
         },
-        arm: function () { post({ arm: {} }); },
+        take: function () { post({ take: {} }); },
         // A release neutralises the dead-man bindings only: what another binding
         // still holds back is sent first, or the target would never get it.
         release: function () {

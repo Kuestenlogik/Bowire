@@ -221,7 +221,7 @@ public sealed class DriveSocketTests
         var socket = await Connect(host);
         await Send(socket, Open);
         await Until(socket, "opened");
-        await Send(socket, """{"arm":{}}""");
+        await Send(socket, """{"take":{}}""");
         await Send(socket, $$$"""{"input":{"bindingId":"lift","value":{{{value.ToString(System.Globalization.CultureInfo.InvariantCulture)}}}}}""");
         await Until(socket, "sent");
         return socket;
@@ -253,7 +253,7 @@ public sealed class DriveSocketTests
         using var socket = await Connect(host);
         await Send(socket, OpenGuided);
         await Until(socket, "opened");
-        await Send(socket, """{"arm":{}}""");
+        await Send(socket, """{"take":{}}""");
 
         await Send(socket, Fly);
         Assert.Equal("flying", (await Until(socket, "route")).GetProperty("state").GetString());
@@ -286,7 +286,7 @@ public sealed class DriveSocketTests
         using var socket = await Connect(host);
         await Send(socket, OpenGuided);
         await Until(socket, "opened");
-        await Send(socket, """{"arm":{}}""");
+        await Send(socket, """{"take":{}}""");
 
         await Send(socket, FlyMission);
         await recorder.Reached(2);
@@ -363,7 +363,7 @@ public sealed class DriveSocketTests
 
         await Send(socket, Open.Replace("http://twin.example", "rec://twin", StringComparison.Ordinal));
         await Until(socket, "opened");
-        await Send(socket, """{"arm":{}}""");
+        await Send(socket, """{"take":{}}""");
         await Send(socket, """{"input":{"bindingId":"lift","value":0.25}}""");
         await Until(socket, "sent");
 
@@ -380,7 +380,7 @@ public sealed class DriveSocketTests
         using var socket = await Connect(host);
         await Send(socket, Open);
         await Until(socket, "opened");
-        await Send(socket, """{"arm":{}}""");
+        await Send(socket, """{"take":{}}""");
         await Send(socket, """{"input":{"bindingId":"lift","value":0.5}}""");
         await recorder.Sending.Task.WaitAsync(TestContext.Current.CancellationToken);
 

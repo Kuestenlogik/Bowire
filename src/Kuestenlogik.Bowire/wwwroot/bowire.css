@@ -19069,7 +19069,7 @@ subtler
 /* The Record button reuses the .bowire-console-toggle base styling so it
    matches the Console button's footprint. The override below kills the
    auto margin (only the leftmost of the two action-bar pills should claim
-   the trailing space) and tints the icon red when armed. */
+   the trailing space) and tints the icon red when in control. */
 /* Recording toggle — icon-only square so it doesn't crowd the
    accent-filled Execute button next to it. The pill+label form
    the .bowire-console-toggle base supplied was visually competing
@@ -28698,8 +28698,8 @@ not as the
 .bowire-control-designing { border-color: var(--bowire-accent); color: var(--bowire-accent); }
 @media (max-width: 1100px) { .bowire-control-designer { grid-template-columns: 1fr; } .bowire-control-design-panel { position: static; max-height: none; } }
 .bowire-control-server { min-width: 260px; }
-.bowire-control-arm { padding: 6px 16px; border-radius: 6px; border: 1px solid var(--bowire-border-subtle); background: var(--bowire-bg-elevated); color: var(--bowire-text); cursor: pointer; font-weight: 600; }
-.bowire-control-arm.bowire-control-armed { background: var(--bowire-error); border-color: var(--bowire-error); color: #fff; }
+.bowire-control-take { padding: 6px 16px; border-radius: 6px; border: 1px solid var(--bowire-border-subtle); background: var(--bowire-bg-elevated); color: var(--bowire-text); cursor: pointer; font-weight: 600; }
+.bowire-control-take.bowire-control-in-control { background: var(--bowire-error); border-color: var(--bowire-error); color: #fff; }
 .bowire-control-error { color: var(--bowire-error); font-size: 13px; }
 .bowire-control-note { font-size: 13px; color: var(--bowire-text-secondary); min-height: 1.2em; }
 /* #1209 — prepare, watch, operate */

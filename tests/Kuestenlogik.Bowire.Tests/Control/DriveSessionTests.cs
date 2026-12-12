@@ -112,7 +112,7 @@ public sealed class DriveSessionTests
         var rig = new Rig();
         await using var session = rig.Session(Axis("roll", 0));
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
 
         await session.InputAsync("roll", 3);
         await session.InputAsync("roll", -0.25);
@@ -137,7 +137,7 @@ public sealed class DriveSessionTests
         var rig = new Rig();
         await using var session = rig.Session(Axis("roll", 0), Axis("pitch", 1, "stick.y"));
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
 
         await session.InputAsync("roll", double.NaN);
         await session.InputAsync("pitch", 0.5);
@@ -155,7 +155,7 @@ public sealed class DriveSessionTests
         var rig = new Rig();
         await using var session = rig.Session(Axis("roll", 0));
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
 
         await session.InputAsync("yaw", 0.5);
 
@@ -183,7 +183,7 @@ public sealed class DriveSessionTests
         var rig = new Rig();
         await using var session = rig.Session(Axis("forward", 0, min: 0, max: 0));
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
 
         await session.InputAsync("forward", 0);
 
@@ -220,7 +220,7 @@ public sealed class DriveSessionTests
         var rig = new Rig();
         await using var session = rig.Session(Axis("roll", 0), Axis("pitch", 1, "stick.y"), Zoom());
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
         await session.InputAsync("roll", 0.8);
         await session.InputAsync("zoom", 5);
 
@@ -241,7 +241,7 @@ public sealed class DriveSessionTests
         var rig = new Rig();
         await using var session = rig.Session(Axis("roll", 0));
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
         rig.Time.Advance(TimeSpan.FromMilliseconds(251));
         await session.Idle();
 
@@ -250,7 +250,7 @@ public sealed class DriveSessionTests
         await session.InputAsync("roll", 0.9);
         Assert.Equal([0], rig.Values(0));
 
-        session.Arm();
+        session.TakeControl();
         await session.InputAsync("roll", 0.9);
         Assert.Equal([0, 0.9], rig.Values(0));
     }
@@ -261,7 +261,7 @@ public sealed class DriveSessionTests
         var rig = new Rig();
         await using var session = rig.Session(Axis("roll", 0));
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
 
         for (var i = 0; i < 10; i++)
         {
@@ -280,7 +280,7 @@ public sealed class DriveSessionTests
         var rig = new Rig();
         await using var session = rig.Session(Axis("roll", 0), Zoom());
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
         await session.InputAsync("roll", 0.6);
 
         await session.NeutraliseAsync("release");
@@ -301,7 +301,7 @@ public sealed class DriveSessionTests
         };
         await using var session = rig.Session(Axis("roll", 0), Axis("pitch", 1, "stick.y"));
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
 
         await session.InputAsync("roll", 0.5);
         await session.InputAsync("pitch", 0.5);
@@ -318,7 +318,7 @@ public sealed class DriveSessionTests
         var rig = new Rig();
         var session = rig.Session(Axis("roll", 0));
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
         await session.InputAsync("roll", 0.7);
 
         await session.DisposeAsync();
@@ -335,7 +335,7 @@ public sealed class DriveSessionTests
         var rig = new Rig();
         var session = rig.Session(Axis("roll", 0));
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
         rig.Time.Advance(TimeSpan.FromMilliseconds(251));
         await session.Idle();
 
@@ -346,12 +346,12 @@ public sealed class DriveSessionTests
     }
 
     [Fact]
-    public async Task ANeutralTheTargetRefused_IsSentAgainOnClose_EvenThoughTheDeadManDisarmed()
+    public async Task ANeutralTheTargetRefused_IsSentAgainOnClose_EvenThoughTheDeadManReleasedControl()
     {
         var rig = new Rig();
         var session = rig.Session(Axis("roll", 0));
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
         await session.InputAsync("roll", 0.5);
         var refusedOnce = false;
         rig.Refuse = json =>
@@ -387,10 +387,10 @@ public sealed class DriveSessionTests
         var rig = new Rig();
         await using var session = rig.Session(Axis("roll", 0));
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
         await session.NeutraliseAsync("shutdown");
 
-        session.Arm();
+        session.TakeControl();
         await session.InputAsync("roll", 0.8);
 
         Assert.Equal([0], rig.Values(0));
@@ -406,17 +406,17 @@ public sealed class DriveSessionTests
     }
 
     [Fact]
-    public async Task InputOfferedWhileDisarmed_IsNotSentAfterArmingAgain()
+    public async Task InputOfferedWithoutControl_IsNotSentAfterTakingControlAgain()
     {
         var rig = new Rig();
         await using var session = rig.Session(Axis("roll", 0), Axis("pitch", 1, "stick.y"));
         await session.OpenAsync(TestContext.Current.CancellationToken);
-        session.Arm();
+        session.TakeControl();
         rig.Time.Advance(TimeSpan.FromMilliseconds(251));
         await session.Idle();
 
         await session.InputAsync("roll", 0.8);
-        session.Arm();
+        session.TakeControl();
         await session.InputAsync("pitch", 0.1);
 
         Assert.Equal([0], rig.Values(0));

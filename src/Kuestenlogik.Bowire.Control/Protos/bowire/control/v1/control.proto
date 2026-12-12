@@ -385,7 +385,7 @@ message DriveClientMessage {
     DriveOpen open = 1;
     DriveInput input = 2;
     DriveHeartbeat heartbeat = 3;
-    DriveArm arm = 4;
+    DriveTake take = 4;
     DriveRelease release = 5;
     DriveClose close = 6;
     DriveFly fly = 7;
@@ -412,14 +412,14 @@ message DriveInput {
 message DriveHeartbeat {}
 
 // Start sending; also needed again after the dead man has fired.
-message DriveArm {}
+message DriveTake {}
 
 // The user let go: neutral on every dead-man binding.
 message DriveRelease {}
 
 message DriveClose {}
 
-// Fly an element's route with its guidance (#1207); needs the drive armed.
+// Fly an element's route with its guidance (#1207); needs control taken.
 // The server follows the vehicle on the element's position feeds and moves
 // the guidance's inputs, as the panel would; progress comes as DriveRoute.
 message DriveFly {

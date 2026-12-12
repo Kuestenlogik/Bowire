@@ -104,7 +104,7 @@ public sealed class DriveMissionTests
         public async Task Start()
         {
             await Session.OpenAsync(TestContext.Current.CancellationToken);
-            Session.Arm();
+            Session.TakeControl();
         }
 
         public void Fly(DriveFly fly) => Session.Fly(fly,

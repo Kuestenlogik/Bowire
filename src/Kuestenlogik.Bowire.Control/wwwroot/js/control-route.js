@@ -48,11 +48,11 @@ function bowireControlRouteProblem(element) {
         var feeds = bowireControlRouteFeeds(element);
         if (!feeds.latitude || !feeds.longitude) return t('control.route.noPosition');
     }
-    if (!bowireControl.armed || !bowireControl.drive) return t('control.route.armFirst');
+    if (!bowireControl.inControl || !bowireControl.drive) return t('control.route.takeFirst');
     return '';
 }
 
-/** Fly the element's route on the armed drive. */
+/** Fly the element's route on the drive in control. */
 function bowireControlFly(id) {
     var s = bowireControl;
     var element = bowireControlRouteElement(id);

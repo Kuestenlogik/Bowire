@@ -62,10 +62,10 @@ function bowireControlValueFor(binding, raw, kind, element) {
     return bowireControlScale(v, binding.min, binding.max);
 }
 
-/** Send a raw value on every binding of an input; nothing while disarmed. */
+/** Send a raw value on every binding of an input; nothing without control. */
 function bowireControlInput(input, raw) {
     var s = bowireControl;
-    if (!s.armed || !s.drive) return;
+    if (!s.inControl || !s.drive) return;
     var element = bowireControlElementOf(input);
     if (!element) return;
     for (var i = 0; i < s.bindings.length; i++) {
@@ -110,7 +110,7 @@ function bowireControlLetGo(element) {
         s.values[element.id] = { x: 0, y: 0 };
         bowireControlKnob(element);
     }
-    if (!s.armed || !s.drive) return;
+    if (!s.inControl || !s.drive) return;
     if (Object.keys(s.held).length === 0) {
         s.drive.release();
         return;
@@ -127,11 +127,11 @@ function bowireControlNeutralRaw(binding, element) {
 }
 
 /**
- * #1209 — arming: every stick and lever stands at the neutral of its bindings,
+ * #1209 — taking control: every stick and lever stands at the neutral of its bindings,
  * latching ones too, so the next value sent starts from there. Steppers and
  * toggles mirror the target's state and keep it.
  */
-function bowireControlArmNeutral() {
+function bowireControlTakeNeutral() {
     var s = bowireControl;
     s.elements.forEach(function (e) {
         var bindings = bowireControlBindingsOf(e);
@@ -472,7 +472,7 @@ function bowireControlLayout(elements) {
 
 function bowireControlRenderDeck() {
     var s = bowireControl;
-    return el('div', { className: 'bowire-control-deck' + (s.armed ? ' bowire-control-live' : '') },
+    return el('div', { className: 'bowire-control-deck' + (s.inControl ? ' bowire-control-live' : '') },
         bowireControlLayout(s.elements).map(function (g) {
             // #1204 — while designing, rows and groups take drops and elements carry a handle.
             var arrange = typeof bowireControlPlaceable === 'function';

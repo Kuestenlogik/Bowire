@@ -107,7 +107,7 @@ function bowireControlAllowDrop(ev) {
  * While designing, an element on the deck carries a grip in its corner that
  * drags it and takes the arrow keys when focused; the whole element takes a
  * drop. The element itself stays usable, so a map takes waypoints (#1206);
- * nothing is armed while designing, so moving a stick sends nothing.
+ * control is never taken while designing, so moving a stick sends nothing.
  */
 function bowireControlPlaceable(element, node) {
     if (!bowireControl.designing) return node;

@@ -13,13 +13,13 @@ before Highlights drops into specifics.>
 A cockpit can show the vehicle on a map, fed by a latitude, a longitude and a heading, like the flight instruments. The map follows the vehicle until the user pans, keeps a track of `Bowire:MapTrackSeconds`, and greys the vehicle out when its stream ends. It comes with `Kuestenlogik.Bowire.Map`; see [Control panel](../architecture/control-panel.md#the-vehicle-on-a-map).
 
 ### Flying the route (#1207)
-A map's route can now be flown where the target takes only stick input. The Route tab sets which sticks guidance moves and how the vehicle answers them; operating, the map's **Fly** button flies the route on the armed drive, with pause, resume and abort, the waypoint being flown to marked, and the distance to it shown. Every end puts the guided sticks to neutral, and moving one of them by hand takes over. New settings: `Bowire:Control:RouteFixTimeoutMs` and `RouteProgressMs`.
+A map's route can now be flown where the target takes only stick input. The Route tab sets which sticks guidance moves and how the vehicle answers them; operating, the map's **Fly** button flies the route on the drive in control, with pause, resume and abort, the waypoint being flown to marked, and the distance to it shown. Every end puts the guided sticks to neutral, and moving one of them by hand takes over. New settings: `Bowire:Control:RouteFixTimeoutMs` and `RouteProgressMs`.
 
 ### A mission that outlives the drive (#1210)
-A device that flies its mission on when the ground link goes says so in its preset (`continues_without_drive` on the mission). For such a mission, disarming, the dead man or a lost drive no longer abort it: the route reads *autonomous*, and Watch and the map offer **Abort mission**, which reaches the target without a drive through the new `AbortMission` call (`POST /api/v1/control:abortMission`). Without the declaration nothing changes. See [A route the target flies itself](../architecture/control-panel.md#a-route-the-target-flies-itself).
+A device that flies its mission on when the ground link goes says so in its preset (`continues_without_drive` on the mission). For such a mission, releasing control, the dead man or a lost drive no longer abort it: the route reads *autonomous*, and Watch and the map offer **Abort mission**, which reaches the target without a drive through the new `AbortMission` call (`POST /api/v1/control:abortMission`). Without the declaration nothing changes. See [A route the target flies itself](../architecture/control-panel.md#a-route-the-target-flies-itself).
 
 ### Prepare, watch, operate (#1209)
-The control rail no longer keeps its pickers in view while flying. **Prepare** picks the cockpit and checks what is ready (target, bindings, feeds delivering, a position, the controller); **Watch** shows the deck live and sends nothing, the controls previewing where they stand; **Operate** is the armed deck under a bar with Disarm. Esc disarms from anywhere, and every way out of operating lands in Watch with the reason. Arming puts every stick and lever at its neutral, and a controller's throttle or latching stick left away from neutral is held until it passes through it. The screen stays awake while operating, and a reload opens the cockpit in Watch. See [Prepare, watch, operate](../architecture/control-panel.md#prepare-watch-operate).
+The control rail no longer keeps its pickers in view while flying. **Prepare** picks the cockpit and checks what is ready (target, bindings, feeds delivering, a position, the controller); **Watch** shows the deck live and sends nothing, the controls previewing where they stand; **Operate** is the deck in control under a bar with Release control. Esc releases control from anywhere, and every way out of operating lands in Watch with the reason. Taking control puts every stick and lever at its neutral, and a controller's throttle or latching stick left away from neutral is held until it passes through it. The screen stays awake while operating, and a reload opens the cockpit in Watch. See [Prepare, watch, operate](../architecture/control-panel.md#prepare-watch-operate).
 
 ### A route the target flies itself (#1208)
 Where the target flies routes on its own, a map element can name a mission: Fly then stores the route on the target, performs it and follows its status, and Abort, the dead man or a lost drive call the mission's abort. Every method and shape comes from the preset. See [A route the target flies itself](../architecture/control-panel.md#a-route-the-target-flies-itself).
@@ -31,23 +31,20 @@ While designing a cockpit, clicks on its map set waypoints, drawn as a numbered,
 A feed can name where its messages say when they were taken. Climb rates, ground speeds and courses are then worked out over those times, so a stream that replays a backlog when it opens no longer throws a needle off, and an old message never moves an instrument back. See [Derived values](../architecture/control-panel.md#derived-values).
 
 ### Operating and designing a cockpit are separate (#1202)
-**Design** opens the configuration in a side panel beside the deck, in tabs for elements, bindings, feeds, controller and route, with saving there too; arming waits until designing is done. See [Designing](../architecture/control-panel.md#designing).
+**Design** opens the configuration in a side panel beside the deck, in tabs for elements, bindings, feeds, controller and route, with saving there too; control can be taken once designing is done. See [Designing](../architecture/control-panel.md#designing).
 
 ### Groups and rows on the deck (#1203)
 Elements can be gathered in framed, titled groups (Flight, Gimbal, Instruments) and placed by row and column within them, so the deck reads the way the cockpit is flown. While designing, elements are moved by dragging them or with the arrow keys (#1204). See [Designing](../architecture/control-panel.md#designing).
 
 ### A button can send a fixed command (#1201)
-A binding whose min equals its max sends that one value, so a button can send a fixed command, such as turning a gimbal to face forward. Until now the panel refused to arm with such a binding.
+A binding whose min equals its max sends that one value, so a button can send a fixed command, such as turning a gimbal to face forward. Until now the panel refused to take control with such a binding.
 A binding's value path now also goes through list entries (`AxisRotations[0].Angle[0]`), as a feed's does (#1205).
 
 ## Breaking changes
 
-Each change has been on a back-compat ramp through the prior minor and
-is removed in this release.
+### Take and release control instead of arm and disarm (#1213)
 
-### <Title of the breaking change> (#issue)
-
-<What changed on the wire / API / package surface, what to do to migrate.>
+The control panel says **Take control** and **Release control** where it said Arm and Disarm: arming is what a vehicle does with its motors, and a preset may well offer that as a button. On the wire, the drive's client message `arm` (`DriveArm`) is now `take` (`DriveTake`, the same field number 4): a client of the Drive rpc or its WebSocket form sends `{"take":{}}` instead of `{"arm":{}}`. The refusal of a route flown without it reads "take control first". Locale keys moved with it (`control.arm` → `control.take`, `control.disarm` → `control.release`, `control.state.armed` → `control.state.inControl` and their hints); a translation overriding the old keys needs the new ones.
 
 ## Acknowledgements
 

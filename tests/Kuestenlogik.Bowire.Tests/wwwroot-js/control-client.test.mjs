@@ -92,7 +92,7 @@ test('heartbeats run at the heartbeat the server named', () => {
 test('input goes through the rate limit; the held-back value leaves on the timer', () => {
     const r = rig();
     const { drive, socket } = opened(r);
-    drive.arm();
+    drive.take();
     drive.input('lift', 0.2);
     r.advance(10);
     drive.input('lift', 0.4);
@@ -107,14 +107,14 @@ test('input goes through the rate limit; the held-back value leaves on the timer
 test('release sends release and forgets the held-back value', () => {
     const r = rig();
     const { drive, socket } = opened(r);
-    drive.arm();
+    drive.take();
     drive.input('lift', 0.2);
     drive.input('lift', 0.4);
     drive.release();
     r.timeouts.filter(t => t.live).forEach(t => t.fn());
     assert.deepEqual(socket.sent.filter(m => m.input).map(m => m.input.value), [0.2]);
     assert.ok(socket.sent.some(m => m.release));
-    assert.ok(socket.sent.some(m => m.arm));
+    assert.ok(socket.sent.some(m => m.take));
 });
 
 test('a page sent to the background closes the drive', () => {
@@ -190,7 +190,7 @@ test('after a neutral the same value is sent again: the target no longer holds i
     drive.input('lift', 0.5);
     socket.serverSays({ neutralised: { cause: 'dead_man' } });
     r.advance(100);
-    drive.arm();
+    drive.take();
     drive.input('lift', 0.5);
     assert.deepEqual(socket.sent.filter(m => m.input).map(m => m.input.value), [0.5, 0.5]);
 });

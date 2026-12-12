@@ -5,11 +5,11 @@
 // mapping reads one axis or button, as the browser's Gamepad API numbers
 // them, and moves one element input the way the on-screen element would, so
 // dead zone, scaling, rate limit and dead man apply alike. The controller is
-// read once an animation frame, only while the panel is armed and the tab is
+// read once an animation frame, only while the panel has control and the tab is
 // visible. A springing element at rest lets go; a controller that
-// disconnects, a hidden tab or disarming lets go of everything it held.
+// disconnects, a hidden tab or releasing control lets go of everything it held.
 // Where each control stands when polling starts is its rest (a trigger
-// reported as an axis rests at -1): arming never sends a control that has
+// reported as an axis rests at -1): taking control never sends a control that has
 // not moved.
 
 // A button or axis past this counts as pressed: a stepper steps, a toggle flips.
@@ -101,7 +101,7 @@ function bowireControlPadThrough(e, value, gate) {
     return through;
 }
 
-/** #1209 — armed: every latching stick and lever the controller moves is held until it passes through neutral. */
+/** #1209 — inControl: every latching stick and lever the controller moves is held until it passes through neutral. */
 function bowireControlPadGate() {
     var s = bowireControl;
     var p = s.pad;
@@ -116,7 +116,7 @@ function bowireControlPadGate() {
 function bowireControlPadHeldLabels() {
     var s = bowireControl;
     var gate = s.pad.gate || {};
-    if (!s.armed) return [];
+    if (!s.inControl) return [];
     return s.elements.filter(function (e) { return gate[e.id]; }).map(function (e) { return e.label || e.id; });
 }
 
@@ -142,7 +142,7 @@ function bowireControlPadMove(group, pad, first) {
     if (first) p.base[e.id] = value;
     if (!bowireControlSprings(e)) {
         var gate = p.gate && p.gate[e.id];
-        if (gate && s.armed) {
+        if (gate && s.inControl) {
             if (!bowireControlPadThrough(e, value, gate)) return;
             // Taken over at neutral: from the next move on, it sends where it stands.
             delete p.gate[e.id];
@@ -235,7 +235,7 @@ function bowireControlPadLetGoAll() {
     p.down = {};
     p.base = {};
     p.seen = false;
-    p.wasArmed = false;
+    p.hadControl = false;
     p.gate = {};
     if (!ids.length) return;
     var elements = ids.map(function (id) { return s.elements.find(function (e) { return e.id === id; }); }).filter(Boolean);
@@ -244,7 +244,7 @@ function bowireControlPadLetGoAll() {
         if (e.kind === 'lever') { s.values[e.id] = 0; bowireControlPadSlider(e, 0); }
         else if (bowireControlIsStick(e.kind)) { s.values[e.id] = { x: 0, y: 0 }; bowireControlKnob(e); }
     });
-    if (!s.armed || !s.drive) return;
+    if (!s.inControl || !s.drive) return;
     // A button goes up on every binding: a release only neutralises the dead-man ones.
     elements.forEach(function (e) { if (e.kind === 'button') bowireControlInput(e.id, false); });
     if (Object.keys(s.held).length === 0) {
@@ -256,11 +256,11 @@ function bowireControlPadLetGoAll() {
     });
 }
 
-/** Armed, the controller steers; watching (#1209), it moves the deck as a pre-flight check and sends nothing. */
+/** In control, the controller steers; watching (#1209), it moves the deck as a pre-flight check and sends nothing. */
 function bowireControlPadShouldRun() {
     var s = bowireControl;
     var visible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
-    var live = s.armed ? !!s.drive : s.mode === 'watch';
+    var live = s.inControl ? !!s.drive : s.mode === 'watch';
     return live && s.gamepad.length > 0 && visible;
 }
 
@@ -273,16 +273,16 @@ function bowireControlPadTick() {
     }
     // The next frame is asked for first: a press that redraws the panel finds the loop running.
     p.frame = requestAnimationFrame(bowireControlPadTick);
-    // #1209 — the moment the panel is armed, latching controls away from neutral are held.
+    // #1209 — the moment the panel has control, latching controls away from neutral are held.
     var s = bowireControl;
-    if (s.armed && !p.wasArmed) bowireControlPadGate();
-    p.wasArmed = s.armed;
+    if (s.inControl && !p.hadControl) bowireControlPadGate();
+    p.hadControl = s.inControl;
     var pad = bowireControlPadInUse();
     if (pad) bowireControlPadApply(pad);
     else bowireControlPadLetGoAll();
 }
 
-/** Start reading the controller when the panel is armed and something is mapped. */
+/** Start reading the controller when the panel has control and something is mapped. */
 function bowireControlStartPad() {
     var p = bowireControl.pad;
     if (p.frame || !bowireControlPadShouldRun()) return;

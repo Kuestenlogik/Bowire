@@ -1,5 +1,5 @@
 // #1189 — a game controller moves the panel's elements like the on-screen
-// ones: polled once an animation frame while armed and the tab is visible;
+// ones: polled once an animation frame while in control and the tab is visible;
 // a springing element at rest lets go; a controller that disconnects lets go
 // of everything it held.
 
@@ -80,8 +80,8 @@ function rig() {
 const binding = (id, input, min, max, neutral = 0) => ({ id, input, service: 'S', method: 'M', template: '{}', valuePath: 'Value',
     min, max, neutral, deadZone: 0, invert: false, deadMan: true });
 
-/** A drone panel, armed on a stub drive, with every kind of element mapped onto the controller. */
-function armed(r) {
+/** A drone panel in control on a stub drive, with every kind of element mapped onto the controller. */
+function controlled(r) {
     const s = r.api.state();
     s.loaded = true;
     s.serverUrl = 'onboardapi://twin';
@@ -108,7 +108,7 @@ function armed(r) {
         release: () => { r.calls.releases++; },
         close() {},
     };
-    s.armed = true;
+    s.inControl = true;
     r.api.renderMain();
     r.frame(); // the controller at rest: where each control stands now
     return s;
@@ -116,13 +116,13 @@ function armed(r) {
 
 const sentTo = (calls, id) => calls.inputs.filter(([b]) => b === id).map(([, v]) => v);
 
-test('arming polls the controller once an animation frame; preparing, nothing is polled', () => {
+test('taking control polls the controller once an animation frame; preparing, nothing is polled', () => {
     const r = rig();
-    const s = armed(r);
+    const s = controlled(r);
     assert.equal(r.frames.length, 1);
     r.frame();
     assert.equal(r.frames.length, 1, 'each frame asks for the next');
-    s.armed = false;
+    s.inControl = false;
     s.mode = 'prepare';
     r.frame();
     assert.equal(r.frames.length, 0);
@@ -133,8 +133,8 @@ test('arming polls the controller once an animation frame; preparing, nothing is
 // #1209 — watching, the controller moves the deck as a pre-flight check and sends nothing.
 test('watching, the controller moves the deck and sends nothing (#1209)', () => {
     const r = rig();
-    const s = armed(r);
-    s.armed = false;
+    const s = controlled(r);
+    s.inControl = false;
     s.drive = null;
     s.mode = 'watch';
     r.api.renderMain();
@@ -149,16 +149,16 @@ test('watching, the controller moves the deck and sends nothing (#1209)', () => 
     assert.equal(r.frames.length, 1, 'watching polls');
 });
 
-test('arming sends nothing for a controller at rest, wherever its levers stand', () => {
+test('taking control sends nothing for a controller at rest, wherever its levers stand', () => {
     const r = rig();
-    const s = armed(r);
-    s.armed = false;
+    const s = controlled(r);
+    s.inControl = false;
     r.frame();
     r.pads[0].axes[2] = 0; // a stick at rest, on a one-way lever: half way
     press(r.pads[0], 3);   // a toggle's button already held
     s.gamepad.push({ input: 'throttle', source: 'axis', index: 2 });
     s.gamepad = s.gamepad.filter((m) => !(m.input === 'throttle' && m.source === 'button'));
-    s.armed = true;
+    s.inControl = true;
     r.api.renderMain();
     r.frame();
     r.frame();
@@ -166,16 +166,16 @@ test('arming sends nothing for a controller at rest, wherever its levers stand',
 });
 
 // #1209 — a latching control sends where it stands: one away from its
-// neutral at arming is held until it has passed through neutral once.
-test('armed, a lever standing away from its neutral is held until it passes through neutral, and the deck says which (#1209)', () => {
+// neutral when control is taken is held until it has passed through neutral once.
+test('in control, a lever standing away from its neutral is held until it passes through neutral, and the deck says which (#1209)', () => {
     const r = rig();
-    const s = armed(r);
-    s.armed = false;
+    const s = controlled(r);
+    s.inControl = false;
     s.mode = 'watch';
     s.gamepad = [{ input: 'throttle', source: 'axis', index: 2 }];
     r.pads[0].axes[2] = 0; // half throttle
     r.frame();
-    s.armed = true;
+    s.inControl = true;
     r.api.renderMain();
     r.frame();
 
@@ -191,16 +191,16 @@ test('armed, a lever standing away from its neutral is held until it passes thro
     assert.deepEqual(sentTo(r.calls, 'thr'), [25], 'taken over from neutral on');
 });
 
-test('armed, a lever that jumps across its neutral between two frames is taken over too (#1209)', () => {
+test('in control, a lever that jumps across its neutral between two frames is taken over too (#1209)', () => {
     const r = rig();
-    const s = armed(r);
+    const s = controlled(r);
     s.elements.push({ id: 'trim', kind: 'lever', label: 'trim', centered: true });
     s.bindings.push(binding('trim', 'trim', -1, 1));
-    s.armed = false;
+    s.inControl = false;
     s.gamepad = [{ input: 'trim', source: 'axis', index: 2 }];
     r.pads[0].axes[2] = 0.6;
     r.frame();
-    s.armed = true;
+    s.inControl = true;
     r.api.renderMain();
     r.frame();
 
@@ -214,7 +214,7 @@ test('armed, a lever that jumps across its neutral between two frames is taken o
 
 test('a stick follows the controller axes, up made positive by invert', () => {
     const r = rig();
-    armed(r);
+    controlled(r);
     r.pads[0].axes[0] = 0.5;
     r.pads[0].axes[1] = -1;
     r.frame();
@@ -226,7 +226,7 @@ test('a stick follows the controller axes, up made positive by invert', () => {
 
 test('a springing stick back at rest lets go, which releases the drive', () => {
     const r = rig();
-    const s = armed(r);
+    const s = controlled(r);
     r.pads[0].axes[0] = 0.8;
     r.frame();
     assert.equal(s.held.left, true);
@@ -240,7 +240,7 @@ test('a springing stick back at rest lets go, which releases the drive', () => {
 
 test('a trigger moves a one-way lever from 0 to 1', () => {
     const r = rig();
-    armed(r);
+    controlled(r);
     press(r.pads[0], 7, 0.25);
     r.frame();
     assert.deepEqual(sentTo(r.calls, 'thr'), [25]);
@@ -248,7 +248,7 @@ test('a trigger moves a one-way lever from 0 to 1', () => {
 
 test('an axis on a one-way lever spans its whole travel', () => {
     const r = rig();
-    const s = armed(r);
+    const s = controlled(r);
     s.gamepad = [{ input: 'throttle', source: 'axis', index: 2 }];
     r.pads[0].axes[2] = -1;
     r.frame();
@@ -261,7 +261,7 @@ test('an axis on a one-way lever spans its whole travel', () => {
 
 test('a stepper takes one step per press, either way', () => {
     const r = rig();
-    armed(r);
+    controlled(r);
     press(r.pads[0], 12);
     r.frame();
     r.frame();
@@ -278,7 +278,7 @@ test('a stepper takes one step per press, either way', () => {
 
 test('a toggle flips on each press', () => {
     const r = rig();
-    const s = armed(r);
+    const s = controlled(r);
     press(r.pads[0], 3);
     r.frame();
     press(r.pads[0], 3, 0);
@@ -291,7 +291,7 @@ test('a toggle flips on each press', () => {
 
 test('a button sends while held and lets go when released', () => {
     const r = rig();
-    const s = armed(r);
+    const s = controlled(r);
     press(r.pads[0], 0);
     r.frame();
     assert.equal(s.held.shoot, true);
@@ -303,7 +303,7 @@ test('a button sends while held and lets go when released', () => {
 
 test('a controller that disconnects lets go of everything it held', () => {
     const r = rig();
-    const s = armed(r);
+    const s = controlled(r);
     r.pads[0].axes[0] = 0.8;
     press(r.pads[0], 0);
     r.frame();
@@ -315,7 +315,7 @@ test('a controller that disconnects lets go of everything it held', () => {
 
 test('a hidden tab lets go and stops polling; visible again, polling goes on', () => {
     const r = rig();
-    const s = armed(r);
+    const s = controlled(r);
     r.pads[0].axes[0] = 0.8;
     r.frame();
     r.document.visibilityState = 'hidden';
@@ -330,8 +330,8 @@ test('a hidden tab lets go and stops polling; visible again, polling goes on', (
 
 test('the mappings are saved with the cockpit and come with a preset', async () => {
     const r = rig();
-    const s = armed(r);
-    s.armed = false;
+    const s = controlled(r);
+    s.inControl = false;
     s.drive = null;
     s.name = 'Drone';
     await r.api.save();
@@ -343,8 +343,8 @@ test('the mappings are saved with the cockpit and come with a preset', async () 
 
 test('removing an element removes its mappings; renaming it moves them', () => {
     const r = rig();
-    const s = armed(r);
-    s.armed = false;
+    const s = controlled(r);
+    s.inControl = false;
     s.drive = null;
     assert.ok(r.api.renameElement('left', 'right'));
     assert.deepEqual(s.gamepad.slice(0, 2).map((m) => m.input), ['right.x', 'right.y']);
@@ -354,22 +354,22 @@ test('removing an element removes its mappings; renaming it moves them', () => {
 
 test('a new mapping takes the first input, the first axis', () => {
     const r = rig();
-    const s = armed(r);
+    const s = controlled(r);
     s.gamepad = [];
     r.api.addMapping();
     assert.deepEqual(s.gamepad, [{ input: 'left.x', source: 'axis', index: 0, invert: false, step: 0 }]);
 });
 
-test('a springing control resting away from zero is rest, not a push: arming sends nothing', () => {
+test('a springing control resting away from zero is rest, not a push: taking control sends nothing', () => {
     const r = rig();
-    const s = armed(r);
-    s.armed = false;
+    const s = controlled(r);
+    s.inControl = false;
     r.frame();
     s.elements.push({ id: 'trim', kind: 'lever', label: 'trim', centered: true, springs: true });
     s.bindings.push(binding('trim', 'trim', -1, 1));
     s.gamepad.push({ input: 'trim', source: 'axis', index: 2 });
     r.pads[0].axes[2] = -1; // a trigger reported as an axis rests at -1
-    s.armed = true;
+    s.inControl = true;
     r.api.renderMain();
     r.frame();
     r.frame();
@@ -386,7 +386,7 @@ test('a springing control resting away from zero is rest, not a push: arming sen
 
 test('a press that redraws the panel keeps one polling loop and loses no frame', () => {
     const r = rig();
-    armed(r);
+    controlled(r);
     r.calls.renderMain = true;
     press(r.pads[0], 3);
     r.frame();
@@ -399,7 +399,7 @@ test('a press that redraws the panel keeps one polling loop and loses no frame',
 
 test('a controller that goes away lets go of a button whose binding has no dead man', () => {
     const r = rig();
-    const s = armed(r);
+    const s = controlled(r);
     s.bindings.find((b) => b.id === 'shoot').deadMan = false;
     press(r.pads[0], 0);
     r.frame();

@@ -5,7 +5,7 @@
 // server-streaming method of the connection. bowire.control.v1 Watch opens
 // them through the invocation pipeline (same rights, audit and errors as any
 // call) and carries them all over one stream, while the control rail is
-// shown, armed or not; leaving the rail ends it. Each message moves its
+// shown, in control or not; leaving the rail ends it. Each message moves its
 // instruments in place, without a full render.
 
 var BOWIRE_CONTROL_DISPLAYS = ['readout', 'gauge', 'dial', 'lamp'];
@@ -391,13 +391,13 @@ function bowireControlRenderFeeds() {
     ]);
 }
 
-/** Leaving the rail: the instruments stop, and the panel is disarmed, its sticks out of sight. */
+/** Leaving the rail: the instruments stop, and control is released, its sticks out of sight. */
 function bowireControlLeaveRail() {
     var s = bowireControl;
     bowireControlStopFeeds();
     if (s.drive) s.drive.close();
     s.drive = null;
-    s.armed = false;
+    s.inControl = false;
     s.opening = false;
     s.held = {};
     if (typeof bowireControlWake === 'function') bowireControlWake(false);

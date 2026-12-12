@@ -237,7 +237,7 @@ public sealed record BowireControlBinding(
 /// <summary>
 /// #1188 — what an instrument shows: one value out of the messages a
 /// server-streaming method reports. The stream runs through the invocation
-/// pipeline like any other call while the control panel is shown, armed or not.
+/// pipeline like any other call while the control panel is shown, in control or not.
 /// </summary>
 /// <param name="Id">Unique on the panel.</param>
 /// <param name="Element">The display element the value goes to: a readout, gauge, dial or lamp, or an element of a kind a UI extension adds.</param>

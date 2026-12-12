@@ -10,11 +10,11 @@ The rail is in one of three states, each showing only what it needs (#1209):
 
 | State | Shows | Way on |
 |---|---|---|
-| **Prepare** | The target, the choice of what is open, **Design**, and a checklist: the target, the bindings, how many feeds deliver, whether a position has arrived, whether the controller the cockpit maps is connected. No deck. | **Watch**, **Arm** |
-| **Watch** | The deck with live readings under a slim bar. The controls show where they and the controller stand, as a check before arming, but nothing is sent. | **Arm**, **Back to preparation** |
-| **Operate** | The same deck, armed, under a red bar with **Disarm**, what has to be centred, and the route being flown. | **Disarm** |
+| **Prepare** | The target, the choice of what is open, **Design**, and a checklist: the target, the bindings, how many feeds deliver, whether a position has arrived, whether the controller the cockpit maps is connected. No deck. | **Watch**, **Take control** |
+| **Watch** | The deck with live readings under a slim bar. The controls show where they and the controller stand, as a check before taking control, but nothing is sent. | **Take control**, **Back to preparation** |
+| **Operate** | The same deck, in control, under a red bar with **Release control**, what has to be centred, and the route being flown. | **Release control** |
 
-Arming puts every stick and lever at the neutral of its bindings, latching ones too; steppers and toggles mirror the target and keep their state. A latching stick or lever that the controller moves and that stands away from its neutral at arming is held until it has passed through neutral once, so a throttle left half open does not jump the vehicle; the bar names it. **Esc** disarms wherever the focus is, and Space still lets go of a focused stick. Every way out of Operate (Disarm, the dead man, a lost or ended drive) lands in Watch with the reason, so the vehicle stays in view. While operating, the screen is kept awake where the browser allows. A page reloaded while watching or operating opens that cockpit in Watch, never armed.
+Taking control puts every stick and lever at the neutral of its bindings, latching ones too; steppers and toggles mirror the target and keep their state. A latching stick or lever that the controller moves and that stands away from its neutral when control is taken is held until it has passed through neutral once, so a throttle left half open does not jump the vehicle; the bar names it. **Esc** releases control wherever the focus is, and Space still lets go of a focused stick. Every way out of Operate (Release control, the dead man, a lost or ended drive) lands in Watch with the reason, so the vehicle stays in view. While operating, the screen is kept awake where the browser allows. A page reloaded while watching or operating opens that cockpit in Watch, never in control.
 
 ## Designing
 
@@ -58,7 +58,7 @@ The work is split:
 - **The client** applies the dead zone, the scaling and the rate limit (`SendIntervalMs` per input).
 - **The server** clamps, rejects values that are not numbers, fills the template and sends. It sends the newest value per binding, one after another; reading the panel's stream never waits for the target, so a slow target cannot starve the heartbeat.
 
-Nothing is sent until the panel is armed.
+Nothing is sent until control is taken.
 
 ### The dead man
 
@@ -66,27 +66,27 @@ The server sends the neutral value of every binding marked `deadMan` when:
 
 | Cause | When |
 |---|---|
-| `release` | The last springing element held is let go. The panel stays armed. |
+| `release` | The last springing element held is let go. The panel keeps control. |
 | `dead_man` | No heartbeat for `DeadManMs` — a frozen tab, a tab sent to the background, a lost network. |
-| `close` | The panel disarms or closes the session. |
+| `close` | The panel releases control or closes the session. |
 | `stream_lost` | The session's stream ends without a close. |
 | `shutdown` | Bowire stops. |
 
-A neutral the target did not take stays owed and is sent again by the next cause, armed or not. After `shutdown` nothing arms again and no new drive starts.
+A neutral the target did not take stays owed and is sent again by the next cause, in control or not. After `shutdown` nothing takes control again and no new drive starts.
 
-Every cause other than `release` disarms. The session then ignores input until the panel arms again, so a tab that comes back from the background does not resume flying on its own. A binding without `deadMan` keeps its last value: a zoom does not reset because a tab was lost.
+Every cause other than `release` releases control. The session then ignores input until the panel takes control again, so a tab that comes back from the background does not resume flying on its own. A binding without `deadMan` keeps its last value: a zoom does not reset because a tab was lost.
 
 One target is driven by one session. A target is the server URL plus service, method and the value of the template's key field; a second session that binds a target already driven is refused with `FAILED_PRECONDITION`, reason `CONTROL_TARGET_BUSY`.
 
 ### A game controller
 
-While the panel is armed and the tab visible, the workbench reads the controller once an animation frame and moves the mapped elements as the on-screen ones would move, so dead zone, scaling, rate limit and dead man apply alike. A springing element back at rest lets go. A controller that disconnects, a hidden tab or disarming lets go of everything the controller held. Where each control stands when reading starts is its rest — a trigger reported as an axis rests at −1: arming never sends a control that has not moved.
+While the panel has control and the tab is visible, the workbench reads the controller once an animation frame and moves the mapped elements as the on-screen ones would move, so dead zone, scaling, rate limit and dead man apply alike. A springing element back at rest lets go. A controller that disconnects, a hidden tab or releasing control lets go of everything the controller held. Where each control stands when reading starts is its rest — a trigger reported as an axis rests at −1: taking control never sends a control that has not moved.
 
 ## Instruments
 
 `Watch` opens every feed's streaming method through the invocation pipeline and carries their messages over one stream, each message once with the ids of the feeds it serves; feeds on the same call share one stream. A stream that ends or fails ends only its own feeds. One stream for all instruments because a browser keeps six HTTP/1.1 connections per host, and a stream per instrument left the third waiting.
 
-The watch runs while the control rail is shown, armed or not. Leaving the rail ends it and disarms the panel. It opens again only when a feed's call changes; the value path, filter, range and unit are read as each message arrives.
+The watch runs while the control rail is shown, in control or not. Leaving the rail ends it and releases control. It opens again only when a feed's call changes; the value path, filter, range and unit are read as each message arrives.
 
 ### Derived values
 
@@ -152,7 +152,7 @@ The map element can hold a route (#1206): its waypoints, in order, drawn as a da
 
 Where the target takes only stick input, as the onboardapi digital twin does, the drive session flies the route (#1207). The element's guidance (`ControlElement.guidance`) names the stick inputs it moves — forward and yaw, and where wanted sideways and climb, each one optionally reversed — and how the vehicle answers them: speed, turn rate and climb rate at full deflection. It also sets how guidance flies: a speed limit, the distance within which a waypoint counts as reached, the distance within which it slows down, and the heading error from which it turns at full rate. While designing, the **Route** tab sets these for each element that holds a route.
 
-Operating, the map shows a bar: **Fly** starts the route on the armed drive (`DriveFly`), with the element's waypoints, its guidance and its latitude and longitude feeds; the altitude comes from the element's own altitude feed or the panel's altitude feed on the same call. The server follows the position feed through the invocation pipeline and, at every position, turns towards the active waypoint and flies forward when facing it, slower when close, never faster than the limit; it climbs or sinks to a waypoint's altitude, or keeps the vehicle's where a waypoint names none. A target that reports no heading is no obstacle: the heading is the course over ground while flying straight, carried on by the commanded turn rate in between, and a short slow probe finds it at the start.
+Operating, the map shows a bar: **Fly** starts the route on the drive in control (`DriveFly`), with the element's waypoints, its guidance and its latitude and longitude feeds; the altitude comes from the element's own altitude feed or the panel's altitude feed on the same call. The server follows the position feed through the invocation pipeline and, at every position, turns towards the active waypoint and flies forward when facing it, slower when close, never faster than the limit; it climbs or sinks to a waypoint's altitude, or keeps the vehicle's where a waypoint names none. A target that reports no heading is no obstacle: the heading is the course over ground while flying straight, carried on by the commanded turn rate in between, and a short slow probe finds it at the start.
 
 The route reports its progress as `DriveRoute`: flying (with the active waypoint and the distance to it), paused, done, stopped, lost, or refused with the reason. The map marks the waypoint being flown to. **Pause** puts the guided inputs to neutral and keeps the active waypoint; **Resume** flies on from there; **Abort** stops. Every end puts the guided inputs to neutral: the last waypoint reached, abort, no position for `RouteFixTimeoutMs`, the dead man, the drive closing or lost, and the panel moving a guided input itself, which takes over by hand. A release of the panel's other controls leaves the guided inputs to guidance.
 

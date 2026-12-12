@@ -86,8 +86,8 @@ internal static class DriveRpc
                             case DriveClientMessage.KindOneofCase.Heartbeat:
                                 session.Heartbeat();
                                 break;
-                            case DriveClientMessage.KindOneofCase.Arm:
-                                session.Arm();
+                            case DriveClientMessage.KindOneofCase.Take:
+                                session.TakeControl();
                                 break;
                             case DriveClientMessage.KindOneofCase.Release:
                                 _ = session.ReleaseAsync();
@@ -114,7 +114,7 @@ internal static class DriveRpc
                                 break;
                             default:
                                 throw new BowireInvocationException(BowireInvocationFailure.InvalidInput,
-                                    "A drive message after 'open' must be input, heartbeat, arm, release, fly, pause, resume, abort or close.");
+                                    "A drive message after 'open' must be input, heartbeat, take, release, fly, pause, resume, abort or close.");
                         }
                     }
                 }

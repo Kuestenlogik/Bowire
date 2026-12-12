@@ -1,5 +1,5 @@
 // #1188 — instruments: display elements fed by a server-streaming method.
-// One watch stream carries every feed while the control rail is shown, armed
+// One watch stream carries every feed while the control rail is shown, in control
 // or not, and ends when the rail is left; each message moves the instruments
 // it feeds.
 
@@ -83,7 +83,7 @@ function rig(extensions) {
             return { ok: true, status: 200, json: async () => ({ name: 'Drone', revision: 2 }) };
         },
         config: { prefix: '/bowire' },
-        bowireOpenDrive: () => ({ arm() {}, close() { calls.closedDrive++; }, input() {}, release() {} }),
+        bowireOpenDrive: () => ({ take() {}, close() { calls.closedDrive++; }, input() {}, release() {} }),
         workspaceParam: () => '?workspaceId=ws-1',
         document: { getElementById: (id) => nodes[id] || (nodes[id] = { id, textContent: '', style: {}, className: '' }) },
         window,
@@ -194,16 +194,16 @@ test('what is read from a message changes without a new watch', () => {
     assert.equal(watches.length, 1);
 });
 
-test('leaving the rail ends the watch and disarms the panel', () => {
+test('leaving the rail ends the watch and releases control', () => {
     const { api, watches, calls } = rig();
     const s = cockpit(api);
     api.renderMain();
     s.drive = { close() { calls.closedDrive++; } };
-    s.armed = true;
+    s.inControl = true;
     api.leave();
     assert.ok(watches[0].signal.aborted);
     assert.equal(calls.closedDrive, 1);
-    assert.equal(s.armed, false);
+    assert.equal(s.inControl, false);
     api.renderMain();
     assert.equal(watches.length, 2, 'coming back opens it again');
 });
