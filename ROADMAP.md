@@ -158,7 +158,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [10](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10) | Protocol.OnboardApi | [Slice 1 review: smaller hardening points](#issue-kuestenlogik-bowire-protocol-onboardapi-10) | ⬜ Backlog |  |
-| [16](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/16) | Protocol.OnboardApi | [Drone preset: the drone on the map](#issue-kuestenlogik-bowire-protocol-onboardapi-16) | ⬜ Backlog |  |
 | [17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) | Protocol.OnboardApi | [Plugin's own cockpit displays: gimbal pan and tilt from MultiMount](#issue-kuestenlogik-bowire-protocol-onboardapi-17) | ⬜ Backlog |  |
 | [18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) | Protocol.OnboardApi | [Twin tests: a failing flight test makes the catalogue test create HidJoystick twice](#issue-kuestenlogik-bowire-protocol-onboardapi-18) | ⬜ Backlog |  |
 | [19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) | Protocol.OnboardApi | [Control panel: a new subscriber's replayed old position shows on the instruments](#issue-kuestenlogik-bowire-protocol-onboardapi-19) | ⬜ Backlog |  |
@@ -548,10 +547,6 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-10"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#10](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10) Slice 1 review: smaller hardening points
 
 Smaller points from the slice 1 review, deferred: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-16"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#16](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/16) Drone preset: the drone on the map
-
-The twin's drone preset shows the drone on a map next to its instruments. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/16)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-17"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) Plugin's own cockpit displays: gimbal pan and tilt from MultiMount
 
