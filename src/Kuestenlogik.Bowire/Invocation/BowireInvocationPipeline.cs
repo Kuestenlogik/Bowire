@@ -372,20 +372,7 @@ public sealed partial class BowireInvocationPipeline
         if (string.IsNullOrEmpty(call.Method))
             throw new BowireInvocationException(BowireInvocationFailure.InvalidInput, "A call needs a method (and, except for an inline URL, a service).");
 
-        if (!_policy.Allows(call.ServerUrl))
-        {
-            LogRefused(_logger, BowireEndpointHelpers.SafeLog(call.ServerUrl));
-            var remedy = _policy.Remedy(call.ServerUrl);
-            throw new BowireInvocationException(BowireInvocationFailure.TargetNotAllowed,
-                "This Bowire host only dials the URLs it was configured with. Refused: "
-                + BowireEndpointHelpers.SafeLog(call.ServerUrl) + ". " + remedy,
-                new Dictionary<string, string>(StringComparer.Ordinal)
-                {
-                    ["target"] = call.ServerUrl,
-                    ["allowWith"] = "AllowedServerUrls",
-                    ["remedy"] = remedy,
-                });
-        }
+        Allow(call.ServerUrl);
 
         var metadata = call.Metadata is null
             ? null
@@ -411,6 +398,25 @@ public sealed partial class BowireInvocationPipeline
         }
 
         return new Target(serverUrl, shown, protocolId, metadata);
+    }
+
+    /// <summary>The target policy: a URL this host was not configured to dial is refused.</summary>
+    private void Allow(string serverUrl)
+    {
+        if (!_policy.Allows(serverUrl))
+        {
+            LogRefused(_logger, BowireEndpointHelpers.SafeLog(serverUrl));
+            var remedy = _policy.Remedy(serverUrl);
+            throw new BowireInvocationException(BowireInvocationFailure.TargetNotAllowed,
+                "This Bowire host only dials the URLs it was configured with. Refused: "
+                + BowireEndpointHelpers.SafeLog(serverUrl) + ". " + remedy,
+                new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["target"] = serverUrl,
+                    ["allowWith"] = "AllowedServerUrls",
+                    ["remedy"] = remedy,
+                });
+        }
     }
 
     /// <summary>
