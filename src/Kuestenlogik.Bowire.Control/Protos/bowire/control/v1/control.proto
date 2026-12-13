@@ -537,12 +537,16 @@ message WatchRequest {
   string server_url = 1;
   string protocol = 2;
   repeated ControlFeed feeds = 3;
+  // #1215: report whether the target and these services are there, now and at
+  // each change. A watch with services and no feeds runs for them alone.
+  repeated string services = 4;
 }
 
 message WatchEvent {
   oneof kind {
     FeedMessage message = 1;
     FeedEnded ended = 2;
+    ControlReachability reachability = 3;
   }
 }
 

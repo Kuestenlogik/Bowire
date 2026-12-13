@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Channels;
 using Kuestenlogik.Bowire.Control;
 using Kuestenlogik.Bowire.Control.V1;
 using Kuestenlogik.Bowire.Invocation;
@@ -37,8 +38,17 @@ public sealed class WatchTests : IAsyncLifetime
     /// "Broken" fails at once; "Endless" sends one message, then waits until it is cancelled;
     /// "Silent" sends nothing and waits until it is cancelled.
     /// </summary>
-    private sealed class StreamingPlugin : IBowireProtocol
+    private sealed class StreamingPlugin : IBowireProtocol, IBowireReachability
     {
+        /// <summary>#1215: the reachability changes the plugin reports, written by the test.</summary>
+        public Channel<BowireReachability> Reachability { get; } = Channel.CreateUnbounded<BowireReachability>();
+
+        public Task<BowireReachability> GetReachabilityAsync(string serverUrl, IReadOnlyList<string> services, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public IAsyncEnumerable<BowireReachability> WatchReachabilityAsync(string serverUrl, IReadOnlyList<string> services, CancellationToken ct)
+            => Reachability.Reader.ReadAllAsync(ct);
+
         public ConcurrentQueue<string> Opened { get; } = new();
         public TaskCompletionSource Cancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -94,15 +104,19 @@ public sealed class WatchTests : IAsyncLifetime
         id, element = id, service = "Frame", method, request, valuePath = "Altitude[0]",
     };
 
-    private static HttpRequestMessage Watch(params object[] feeds) => new(HttpMethod.Post, new Uri("/bowire/api/v1/control:watch", UriKind.Relative))
+    private static HttpRequestMessage Watch(params object[] feeds) => Watch(feeds, []);
+
+    private static HttpRequestMessage Watch(object[] feeds, string[] services) => new(HttpMethod.Post, new Uri("/bowire/api/v1/control:watch", UriKind.Relative))
     {
-        Content = new StringContent(JsonSerializer.Serialize(new { serverUrl = "fake://twin", feeds }), Encoding.UTF8, "application/json"),
+        Content = new StringContent(JsonSerializer.Serialize(new { serverUrl = "fake://twin", feeds, services }), Encoding.UTF8, "application/json"),
     };
 
     /// <summary>The events of a watch that ends by itself, one JSON object a line.</summary>
-    private async Task<List<JsonElement>> ReadAll(params object[] feeds)
+    private Task<List<JsonElement>> ReadAll(params object[] feeds) => ReadAll(feeds, []);
+
+    private async Task<List<JsonElement>> ReadAll(object[] feeds, string[] services)
     {
-        using var request = Watch(feeds);
+        using var request = Watch(feeds, services);
         using var response = await _host.Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(response.IsSuccessStatusCode, body);
@@ -111,6 +125,50 @@ public sealed class WatchTests : IAsyncLifetime
 
     private static string[] FeedIds(JsonElement e, string kind)
         => [.. e.GetProperty(kind).GetProperty("feedIds").EnumerateArray().Select(x => x.GetString()!)];
+
+    private static BowireReachability Twin(BowireReachabilityState state, string reason = "") => new(state, reason,
+        [new BowireServiceReachability("HidJoystick", state, reason)]);
+
+    [Fact]
+    public async Task Watch_WithServices_SendsTheReachability_AndEachChange()
+    {
+        _plugin.Reachability.Writer.TryWrite(Twin(BowireReachabilityState.Unreachable, "no participant"));
+        _plugin.Reachability.Writer.TryWrite(Twin(BowireReachabilityState.Reachable));
+        _plugin.Reachability.Writer.Complete();
+
+        var events = await ReadAll([Feed("alt", "Positions")], ["HidJoystick"]);
+
+        var reach = events.Where(e => e.TryGetProperty("reachability", out _)).Select(e => e.GetProperty("reachability")).ToList();
+        Assert.Equal(["unreachable", "reachable"], reach.Select(r => r.GetProperty("target").GetString()));
+        Assert.Equal("no participant", reach[0].GetProperty("reason").GetString());
+        Assert.Equal("HidJoystick", reach[0].GetProperty("services")[0].GetProperty("service").GetString());
+        Assert.Equal(2, events.Count(e => e.TryGetProperty("message", out _)));
+    }
+
+    [Fact]
+    public async Task Watch_ServicesWithoutFeeds_StillRuns_ForTheReachability()
+    {
+        _plugin.Reachability.Writer.TryWrite(Twin(BowireReachabilityState.Reachable));
+        _plugin.Reachability.Writer.Complete();
+
+        var events = await ReadAll([], ["HidJoystick"]);
+
+        var only = Assert.Single(events);
+        Assert.Equal("reachable", only.GetProperty("reachability").GetProperty("target").GetString());
+        Assert.Empty(_plugin.Opened);
+    }
+
+    [Fact]
+    public async Task Watch_TheReachabilityStreamEnds_TheFeedsGoOn()
+    {
+        _plugin.Reachability.Writer.Complete();
+
+        var events = await ReadAll([Feed("alt", "Positions", """{"Count":3}""")], ["HidJoystick"]);
+
+        Assert.Equal(3, events.Count(e => e.TryGetProperty("message", out _)));
+        Assert.Single(events, e => e.TryGetProperty("ended", out _));
+        Assert.DoesNotContain(events, e => e.TryGetProperty("reachability", out _));
+    }
 
     [Fact]
     public async Task Watch_FeedsOnTheSameCall_ShareOneStream_AndEachMessageNamesThemAll()

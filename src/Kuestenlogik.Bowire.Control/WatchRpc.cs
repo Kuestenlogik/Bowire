@@ -29,12 +29,14 @@ internal static class WatchRpc
             .Where(f => f.Service.Length > 0 && f.Method.Length > 0)
             .GroupBy(f => (f.Service, f.Method, Request: string.IsNullOrWhiteSpace(f.Request) ? "{}" : f.Request))
             .ToList();
-        if (calls.Count == 0) return;
+        string[] services = [.. request.Services.Where(s => s.Length > 0).Distinct(StringComparer.Ordinal)];
+        if (calls.Count == 0 && services.Length == 0) return;
 
         var outbox = Channel.CreateUnbounded<WatchEvent>(new UnboundedChannelOptions { SingleReader = true });
         var streams = calls.Select(group => RunOneAsync(pipeline,
             new BowireInvocation(serverUrl, protocol, group.Key.Service, group.Key.Method, [group.Key.Request], null),
             [.. group.Select(f => f.Id)], outbox.Writer, ct)).ToList();
+        if (services.Length > 0) streams.Add(RunReachabilityAsync(pipeline, serverUrl, protocol, services, outbox.Writer, ct));
         _ = Task.WhenAll(streams).ContinueWith(_ => outbox.Writer.TryComplete(), CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 
@@ -47,6 +49,27 @@ internal static class WatchRpc
         // moment, the read is cancelled or the transport refuses the write ("request is complete").
         catch (Exception ex) when (ct.IsCancellationRequested && ex is OperationCanceledException or InvalidOperationException)
         {
+        }
+    }
+
+    /// <summary>
+    /// #1215: the target's reachability, now and at each change. A stream that
+    /// ends or fails ends only itself: the feeds go on, no event is invented.
+    /// </summary>
+    private static async Task RunReachabilityAsync(BowireInvocationPipeline pipeline, string serverUrl, string? protocol,
+        string[] services, ChannelWriter<WatchEvent> outbox, CancellationToken ct)
+    {
+        try
+        {
+            await foreach (var change in pipeline.WatchReachabilityAsync(serverUrl, protocol, services, ct).ConfigureAwait(false))
+                outbox.TryWrite(new WatchEvent { Reachability = ReachabilityRpc.ToMessage(change) });
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (BowireInvocationException)
+        {
+            // Refused target or no plugin: the feeds on the same target say so themselves.
         }
     }
 
