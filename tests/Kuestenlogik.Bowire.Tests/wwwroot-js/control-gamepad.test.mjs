@@ -17,7 +17,7 @@ const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
     ['el', 'render', 'fetch', 'config', 'bowireOpenOperate', 'workspaceParam', 'document', 'window', 'serverUrls',
         'navigator', 'requestAnimationFrame', 'cancelAnimationFrame'],
-    ['control-input.js', 'control-deck.js', 'control-config.js', 'control-schema.js', 'control-feeds.js', 'control-gamepad.js'].map(js).join('\n') + `
+    ['control-input.js', 'control-deck.js', 'control-reach.js', 'control-config.js', 'control-schema.js', 'control-feeds.js', 'control-gamepad.js'].map(js).join('\n') + `
     return {
         state: function () { return bowireControl; },
         renderMain: renderControlMain,

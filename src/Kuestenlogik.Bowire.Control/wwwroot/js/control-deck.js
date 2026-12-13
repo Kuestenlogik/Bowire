@@ -70,6 +70,8 @@ function bowireControlInput(input, raw) {
     if (!element) return;
     for (var i = 0; i < s.bindings.length; i++) {
         var b = s.bindings[i];
+        // #1215: nothing to a service without a connection.
+        if (b.input === input && !bowireControlServiceAvailable(b.service)) continue;
         if (b.input === input) s.operation.input(b.id, bowireControlValueFor(b, raw, element.kind, element));
     }
 }
@@ -430,10 +432,15 @@ function bowireControlRenderElement(element) {
     var caption = element.kind === 'toggle' || element.kind === 'button'
         ? null
         : el('span', { className: 'bowire-control-caption' }, element.label || element.id);
+    // #1215: greyed with why when a service it needs has no connection.
+    var gone = bowireControlElementUnavailable(element);
     return el('div', {
         className: 'bowire-control-element bowire-control-element-' + element.kind.replace(/\./g, '-')
-            + (element.orientation === 'vertical' ? ' bowire-control-element-vertical' : ''),
+            + (element.orientation === 'vertical' ? ' bowire-control-element-vertical' : '')
+            + (gone ? ' bowire-control-unavailable' : ''),
         'data-element': element.id,
+        'aria-disabled': gone ? 'true' : undefined,
+        title: gone ? t('control.reach.noConnection', { service: gone }) : undefined,
     }, [body, caption]);
 }
 

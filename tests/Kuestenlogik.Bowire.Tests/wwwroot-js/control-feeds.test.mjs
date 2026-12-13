@@ -16,7 +16,7 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
     ['el', 'render', 'fetch', 'config', 'bowireOpenOperate', 'workspaceParam', 'document', 'window', 'serverUrls'],
-    ['control-deck.js', 'control-config.js', 'control-schema.js', 'control-derive.js', 'control-feeds.js'].map(js).join('\n') + `
+    ['control-deck.js', 'control-reach.js', 'control-config.js', 'control-schema.js', 'control-derive.js', 'control-feeds.js'].map(js).join('\n') + `
     function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
     function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
     function bowireControlScaleUnit(v, min, max) { return min + v * (max - min); }

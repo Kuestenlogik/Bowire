@@ -197,7 +197,7 @@ function bowireControlFeedsKey() {
     var s = bowireControl;
     return s.serverUrl + '|' + JSON.stringify(s.feeds.map(function (f) {
         return [f.id, f.service, f.method, f.request];
-    }));
+    })) + '|' + bowireControlReachServices().join(',');
 }
 
 function bowireControlStopFeeds() {
@@ -224,6 +224,10 @@ function bowireControlWatchEvent(event) {
             bowireControlReading(feed, { data: event.message.data, receivedAt: event.message.receivedAt,
                 error: event.message.error ? { message: event.message.error } : null });
         });
+    } else if (event.reachability) {
+        // #1215: whether the target and its services are there, now and at each change.
+        bowireControlReachReported(event.reachability);
+        render();
     } else if (event.ended) {
         (event.ended.feedIds || []).forEach(function (id) {
             var feed = bowireControlFeedById(id);
@@ -289,13 +293,20 @@ function bowireControlStartFeeds() {
     s.derived = {};
     s.sampleAt = {};
     var feeds = s.feeds.filter(function (f) { return f.service && f.method; });
-    if (!feeds.length) return;
+    // #1215: the watch also reports whether the target is there, so it runs for the bound services alone.
+    // What is known about the target holds until the target or its services change.
+    var services = bowireControlReachServices();
+    var reachKey = s.serverUrl + '|' + services.join(',');
+    if (s.reachKey !== undefined && s.reachKey !== reachKey) s.reach = null;
+    s.reachKey = reachKey;
+    if (!feeds.length && !services.length) return;
     var controller = new AbortController();
     s.watch = controller;
     bowireControlReadWatch({
         serverUrl: s.serverUrl,
         protocol: s.protocol || bowireControlProtocolOf(s.serverUrl),
         feeds: feeds,
+        services: services,
     }, controller);
 }
 

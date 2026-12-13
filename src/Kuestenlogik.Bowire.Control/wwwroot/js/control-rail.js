@@ -43,6 +43,8 @@ var bowireControl = {
     // #1207 — per element, how its flown route goes: {state, active, distanceM, reason}.
     routes: {},
     opening: false,
+    // #1215 — whether the target and its services are there: {target, reason, services}; null: nobody can say yet.
+    reach: null,
     // Per element: {x, y} for a stick, a number for a lever or stepper, true/false for a toggle.
     values: {},
     // Springing elements a pointer holds right now, by name.
@@ -421,6 +423,8 @@ async function bowireControlSetDefault(on) {
 
 function bowireControlTake() {
     var s = bowireControl;
+    // #1215: a target that is not there is not taken; the bar says why.
+    if (bowireControlTakeBlocked()) return;
     if (s.operation) {
         // #1215: in control once the server says taken.
         s.opening = true;
@@ -533,6 +537,8 @@ function bowireControlChecklist() {
     var items = [];
     function item(ok, text) { items.push({ ok: ok, text: text }); }
     item(!!s.serverUrl, s.serverUrl ? t('control.check.connection', { url: s.serverUrl }) : t('control.check.noConnection'));
+    var target = bowireControlReachCheckItem();
+    item(target.ok, target.text);
     item(s.bindings.length > 0, s.bindings.length ? t('control.check.bindings', { n: s.bindings.length }) : t('control.check.noBindings'));
     function has(f) {
         var r = s.readings[f.element];
@@ -546,8 +552,9 @@ function bowireControlChecklist() {
         item(!!pad, pad ? t('control.check.controller', { name: pad.id }) : t('control.check.noController'));
     }
     return el('ul', { className: 'bowire-control-checklist', 'aria-label': t('control.check.title') }, items.map(function (i) {
-        return el('li', { className: i.ok ? 'bowire-control-check-ok' : 'bowire-control-check-open' }, [
-            el('span', { className: 'bowire-control-check-mark', 'aria-hidden': 'true' }, i.ok ? '\u2713' : '\u2717'),
+        // ok null: nobody can say (#1215).
+        return el('li', { className: i.ok === null ? 'bowire-control-check-unknown' : i.ok ? 'bowire-control-check-ok' : 'bowire-control-check-open' }, [
+            el('span', { className: 'bowire-control-check-mark', 'aria-hidden': 'true' }, i.ok === null ? '?' : i.ok ? '\u2713' : '\u2717'),
             el('span', {}, i.text),
         ]);
     }));
@@ -571,7 +578,9 @@ function bowireControlStateBar(stage) {
             ? ['\u25CF ', t('control.state.inControl')]
             : ['\u25C9 ', s.opening ? t('control.state.taking') : t('control.state.watching')]),
         el('span', { className: 'bowire-control-state-name' }, bowireControlOpenLabel()),
+        bowireControlReachLine(stage),
     ];
+    var blocked = bowireControlTakeBlocked();
     if (s.error) parts.push(el('span', { className: 'bowire-control-state-reason bowire-control-error' }, s.error));
     else if (s.note) parts.push(el('span', { className: 'bowire-control-state-reason' }, s.note));
     if (stage === 'operate' && held.length) parts.push(el('span', { className: 'bowire-control-state-hold' }, t('control.centre', { names: held.join(', ') })));
@@ -583,8 +592,8 @@ function bowireControlStateBar(stage) {
         ? [el('button', { id: 'bowire-control-release', type: 'button', className: 'bowire-control-take bowire-control-in-control', title: t('control.releaseHint'),
             onClick: bowireControlRelease }, t('control.release'))]
         : [
-            el('button', { id: 'bowire-control-take', type: 'button', className: 'bowire-control-take',
-                disabled: s.bindings.length && !s.opening ? null : 'disabled', onClick: bowireControlTake }, t('control.take')),
+            el('button', { id: 'bowire-control-take', type: 'button', className: 'bowire-control-take', title: blocked || null,
+                disabled: s.bindings.length && !s.opening && !blocked ? null : 'disabled', onClick: bowireControlTake }, t('control.take')),
             el('button', { id: 'bowire-control-back', type: 'button', className: 'bowire-settings-action-btn',
                 disabled: s.opening ? 'disabled' : null, onClick: bowireControlBack }, t('control.back')),
         ]));
@@ -635,8 +644,8 @@ function renderControlMain() {
         el('button', { id: 'bowire-control-watch', type: 'button', className: 'bowire-settings-action-btn', title: t('control.watchHint'),
             disabled: s.designing || (!s.elements.length && !s.bindings.length) ? 'disabled' : null,
             onClick: bowireControlWatch }, t('control.watch')),
-        el('button', { id: 'bowire-control-take', type: 'button', className: 'bowire-control-take',
-            disabled: s.bindings.length && !s.opening && !s.designing ? null : 'disabled',
+        el('button', { id: 'bowire-control-take', type: 'button', className: 'bowire-control-take', title: bowireControlTakeBlocked() || null,
+            disabled: s.bindings.length && !s.opening && !s.designing && !bowireControlTakeBlocked() ? null : 'disabled',
             onClick: bowireControlTake }, t('control.take')),
     ]);
 
@@ -647,6 +656,7 @@ function renderControlMain() {
         ? el('div', { className: 'bowire-control-designer' }, [el('div', { className: 'bowire-control-designer-deck' }, [deck || bowireControlRenderDeck()]), bowireControlRenderDesignPanel()])
         : deck || el('div', { className: 'bowire-control-prepare' }, [
             bowireControlChecklist(),
+            bowireControlReachLine('prepare'),
             el('div', { className: 'bowire-control-hint' }, t('control.takeHint')),
         ]));
     return el('div', { className: 'bowire-control-main bowire-control-prepare-main' }, body);

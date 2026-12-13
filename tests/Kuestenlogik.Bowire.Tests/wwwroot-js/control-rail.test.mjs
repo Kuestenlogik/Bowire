@@ -16,7 +16,7 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
     ['el', 'render', 'fetch', 'config', 'bowireOpenOperate', 'workspaceParam', 'document', 'window', 'serverUrls', 'sessionStorage', 'navigator'],
-    js('control-deck.js') + '\n' + js('control-arrange.js') + '\n' + js('control-route.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + `
+    js('control-deck.js') + '\n' + js('control-reach.js') + '\n' + js('control-arrange.js') + '\n' + js('control-route.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + `
     function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
     function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
     function bowireControlScaleUnit(v, min, max) { return min + v * (max - min); }
@@ -49,6 +49,8 @@ const load = compileFragment(
         routeProblem: bowireControlRouteProblem,
         instrumentContext: bowireControlInstrumentContext,
         reading: bowireControlReading,
+        reachReported: bowireControlReachReported,
+        reachCheck: bowireControlReachCheck,
     };
 `);
 
@@ -1233,4 +1235,124 @@ test('a refused take closes the operation and lands in Watch with the reason', (
     assert.equal(s.operation, null);
     assert.equal(s.mode, 'watch');
     assert.match(s.error, /twin not on DDS domain 2/);
+});
+
+// #1215 — whether the target is there: Take disabled with why, the checklist,
+// the bar's warning while in control, and greyed elements whose service is gone.
+const reach = (target, reason, services) => ({ target, reason: reason || '',
+    services: (services || []).map(([service, state, why]) => ({ service, state, reason: why || '' })) });
+
+test('prepare: an unreachable target disables Take with the reason and offers Check again', () => {
+    const { api } = rig();
+    opened(api);
+    api.reachReported(reach('unreachable', 'twin not on DDS domain 2'));
+
+    const main = api.renderMain();
+    const take = find(main, byId('bowire-control-take'));
+
+    assert.equal(take.attrs.disabled, 'disabled');
+    assert.equal(take.attrs.title, 'twin not on DDS domain 2');
+    assert.ok(find(main, byId('bowire-control-reach-check')), 'Check again');
+    const open = find(main, n => n.attrs && n.attrs.className === 'bowire-control-check-open' && /twin not on DDS domain 2/.test(textOf(n)));
+    assert.ok(open, 'the checklist names the target');
+});
+
+test('an unknown reachability keeps Take enabled and says so', () => {
+    const { api } = rig();
+    opened(api);
+
+    const main = api.renderMain();
+
+    assert.equal(find(main, byId('bowire-control-take')).attrs.disabled, null);
+    assert.match(textOf(main), new RegExp(t('control.reach.unknown')));
+});
+
+test('a reachable target reads Connected in the checklist', () => {
+    const { api } = rig();
+    opened(api);
+    api.reachReported(reach('reachable'));
+
+    const main = api.renderMain();
+
+    assert.ok(find(main, n => n.attrs && n.attrs.className === 'bowire-control-check-ok' && textOf(n).includes(t('control.reach.connected'))));
+});
+
+test('in control, a lost target warns in the bar and Release stays; back again clears it', () => {
+    const { api, opened: ops } = operations();
+    api.take();
+    ops[0].handlers.onOpened({});
+
+    ops[0].handlers.onReachability(reach('unreachable', 'lease expired'));
+    let bar = barIn(api.renderMain());
+    assert.match(textOf(bar), new RegExp(t('control.reach.lost')));
+    assert.equal(find(bar, byId('bowire-control-release')).attrs.disabled, undefined);
+
+    ops[0].handlers.onReachability(reach('reachable'));
+    bar = barIn(api.renderMain());
+    assert.doesNotMatch(textOf(bar), new RegExp(t('control.reach.lost')));
+});
+
+test('an element whose service has no connection is greyed with why, and sends nothing', () => {
+    const { api, s, opened: ops } = operations();
+    s.elements.push(element('zoom', 'lever'));
+    s.bindings.push(bind('zoom', 'zoom', { service: 'Camera', method: 'ConfigZoomLevel', min: 0, max: 1, neutral: 0 }));
+    api.take();
+    ops[0].handlers.onOpened({});
+    api.reachReported(reach('reachable', '', [['HidJoystick', 'reachable'], ['Camera', 'unreachable', 'no service']]));
+
+    const zoom = api.renderElement(s.elements.find(e => e.id === 'zoom'));
+    const left = api.renderElement(s.elements.find(e => e.id === 'left'));
+    api.input('zoom', 0.5);
+    api.input('left.x', 0.5);
+
+    assert.equal(zoom.attrs['aria-disabled'], 'true');
+    assert.equal(zoom.attrs.title, t('control.reach.noConnection', { service: 'Camera' }));
+    assert.match(zoom.attrs.className, /bowire-control-unavailable/);
+    assert.equal(left.attrs['aria-disabled'], undefined);
+    assert.deepEqual(ops[0].inputs.map(i => i[0]), ['roll']);
+});
+
+test('an instrument whose feed has no connection is greyed too', () => {
+    const { api, s } = operations();
+    s.elements.push(element('alt', 'display'));
+    s.feeds = [{ id: 'f', element: 'alt', service: 'CoordinateFrame', method: 'ReportPosition', request: '{}', valuePath: 'Alt', min: 0, max: 100, unit: 'm' }];
+    api.reachReported(reach('reachable', '', [['CoordinateFrame', 'unreachable']]));
+
+    const alt = api.renderElement(s.elements.find(e => e.id === 'alt'));
+
+    assert.equal(alt.attrs['aria-disabled'], 'true');
+    assert.equal(alt.attrs.title, t('control.reach.noConnection', { service: 'CoordinateFrame' }));
+});
+
+test('the watch asks for the bound and fed services, and runs for them without feeds', async () => {
+    const posted = [];
+    const fetch = async (url, init) => {
+        posted.push([url, init && init.body ? JSON.parse(init.body) : null]);
+        return { ok: false, status: 503, json: async () => ({}) };
+    };
+    const { api, s } = operations(undefined, { fetch });
+    s.feeds = [];
+
+    api.renderMain();
+    await Promise.resolve();
+
+    const watch = posted.find(([url]) => /control:watch$/.test(url));
+    assert.ok(watch, 'a watch without feeds');
+    assert.deepEqual(watch[1].services, ['HidJoystick']);
+});
+
+test('Check again asks the server and shows what it says', async () => {
+    const posted = [];
+    const fetch = async (url, init) => {
+        posted.push([url, init && init.body ? JSON.parse(init.body) : null]);
+        return { ok: true, status: 200, json: async () => /control:reachability$/.test(url) ? reach('reachable') : ({}) };
+    };
+    const { api, s } = operations(undefined, { fetch });
+
+    await api.reachCheck();
+
+    const asked = posted.find(([url]) => /control:reachability$/.test(url));
+    assert.equal(asked[1].serverUrl, 'http://twin');
+    assert.deepEqual(asked[1].services, ['HidJoystick']);
+    assert.equal(s.reach.target, 'reachable');
 });

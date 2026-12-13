@@ -28709,6 +28709,12 @@ not as the
 .bowire-control-check-mark { width: 1.2em; text-align: center; font-weight: 700; }
 .bowire-control-check-ok .bowire-control-check-mark { color: var(--bowire-success); }
 .bowire-control-check-open .bowire-control-check-mark { color: var(--bowire-warning); }
+/* #1215: whether the target is there, and what has no connection. */
+.bowire-control-check-unknown .bowire-control-check-mark { color: var(--bowire-text-muted); }
+.bowire-control-reach { display: inline-flex; align-items: center; gap: 8px; color: var(--bowire-text-muted); }
+.bowire-control-reach-reachable { color: var(--bowire-success); }
+.bowire-control-reach-unreachable { color: var(--bowire-warning); font-weight: 600; }
+.bowire-control-unavailable { opacity: 0.45; filter: grayscale(1); cursor: not-allowed; }
 .bowire-control-statebar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--bowire-border-subtle); background: var(--bowire-bg-elevated); font-size: 13px; }
 .bowire-control-statebar-operate { border-color: var(--bowire-error); }
 .bowire-control-state { font-weight: 700; letter-spacing: 0.02em; }
