@@ -57,11 +57,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.18 — One operator per target, every call through the pipeline
 
-**0/1 done** · 1 backlog
+**0/2 done** · 2 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
+| [1217](https://github.com/Kuestenlogik/Bowire/issues/1217) | Bowire | [Control panel: smaller findings from the #1215 review](#issue-kuestenlogik-bowire-1217) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -357,6 +358,10 @@ Owner (2026-12-13): "Drive" reads as driving a vehicle, but the stream takes con
 #### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
 
 Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
+
+#### <a id="issue-kuestenlogik-bowire-1217"></a>⬜ Backlog · [#1217](https://github.com/Kuestenlogik/Bowire/issues/1217) Control panel: smaller findings from the #1215 review
+
+Deferred from the final review of the target reachability work (#1215). None blocks the release; each is small. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1217)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
