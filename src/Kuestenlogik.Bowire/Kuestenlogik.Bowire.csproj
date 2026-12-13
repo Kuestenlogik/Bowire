@@ -76,6 +76,7 @@
     <IncludeGoogleApiCommonProtos>true</IncludeGoogleApiCommonProtos>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="Grpc.AspNetCore" />
     <PackageReference Include="Google.Api.CommonProtos" />
     <PackageReference Include="Grpc.StatusProto" />
