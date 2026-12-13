@@ -1,11 +1,10 @@
 ---
 # The release's `#` heading: a sentence about this delivery, not the version.
-title: <what this delivery is about — under 60 chars; v1.6.1 style>
+title: The vehicle on the map, flying routes
 version: 2.17.0
 ---
 
-<One-sentence summary of what the release is about. Sets the frame
-before Highlights drops into specifics.>
+2.17 puts the vehicle on a map in the control panel and lets it fly a route over it: by stick guidance where the target takes only stick input, or as a mission where the target flies routes itself. The rail is reworked around three steps (prepare, watch, operate); taking control is refused while a plugin says the target is not there, and a mission the device flies on survives losing the operator. The control stream is renamed Operate, and taking control is now answered by the server, which changes the wire for clients of that stream.
 
 ## Highlights
 
@@ -43,6 +42,12 @@ Elements can be gathered in framed, titled groups (Flight, Gimbal, Instruments) 
 A binding whose min equals its max sends that one value, so a button can send a fixed command, such as turning a gimbal to face forward. Until now the panel refused to take control with such a binding.
 A binding's value path now also goes through list entries (`AxisRotations[0].Angle[0]`), as a feed's does (#1205).
 
+## Fixes along the way
+
+- A default cockpit that finished loading late no longer replaces the cockpit the user had opened meanwhile, and a panel change stops the previous panel's feeds at once, so a message still in flight is not read as the new panel's (#1197).
+- The map's track keeps one point per 100 ms and nothing while the vehicle stands still, so it no longer lags behind the vehicle on a fast position stream (#1198).
+- A lost connection to Bowire no longer claims that the server sent neutral values: the panel cannot see that, and says what a running Bowire does instead.
+
 ## Breaking changes
 
 ### Take is answered before input counts (#1215)
@@ -56,8 +61,3 @@ The control service's bidirectional stream is named after the rail's Operate sta
 ### Take and release control instead of arm and disarm (#1213)
 
 The control panel says **Take control** and **Release control** where it said Arm and Disarm: arming is what a vehicle does with its motors, and a preset may well offer that as a button. On the wire, the client message `arm` (`DriveArm`) is now `take` (`OperateTake`, the same field number 4; #1216 renamed the stream): a client of the Operate rpc or its WebSocket form sends `{"take":{}}` instead of `{"arm":{}}`. The refusal of a route flown without it reads "take control first". Locale keys moved with it (`control.arm` → `control.take`, `control.disarm` → `control.release`, `control.state.armed` → `control.state.inControl` and their hints); a translation overriding the old keys needs the new ones.
-
-## Acknowledgements
-
-<Optional. Short. Names contributors who exercised the rc series or
-reported the bugs that landed as fixes.>
