@@ -98,6 +98,15 @@ test('take can ask to take over, and a neutral names who took over', () => {
     assert.deepEqual(seen, [['taken_over', 'Alice']]);
 });
 
+test('a refusal says whether another session holds the target (#1211)', () => {
+    const r = rig();
+    const seen = [];
+    const { socket } = opened(r, { onTakeRefused: (m) => seen.push(m) });
+    socket.serverSays({ takeRefused: { reason: 'held', held: true } });
+    socket.serverSays({ takeRefused: { reason: 'gone' } });
+    assert.deepEqual(seen, [{ reason: 'held', held: true }, { reason: 'gone', held: false }]);
+});
+
 test('heartbeats run at the heartbeat the server named', () => {
     const r = rig();
     const { socket } = opened(r);
