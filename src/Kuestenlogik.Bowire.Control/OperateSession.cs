@@ -31,6 +31,8 @@ internal sealed class OperateSession : IAsyncDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
     // #1211: the host's claims; null where a session stands alone.
     private readonly OperateSessions? _claims;
+    // #1211: take, refusal and the end of control, for the host's audit log.
+    private readonly Action<string, string?>? _audit;
     private ITimer? _watchdog;
     private Task _deadMan = Task.CompletedTask;
     private readonly Dictionary<string, double> _pending = new(StringComparer.Ordinal);
@@ -59,10 +61,14 @@ internal sealed class OperateSession : IAsyncDisposable
         ControlOptions options,
         TimeProvider time,
         Action<OperateServerMessage> emit,
-        OperateSessions? claims = null)
+        OperateSessions? claims = null,
+        OperateOwner? owner = null,
+        Action<string, string?>? audit = null)
     {
         _bindings = bindings;
         _claims = claims;
+        Owner = owner ?? OperateOwner.Local;
+        _audit = audit;
         ServerUrl = serverUrl;
         _openChannel = openChannel;
         _options = options;
@@ -71,6 +77,9 @@ internal sealed class OperateSession : IAsyncDisposable
     }
 
     public string ServerUrl { get; }
+
+    /// <summary>#1211: whose session it is.</summary>
+    public OperateOwner Owner { get; }
 
     /// <summary>#1211: this session, as Watch's operators name it.</summary>
     public string Id { get; } = Guid.NewGuid().ToString("N");
@@ -150,6 +159,7 @@ internal sealed class OperateSession : IAsyncDisposable
         else
         {
             TakeControl();
+            _audit?.Invoke("control.take", null);
             _emit(new OperateServerMessage { Taken = new OperateTaken() });
         }
     }
@@ -157,7 +167,10 @@ internal sealed class OperateSession : IAsyncDisposable
     private const string Stopping = "Bowire is stopping; control is not taken now.";
 
     private void RefuseTake(string reason)
-        => _emit(new OperateServerMessage { TakeRefused = new OperateTakeRefused { Reason = reason } });
+    {
+        _audit?.Invoke("control.take_refused", reason);
+        _emit(new OperateServerMessage { TakeRefused = new OperateTakeRefused { Reason = reason } });
+    }
 
     /// <summary>
     /// #1215: each reachability change, as the panel's warning. A stream that ends
@@ -418,6 +431,7 @@ internal sealed class OperateSession : IAsyncDisposable
             }
             if (cause != "release")
             {
+                if (_inControl) _audit?.Invoke("control.release", cause);
                 _inControl = false;
                 _watchdog?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
                 _claims?.Release(this);

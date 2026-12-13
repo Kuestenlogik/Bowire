@@ -254,21 +254,26 @@ public sealed class WatchTests : IAsyncLifetime
         var events = Channel.CreateUnbounded<WatchEvent>();
         using var leave = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var run = WatchRpc.RunAsync(new WatchRequest { ServerUrl = "fake://twin", Operators = true },
-            e => events.Writer.WriteAsync(e).AsTask(), Pipeline(), null, sessions, leave.Token);
-        async Task<List<string>> Next()
+            e => events.Writer.WriteAsync(e).AsTask(), Pipeline(), null, new WatchOperators(sessions, "bob"), leave.Token);
+        async Task<List<(string, bool)>> Next()
         {
             var e = await events.Reader.ReadAsync(TestContext.Current.CancellationToken);
-            return [.. e.Operators.Operators.Select(o => o.SessionId)];
+            return [.. e.Operators.Operators.Select(o => (o.SessionId, o.SameUser))];
         }
-        await using var session = new OperateSession(
+        OperateSession Session(string subject) => new(
             [new BowireControlBinding("zoom", "zoom", "Camera", "ConfigZoomLevel", """{"Level":0}""", "Level", 0, 7, 0, DeadMan: false, TargetKeyPath: null)],
-            "fake://twin", (_, _, _) => throw new NotSupportedException(), new ControlOptions(), TimeProvider.System, _ => { }, sessions);
+            "fake://twin", (_, _, _) => throw new NotSupportedException(), new ControlOptions(), TimeProvider.System, _ => { }, sessions,
+            new OperateOwner(subject, subject, null, false));
+        await using var bobs = Session("bob");
+        await using var alices = Session("alice");
 
         Assert.Empty(await Next());
-        await session.TakeAsync(() => Task.FromResult(BowireReachability.Unknown([])));
-        Assert.Equal([session.Id], await Next());
-        await session.NeutraliseAsync("dead_man");
+        await bobs.TakeAsync(() => Task.FromResult(BowireReachability.Unknown([])));
+        Assert.Equal([(bobs.Id, true)], await Next());
+        await bobs.NeutraliseAsync("dead_man");
         Assert.Empty(await Next());
+        await alices.TakeAsync(() => Task.FromResult(BowireReachability.Unknown([])));
+        Assert.Equal([(alices.Id, false)], await Next());
 
         await leave.CancelAsync();
         await run.WaitAsync(TestContext.Current.CancellationToken);

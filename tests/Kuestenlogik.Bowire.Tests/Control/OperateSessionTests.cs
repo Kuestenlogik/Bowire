@@ -87,6 +87,9 @@ public sealed class OperateSessionTests
         /// <summary>#1211: the host's claims, shared by every session of this rig.</summary>
         public OperateSessions Claims { get; init; } = new();
 
+        /// <summary>#1211: what the rig's main session reported to the audit, in order.</summary>
+        public List<(string Action, string? Reason)> Audit { get; } = [];
+
         public OperateSession Session(params BowireControlBinding[] bindings) => new(
             bindings, "http://twin",
             (service, method, _) =>
@@ -94,7 +97,8 @@ public sealed class OperateSessionTests
                 Opened++;
                 return Task.FromResult<IBowireChannel>(new FakeChannel(method, Log, json => Refuse(json), method == ThrowOnDispose, () => Send?.Invoke()));
             },
-            s_options, Time, m => { lock (Emitted) Emitted.Add(m); }, Claims);
+            s_options, Time, m => { lock (Emitted) Emitted.Add(m); }, Claims,
+            audit: (action, reason) => { lock (Audit) Audit.Add((action, reason)); });
 
         /// <summary>A session whose messages go to their own list, sharing this rig's claims and log.</summary>
         public (OperateSession Session, List<OperateServerMessage> Emitted) Other(params BowireControlBinding[] bindings)
@@ -665,6 +669,53 @@ public sealed class OperateSessionTests
         await second.TakeAsync(Says(BowireReachabilityState.Reachable));
 
         Assert.Equal([OperateServerMessage.KindOneofCase.Taken], KindsOf(emitted));
+    }
+
+    // #1211: take, refusal and the end of control go to the audit, with the reason.
+    [Fact]
+    public async Task Audit_TakeRefusalAndTheEndOfControl_AreReported()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+
+        await session.TakeAsync(Says(BowireReachabilityState.Unreachable, "twin not on DDS domain 2"));
+        await session.TakeAsync(Says(BowireReachabilityState.Reachable));
+        await session.ReleaseAsync();                            // neutral, control kept: not the end
+        rig.Time.Advance(TimeSpan.FromMilliseconds(251));
+        await session.Idle();
+
+        Assert.Equal(
+            [("control.take_refused", "twin not on DDS domain 2"), ("control.take", null), ("control.release", "dead_man")],
+            rig.Audit);
+    }
+
+    [Fact]
+    public void Audit_ALine_NamesBothIdentities_TheTarget_TheCockpit_AndTheReason()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "bowire-audit-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var log = new Kuestenlogik.Bowire.Auth.BowireAuditLog(dir);
+            var audit = new OperateAudit(log, new OperateOwner("bob", "Bob", Actor: "alice", IsAdministrator: true),
+                "onboardapi://twin", ["HidJoystick", "Camera"], "Drone, gimbal and zoom");
+
+            audit.Record("control.take_refused", "twin not on DDS domain 2");
+
+            var line = System.Text.Json.JsonDocument.Parse(File.ReadAllLines(log.File).Single()).RootElement;
+            Assert.Equal("control.take_refused", line.GetProperty("action").GetString());
+            Assert.Equal("alice", line.GetProperty("actor").GetString());
+            Assert.Equal("bob", line.GetProperty("actingAs").GetString());
+            var detail = line.GetProperty("detail").GetString()!;
+            Assert.Contains("onboardapi://twin", detail, StringComparison.Ordinal);
+            Assert.Contains("HidJoystick, Camera", detail, StringComparison.Ordinal);
+            Assert.Contains("Drone, gimbal and zoom", detail, StringComparison.Ordinal);
+            Assert.Contains("twin not on DDS domain 2", detail, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        }
     }
 
     [Theory]

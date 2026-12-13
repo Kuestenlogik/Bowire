@@ -27,6 +27,8 @@ internal static class OperateRpc
         OperateSessions sessions,
         ControlOptions options,
         TimeProvider time,
+        OperateOwner owner,
+        Kuestenlogik.Bowire.Auth.BowireAuditLog? auditLog,
         CancellationToken ct)
     {
         var messages = input.GetAsyncEnumerator(ct);
@@ -46,16 +48,19 @@ internal static class OperateRpc
             var outbox = Channel.CreateUnbounded<OperateServerMessage>(new UnboundedChannelOptions { SingleReader = true });
             var writer = Pump(outbox.Reader, write);
 
+            // #1211: whose session, and its lines in the host's audit log.
+            string[] bound = [.. open.Bindings.Select(b => b.Service).Where(s => s.Length > 0).Distinct(StringComparer.Ordinal)];
+            var audit = new OperateAudit(auditLog, owner, serverUrl, bound, open.Cockpit);
             var session = new OperateSession(
                 [.. open.Bindings.Select(ControlRpc.FromMessage)], serverUrl,
                 async (service, method, token) => new OpenedChannel(await pipeline.OpenChannelAsync(
                     new BowireInvocation(serverUrl, protocol, service, method, [], null), token).ConfigureAwait(false)),
-                options, time, m => outbox.Writer.TryWrite(m), sessions);
+                options, time, m => outbox.Writer.TryWrite(m), sessions, owner, audit.Record);
             // #1208/#1214: a mission's calls, through the pipeline as an invoke goes.
             Task Invoke(string service, string method, string json, CancellationToken token) => pipeline.InvokeAsync(
                 new BowireInvocation(serverUrl, protocol, service, method, [string.IsNullOrWhiteSpace(json) ? "{}" : json], null), token);
             // #1215: whether the target and the bound services are there, for take and the panel's warning.
-            string[] services = [.. open.Bindings.Select(b => b.Service).Where(s => s.Length > 0).Distinct(StringComparer.Ordinal)];
+            var services = bound;
             using var following = CancellationTokenSource.CreateLinkedTokenSource(ct);
             var joined = false;
             var finished = false;

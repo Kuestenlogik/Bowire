@@ -79,6 +79,14 @@ test('the first message opens the operation with the bindings, on the operation 
     assert.deepEqual(socket.sent[0], { open: { serverUrl: 'http://twin', bindings, protocol: 'onboardapi' } });
 });
 
+// #1211: the audit names the cockpit an operation flies.
+test('the open names the cockpit when the panel gives one', () => {
+    const r = rig();
+    r.api.open('http://twin', bindings, {}, { protocol: 'onboardapi', cockpit: 'Drone, gimbal and zoom' });
+    r.sockets[0].serverOpen();
+    assert.equal(r.sockets[0].sent[0].open.cockpit, 'Drone, gimbal and zoom');
+});
+
 test('heartbeats run at the heartbeat the server named', () => {
     const r = rig();
     const { socket } = opened(r);

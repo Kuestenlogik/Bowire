@@ -401,6 +401,8 @@ message OperateOpen {
   repeated ControlBinding bindings = 2;
   // The protocol plugin to send through; empty to let the server pick, as an invoke does.
   string protocol = 3;
+  // #1211: the cockpit or preset the panel flies, for the audit log.
+  string cockpit = 4;
 }
 
 message OperateInput {

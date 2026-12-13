@@ -380,7 +380,8 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
         var http = context.GetHttpContext();
         var options = services.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
         await WatchRpc.RunAsync(request, m => responseStream.WriteAsync(m), BowireInvocationPipeline.ForRequest(options, http),
-            BowireEndpointHelpers.ResolveServerUrl(options, http.Request), services.GetService<OperateSessions>(),
+            BowireEndpointHelpers.ResolveServerUrl(options, http.Request),
+            services.GetService<OperateSessions>() is { } sessions ? new WatchOperators(sessions, Kuestenlogik.Bowire.Auth.BowireTenancy.CurrentSubject ?? "") : null,
             context.CancellationToken).ConfigureAwait(false);
     }
 
@@ -395,7 +396,9 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
                 m => responseStream.WriteAsync(m), BowireInvocationPipeline.ForRequest(options, http),
                 BowireEndpointHelpers.ResolveServerUrl(options, http.Request),
                 services.GetRequiredService<OperateSessions>(), services.GetRequiredService<ControlOptions>(),
-                services.GetService<TimeProvider>() ?? TimeProvider.System, context.CancellationToken).ConfigureAwait(false);
+                services.GetService<TimeProvider>() ?? TimeProvider.System,
+                OperateOwner.From(http), http.RequestServices.GetService<Kuestenlogik.Bowire.Auth.BowireAuditLog>(),
+                context.CancellationToken).ConfigureAwait(false);
         }
         catch (BowireInvocationException ex)
         {

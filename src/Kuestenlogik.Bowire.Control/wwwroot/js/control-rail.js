@@ -505,7 +505,7 @@ function bowireControlTake() {
         onDone: function () { if (mine()) bowireControlEnded(''); },
         onError: function (e) { if (mine()) bowireControlEnded(e && e.message ? e.message : String(e)); },
         onLost: function () { if (mine()) bowireControlEnded(t('control.lost')); },
-    }, { protocol: s.protocol });
+    }, { protocol: s.protocol, cockpit: bowireControlOpenLabel() });
     s.operation = operation;
 }
 

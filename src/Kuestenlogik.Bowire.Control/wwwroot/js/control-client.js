@@ -11,7 +11,7 @@
  * onRejected({bindingId, code, reason, message}), onNeutralised(cause),
  * onRoute({element, state, active, distanceM, reason}) (#1207), onTaken(),
  * onTakeRefused({reason}), onReachability({target, reason, services}) (#1215), onDone(),
- * onError(BowireCallError), onLost(). opts: { protocol }.
+ * onError(BowireCallError), onLost(). opts: { protocol, cockpit }.
  * Returns { input(bindingId, value), take(), release(), fly(route), pause(),
  * resume(), abort(mission), close() }. abort's mission ({element, mission})
  * names a mission the device flies on its own (#1214); without it, abort stops
@@ -24,6 +24,8 @@ function bowireOpenOperate(serverUrl, bindings, handlers, opts) {
     var socket = new WebSocket(scheme + location.host + config.prefix + '/api/v1/control/operate');
     var open = { serverUrl: serverUrl, bindings: bindings };
     if (opts.protocol) open.protocol = opts.protocol;
+    // #1211: the cockpit flown, for the audit log.
+    if (opts.cockpit) open.cockpit = opts.cockpit;
     var queue = [{ open: open }];
     var isOpen = false;
     var ended = false;

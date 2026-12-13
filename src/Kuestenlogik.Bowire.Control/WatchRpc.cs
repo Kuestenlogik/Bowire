@@ -16,7 +16,7 @@ namespace Kuestenlogik.Bowire.Control;
 internal static class WatchRpc
 {
     public static async Task RunAsync(WatchRequest request, Func<WatchEvent, Task> write,
-        BowireInvocationPipeline pipeline, string? defaultServerUrl, OperateSessions? sessions, CancellationToken ct)
+        BowireInvocationPipeline pipeline, string? defaultServerUrl, WatchOperators? sessions, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(write);
@@ -79,17 +79,17 @@ internal static class WatchRpc
     /// #1211: the sessions in control of the target, now and at each change,
     /// until the client leaves. Waits on the registry's change signal.
     /// </summary>
-    private static async Task RunOperatorsAsync(OperateSessions sessions, string serverUrl, ChannelWriter<WatchEvent> outbox, CancellationToken ct)
+    private static async Task RunOperatorsAsync(WatchOperators watch, string serverUrl, ChannelWriter<WatchEvent> outbox, CancellationToken ct)
     {
         string? last = null;
         try
         {
             while (true)
             {
-                var (holders, changed) = sessions.Operators(serverUrl);
+                var (holders, changed) = watch.Sessions.Operators(serverUrl);
                 var message = new ControlOperators();
                 message.Operators.AddRange(holders.OrderBy(h => h.Id, StringComparer.Ordinal)
-                    .Select(h => new ControlOperator { SessionId = h.Id }));
+                    .Select(h => new ControlOperator { SessionId = h.Id, SameUser = h.Owner.Subject == watch.Subject }));
                 var key = message.ToString();
                 if (key != last)
                 {
@@ -129,3 +129,6 @@ internal static class WatchRpc
         outbox.TryWrite(new WatchEvent { Ended = ended });
     }
 }
+
+/// <summary>#1211: the host's operate sessions, and the subject of the user watching them.</summary>
+internal sealed record WatchOperators(OperateSessions Sessions, string Subject);
