@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**18/35 done** · 17 backlog
+**18/32 done** · 14 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -30,9 +30,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1178](https://github.com/Kuestenlogik/Bowire/issues/1178) | Bowire | [NATS JetStream tests time out under heavy load on a non-English Windows time zone](#issue-kuestenlogik-bowire-1178) | ⬜ Backlog |  |
 | [1180](https://github.com/Kuestenlogik/Bowire/issues/1180) | Bowire | [TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load](#issue-kuestenlogik-bowire-1180) | ⬜ Backlog |  |
 | [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
-| [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
-| [1191](https://github.com/Kuestenlogik/Bowire/issues/1191) | Bowire | [Control panel: smaller findings from the 2.15 review](#issue-kuestenlogik-bowire-1191) | ⬜ Backlog |  |
-| [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ✅ Done |  |
 | [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
 | [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ✅ Done |  |
@@ -54,11 +51,14 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.18 — One operator per target, every call through the pipeline
 
-**0/5 done** · 5 backlog
+**0/8 done** · 8 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
+| [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
+| [1191](https://github.com/Kuestenlogik/Bowire/issues/1191) | Bowire | [Control panel: smaller findings from the 2.15 review](#issue-kuestenlogik-bowire-1191) | ⬜ Backlog |  |
+| [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
 | [1211](https://github.com/Kuestenlogik/Bowire/issues/1211) | Bowire | [Control panel: one operator per target on a host](#issue-kuestenlogik-bowire-1211) | ⬜ Backlog |  |
 | [1212](https://github.com/Kuestenlogik/Bowire/issues/1212) | Bowire | [Workbench: focus mode](#issue-kuestenlogik-bowire-1212) | ⬜ Backlog |  |
 | [1215](https://github.com/Kuestenlogik/Bowire/issues/1215) | Bowire | [Control panel: refuse Take control when the target is unreachable, and show the connection status](#issue-kuestenlogik-bowire-1215) | ⬜ Backlog |  |
@@ -257,18 +257,6 @@ Failed once in a full-solution run on 2026-12-10: expected `Vulnerable`, got `Sk
 
 Two findings from the 2.14 release gate (2026-12-10): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1181)
 
-#### <a id="issue-kuestenlogik-bowire-1184"></a>⬜ Backlog · [#1184](https://github.com/Kuestenlogik/Bowire/issues/1184) release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade
-
-At v2.14.0 the step "Wait for nuget.org to index the release" gated only on `kuestenlogik.bowire`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1184)
-
-#### <a id="issue-kuestenlogik-bowire-1191"></a>⬜ Backlog · [#1191](https://github.com/Kuestenlogik/Bowire/issues/1191) Control panel: smaller findings from the 2.15 review
-
-Findings from the whole-branch review of the control panel (#1185–#1189) that were graded minor and left for later. Each needs a test that fails first. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1191)
-
-#### <a id="issue-kuestenlogik-bowire-1199"></a>⬜ Backlog · [#1199](https://github.com/Kuestenlogik/Bowire/issues/1199) IntegrationTests process crashes with a segmentation fault right after 'Starting'
-
-Seen on 2026-12-12 in the push gate for #1197 (clean clone, Release, Windows 11, .NET 10.0.16, xunit v3 in-process runner 4.0.4). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1199)
-
 #### <a id="issue-kuestenlogik-bowire-1162"></a>✅ Done · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
@@ -346,6 +334,18 @@ Owner (2026-12-13): "Drive" reads as driving a vehicle, but the stream takes con
 #### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
 
 Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
+
+#### <a id="issue-kuestenlogik-bowire-1184"></a>⬜ Backlog · [#1184](https://github.com/Kuestenlogik/Bowire/issues/1184) release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade
+
+At v2.14.0 the step "Wait for nuget.org to index the release" gated only on `kuestenlogik.bowire`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1184)
+
+#### <a id="issue-kuestenlogik-bowire-1191"></a>⬜ Backlog · [#1191](https://github.com/Kuestenlogik/Bowire/issues/1191) Control panel: smaller findings from the 2.15 review
+
+Findings from the whole-branch review of the control panel (#1185–#1189) that were graded minor and left for later. Each needs a test that fails first. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1191)
+
+#### <a id="issue-kuestenlogik-bowire-1199"></a>⬜ Backlog · [#1199](https://github.com/Kuestenlogik/Bowire/issues/1199) IntegrationTests process crashes with a segmentation fault right after 'Starting'
+
+Seen on 2026-12-12 in the push gate for #1197 (clean clone, Release, Windows 11, .NET 10.0.16, xunit v3 in-process runner 4.0.4). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1199)
 
 #### <a id="issue-kuestenlogik-bowire-1211"></a>⬜ Backlog · [#1211](https://github.com/Kuestenlogik/Bowire/issues/1211) Control panel: one operator per target on a host
 
