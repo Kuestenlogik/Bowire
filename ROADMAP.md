@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**18/28 done** · 10 backlog
+**18/25 done** · 7 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -23,9 +23,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
 | [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
-| [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
-| [1175](https://github.com/Kuestenlogik/Bowire/issues/1175) | Bowire | [A script can run close to twice its time budget and still succeed](#issue-kuestenlogik-bowire-1175) | ⬜ Backlog |  |
-| [1176](https://github.com/Kuestenlogik/Bowire/issues/1176) | Bowire | [Scripts: ctx.deadline.setSeconds has no effect on the call](#issue-kuestenlogik-bowire-1176) | ⬜ Backlog |  |
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ✅ Done |  |
 | [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
 | [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ✅ Done |  |
@@ -47,11 +44,14 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.18 — One operator per target, every call through the pipeline
 
-**0/12 done** · 12 backlog
+**0/15 done** · 15 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
+| [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
+| [1175](https://github.com/Kuestenlogik/Bowire/issues/1175) | Bowire | [A script can run close to twice its time budget and still succeed](#issue-kuestenlogik-bowire-1175) | ⬜ Backlog |  |
+| [1176](https://github.com/Kuestenlogik/Bowire/issues/1176) | Bowire | [Scripts: ctx.deadline.setSeconds has no effect on the call](#issue-kuestenlogik-bowire-1176) | ⬜ Backlog |  |
 | [1177](https://github.com/Kuestenlogik/Bowire/issues/1177) | Bowire | [gRPC plugin: the Connect transport sends no Connect-Timeout-Ms](#issue-kuestenlogik-bowire-1177) | ⬜ Backlog |  |
 | [1178](https://github.com/Kuestenlogik/Bowire/issues/1178) | Bowire | [NATS JetStream tests time out under heavy load on a non-English Windows time zone](#issue-kuestenlogik-bowire-1178) | ⬜ Backlog |  |
 | [1180](https://github.com/Kuestenlogik/Bowire/issues/1180) | Bowire | [TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load](#issue-kuestenlogik-bowire-1180) | ⬜ Backlog |  |
@@ -229,18 +229,6 @@ Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`
 
 Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto 2.1 through 2.1.2, `protocol websockets` listener). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1122)
 
-#### <a id="issue-kuestenlogik-bowire-1123"></a>⬜ Backlog · [#1123](https://github.com/Kuestenlogik/Bowire/issues/1123) Scheduled benchmarks: declared response metrics and a price profile
-
-Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
-
-#### <a id="issue-kuestenlogik-bowire-1175"></a>⬜ Backlog · [#1175](https://github.com/Kuestenlogik/Bowire/issues/1175) A script can run close to twice its time budget and still succeed
-
-Found while fixing #1171. `JintScriptRunner` checks the sum of a script's own slices only before each `ctx.sendRequest`, not after the last slice. Jint's own time limit applies per slice and restarts each time. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1175)
-
-#### <a id="issue-kuestenlogik-bowire-1176"></a>⬜ Backlog · [#1176](https://github.com/Kuestenlogik/Bowire/issues/1176) Scripts: ctx.deadline.setSeconds has no effect on the call
-
-Follow-up of #1169. A pre-request script can call `ctx.deadline.setSeconds(n)`, but nothing reads the value: the call goes out with the builder's deadline (or none). Pass the script's deadline on as the call's `deadline` in bowire.invoke.v1, with a test.
-
 #### <a id="issue-kuestenlogik-bowire-1162"></a>✅ Done · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
@@ -315,9 +303,21 @@ Owner (2026-12-13): "Drive" reads as driving a vehicle, but the stream takes con
 
 ### v2.18 — One operator per target, every call through the pipeline
 
+#### <a id="issue-kuestenlogik-bowire-1123"></a>⬜ Backlog · [#1123](https://github.com/Kuestenlogik/Bowire/issues/1123) Scheduled benchmarks: declared response metrics and a price profile
+
+Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
+
 #### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
 
 Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
+
+#### <a id="issue-kuestenlogik-bowire-1175"></a>⬜ Backlog · [#1175](https://github.com/Kuestenlogik/Bowire/issues/1175) A script can run close to twice its time budget and still succeed
+
+Found while fixing #1171. `JintScriptRunner` checks the sum of a script's own slices only before each `ctx.sendRequest`, not after the last slice. Jint's own time limit applies per slice and restarts each time. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1175)
+
+#### <a id="issue-kuestenlogik-bowire-1176"></a>⬜ Backlog · [#1176](https://github.com/Kuestenlogik/Bowire/issues/1176) Scripts: ctx.deadline.setSeconds has no effect on the call
+
+Follow-up of #1169. A pre-request script can call `ctx.deadline.setSeconds(n)`, but nothing reads the value: the call goes out with the builder's deadline (or none). Pass the script's deadline on as the call's `deadline` in bowire.invoke.v1, with a test.
 
 #### <a id="issue-kuestenlogik-bowire-1177"></a>⬜ Backlog · [#1177](https://github.com/Kuestenlogik/Bowire/issues/1177) gRPC plugin: the Connect transport sends no Connect-Timeout-Ms
 
