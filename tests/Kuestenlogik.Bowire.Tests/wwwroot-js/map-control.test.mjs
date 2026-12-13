@@ -4,7 +4,7 @@
 // control panel (#1193): latitude, longitude and an optional heading, each
 // from a feed. The element draws the vehicle's marker, keeps its track for
 // the configured time, follows it until the user pans, and greys the marker
-// out when the stream ended or failed. These tests drive the real bundle
+// out when the stream ended or failed. These tests operation the real bundle
 // with a MapLibre stub.
 
 import { describe, it } from 'node:test';

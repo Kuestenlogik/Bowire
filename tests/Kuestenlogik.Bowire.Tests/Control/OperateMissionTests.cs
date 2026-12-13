@@ -13,12 +13,12 @@ using Microsoft.Extensions.Time.Testing;
 namespace Kuestenlogik.Bowire.Tests.Control;
 
 /// <summary>
-/// #1208 — where the target flies a route itself, the drive session hands it
+/// #1208 — where the target flies a route itself, the operation session hands it
 /// over as a mission: it stores the route, performs it, follows its status and
 /// aborts it. Every method and shape comes from the element's mission; the
 /// target here is a recorder whose status the test writes.
 /// </summary>
-public sealed class DriveMissionTests
+public sealed class OperateMissionTests
 {
     private static readonly ControlOptions s_options = new(DeadManMs: 400, HeartbeatMs: 80, SendIntervalMs: 50);
 
@@ -44,9 +44,9 @@ public sealed class DriveMissionTests
         StoppedStates = { "Aborted", "Failed" },
     };
 
-    private static DriveFly Route(ControlMission? mission = null)
+    private static OperateFly Route(ControlMission? mission = null)
     {
-        var fly = new DriveFly { Element = "map", Mission = mission ?? Mission() };
+        var fly = new OperateFly { Element = "map", Mission = mission ?? Mission() };
         fly.Waypoints.Add(new ControlWaypoint { Latitude = 47.05, Longitude = 8.31 });
         fly.Waypoints.Add(new ControlWaypoint { Latitude = 47.06, Longitude = 8.32, Altitude = 150 });
         return fly;
@@ -80,7 +80,7 @@ public sealed class DriveMissionTests
 
     private sealed class Rig : IAsyncDisposable
     {
-        private readonly List<DriveServerMessage> _emitted = [];
+        private readonly List<OperateServerMessage> _emitted = [];
         private readonly SemaphoreSlim _signal = new(0);
 
         public ConcurrentQueue<string> Axis { get; } = new();
@@ -88,11 +88,11 @@ public sealed class DriveMissionTests
         public FakeTimeProvider Time { get; } = new();
         public Channel<string> Status { get; } = Channel.CreateUnbounded<string>();
         public Func<string, Exception?> Refuse { get; set; } = _ => null;
-        public DriveSession Session { get; }
+        public OperateSession Session { get; }
 
         public Rig()
         {
-            Session = new DriveSession(Bindings, "http://target",
+            Session = new OperateSession(Bindings, "http://target",
                 (_, _, _) => Task.FromResult<IBowireChannel>(new FakeChannel(Axis)),
                 s_options, Time, m =>
                 {
@@ -107,9 +107,9 @@ public sealed class DriveMissionTests
             if (takeControl) Session.TakeControl();
         }
 
-        public void Fly(DriveFly fly) => Session.Fly(fly, (_, ct) => Status.Reader.ReadAllAsync(ct), Invoke);
+        public void Fly(OperateFly fly) => Session.Fly(fly, (_, ct) => Status.Reader.ReadAllAsync(ct), Invoke);
 
-        public Task Abort(DriveAbort? abort = null) => Session.AbortAsync(abort ?? new DriveAbort(), Invoke);
+        public Task Abort(OperateAbort? abort = null) => Session.AbortAsync(abort ?? new OperateAbort(), Invoke);
 
         private Task Invoke(string service, string method, string json, CancellationToken ct)
         {
@@ -122,9 +122,9 @@ public sealed class DriveMissionTests
 
         public List<string> Methods() => [.. Calls.Select(c => c.Method)];
 
-        public List<DriveRoute> Routes()
+        public List<OperateRoute> Routes()
         {
-            lock (_emitted) return [.. _emitted.Where(m => m.KindCase == DriveServerMessage.KindOneofCase.Route).Select(m => m.Route)];
+            lock (_emitted) return [.. _emitted.Where(m => m.KindCase == OperateServerMessage.KindOneofCase.Route).Select(m => m.Route)];
         }
 
         public async Task Until(Func<Rig, bool> done)
@@ -253,12 +253,12 @@ public sealed class DriveMissionTests
     private static ControlMission Autonomous()
     {
         var m = Mission();
-        m.ContinuesWithoutDrive = true;
+        m.ContinuesWithoutOperator = true;
         return m;
     }
 
     [Fact]
-    public async Task AMissionThatContinuesWithoutTheDrive_IsNotAbortedByTheDeadMan_AndGoesAutonomous()
+    public async Task AMissionThatContinuesWithoutTheOperation_IsNotAbortedByTheDeadMan_AndGoesAutonomous()
     {
         await using var rig = new Rig();
         await rig.Start();
@@ -272,7 +272,7 @@ public sealed class DriveMissionTests
     }
 
     [Fact]
-    public async Task AMissionThatContinuesWithoutTheDrive_IsNotAbortedWhenTheDriveCloses()
+    public async Task AMissionThatContinuesWithoutTheOperation_IsNotAbortedWhenTheOperationCloses()
     {
         var rig = new Rig();
         await rig.Start();
@@ -285,7 +285,7 @@ public sealed class DriveMissionTests
     }
 
     [Fact]
-    public async Task AMissionThatContinuesWithoutTheDrive_IsStillAbortedOnAbort()
+    public async Task AMissionThatContinuesWithoutTheOperation_IsStillAbortedOnAbort()
     {
         await using var rig = new Rig();
         await rig.Start();
@@ -297,12 +297,12 @@ public sealed class DriveMissionTests
         await rig.Until(r => r.Methods().Contains("Abort") && r.Routes().Any(x => x.State == "stopped" && x.Reason == "abort"));
     }
 
-    // #1214 — a mission the device flies on its own is aborted from a drive in
-    // control: the drive's abort names the element and its mission.
-    private static DriveAbort AbortOf(ControlMission mission) => new() { Element = "map", Mission = mission };
+    // #1214 — a mission the device flies on its own is aborted from an operation in
+    // control: the operation's abort names the element and its mission.
+    private static OperateAbort AbortOf(ControlMission mission) => new() { Element = "map", Mission = mission };
 
     [Fact]
-    public async Task AnAutonomousMission_IsAbortedOverTheDrive_InControl()
+    public async Task AnAutonomousMission_IsAbortedOverTheOperation_InControl()
     {
         await using var rig = new Rig();
         await rig.Start();
@@ -356,7 +356,7 @@ public sealed class DriveMissionTests
     }
 
     [Fact]
-    public async Task AMissionLeftToTheDevice_IsAbortedAfterTakingControlAgain_InTheSameDrive()
+    public async Task AMissionLeftToTheDevice_IsAbortedAfterTakingControlAgain_InTheSameOperation()
     {
         await using var rig = new Rig();
         await rig.Start();

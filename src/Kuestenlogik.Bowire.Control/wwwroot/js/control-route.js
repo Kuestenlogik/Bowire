@@ -1,12 +1,12 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
-// #1207 — flying an element's route. The server flies it in the drive
-// session (bowire.control.v1 DriveFly): the panel sends the element's
+// #1207 — flying an element's route. The server flies it in the operation
+// session (bowire.control.v1 OperateFly): the panel sends the element's
 // waypoints, its guidance and the feeds that say where the vehicle is, and
-// keeps the progress the drive reports per element. While designing, the
+// keeps the progress the operation reports per element. While designing, the
 // route tab sets an element's guidance. #1208 — an element with a mission
-// is flown by the target itself: the drive hands the route over instead.
+// is flown by the target itself: the operation hands the route over instead.
 
 // The guidance's stick inputs and its numbers, in the order the tab shows them.
 var BOWIRE_CONTROL_GUIDE_AXES = ['forward', 'lateral', 'yaw', 'vertical'];
@@ -48,11 +48,11 @@ function bowireControlRouteProblem(element) {
         var feeds = bowireControlRouteFeeds(element);
         if (!feeds.latitude || !feeds.longitude) return t('control.route.noPosition');
     }
-    if (!bowireControl.inControl || !bowireControl.drive) return t('control.route.takeFirst');
+    if (!bowireControl.inControl || !bowireControl.operation) return t('control.route.takeFirst');
     return '';
 }
 
-/** Fly the element's route on the drive in control. */
+/** Fly the element's route on the operation in control. */
 function bowireControlFly(id) {
     var s = bowireControl;
     var element = bowireControlRouteElement(id);
@@ -74,13 +74,13 @@ function bowireControlFly(id) {
         fly.longitude = feeds.longitude;
         if (feeds.altitude) fly.altitude = feeds.altitude;
     }
-    s.drive.fly(fly);
+    s.operation.fly(fly);
 }
 
-/** Pause, resume or abort the route the drive flies. */
+/** Pause, resume or abort the route the operation flies. */
 function bowireControlRouteCommand(command) {
-    var drive = bowireControl.drive;
-    if (drive && typeof drive[command] === 'function') drive[command]();
+    var operation = bowireControl.operation;
+    if (operation && typeof operation[command] === 'function') operation[command]();
 }
 
 /** #1209 — the state bar's line on a route being flown, or '' when none is. */
@@ -100,17 +100,17 @@ function bowireControlAutonomous() {
 
 /**
  * #1214 — stop a mission the target flies on its own: an intervention, so only
- * with control taken. The drive calls the mission's abort and reports the
+ * with control taken. The operation calls the mission's abort and reports the
  * route stopped, or the target's refusal with the mission flying on.
  */
 function bowireControlAbortMission(elementId) {
     var s = bowireControl;
     var element = (s.elements || []).find(function (e) { return e.id === elementId; });
-    if (!element || !element.mission || !s.inControl || !s.drive) return;
-    s.drive.abort({ element: elementId, mission: element.mission });
+    if (!element || !element.mission || !s.inControl || !s.operation) return;
+    s.operation.abort({ element: elementId, mission: element.mission });
 }
 
-/** What the drive last said of an element's route. */
+/** What the operation last said of an element's route. */
 function bowireControlRouteReported(route) {
     var s = bowireControl;
     if (!s.routes) s.routes = {};
@@ -119,14 +119,14 @@ function bowireControlRouteReported(route) {
     };
 }
 
-/** The drive ended: a route it was flying is not flown any more. */
+/** The operation ended: a route it was flying is not flown any more. */
 function bowireControlRoutesEnded() {
     var routes = bowireControl.routes || {};
     Object.keys(routes).forEach(function (id) {
         if (routes[id].state === 'flying' || routes[id].state === 'paused') {
             // #1210: a device that flies its mission on without the ground link keeps it.
             var element = (bowireControl.elements || []).find(function (e) { return e.id === id; });
-            var onItsOwn = !!(element && element.mission && element.mission.continuesWithoutDrive);
+            var onItsOwn = !!(element && element.mission && element.mission.continuesWithoutOperator);
             routes[id] = { state: onItsOwn ? 'autonomous' : 'stopped', active: routes[id].active, distanceM: 0, reason: 'close' };
         }
     });
@@ -143,7 +143,7 @@ function bowireControlRouteContext(element) {
         // #1208: the target flies it; a mission is not held.
         mission: !!element.mission,
         // #1214: an autonomous mission is aborted only with control taken.
-        inControl: !!(bowireControl.inControl && bowireControl.drive),
+        inControl: !!(bowireControl.inControl && bowireControl.operation),
         fly: function () { bowireControlFly(element.id); },
         pause: function () { bowireControlRouteCommand('pause'); },
         resume: function () { bowireControlRouteCommand('resume'); },

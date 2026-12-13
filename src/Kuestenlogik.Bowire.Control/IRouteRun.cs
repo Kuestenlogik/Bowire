@@ -4,9 +4,9 @@
 namespace Kuestenlogik.Bowire.Control;
 
 /// <summary>
-/// #1207/#1208 — a route being flown in a drive session: by guidance on the
+/// #1207/#1208 — a route being flown in an operation session: by guidance on the
 /// panel's sticks (<see cref="RouteFlight"/>) or by the target as a mission
-/// (<see cref="RouteMission"/>). Progress goes out as DriveRoute.
+/// (<see cref="RouteMission"/>). Progress goes out as OperateRoute.
 /// </summary>
 internal interface IRouteRun : IAsyncDisposable
 {

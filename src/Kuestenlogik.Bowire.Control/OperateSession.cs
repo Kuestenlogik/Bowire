@@ -18,7 +18,7 @@ namespace Kuestenlogik.Bowire.Control;
 /// is kept and sent in order behind the one in flight, so a slow target can
 /// neither hold up the panel's heartbeats nor build a backlog of stale values.
 /// </summary>
-internal sealed class DriveSession : IAsyncDisposable
+internal sealed class OperateSession : IAsyncDisposable
 {
     private readonly IReadOnlyList<BowireControlBinding> _bindings;
     private readonly Dictionary<string, BowireControlBinding> _byId = new(StringComparer.Ordinal);
@@ -26,7 +26,7 @@ internal sealed class DriveSession : IAsyncDisposable
     private readonly Func<string, string, CancellationToken, Task<IBowireChannel>> _openChannel;
     private readonly ControlOptions _options;
     private readonly TimeProvider _time;
-    private readonly Action<DriveServerMessage> _emit;
+    private readonly Action<OperateServerMessage> _emit;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private ITimer? _watchdog;
     private Task _deadMan = Task.CompletedTask;
@@ -44,13 +44,13 @@ internal sealed class DriveSession : IAsyncDisposable
     private bool _disposed;
     private long _sequence;
 
-    public DriveSession(
+    public OperateSession(
         IReadOnlyList<BowireControlBinding> bindings,
         string serverUrl,
         Func<string, string, CancellationToken, Task<IBowireChannel>> openChannel,
         ControlOptions options,
         TimeProvider time,
-        Action<DriveServerMessage> emit)
+        Action<OperateServerMessage> emit)
     {
         _bindings = bindings;
         ServerUrl = serverUrl;
@@ -84,7 +84,7 @@ internal sealed class DriveSession : IAsyncDisposable
 
     /// <summary>
     /// What each binding drives: server, service, method and the value at its
-    /// target key path. Two sessions never drive the same target.
+    /// target key path. Two sessions never operation the same target.
     /// </summary>
     public IReadOnlyList<string> Targets()
     {
@@ -100,7 +100,7 @@ internal sealed class DriveSession : IAsyncDisposable
     {
         if (_stopped)
         {
-            _emit(new DriveServerMessage { Neutralised = new DriveNeutralised { Cause = "shutdown" } });
+            _emit(new OperateServerMessage { Neutralised = new OperateNeutralised { Cause = "shutdown" } });
             return;
         }
         _inControl = true;
@@ -146,9 +146,9 @@ internal sealed class DriveSession : IAsyncDisposable
     /// <paramref name="watch"/> opens for its latitude feed; #1208: or, with a
     /// mission, hand it to the target through <paramref name="invoke"/> and
     /// follow the mission's status. Progress, and a route that cannot be
-    /// flown, come as DriveRoute.
+    /// flown, come as OperateRoute.
     /// </summary>
-    public void Fly(DriveFly fly, Func<ControlFeed, CancellationToken, IAsyncEnumerable<string>> watch,
+    public void Fly(OperateFly fly, Func<ControlFeed, CancellationToken, IAsyncEnumerable<string>> watch,
         Func<string, string, string, CancellationToken, Task> invoke)
     {
         ArgumentNullException.ThrowIfNull(fly);
@@ -156,7 +156,7 @@ internal sealed class DriveSession : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(invoke);
         if (FlyProblem(fly) is { } problem)
         {
-            _emit(new DriveServerMessage { Route = new DriveRoute { Element = fly.Element, State = "refused", Reason = problem } });
+            _emit(new OperateServerMessage { Route = new OperateRoute { Element = fly.Element, State = "refused", Reason = problem } });
             return;
         }
         var waypoints = fly.Waypoints.Select(w => new BowireControlWaypoint(w.Latitude, w.Longitude, w.HasAltitude ? w.Altitude : null)).ToList();
@@ -181,7 +181,7 @@ internal sealed class DriveSession : IAsyncDisposable
         flight.Start(watch(fly.Latitude, flight.Token));
     }
 
-    private string? FlyProblem(DriveFly fly)
+    private string? FlyProblem(OperateFly fly)
     {
         if (!_inControl) return "take control first";
         if (Flight is { Holding: true }) return "a route is being flown; abort it first";
@@ -219,7 +219,7 @@ internal sealed class DriveSession : IAsyncDisposable
     /// called through <paramref name="invoke"/> and the route reported stopped,
     /// or the target's refusal with the mission flying on.
     /// </summary>
-    public Task AbortAsync(DriveAbort abort, Func<string, string, string, CancellationToken, Task> invoke)
+    public Task AbortAsync(OperateAbort abort, Func<string, string, string, CancellationToken, Task> invoke)
     {
         ArgumentNullException.ThrowIfNull(abort);
         ArgumentNullException.ThrowIfNull(invoke);
@@ -232,7 +232,7 @@ internal sealed class DriveSession : IAsyncDisposable
         var problem = _inControl ? RouteMission.AbortProblem(abort.Mission) : "take control first";
         if (problem is not null)
         {
-            _emit(new DriveServerMessage { Route = new DriveRoute { Element = abort.Element, State = "autonomous", Reason = problem } });
+            _emit(new OperateServerMessage { Route = new OperateRoute { Element = abort.Element, State = "autonomous", Reason = problem } });
             return Task.CompletedTask;
         }
         var mission = RouteMission.Autonomous(abort.Element, abort.Mission, invoke, _emit);
@@ -336,7 +336,7 @@ internal sealed class DriveSession : IAsyncDisposable
                 _inControl = false;
                 _watchdog?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
             }
-            _emit(new DriveServerMessage { Neutralised = new DriveNeutralised { Cause = cause } });
+            _emit(new OperateServerMessage { Neutralised = new OperateNeutralised { Cause = cause } });
         }
         finally
         {
@@ -446,16 +446,16 @@ internal sealed class DriveSession : IAsyncDisposable
             Reject(binding.Id, BowireInvocationFailure.UpstreamError, "The channel did not accept the message; it may be closed.");
             return false;
         }
-        _emit(new DriveServerMessage { Sent = new DriveSent { BindingId = binding.Id, Sequence = ++_sequence } });
+        _emit(new OperateServerMessage { Sent = new OperateSent { BindingId = binding.Id, Sequence = ++_sequence } });
         return true;
     }
 
     private void Reject(string bindingId, BowireInvocationFailure failure, string message)
     {
         var (_, reason) = InvokeStatus.For(failure);
-        _emit(new DriveServerMessage
+        _emit(new OperateServerMessage
         {
-            Rejected = new DriveRejected { BindingId = bindingId, Code = reason, Reason = reason, Message = message },
+            Rejected = new OperateRejected { BindingId = bindingId, Code = reason, Reason = reason, Message = message },
         });
     }
 }

@@ -223,7 +223,7 @@ function bowireControlPadApply(pad) {
 
 /**
  * Let go of everything the controller holds, at once: once nothing is held
- * the drive is released, which sends neutral on every dead-man binding.
+ * the operation is released, which sends neutral on every dead-man binding.
  * What it read is forgotten, so where the controls stand next counts as rest.
  */
 function bowireControlPadLetGoAll() {
@@ -244,15 +244,15 @@ function bowireControlPadLetGoAll() {
         if (e.kind === 'lever') { s.values[e.id] = 0; bowireControlPadSlider(e, 0); }
         else if (bowireControlIsStick(e.kind)) { s.values[e.id] = { x: 0, y: 0 }; bowireControlKnob(e); }
     });
-    if (!s.inControl || !s.drive) return;
+    if (!s.inControl || !s.operation) return;
     // A button goes up on every binding: a release only neutralises the dead-man ones.
     elements.forEach(function (e) { if (e.kind === 'button') bowireControlInput(e.id, false); });
     if (Object.keys(s.held).length === 0) {
-        s.drive.release();
+        s.operation.release();
         return;
     }
     elements.forEach(function (e) {
-        if (e.kind !== 'button') bowireControlBindingsOf(e).forEach(function (b) { s.drive.input(b.id, b.neutral); });
+        if (e.kind !== 'button') bowireControlBindingsOf(e).forEach(function (b) { s.operation.input(b.id, b.neutral); });
     });
 }
 
@@ -260,7 +260,7 @@ function bowireControlPadLetGoAll() {
 function bowireControlPadShouldRun() {
     var s = bowireControl;
     var visible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
-    var live = s.inControl ? !!s.drive : s.mode === 'watch';
+    var live = s.inControl ? !!s.operation : s.mode === 'watch';
     return live && s.gamepad.length > 0 && visible;
 }
 

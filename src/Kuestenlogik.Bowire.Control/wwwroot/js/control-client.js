@@ -1,26 +1,26 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
-// #1185 — the drive client: one WebSocket to bowire.control.v1.Control/Drive.
+// #1185 — the operation client: one WebSocket to bowire.control.v1.Control/Operate.
 // The server sends to the target; this side streams input values and a
 // heartbeat. Missing heartbeats, a dropped socket or a closed tab end in the
-// server's dead man; a page sent to the background closes the drive itself.
+// server's dead man; a page sent to the background closes the operation itself.
 
 /**
- * Open a drive. handlers: onOpened(opened), onSent({bindingId, sequence}),
+ * Open an operation. handlers: onOpened(opened), onSent({bindingId, sequence}),
  * onRejected({bindingId, code, reason, message}), onNeutralised(cause),
  * onRoute({element, state, active, distanceM, reason}) (#1207), onDone(),
  * onError(BowireCallError), onLost(). opts: { protocol }.
  * Returns { input(bindingId, value), take(), release(), fly(route), pause(),
  * resume(), abort(mission), close() }. abort's mission ({element, mission})
  * names a mission the device flies on its own (#1214); without it, abort stops
- * the route the drive flies.
+ * the route the operation flies.
  */
-function bowireOpenDrive(serverUrl, bindings, handlers, opts) {
+function bowireOpenOperate(serverUrl, bindings, handlers, opts) {
     handlers = handlers || {};
     opts = opts || {};
     var scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
-    var socket = new WebSocket(scheme + location.host + config.prefix + '/api/v1/control/drive');
+    var socket = new WebSocket(scheme + location.host + config.prefix + '/api/v1/control/operate');
     var open = { serverUrl: serverUrl, bindings: bindings };
     if (opts.protocol) open.protocol = opts.protocol;
     var queue = [{ open: open }];
@@ -147,7 +147,7 @@ function bowireOpenDrive(serverUrl, bindings, handlers, opts) {
             for (var key in limiters) limiters[key].reset();
             post({ release: {} });
         },
-        // #1207: fly an element's route (a DriveFly), and hold, go on or stop it.
+        // #1207: fly an element's route (a OperateFly), and hold, go on or stop it.
         fly: function (route) { post({ fly: route }); },
         pause: function () { post({ pause: {} }); },
         resume: function () { post({ resume: {} }); },

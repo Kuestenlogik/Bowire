@@ -1,6 +1,6 @@
-// #1185 — the drive client: one WebSocket to /api/v1/control/drive, a
+// #1185 — the operation client: one WebSocket to /api/v1/control/operate, a
 // heartbeat at the server's heartbeat_ms, input through the rate limit,
-// release and close, and a page sent to the background closes the drive.
+// release and close, and a page sent to the background closes the operation.
 // WebSocket, timers, clock and document are fakes handed in as host names.
 
 import { test } from 'node:test';
@@ -20,7 +20,7 @@ const load = compileFragment(
             reset: function () { last = null; pending = null; at = -Infinity; },
         };
     }
-    return { open: bowireOpenDrive };
+    return { open: bowireOpenOperate };
 `);
 
 function rig() {
@@ -65,17 +65,17 @@ const bindings = [{ id: 'lift', input: 'axis.1', service: 'HidJoystick', method:
     template: '{"Axis":{"KeyAxisIndex":3,"Value":0}}', valuePath: 'Axis.Value', min: -1, max: 1, neutral: 0, deadMan: true }];
 
 function opened(r, handlers) {
-    const drive = r.api.open('http://twin', bindings, handlers || {}, { protocol: 'onboardapi' });
+    const operation = r.api.open('http://twin', bindings, handlers || {}, { protocol: 'onboardapi' });
     const socket = r.sockets[0];
     socket.serverOpen();
     socket.serverSays({ opened: { deadManMs: 250, heartbeatMs: 80, sendIntervalMs: 50 } });
-    return { drive, socket };
+    return { operation, socket };
 }
 
-test('the first message opens the drive with the bindings, on the drive route', () => {
+test('the first message opens the operation with the bindings, on the operation route', () => {
     const r = rig();
     const { socket } = opened(r);
-    assert.equal(socket.url, 'ws://localhost:5180/bowire/api/v1/control/drive');
+    assert.equal(socket.url, 'ws://localhost:5180/bowire/api/v1/control/operate');
     assert.deepEqual(socket.sent[0], { open: { serverUrl: 'http://twin', bindings, protocol: 'onboardapi' } });
 });
 
@@ -91,11 +91,11 @@ test('heartbeats run at the heartbeat the server named', () => {
 
 test('input goes through the rate limit; the held-back value leaves on the timer', () => {
     const r = rig();
-    const { drive, socket } = opened(r);
-    drive.take();
-    drive.input('lift', 0.2);
+    const { operation, socket } = opened(r);
+    operation.take();
+    operation.input('lift', 0.2);
     r.advance(10);
-    drive.input('lift', 0.4);
+    operation.input('lift', 0.4);
     assert.deepEqual(socket.sent.filter(m => m.input).map(m => m.input.value), [0.2]);
     const timer = r.timeouts.find(t => t.live);
     assert.equal(timer.ms, 50);
@@ -106,18 +106,18 @@ test('input goes through the rate limit; the held-back value leaves on the timer
 
 test('release sends release and forgets the held-back value', () => {
     const r = rig();
-    const { drive, socket } = opened(r);
-    drive.take();
-    drive.input('lift', 0.2);
-    drive.input('lift', 0.4);
-    drive.release();
+    const { operation, socket } = opened(r);
+    operation.take();
+    operation.input('lift', 0.2);
+    operation.input('lift', 0.4);
+    operation.release();
     r.timeouts.filter(t => t.live).forEach(t => t.fn());
     assert.deepEqual(socket.sent.filter(m => m.input).map(m => m.input.value), [0.2]);
     assert.ok(socket.sent.some(m => m.release));
     assert.ok(socket.sent.some(m => m.take));
 });
 
-test('a page sent to the background closes the drive', () => {
+test('a page sent to the background closes the operation', () => {
     const r = rig();
     const { socket } = opened(r);
     r.hide();
@@ -126,7 +126,7 @@ test('a page sent to the background closes the drive', () => {
     assert.equal(r.listenerCount(), 0);
 });
 
-test('a socket that drops before done reports the drive lost', () => {
+test('a socket that drops before done reports the operation lost', () => {
     const r = rig();
     let lost = 0;
     const { socket } = opened(r, { onLost: () => { lost++; } });
@@ -135,11 +135,11 @@ test('a socket that drops before done reports the drive lost', () => {
     assert.equal(r.intervals.filter(i => i.live).length, 0);
 });
 
-test('a failure status ends the drive with that error, not as lost', () => {
+test('a failure status ends the operation with that error, not as lost', () => {
     const r = rig();
     let error = null;
     let lost = 0;
-    const drive = r.api.open('http://twin', bindings, { onError: (e) => { error = e; }, onLost: () => { lost++; } });
+    const operation = r.api.open('http://twin', bindings, { onError: (e) => { error = e; }, onLost: () => { lost++; } });
     const socket = r.sockets[0];
     socket.serverOpen();
     socket.serverSays({ code: 9, message: 'Another control panel is driving this target.',
@@ -147,7 +147,7 @@ test('a failure status ends the drive with that error, not as lost', () => {
     socket.serverCloses(4009, 'busy');
     assert.equal(error.reason, 'CONTROL_TARGET_BUSY');
     assert.equal(lost, 0);
-    void drive;
+    void operation;
 });
 
 test('server messages reach their handlers', () => {
@@ -171,42 +171,42 @@ test('release sends what a binding without dead man still held back, and drops i
     const r = rig();
     const both = bindings.concat([{ id: 'thr', input: 'throttle', service: 'HidJoystick', method: 'ReportAxis',
         template: '{"Axis":{"KeyAxisIndex":4,"Value":0}}', valuePath: 'Axis.Value', min: 0, max: 1, neutral: 0, deadMan: false }]);
-    const drive = r.api.open('http://twin', both, {}, {});
+    const operation = r.api.open('http://twin', both, {}, {});
     const socket = r.sockets[0];
     socket.serverOpen();
     socket.serverSays({ opened: { deadManMs: 250, heartbeatMs: 80, sendIntervalMs: 50 } });
-    drive.input('lift', 0.2);
-    drive.input('lift', 0.4);
-    drive.input('thr', 0.5);
-    drive.input('thr', 0.7);
-    drive.release();
+    operation.input('lift', 0.2);
+    operation.input('lift', 0.4);
+    operation.input('thr', 0.5);
+    operation.input('thr', 0.7);
+    operation.release();
     const sent = socket.sent.filter(m => m.input || m.release).map(m => m.release ? 'release' : m.input.bindingId + '=' + m.input.value);
     assert.deepEqual(sent, ['lift=0.2', 'thr=0.5', 'thr=0.7', 'release']);
 });
 
 test('after a neutral the same value is sent again: the target no longer holds it', () => {
     const r = rig();
-    const { drive, socket } = opened(r);
-    drive.input('lift', 0.5);
+    const { operation, socket } = opened(r);
+    operation.input('lift', 0.5);
     socket.serverSays({ neutralised: { cause: 'dead_man' } });
     r.advance(100);
-    drive.take();
-    drive.input('lift', 0.5);
+    operation.take();
+    operation.input('lift', 0.5);
     assert.deepEqual(socket.sent.filter(m => m.input).map(m => m.input.value), [0.5, 0.5]);
 });
 
 
-// #1207 — a route: fly, pause, resume and abort are drive messages; its progress reaches onRoute.
-test('a route is flown, held, continued and stopped over the drive, and its progress reaches onRoute', () => {
+// #1207 — a route: fly, pause, resume and abort are operation messages; its progress reaches onRoute.
+test('a route is flown, held, continued and stopped over the operation, and its progress reaches onRoute', () => {
     const r = rig();
     const routes = [];
-    const { drive, socket } = opened(r, { onRoute: (route) => routes.push([route.element, route.state, route.active]) });
+    const { operation, socket } = opened(r, { onRoute: (route) => routes.push([route.element, route.state, route.active]) });
     const fly = { element: 'map', waypoints: [{ latitude: 47.05, longitude: 8.31 }] };
 
-    drive.fly(fly);
-    drive.pause();
-    drive.resume();
-    drive.abort();
+    operation.fly(fly);
+    operation.pause();
+    operation.resume();
+    operation.abort();
     socket.serverSays({ route: { element: 'map', state: 'flying', active: 1 } });
 
     assert.deepEqual(socket.sent.filter(m => m.fly || m.pause || m.resume || m.abort),

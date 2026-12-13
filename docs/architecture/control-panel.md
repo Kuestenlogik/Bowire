@@ -14,7 +14,7 @@ The rail is in one of three states, each showing only what it needs (#1209):
 | **Watch** | The deck with live readings under a slim bar. The controls show where they and the controller stand, as a check before taking control, but nothing is sent. | **Take control**, **Back to preparation** |
 | **Operate** | The same deck, in control, under a red bar with **Release control**, what has to be centred, and the route being flown. | **Release control** |
 
-Taking control puts every stick and lever at the neutral of its bindings, latching ones too; steppers and toggles mirror the target and keep their state. A latching stick or lever that the controller moves and that stands away from its neutral when control is taken is held until it has passed through neutral once, so a throttle left half open does not jump the vehicle; the bar names it. **Esc** releases control wherever the focus is, and Space still lets go of a focused stick. Every way out of Operate (Release control, the dead man, a lost or ended drive) lands in Watch with the reason, so the vehicle stays in view. While operating, the screen is kept awake where the browser allows. A page reloaded while watching or operating opens that cockpit in Watch, never in control.
+Taking control puts every stick and lever at the neutral of its bindings, latching ones too; steppers and toggles mirror the target and keep their state. A latching stick or lever that the controller moves and that stands away from its neutral when control is taken is held until it has passed through neutral once, so a throttle left half open does not jump the vehicle; the bar names it. **Esc** releases control wherever the focus is, and Space still lets go of a focused stick. Every way out of Operate (Release control, the dead man, a lost or ended operation) lands in Watch with the reason, so the vehicle stays in view. While operating, the screen is kept awake where the browser allows. A page reloaded while watching or operating opens that cockpit in Watch, never in control.
 
 ## Designing
 
@@ -45,13 +45,13 @@ Everything goes through `bowire.control.v1`, transcoded to REST where transcodin
 | `ListCockpits`, `GetCockpit`, `SaveCockpit`, `DeleteCockpit` | `GET/PUT/DELETE /api/v1/control/cockpits[/{name}]` |
 | `GetDefault`, `SetDefault` | `GET/PUT /api/v1/control/default` |
 | `Watch` (server streaming) | `POST /api/v1/control:watch` |
-| `Drive` (bidirectional) | WebSocket `/api/v1/control/drive` |
+| `Operate` (bidirectional) | WebSocket `/api/v1/control/operate` |
 
 Lists are paged with a cursor on the name.
 
-## Driving
+## Operating
 
-The panel opens one `Drive` session. The server opens the bound methods' channels itself, through the invocation pipeline, so a drive call has the same rights, audit and errors as any other call, and the server is the only place that can stop a target when the tab freezes or closes.
+The panel opens one `Operate` session. The server opens the bound methods' channels itself, through the invocation pipeline, so an operation call has the same rights, audit and errors as any other call, and the server is the only place that can stop a target when the tab freezes or closes.
 
 The work is split:
 
@@ -72,7 +72,7 @@ The server sends the neutral value of every binding marked `deadMan` when:
 | `stream_lost` | The session's stream ends without a close. |
 | `shutdown` | Bowire stops. |
 
-A neutral the target did not take stays owed and is sent again by the next cause, in control or not. After `shutdown` nothing takes control again and no new drive starts.
+A neutral the target did not take stays owed and is sent again by the next cause, in control or not. After `shutdown` nothing takes control again and no new operation starts.
 
 Every cause other than `release` releases control. The session then ignores input until the panel takes control again, so a tab that comes back from the background does not resume flying on its own. A binding without `deadMan` keeps its last value: a zoom does not reset because a tab was lost.
 
@@ -150,11 +150,11 @@ The map element can hold a route (#1206): its waypoints, in order, drawn as a da
 
 ### Flying the route
 
-Where the target takes only stick input, as the onboardapi digital twin does, the drive session flies the route (#1207). The element's guidance (`ControlElement.guidance`) names the stick inputs it moves — forward and yaw, and where wanted sideways and climb, each one optionally reversed — and how the vehicle answers them: speed, turn rate and climb rate at full deflection. It also sets how guidance flies: a speed limit, the distance within which a waypoint counts as reached, the distance within which it slows down, and the heading error from which it turns at full rate. While designing, the **Route** tab sets these for each element that holds a route.
+Where the target takes only stick input, as the onboardapi digital twin does, the operation session flies the route (#1207). The element's guidance (`ControlElement.guidance`) names the stick inputs it moves — forward and yaw, and where wanted sideways and climb, each one optionally reversed — and how the vehicle answers them: speed, turn rate and climb rate at full deflection. It also sets how guidance flies: a speed limit, the distance within which a waypoint counts as reached, the distance within which it slows down, and the heading error from which it turns at full rate. While designing, the **Route** tab sets these for each element that holds a route.
 
-Operating, the map shows a bar: **Fly** starts the route on the drive in control (`DriveFly`), with the element's waypoints, its guidance and its latitude and longitude feeds; the altitude comes from the element's own altitude feed or the panel's altitude feed on the same call. The server follows the position feed through the invocation pipeline and, at every position, turns towards the active waypoint and flies forward when facing it, slower when close, never faster than the limit; it climbs or sinks to a waypoint's altitude, or keeps the vehicle's where a waypoint names none. A target that reports no heading is no obstacle: the heading is the course over ground while flying straight, carried on by the commanded turn rate in between, and a short slow probe finds it at the start.
+Operating, the map shows a bar: **Fly** starts the route on the operation in control (`OperateFly`), with the element's waypoints, its guidance and its latitude and longitude feeds; the altitude comes from the element's own altitude feed or the panel's altitude feed on the same call. The server follows the position feed through the invocation pipeline and, at every position, turns towards the active waypoint and flies forward when facing it, slower when close, never faster than the limit; it climbs or sinks to a waypoint's altitude, or keeps the vehicle's where a waypoint names none. A target that reports no heading is no obstacle: the heading is the course over ground while flying straight, carried on by the commanded turn rate in between, and a short slow probe finds it at the start.
 
-The route reports its progress as `DriveRoute`: flying (with the active waypoint and the distance to it), paused, done, stopped, lost, or refused with the reason. The map marks the waypoint being flown to. **Pause** puts the guided inputs to neutral and keeps the active waypoint; **Resume** flies on from there; **Abort** stops. Every end puts the guided inputs to neutral: the last waypoint reached, abort, no position for `RouteFixTimeoutMs`, the dead man, the drive closing or lost, and the panel moving a guided input itself, which takes over by hand. A release of the panel's other controls leaves the guided inputs to guidance.
+The route reports its progress as `OperateRoute`: flying (with the active waypoint and the distance to it), paused, done, stopped, lost, or refused with the reason. The map marks the waypoint being flown to. **Pause** puts the guided inputs to neutral and keeps the active waypoint; **Resume** flies on from there; **Abort** stops. Every end puts the guided inputs to neutral: the last waypoint reached, abort, no position for `RouteFixTimeoutMs`, the dead man, the operation closing or lost, and the panel moving a guided input itself, which takes over by hand. A release of the panel's other controls leaves the guided inputs to guidance.
 
 ### A route the target flies itself
 
@@ -168,9 +168,9 @@ Where the target flies a route on its own, the element names a mission instead (
 | `perform`, `abort` | The unary calls that start and stop the stored mission. |
 | `status` | A streaming feed whose messages give the active waypoint (from 0) at its value path; `state_path` names the target's state in them. |
 | `done_states`, `stopped_states` | The target's states that end the mission as done, or as stopped with that state as the reason. |
-| `continues_without_drive` | The device flies the mission on when the ground link goes: a capability of the device, which its plugin declares. |
+| `continues_without_operator` | The device flies the mission on when the ground link goes: a capability of the device, which its plugin declares. |
 
-The drive stores the route, performs it and reports the status as `DriveRoute`, as a flown route does. A mission is not paused; the map offers only **Abort**. Abort, the dead man, and the drive closing or lost call the mission's abort, so nobody is left watching a mission the panel let go of — unless the mission declares `continues_without_drive`. Then only an abort stops it: releasing control, the dead man and a closed or lost drive hand it to the device, and the route reads *autonomous*. Aborting it is an intervention in the vehicle, so it belongs to having control: Watch says to take control to abort it and offers no abort, and with control taken the map's **Abort** sends the drive's abort with the element and its mission. The drive calls the mission's abort through the pipeline and reports the route stopped; a refused abort shows the target's message and the mission flies on. One-off calls without a held drive go through the generic invoke (workbench, CLI, MCP) like any other call. Taking control itself sends nothing until a control moves, so a device never reads neutral values as the operator taking over its mission. A store or perform the target refuses ends as refused with its message, and nothing is performed. A cockpit whose mission cannot be built (a call without service or method, a waypoint path that is no list in the store template, a coordinate path not in the waypoint template) is refused when saved.
+The operation stores the route, performs it and reports the status as `OperateRoute`, as a flown route does. A mission is not paused; the map offers only **Abort**. Abort, the dead man, and the operation closing or lost call the mission's abort, so nobody is left watching a mission the panel let go of — unless the mission declares `continues_without_operator`. Then only an abort stops it: releasing control, the dead man and a closed or lost operation hand it to the device, and the route reads *autonomous*. Aborting it is an intervention in the vehicle, so it belongs to having control: Watch says to take control to abort it and offers no abort, and with control taken the map's **Abort** sends the operation's abort with the element and its mission. The operation calls the mission's abort through the pipeline and reports the route stopped; a refused abort shows the target's message and the mission flies on. One-off calls without a held operation go through the generic invoke (workbench, CLI, MCP) like any other call. Taking control itself sends nothing until a control moves, so a device never reads neutral values as the operator taking over its mission. A store or perform the target refuses ends as refused with its message, and nothing is performed. A cockpit whose mission cannot be built (a call without service or method, a waypoint path that is no list in the store template, a coordinate path not in the waypoint template) is refused when saved.
 
 ## Configuration
 

@@ -12,14 +12,14 @@ namespace Kuestenlogik.Bowire.Control;
 /// #1208 — a route the target flies itself. The route is stored on the target
 /// as a mission, then performed; the mission's status stream says the active
 /// waypoint and the target's state, which ends it as done or stopped. Bowire
-/// ending it (abort, the dead man, the drive closing or lost) calls the
+/// ending it (abort, the dead man, the operation closing or lost) calls the
 /// mission's abort: nobody is left to watch a mission the panel let go of.
 /// #1214: a mission the device flies on its own (<see cref="Autonomous"/>) is
-/// aborted from a drive in control; a refused abort leaves it flying on.
+/// aborted from an operation in control; a refused abort leaves it flying on.
 /// Every method and shape comes from the <see cref="ControlMission"/>.
 /// </summary>
 internal sealed class RouteMission(string element, ControlMission mission, IReadOnlyList<BowireControlWaypoint> waypoints,
-    Func<string, string, string, CancellationToken, Task> invoke, Action<DriveServerMessage> emit) : IRouteRun
+    Func<string, string, string, CancellationToken, Task> invoke, Action<OperateServerMessage> emit) : IRouteRun
 {
     private readonly object _lock = new();
     private readonly CancellationTokenSource _cts = new();
@@ -31,11 +31,11 @@ internal sealed class RouteMission(string element, ControlMission mission, IRead
     private int _active;
 
     /// <summary>
-    /// #1214: the mission the device flies on its own, taken up by a drive in
+    /// #1214: the mission the device flies on its own, taken up by an operation in
     /// control so that ending it with <c>abort</c> calls the mission's abort.
     /// </summary>
     public static RouteMission Autonomous(string element, ControlMission mission,
-        Func<string, string, string, CancellationToken, Task> invoke, Action<DriveServerMessage> emit)
+        Func<string, string, string, CancellationToken, Task> invoke, Action<OperateServerMessage> emit)
         => new(element, mission, [], invoke, emit) { _state = "autonomous", _performed = true };
 
     /// <summary>#1214: what keeps the mission's abort from being called, or null.</summary>
@@ -207,7 +207,7 @@ internal sealed class RouteMission(string element, ControlMission mission, IRead
             if (!flyingOn && _state is not ("starting" or "flying")) return;
             performed = _performed;
             // #1210: a device that flies on without the ground link keeps its mission; only an abort stops it.
-            if (performed && mission.ContinuesWithoutDrive && reason != "abort") state = "autonomous";
+            if (performed && mission.ContinuesWithoutOperator && reason != "abort") state = "autonomous";
             // While the abort is out, a second one waits for its answer: aborting is no state that ends again.
             _state = flyingOn ? "aborting" : state;
         }
@@ -257,9 +257,9 @@ internal sealed class RouteMission(string element, ControlMission mission, IRead
     }
 
     // Under the lock.
-    private void Report(string reason = "") => emit(new DriveServerMessage
+    private void Report(string reason = "") => emit(new OperateServerMessage
     {
-        Route = new DriveRoute
+        Route = new OperateRoute
         {
             Element = element, State = _state == "starting" ? "flying" : _state, Active = _active, Reason = reason,
         },

@@ -274,7 +274,7 @@ public static class ControlRpc
         LatitudePath = m.LatitudePath, LongitudePath = m.LongitudePath, AltitudePath = m.AltitudePath ?? "",
         Perform = ToMessage(m.Perform), Abort = ToMessage(m.Abort), Status = m.Status is { } f ? ToMessage(f) : null,
         StatePath = m.StatePath, DoneStates = { m.DoneStates ?? [] }, StoppedStates = { m.StoppedStates ?? [] },
-        ContinuesWithoutDrive = m.ContinuesWithoutDrive,
+        ContinuesWithoutOperator = m.ContinuesWithoutOperator,
     };
 
     private static ControlMissionCall? ToMessage(BowireControlMissionCall? c)
@@ -333,7 +333,7 @@ public static class ControlRpc
     }
 }
 
-/// <summary>The gRPC face of <see cref="ControlRpc"/>; the Drive stream is added by the drive session.</summary>
+/// <summary>The gRPC face of <see cref="ControlRpc"/>; the Operate stream is added by the operation session.</summary>
 internal sealed partial class ControlGrpcService(IServiceProvider services) : V1.Control.ControlBase
 {
     private IEnumerable<IBowireProtocol> Protocols
@@ -368,17 +368,17 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
             BowireEndpointHelpers.ResolveServerUrl(options, http.Request), context.CancellationToken).ConfigureAwait(false);
     }
 
-    public override async Task Drive(IAsyncStreamReader<DriveClientMessage> requestStream,
-        IServerStreamWriter<DriveServerMessage> responseStream, ServerCallContext context)
+    public override async Task Operate(IAsyncStreamReader<OperateClientMessage> requestStream,
+        IServerStreamWriter<OperateServerMessage> responseStream, ServerCallContext context)
     {
         var http = context.GetHttpContext();
         var options = http.RequestServices.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
         try
         {
-            await DriveRpc.RunAsync(requestStream.ReadAllAsync(context.CancellationToken),
+            await OperateRpc.RunAsync(requestStream.ReadAllAsync(context.CancellationToken),
                 m => responseStream.WriteAsync(m), BowireInvocationPipeline.ForRequest(options, http),
                 BowireEndpointHelpers.ResolveServerUrl(options, http.Request),
-                services.GetRequiredService<DriveSessions>(), services.GetRequiredService<ControlOptions>(),
+                services.GetRequiredService<OperateSessions>(), services.GetRequiredService<ControlOptions>(),
                 services.GetService<TimeProvider>() ?? TimeProvider.System, context.CancellationToken).ConfigureAwait(false);
         }
         catch (BowireInvocationException ex)
@@ -398,9 +398,9 @@ public sealed class BowireControlServiceContribution : IBowireServiceContributio
         services.AddGrpc().AddJsonTranscoding();
         services.TryAddSingleton(sp => (sp.GetService<IConfiguration>()?.GetSection(ControlOptions.Section).Get<ControlOptions>()
             ?? new ControlOptions()).Validate());
-        services.TryAddSingleton<DriveSessions>();
-        services.AddHostedService(sp => sp.GetRequiredService<DriveSessions>());
-        services.AddTransient<IStartupFilter, DriveWebSocketsStartupFilter>();
+        services.TryAddSingleton<OperateSessions>();
+        services.AddHostedService(sp => sp.GetRequiredService<OperateSessions>());
+        services.AddTransient<IStartupFilter, OperateWebSocketsStartupFilter>();
     }
 }
 
@@ -413,6 +413,6 @@ public sealed class BowireControlEndpointContribution : IBowireEndpointContribut
         ArgumentNullException.ThrowIfNull(endpoints);
         var group = string.IsNullOrEmpty(basePath) ? endpoints : endpoints.MapGroup(basePath);
         group.MapGrpcService<ControlGrpcService>();
-        DriveSocket.Map(endpoints, basePath);
+        OperateSocket.Map(endpoints, basePath);
     }
 }

@@ -3,7 +3,7 @@
 
 // #1185 — the panel's configuration: the elements on the deck and the
 // bindings that read them. Edits stay on screen until 'Save bindings'; while
-// a drive is open the tables are locked, because the server holds the
+// an operation is open the tables are locked, because the server holds the
 // bindings it was opened with.
 
 var BOWIRE_CONTROL_ELEMENT_KINDS = ['stick_spring', 'stick_hold', 'lever', 'stepper', 'toggle', 'button',
@@ -127,7 +127,7 @@ function bowireControlFieldId(table, index, field) {
 }
 
 function bowireControlLocked() {
-    return bowireControl.drive ? 'disabled' : null;
+    return bowireControl.operation ? 'disabled' : null;
 }
 
 function bowireControlSelect(id, label, value, options, onChange) {

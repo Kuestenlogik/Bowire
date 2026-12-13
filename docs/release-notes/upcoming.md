@@ -13,16 +13,16 @@ before Highlights drops into specifics.>
 A cockpit can show the vehicle on a map, fed by a latitude, a longitude and a heading, like the flight instruments. The map follows the vehicle until the user pans, keeps a track of `Bowire:MapTrackSeconds`, and greys the vehicle out when its stream ends. It comes with `Kuestenlogik.Bowire.Map`; see [Control panel](../architecture/control-panel.md#the-vehicle-on-a-map).
 
 ### Flying the route (#1207)
-A map's route can now be flown where the target takes only stick input. The Route tab sets which sticks guidance moves and how the vehicle answers them; operating, the map's **Fly** button flies the route on the drive in control, with pause, resume and abort, the waypoint being flown to marked, and the distance to it shown. Every end puts the guided sticks to neutral, and moving one of them by hand takes over. New settings: `Bowire:Control:RouteFixTimeoutMs` and `RouteProgressMs`.
+A map's route can now be flown where the target takes only stick input. The Route tab sets which sticks guidance moves and how the vehicle answers them; operating, the map's **Fly** button flies the route on the operation in control, with pause, resume and abort, the waypoint being flown to marked, and the distance to it shown. Every end puts the guided sticks to neutral, and moving one of them by hand takes over. New settings: `Bowire:Control:RouteFixTimeoutMs` and `RouteProgressMs`.
 
-### A mission that outlives the drive (#1210)
-A device that flies its mission on when the ground link goes says so in its preset (`continues_without_drive` on the mission). For such a mission, releasing control, the dead man or a lost drive no longer abort it: the route reads *autonomous*, and Watch says to take control to abort it. Aborting is an intervention, so it needs control: with control taken, the map's **Abort** sends the drive's abort with the mission, and a refused abort shows the target's message while the mission flies on (#1214). Taking control sends nothing to the target until a control moves. Without the declaration nothing changes. See [A route the target flies itself](../architecture/control-panel.md#a-route-the-target-flies-itself).
+### A mission that outlives the operation (#1210)
+A device that flies its mission on when the ground link goes says so in its preset (`continues_without_operator` on the mission). For such a mission, releasing control, the dead man or a lost operation no longer abort it: the route reads *autonomous*, and Watch says to take control to abort it. Aborting is an intervention, so it needs control: with control taken, the map's **Abort** sends the operation's abort with the mission, and a refused abort shows the target's message while the mission flies on (#1214). Taking control sends nothing to the target until a control moves. Without the declaration nothing changes. See [A route the target flies itself](../architecture/control-panel.md#a-route-the-target-flies-itself).
 
 ### Prepare, watch, operate (#1209)
 The control rail no longer keeps its pickers in view while flying. **Prepare** picks the cockpit and checks what is ready (target, bindings, feeds delivering, a position, the controller); **Watch** shows the deck live and sends nothing, the controls previewing where they stand; **Operate** is the deck in control under a bar with Release control. Esc releases control from anywhere, and every way out of operating lands in Watch with the reason. Taking control puts every stick and lever at its neutral, and a controller's throttle or latching stick left away from neutral is held until it passes through it. The screen stays awake while operating, and a reload opens the cockpit in Watch. See [Prepare, watch, operate](../architecture/control-panel.md#prepare-watch-operate).
 
 ### A route the target flies itself (#1208)
-Where the target flies routes on its own, a map element can name a mission: Fly then stores the route on the target, performs it and follows its status, and Abort, the dead man or a lost drive call the mission's abort. Every method and shape comes from the preset. See [A route the target flies itself](../architecture/control-panel.md#a-route-the-target-flies-itself).
+Where the target flies routes on its own, a map element can name a mission: Fly then stores the route on the target, performs it and follows its status, and Abort, the dead man or a lost operation call the mission's abort. Every method and shape comes from the preset. See [A route the target flies itself](../architecture/control-panel.md#a-route-the-target-flies-itself).
 
 ### A route on the map (#1206)
 While designing a cockpit, clicks on its map set waypoints, drawn as a numbered, dashed route; points can be dragged and removed, and the cockpit saves them.
@@ -42,9 +42,13 @@ A binding's value path now also goes through list entries (`AxisRotations[0].Ang
 
 ## Breaking changes
 
+### The Drive stream is now Operate (#1216)
+
+The control service's bidirectional stream is named after the rail's Operate stage: `bowire.control.v1.Control/Drive` is now `Control/Operate`, and every `Drive*` message is `Operate*` (`OperateClientMessage`, `OperateServerMessage`, `OperateOpen`, `OperateRoute` …) with unchanged field numbers. Its WebSocket form moved from `/api/v1/control/drive` to `/api/v1/control/operate`. A mission's `continues_without_drive` is now `continues_without_operator` (field 13 unchanged; `ContinuesWithoutOperator` on the preset's mission). There are no aliases: a client of the old names needs the new ones.
+
 ### Take and release control instead of arm and disarm (#1213)
 
-The control panel says **Take control** and **Release control** where it said Arm and Disarm: arming is what a vehicle does with its motors, and a preset may well offer that as a button. On the wire, the drive's client message `arm` (`DriveArm`) is now `take` (`DriveTake`, the same field number 4): a client of the Drive rpc or its WebSocket form sends `{"take":{}}` instead of `{"arm":{}}`. The refusal of a route flown without it reads "take control first". Locale keys moved with it (`control.arm` → `control.take`, `control.disarm` → `control.release`, `control.state.armed` → `control.state.inControl` and their hints); a translation overriding the old keys needs the new ones.
+The control panel says **Take control** and **Release control** where it said Arm and Disarm: arming is what a vehicle does with its motors, and a preset may well offer that as a button. On the wire, the client message `arm` (`DriveArm`) is now `take` (`OperateTake`, the same field number 4; #1216 renamed the stream): a client of the Operate rpc or its WebSocket form sends `{"take":{}}` instead of `{"arm":{}}`. The refusal of a route flown without it reads "take control first". Locale keys moved with it (`control.arm` → `control.take`, `control.disarm` → `control.release`, `control.state.armed` → `control.state.inControl` and their hints); a translation overriding the old keys needs the new ones.
 
 ## Acknowledgements
 

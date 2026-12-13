@@ -25,7 +25,7 @@ public sealed class RpcHttpFormRuleTests
     private static readonly Dictionary<string, string> s_exceptions = new(StringComparer.Ordinal)
     {
         ["bowire.invoke.v1.Invoke/Channel"] = "WebSocket form at {basePath}/api/v1/channel (ChannelSocket)",
-        ["bowire.control.v1.Control/Drive"] = "WebSocket form at {basePath}/api/v1/control/drive (DriveSocket)",
+        ["bowire.control.v1.Control/Operate"] = "WebSocket form at {basePath}/api/v1/control/operate (OperateSocket)",
     };
 
     public static IEnumerable<FileDescriptor> BowireProtoFiles()

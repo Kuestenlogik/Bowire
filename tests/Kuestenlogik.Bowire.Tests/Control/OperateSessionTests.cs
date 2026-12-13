@@ -12,11 +12,11 @@ using Microsoft.Extensions.Time.Testing;
 namespace Kuestenlogik.Bowire.Tests.Control;
 
 /// <summary>
-/// #1185: a drive session fills each binding's template and sends it, and its
+/// #1185: an operation session fills each binding's template and sends it, and its
 /// dead man sends neutral values when the panel goes quiet. Time is a
 /// <see cref="FakeTimeProvider"/>: the tests advance it, nothing waits.
 /// </summary>
-public sealed class DriveSessionTests
+public sealed class OperateSessionTests
 {
     private static readonly ControlOptions s_options = new(DeadManMs: 250, HeartbeatMs: 80, SendIntervalMs: 50);
 
@@ -73,13 +73,13 @@ public sealed class DriveSessionTests
     private sealed class Rig
     {
         public ConcurrentQueue<string> Log { get; } = new();
-        public List<DriveServerMessage> Emitted { get; } = [];
+        public List<OperateServerMessage> Emitted { get; } = [];
         public FakeTimeProvider Time { get; } = new();
         public Func<string, Exception?> Refuse { get; set; } = _ => null;
         public int Opened { get; private set; }
         public string? ThrowOnDispose { get; set; }
 
-        public DriveSession Session(params BowireControlBinding[] bindings) => new(
+        public OperateSession Session(params BowireControlBinding[] bindings) => new(
             bindings, "http://twin",
             (service, method, _) =>
             {
@@ -97,12 +97,12 @@ public sealed class DriveSessionTests
 
         public List<string> Causes()
         {
-            lock (Emitted) return [.. Emitted.Where(m => m.KindCase == DriveServerMessage.KindOneofCase.Neutralised).Select(m => m.Neutralised.Cause)];
+            lock (Emitted) return [.. Emitted.Where(m => m.KindCase == OperateServerMessage.KindOneofCase.Neutralised).Select(m => m.Neutralised.Cause)];
         }
 
-        public List<DriveRejected> Rejections()
+        public List<OperateRejected> Rejections()
         {
-            lock (Emitted) return [.. Emitted.Where(m => m.KindCase == DriveServerMessage.KindOneofCase.Rejected).Select(m => m.Rejected)];
+            lock (Emitted) return [.. Emitted.Where(m => m.KindCase == OperateServerMessage.KindOneofCase.Rejected).Select(m => m.Rejected)];
         }
     }
 
@@ -415,9 +415,9 @@ public sealed class DriveSessionTests
     }
 
     [Fact]
-    public async Task Sessions_AfterStopping_SayTheyAreStopping_SoNoNewDriveStarts()
+    public async Task Sessions_AfterStopping_SayTheyAreStopping_SoNoNewOperationStarts()
     {
-        var sessions = new DriveSessions();
+        var sessions = new OperateSessions();
         await sessions.StoppingAsync(TestContext.Current.CancellationToken);
 
         Assert.True(sessions.Stopping);

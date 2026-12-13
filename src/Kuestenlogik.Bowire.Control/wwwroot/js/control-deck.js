@@ -5,7 +5,7 @@
 // binding reads an element: '<element>.x' / '<element>.y' for a stick,
 // '<element>' for a lever, stepper, toggle or button. Letting go of a
 // springing element sends its neutral values; letting go of the last one held
-// releases the drive, and the server's dead man covers a frozen or closed tab.
+// releases the operation, and the server's dead man covers a frozen or closed tab.
 // Sticks update their own DOM while a pointer drags, so a re-render never
 // lands mid-gesture.
 
@@ -65,12 +65,12 @@ function bowireControlValueFor(binding, raw, kind, element) {
 /** Send a raw value on every binding of an input; nothing without control. */
 function bowireControlInput(input, raw) {
     var s = bowireControl;
-    if (!s.inControl || !s.drive) return;
+    if (!s.inControl || !s.operation) return;
     var element = bowireControlElementOf(input);
     if (!element) return;
     for (var i = 0; i < s.bindings.length; i++) {
         var b = s.bindings[i];
-        if (b.input === input) s.drive.input(b.id, bowireControlValueFor(b, raw, element.kind, element));
+        if (b.input === input) s.operation.input(b.id, bowireControlValueFor(b, raw, element.kind, element));
     }
 }
 
@@ -92,7 +92,7 @@ function bowireControlMoveStick(element, x, y) {
 
 /**
  * Let go of a springing element. Its bindings go to neutral; once nothing is
- * held, the drive is released, which sends neutral on every dead-man binding.
+ * held, the operation is released, which sends neutral on every dead-man binding.
  */
 function bowireControlLetGo(element) {
     var s = bowireControl;
@@ -110,12 +110,12 @@ function bowireControlLetGo(element) {
         s.values[element.id] = { x: 0, y: 0 };
         bowireControlKnob(element);
     }
-    if (!s.inControl || !s.drive) return;
+    if (!s.inControl || !s.operation) return;
     if (Object.keys(s.held).length === 0) {
-        s.drive.release();
+        s.operation.release();
         return;
     }
-    bowireControlBindingsOf(element).forEach(function (b) { s.drive.input(b.id, b.neutral); });
+    bowireControlBindingsOf(element).forEach(function (b) { s.operation.input(b.id, b.neutral); });
 }
 
 /** The raw position of an element at which a binding sends its neutral: the inverse of bowireControlValueFor. */

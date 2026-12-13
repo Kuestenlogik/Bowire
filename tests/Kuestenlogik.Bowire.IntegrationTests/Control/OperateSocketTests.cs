@@ -22,11 +22,11 @@ using Microsoft.Extensions.Time.Testing;
 namespace Kuestenlogik.Bowire.IntegrationTests.Control;
 
 /// <summary>
-/// #1185: the Drive stream over its WebSocket form against a plugin whose
+/// #1185: the Operate stream over its WebSocket form against a plugin whose
 /// channels record what they get. Time is a <see cref="FakeTimeProvider"/>;
 /// every wait is for a message or a recorded event.
 /// </summary>
-public sealed class DriveSocketTests
+public sealed class OperateSocketTests
 {
     private sealed class Recorder
     {
@@ -149,7 +149,7 @@ public sealed class DriveSocketTests
     {
         public WebApplication App => app;
         public FakeTimeProvider Time => time;
-        public Uri Drive => new UriBuilder(app.Urls.First()) { Scheme = "ws", Path = "/bowire/api/v1/control/drive" }.Uri;
+        public Uri Operate => new UriBuilder(app.Urls.First()) { Scheme = "ws", Path = "/bowire/api/v1/control/operate" }.Uri;
         public ValueTask DisposeAsync() => app.DisposeAsync();
     }
 
@@ -182,7 +182,7 @@ public sealed class DriveSocketTests
     {
         var socket = new ClientWebSocket();
         if (origin is not null) socket.Options.SetRequestHeader("Origin", origin);
-        await socket.ConnectAsync(host.Drive, TestContext.Current.CancellationToken);
+        await socket.ConnectAsync(host.Operate, TestContext.Current.CancellationToken);
         return socket;
     }
 
@@ -245,7 +245,7 @@ public sealed class DriveSocketTests
         """;
 
     [Fact]
-    public async Task Drive_Fly_FollowsThePositionStream_AndEndsDoneAtTheLastWaypoint()
+    public async Task Operate_Fly_FollowsThePositionStream_AndEndsDoneAtTheLastWaypoint()
     {
         var recorder = new Recorder();
         var positions = Channel.CreateUnbounded<string>();
@@ -278,7 +278,7 @@ public sealed class DriveSocketTests
         """;
 
     [Fact]
-    public async Task Drive_FlyAMission_StoresAndPerformsIt_FollowsItsStatus_AndAbortsIt()
+    public async Task Operate_FlyAMission_StoresAndPerformsIt_FollowsItsStatus_AndAbortsIt()
     {
         var recorder = new Recorder();
         var status = Channel.CreateUnbounded<string>();
@@ -304,14 +304,14 @@ public sealed class DriveSocketTests
         Assert.Contains(recorder.Log, l => l.StartsWith("Abort", StringComparison.Ordinal));
     }
 
-    // #1214: a mission the device flies on its own is aborted over the drive,
+    // #1214: a mission the device flies on its own is aborted over the operation,
     // with control taken: the abort names the element and its mission.
     private const string AbortAutonomous = """
-        {"abort":{"element":"map","mission":{"abort":{"service":"Mission","method":"Abort","template":"{\"Id\":7}"},"continuesWithoutDrive":true}}}
+        {"abort":{"element":"map","mission":{"abort":{"service":"Mission","method":"Abort","template":"{\"Id\":7}"},"continuesWithoutOperator":true}}}
         """;
 
     [Fact]
-    public async Task Drive_AbortAnAutonomousMission_InControl_CallsItsAbort_AndReportsItStopped()
+    public async Task Operate_AbortAnAutonomousMission_InControl_CallsItsAbort_AndReportsItStopped()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder));
@@ -329,7 +329,7 @@ public sealed class DriveSocketTests
     }
 
     [Fact]
-    public async Task Drive_AbortAnAutonomousMission_WithoutControl_IsRefused_AndCallsNothing()
+    public async Task Operate_AbortAnAutonomousMission_WithoutControl_IsRefused_AndCallsNothing()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder));
@@ -345,7 +345,7 @@ public sealed class DriveSocketTests
     }
 
     [Fact]
-    public async Task Drive_OverTheWebSocket_SendsTheFilledTemplate()
+    public async Task Operate_OverTheWebSocket_SendsTheFilledTemplate()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder));
@@ -356,7 +356,7 @@ public sealed class DriveSocketTests
     }
 
     [Fact]
-    public async Task Drive_WithoutAProtocol_TakesItFromTheAddressScheme()
+    public async Task Operate_WithoutAProtocol_TakesItFromTheAddressScheme()
     {
         // Saved bindings that did not start from a preset name no protocol; "rec://" says which plugin drives.
         // Without it the pipeline would take its default, gRPC, which cannot reach "rec://".
@@ -375,7 +375,7 @@ public sealed class DriveSocketTests
     }
 
     [Fact]
-    public async Task Drive_WhileTheTargetIsSlow_KeepsReadingThePanel()
+    public async Task Operate_WhileTheTargetIsSlow_KeepsReadingThePanel()
     {
         // The dead man watches the panel, not the target: a send that takes long must not leave
         // the panel's next messages (its heartbeats among them) unread.
@@ -400,7 +400,7 @@ public sealed class DriveSocketTests
     }
 
     [Fact]
-    public async Task Drive_ClientDisconnects_SendsNeutralThenClosesThePluginChannel()
+    public async Task Operate_ClientDisconnects_SendsNeutralThenClosesThePluginChannel()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder));
@@ -415,7 +415,7 @@ public sealed class DriveSocketTests
     }
 
     [Fact]
-    public async Task Drive_CloseMessage_SendsNeutralAndEndsWithDone()
+    public async Task Operate_CloseMessage_SendsNeutralAndEndsWithDone()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder));
@@ -429,7 +429,7 @@ public sealed class DriveSocketTests
     }
 
     [Fact]
-    public async Task Drive_NoHeartbeat_SendsNeutral()
+    public async Task Operate_NoHeartbeat_SendsNeutral()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder));
@@ -442,7 +442,7 @@ public sealed class DriveSocketTests
     }
 
     [Fact]
-    public async Task Drive_ASecondSessionOnTheSameTarget_IsRefusedAsBusy_AndTheFirstKeepsDriving()
+    public async Task Operate_ASecondSessionOnTheSameTarget_IsRefusedAsBusy_AndTheFirstKeepsDriving()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder));
@@ -461,7 +461,7 @@ public sealed class DriveSocketTests
     }
 
     [Fact]
-    public async Task Drive_HostShutdown_SendsNeutralOnEveryDeadManBinding()
+    public async Task Operate_HostShutdown_SendsNeutralOnEveryDeadManBinding()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder));
@@ -476,7 +476,7 @@ public sealed class DriveSocketTests
     }
 
     [Fact]
-    public async Task Drive_APluginThatRefusesSending_ClosesWithFailedPrecondition()
+    public async Task Operate_APluginThatRefusesSending_ClosesWithFailedPrecondition()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder)
@@ -495,7 +495,7 @@ public sealed class DriveSocketTests
     }
 
     [Fact]
-    public async Task Drive_FromAForeignOrigin_IsRefused()
+    public async Task Operate_FromAForeignOrigin_IsRefused()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder));

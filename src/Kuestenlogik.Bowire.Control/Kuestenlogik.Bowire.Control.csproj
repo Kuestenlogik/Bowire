@@ -3,7 +3,7 @@
     <!-- #1185 — the control panel: an on-screen stick, axes, sliders and
          buttons bound to method calls, driven through bowire.control.v1 with
          a server-side dead man. -->
-    <Description>Bowire control panel — an on-screen stick and controls bound to method calls, with a dead man that sends neutral values when the panel goes quiet. A gRPC service with JSON transcoding and a WebSocket form for the drive stream.</Description>
+    <Description>Bowire control panel — an on-screen stick and controls bound to method calls, with a dead man that sends neutral values when the panel goes quiet. A gRPC service with JSON transcoding and a WebSocket form for the operation stream.</Description>
     <PackageId>Kuestenlogik.Bowire.Control</PackageId>
     <PackageTags>bowire;control;joystick;dead-man;workbench;grpc</PackageTags>
     <IsPackable>true</IsPackable>
@@ -27,7 +27,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The workbench side, stitched into the workbench bundle like every
-         *.wwwroot.js.*.js resource: input math, the drive client, the rail. -->
+         *.wwwroot.js.*.js resource: input math, the operation client, the rail. -->
     <EmbeddedResource Include="wwwroot\js\control-input.js"
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-input.js" />
     <EmbeddedResource Include="wwwroot\js\control-client.js"

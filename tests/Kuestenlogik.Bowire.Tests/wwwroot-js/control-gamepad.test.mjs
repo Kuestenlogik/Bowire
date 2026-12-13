@@ -15,7 +15,7 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
-    ['el', 'render', 'fetch', 'config', 'bowireOpenDrive', 'workspaceParam', 'document', 'window', 'serverUrls',
+    ['el', 'render', 'fetch', 'config', 'bowireOpenOperate', 'workspaceParam', 'document', 'window', 'serverUrls',
         'navigator', 'requestAnimationFrame', 'cancelAnimationFrame'],
     ['control-input.js', 'control-deck.js', 'control-config.js', 'control-schema.js', 'control-feeds.js', 'control-gamepad.js'].map(js).join('\n') + `
     return {
@@ -59,7 +59,7 @@ function rig() {
         render: () => { calls.renders++; if (calls.renderMain) api.renderMain(); },
         fetch: async (url, init) => { calls.fetches.push({ url, init }); return { ok: true, status: 200, json: async () => ({ name: 'Drone', revision: 1 }) }; },
         config: { prefix: '/bowire' },
-        bowireOpenDrive: () => ({}),
+        bowireOpenOperate: () => ({}),
         workspaceParam: () => '?workspaceId=ws-1',
         document,
         window,
@@ -80,7 +80,7 @@ function rig() {
 const binding = (id, input, min, max, neutral = 0) => ({ id, input, service: 'S', method: 'M', template: '{}', valuePath: 'Value',
     min, max, neutral, deadZone: 0, invert: false, deadMan: true });
 
-/** A drone panel in control on a stub drive, with every kind of element mapped onto the controller. */
+/** A drone panel in control on a stub operation, with every kind of element mapped onto the controller. */
 function controlled(r) {
     const s = r.api.state();
     s.loaded = true;
@@ -103,7 +103,7 @@ function controlled(r) {
         { input: 'light', source: 'button', index: 3 },
         { input: 'shoot', source: 'button', index: 0 },
     ];
-    s.drive = {
+    s.operation = {
         input: (bindingId, value) => r.calls.inputs.push([bindingId, value]),
         release: () => { r.calls.releases++; },
         close() {},
@@ -135,7 +135,7 @@ test('watching, the controller moves the deck and sends nothing (#1209)', () => 
     const r = rig();
     const s = controlled(r);
     s.inControl = false;
-    s.drive = null;
+    s.operation = null;
     s.mode = 'watch';
     r.api.renderMain();
     r.frame();
@@ -224,7 +224,7 @@ test('a stick follows the controller axes, up made positive by invert', () => {
     assert.deepEqual(sentTo(r.calls, 'roll'), [0.5], 'an unchanged axis sends nothing again');
 });
 
-test('a springing stick back at rest lets go, which releases the drive', () => {
+test('a springing stick back at rest lets go, which releases the operation', () => {
     const r = rig();
     const s = controlled(r);
     r.pads[0].axes[0] = 0.8;
@@ -332,7 +332,7 @@ test('the mappings are saved with the cockpit and come with a preset', async () 
     const r = rig();
     const s = controlled(r);
     s.inControl = false;
-    s.drive = null;
+    s.operation = null;
     s.name = 'Drone';
     await r.api.save();
     const body = JSON.parse(r.calls.fetches.find((f) => f.init && f.init.method === 'PUT').init.body);
@@ -345,7 +345,7 @@ test('removing an element removes its mappings; renaming it moves them', () => {
     const r = rig();
     const s = controlled(r);
     s.inControl = false;
-    s.drive = null;
+    s.operation = null;
     assert.ok(r.api.renameElement('left', 'right'));
     assert.deepEqual(s.gamepad.slice(0, 2).map((m) => m.input), ['right.x', 'right.y']);
     r.api.removeElement('right');

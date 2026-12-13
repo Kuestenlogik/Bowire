@@ -10,21 +10,21 @@ using Kuestenlogik.Bowire.Plugins;
 namespace Kuestenlogik.Bowire.Control;
 
 /// <summary>
-/// The Drive rpc (#1185), shared by the gRPC stream and its WebSocket form.
+/// The Operate rpc (#1185), shared by the gRPC stream and its WebSocket form.
 /// The first message opens the session; the bindings' channels are opened
-/// through the invocation pipeline, so a drive has the rights, target policy
+/// through the invocation pipeline, so an operation has the rights, target policy
 /// and audit of any channel. However the stream ends — close, the client
 /// going away, the host stopping — dead-man bindings get their neutral value
 /// before the channels close.
 /// </summary>
-internal static class DriveRpc
+internal static class OperateRpc
 {
     public static async Task RunAsync(
-        IAsyncEnumerable<DriveClientMessage> input,
-        Func<DriveServerMessage, Task> write,
+        IAsyncEnumerable<OperateClientMessage> input,
+        Func<OperateServerMessage, Task> write,
         BowireInvocationPipeline pipeline,
         string defaultServerUrl,
-        DriveSessions sessions,
+        OperateSessions sessions,
         ControlOptions options,
         TimeProvider time,
         CancellationToken ct)
@@ -33,9 +33,9 @@ internal static class DriveRpc
         try
         {
             if (!await messages.MoveNextAsync().ConfigureAwait(false)
-                || messages.Current.KindCase != DriveClientMessage.KindOneofCase.Open)
+                || messages.Current.KindCase != OperateClientMessage.KindOneofCase.Open)
             {
-                throw new BowireInvocationException(BowireInvocationFailure.InvalidInput, "The first drive message must be 'open'.");
+                throw new BowireInvocationException(BowireInvocationFailure.InvalidInput, "The first operation message must be 'open'.");
             }
 
             var open = messages.Current.Open;
@@ -43,10 +43,10 @@ internal static class DriveRpc
             var protocol = string.IsNullOrEmpty(open.Protocol) ? SchemeProtocol(serverUrl) : open.Protocol;
 
             // Session messages leave through one writer, in order.
-            var outbox = Channel.CreateUnbounded<DriveServerMessage>(new UnboundedChannelOptions { SingleReader = true });
+            var outbox = Channel.CreateUnbounded<OperateServerMessage>(new UnboundedChannelOptions { SingleReader = true });
             var writer = Pump(outbox.Reader, write);
 
-            var session = new DriveSession(
+            var session = new OperateSession(
                 [.. open.Bindings.Select(ControlRpc.FromMessage)], serverUrl,
                 async (service, method, token) => new OpenedChannel(await pipeline.OpenChannelAsync(
                     new BowireInvocation(serverUrl, protocol, service, method, [], null), token).ConfigureAwait(false)),
@@ -60,7 +60,7 @@ internal static class DriveRpc
             {
                 session.Validate();
                 if (sessions.Stopping)
-                    throw ControlStatus.Error(Code.Unavailable, "CONTROL_SHUTTING_DOWN", "Bowire is stopping; no drive starts now.");
+                    throw ControlStatus.Error(Code.Unavailable, "CONTROL_SHUTTING_DOWN", "Bowire is stopping; no operation starts now.");
                 if (sessions.TryClaim(session) is { } busy)
                 {
                     throw ControlStatus.Error(Code.FailedPrecondition, "CONTROL_TARGET_BUSY",
@@ -69,9 +69,9 @@ internal static class DriveRpc
                 }
                 claimed = true;
                 await session.OpenAsync(ct).ConfigureAwait(false);
-                outbox.Writer.TryWrite(new DriveServerMessage
+                outbox.Writer.TryWrite(new OperateServerMessage
                 {
-                    Opened = new DriveOpened { DeadManMs = options.DeadManMs, HeartbeatMs = options.HeartbeatMs, SendIntervalMs = options.SendIntervalMs },
+                    Opened = new OperateOpened { DeadManMs = options.DeadManMs, HeartbeatMs = options.HeartbeatMs, SendIntervalMs = options.SendIntervalMs },
                 });
 
                 var closed = false;
@@ -83,40 +83,40 @@ internal static class DriveRpc
                         switch (message.KindCase)
                         {
                             // Neither waits for the target: the loop must go on reading heartbeats.
-                            case DriveClientMessage.KindOneofCase.Input:
+                            case OperateClientMessage.KindOneofCase.Input:
                                 _ = session.InputAsync(message.Input.BindingId, message.Input.Value);
                                 break;
-                            case DriveClientMessage.KindOneofCase.Heartbeat:
+                            case OperateClientMessage.KindOneofCase.Heartbeat:
                                 session.Heartbeat();
                                 break;
-                            case DriveClientMessage.KindOneofCase.Take:
+                            case OperateClientMessage.KindOneofCase.Take:
                                 session.TakeControl();
                                 break;
-                            case DriveClientMessage.KindOneofCase.Release:
+                            case OperateClientMessage.KindOneofCase.Release:
                                 _ = session.ReleaseAsync();
                                 break;
-                            case DriveClientMessage.KindOneofCase.Close:
+                            case OperateClientMessage.KindOneofCase.Close:
                                 closed = true;
                                 break;
                             // #1207: a route, following its position feed through the pipeline as a watch does.
-                            case DriveClientMessage.KindOneofCase.Fly:
+                            case OperateClientMessage.KindOneofCase.Fly:
                                 session.Fly(message.Fly, (feed, token) => Messages(pipeline,
                                     new BowireInvocation(serverUrl, protocol, feed.Service, feed.Method,
                                         [string.IsNullOrWhiteSpace(feed.Request) ? "{}" : feed.Request], null), token),
                                     Invoke);
                                 break;
-                            case DriveClientMessage.KindOneofCase.Pause:
+                            case OperateClientMessage.KindOneofCase.Pause:
                                 _ = session.PauseAsync();
                                 break;
-                            case DriveClientMessage.KindOneofCase.Resume:
+                            case OperateClientMessage.KindOneofCase.Resume:
                                 session.Resume();
                                 break;
-                            case DriveClientMessage.KindOneofCase.Abort:
+                            case OperateClientMessage.KindOneofCase.Abort:
                                 _ = session.AbortAsync(message.Abort, Invoke);
                                 break;
                             default:
                                 throw new BowireInvocationException(BowireInvocationFailure.InvalidInput,
-                                    "A drive message after 'open' must be input, heartbeat, take, release, fly, pause, resume, abort or close.");
+                                    "An operation message after 'open' must be input, heartbeat, take, release, fly, pause, resume, abort or close.");
                         }
                     }
                 }
@@ -138,7 +138,7 @@ internal static class DriveRpc
                     // Whatever closing did, the targets are free and the writer ends.
                     if (claimed) sessions.Release(session);
                     // Done only for a session that ended as asked; a failure ends with its status instead.
-                    if (finished) outbox.Writer.TryWrite(new DriveServerMessage { Done = new DriveDone() });
+                    if (finished) outbox.Writer.TryWrite(new OperateServerMessage { Done = new OperateDone() });
                     outbox.Writer.TryComplete();
                     await writer.ConfigureAwait(false);
                 }
@@ -174,7 +174,7 @@ internal static class DriveRpc
         }
     }
 
-    private static async Task Pump(ChannelReader<DriveServerMessage> outbox, Func<DriveServerMessage, Task> write)
+    private static async Task Pump(ChannelReader<OperateServerMessage> outbox, Func<OperateServerMessage, Task> write)
     {
         await foreach (var message in outbox.ReadAllAsync().ConfigureAwait(false))
         {

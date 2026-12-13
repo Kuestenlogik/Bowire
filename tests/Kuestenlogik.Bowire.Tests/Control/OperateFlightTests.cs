@@ -12,13 +12,13 @@ using Microsoft.Extensions.Time.Testing;
 namespace Kuestenlogik.Bowire.Tests.Control;
 
 /// <summary>
-/// #1207 — a drive session flies a route: it follows the position feed, moves
+/// #1207 — an operation session flies a route: it follows the position feed, moves
 /// the guidance's bindings, and puts them to neutral at the end, on abort, on
 /// pause, when the position goes quiet, on the dead man and when the panel
 /// takes over. Positions are written by the test; every wait is for a message
 /// the session sends, and time is a <see cref="FakeTimeProvider"/>.
 /// </summary>
-public sealed class DriveFlightTests
+public sealed class OperateFlightTests
 {
     // The dead man fires before a position is missed for long; the lost test keeps it away with heartbeats.
     private static readonly ControlOptions s_options = new(DeadManMs: 400, HeartbeatMs: 80, SendIntervalMs: 50)
@@ -41,9 +41,9 @@ public sealed class DriveFlightTests
 
     private static string Fix(double metresNorth) => $$"""{"Lat":{{(Lat + metresNorth / 111_320.0).ToString(System.Globalization.CultureInfo.InvariantCulture)}},"Lon":{{Lon.ToString(System.Globalization.CultureInfo.InvariantCulture)}}}""";
 
-    private static DriveFly Route(string forward = "left.y", params ControlWaypoint[] waypoints)
+    private static OperateFly Route(string forward = "left.y", params ControlWaypoint[] waypoints)
     {
-        var fly = new DriveFly
+        var fly = new OperateFly
         {
             Element = "map",
             Guidance = new ControlGuidance
@@ -86,18 +86,18 @@ public sealed class DriveFlightTests
 
     private sealed class Rig : IAsyncDisposable
     {
-        private readonly List<DriveServerMessage> _emitted = [];
+        private readonly List<OperateServerMessage> _emitted = [];
         private readonly SemaphoreSlim _signal = new(0);
 
         public ConcurrentQueue<string> Log { get; } = new();
         public FakeTimeProvider Time { get; } = new();
         public Channel<string> Positions { get; } = Channel.CreateUnbounded<string>();
-        public DriveSession Session { get; }
+        public OperateSession Session { get; }
         public List<ControlFeed> Watched { get; } = [];
 
         public Rig()
         {
-            Session = new DriveSession(Bindings, "http://twin",
+            Session = new OperateSession(Bindings, "http://twin",
                 (_, method, _) => Task.FromResult<IBowireChannel>(new FakeChannel(method, Log)),
                 s_options, Time, m =>
                 {
@@ -112,7 +112,7 @@ public sealed class DriveFlightTests
             Session.TakeControl();
         }
 
-        public void Fly(DriveFly fly) => Session.Fly(fly, (feed, ct) =>
+        public void Fly(OperateFly fly) => Session.Fly(fly, (feed, ct) =>
         {
             lock (Watched) Watched.Add(feed);
             return Positions.Reader.ReadAllAsync(ct);
@@ -126,9 +126,9 @@ public sealed class DriveFlightTests
             .Where(a => a["KeyAxisIndex"]!.GetValue<int>() == index)
             .Select(a => a["Value"]!.GetValue<double>())];
 
-        public List<DriveRoute> Routes()
+        public List<OperateRoute> Routes()
         {
-            lock (_emitted) return [.. _emitted.Where(m => m.KindCase == DriveServerMessage.KindOneofCase.Route).Select(m => m.Route)];
+            lock (_emitted) return [.. _emitted.Where(m => m.KindCase == OperateServerMessage.KindOneofCase.Route).Select(m => m.Route)];
         }
 
 
@@ -219,7 +219,7 @@ public sealed class DriveFlightTests
         await rig.Position(0);
         await rig.Until(r => r.Values(1).Count > 0);
 
-        await rig.Session.AbortAsync(new DriveAbort(), (_, _, _, _) => Task.CompletedTask);
+        await rig.Session.AbortAsync(new OperateAbort(), (_, _, _, _) => Task.CompletedTask);
         await rig.Until(r => r.Routes().Any(x => x.State == "stopped" && x.Reason == "abort") && r.Values(1)[^1] == 0 && r.Values(2)[^1] == 0);
     }
 

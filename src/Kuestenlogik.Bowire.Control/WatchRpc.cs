@@ -22,7 +22,7 @@ internal static class WatchRpc
         ArgumentNullException.ThrowIfNull(write);
         ArgumentNullException.ThrowIfNull(pipeline);
         var serverUrl = string.IsNullOrEmpty(request.ServerUrl) ? defaultServerUrl ?? "" : request.ServerUrl;
-        var protocol = string.IsNullOrEmpty(request.Protocol) ? DriveRpc.SchemeProtocol(serverUrl) : request.Protocol;
+        var protocol = string.IsNullOrEmpty(request.Protocol) ? OperateRpc.SchemeProtocol(serverUrl) : request.Protocol;
 
         // Feeds on the same call share it: one stream, its messages naming them all.
         var calls = request.Feeds

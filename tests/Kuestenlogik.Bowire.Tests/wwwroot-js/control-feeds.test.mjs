@@ -15,7 +15,7 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
-    ['el', 'render', 'fetch', 'config', 'bowireOpenDrive', 'workspaceParam', 'document', 'window', 'serverUrls'],
+    ['el', 'render', 'fetch', 'config', 'bowireOpenOperate', 'workspaceParam', 'document', 'window', 'serverUrls'],
     ['control-deck.js', 'control-config.js', 'control-schema.js', 'control-derive.js', 'control-feeds.js'].map(js).join('\n') + `
     function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
     function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
@@ -60,7 +60,7 @@ function streamBody() {
 function rig(extensions) {
     const watches = [];
     const nodes = {};
-    const calls = { fetches: [], closedDrive: 0, renders: 0 };
+    const calls = { fetches: [], closedOperation: 0, renders: 0 };
     const window = { __bowireRailRenderers: {}, __bowireRailLeave: {} };
     if (extensions) {
         window.BowireExtensions = {
@@ -83,7 +83,7 @@ function rig(extensions) {
             return { ok: true, status: 200, json: async () => ({ name: 'Drone', revision: 2 }) };
         },
         config: { prefix: '/bowire' },
-        bowireOpenDrive: () => ({ take() {}, close() { calls.closedDrive++; }, input() {}, release() {} }),
+        bowireOpenOperate: () => ({ take() {}, close() { calls.closedOperation++; }, input() {}, release() {} }),
         workspaceParam: () => '?workspaceId=ws-1',
         document: { getElementById: (id) => nodes[id] || (nodes[id] = { id, textContent: '', style: {}, className: '' }) },
         window,
@@ -198,11 +198,11 @@ test('leaving the rail ends the watch and releases control', () => {
     const { api, watches, calls } = rig();
     const s = cockpit(api);
     api.renderMain();
-    s.drive = { close() { calls.closedDrive++; } };
+    s.operation = { close() { calls.closedOperation++; } };
     s.inControl = true;
     api.leave();
     assert.ok(watches[0].signal.aborted);
-    assert.equal(calls.closedDrive, 1);
+    assert.equal(calls.closedOperation, 1);
     assert.equal(s.inControl, false);
     api.renderMain();
     assert.equal(watches.length, 2, 'coming back opens it again');

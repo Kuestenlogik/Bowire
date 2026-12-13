@@ -15,7 +15,7 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
-    ['el', 'render', 'fetch', 'config', 'bowireOpenDrive', 'workspaceParam', 'document', 'window', 'serverUrls', 'sessionStorage', 'navigator'],
+    ['el', 'render', 'fetch', 'config', 'bowireOpenOperate', 'workspaceParam', 'document', 'window', 'serverUrls', 'sessionStorage', 'navigator'],
     js('control-deck.js') + '\n' + js('control-arrange.js') + '\n' + js('control-route.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + `
     function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
     function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
@@ -55,7 +55,7 @@ const load = compileFragment(
 // routes: (method, path) => body or undefined (then a 200 with a cockpit at revision 8).
 function rig(routes, extra) {
     const calls = { inputs: [], releases: 0, fetches: [] };
-    const drive = {
+    const operation = {
         input: (id, v) => calls.inputs.push([id, v]),
         release: () => { calls.releases++; },
         take: () => {}, close: () => {},
@@ -71,7 +71,7 @@ function rig(routes, extra) {
             return { ok: true, status: 200, json: async () => body };
         },
         config: { prefix: '/bowire' },
-        bowireOpenDrive: () => drive,
+        bowireOpenOperate: () => operation,
         workspaceParam: (prefixed) => (prefixed ? '&' : '?') + 'workspaceId=ws-1',
         document: { getElementById: () => null },
         window: { __bowireRailRenderers: {} },
@@ -79,18 +79,18 @@ function rig(routes, extra) {
         sessionStorage: (extra && extra.sessionStorage) || undefined,
         navigator: (extra && extra.navigator) || undefined,
     });
-    return { api, calls, drive };
+    return { api, calls, operation };
 }
 
 const bind = (id, input, extra) => Object.assign({ id, input, service: 'HidJoystick', method: 'ReportAxis',
     template: '{"KeyAxisIndex":0,"Value":0}', valuePath: 'Value', min: -1, max: 1, neutral: 0, deadMan: true, deadZone: 0 }, extra || {});
 const element = (id, kind, extra) => Object.assign({ id, kind, label: id }, extra || {});
 
-function controlled(api, drive, elements, bindings) {
+function controlled(api, operation, elements, bindings) {
     const s = api.state();
     s.elements = elements;
     s.bindings = bindings;
-    s.drive = drive;
+    s.operation = operation;
     s.inControl = true;
     return s;
 }
@@ -132,8 +132,8 @@ test('each kind of element turns its raw value into the binding range its own wa
 });
 
 test('without control, input sends nothing; in control, every binding of the input sends', () => {
-    const { api, calls, drive } = rig();
-    const s = controlled(api, drive, [element('right', 'stick_spring')],
+    const { api, calls, operation } = rig();
+    const s = controlled(api, operation, [element('right', 'stick_spring')],
         [bind('roll', 'right.x'), bind('yaw', 'right.x', { invert: true }), bind('pitch', 'right.y')]);
     s.inControl = false;
     api.input('right.x', 0.5);
@@ -144,10 +144,10 @@ test('without control, input sends nothing; in control, every binding of the inp
 });
 
 test('letting go of one stick while the other is held sends its neutrals; letting go of the last releases', () => {
-    const { api, calls, drive } = rig();
+    const { api, calls, operation } = rig();
     const left = element('left', 'stick_spring');
     const right = element('right', 'stick_spring');
-    controlled(api, drive, [left, right], [bind('lift', 'left.y', { neutral: 0 }), bind('roll', 'right.x', { neutral: 0.1, min: 0, max: 1 })]);
+    controlled(api, operation, [left, right], [bind('lift', 'left.y', { neutral: 0 }), bind('roll', 'right.x', { neutral: 0.1, min: 0, max: 1 })]);
     const leftPad = pad(api.renderElement(left));
     const rightPad = pad(api.renderElement(right));
     const at = { currentTarget: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }), setPointerCapture() {} } };
@@ -164,9 +164,9 @@ test('letting go of one stick while the other is held sends its neutrals; lettin
 });
 
 test('a springing pad lets go on a cancelled or lost pointer and on Space', () => {
-    const { api, calls, drive } = rig();
+    const { api, calls, operation } = rig();
     const right = element('right', 'stick_spring');
-    controlled(api, drive, [right], [bind('roll', 'right.x')]);
+    controlled(api, operation, [right], [bind('roll', 'right.x')]);
     const p = pad(api.renderElement(right));
     p.attrs.onPointercancel({ pointerId: 1 });
     p.attrs.onLostpointercapture({ pointerId: 1 });
@@ -175,9 +175,9 @@ test('a springing pad lets go on a cancelled or lost pointer and on Space', () =
 });
 
 test('a holding stick stays where it is left', () => {
-    const { api, calls, drive } = rig();
+    const { api, calls, operation } = rig();
     const gimbal = element('gimbal', 'stick_hold');
-    const s = controlled(api, drive, [gimbal], [bind('pan', 'gimbal.x', { deadMan: false })]);
+    const s = controlled(api, operation, [gimbal], [bind('pan', 'gimbal.x', { deadMan: false })]);
     const p = pad(api.renderElement(gimbal));
     const at = { currentTarget: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }), setPointerCapture() {} } };
     p.attrs.onPointerdown({ ...at, pointerId: 1, clientX: 100, clientY: 50 });
@@ -188,9 +188,9 @@ test('a holding stick stays where it is left', () => {
 });
 
 test('a button sends its maximum while held and its minimum when let go', () => {
-    const { api, calls, drive } = rig();
+    const { api, calls, operation } = rig();
     const fire = element('fire', 'button');
-    controlled(api, drive, [fire], [bind('trigger', 'fire', { min: 0, max: 1 })]);
+    controlled(api, operation, [fire], [bind('trigger', 'fire', { min: 0, max: 1 })]);
     const button = find(api.renderElement(fire), n => n.tag === 'button');
     button.attrs.onPointerdown({});
     button.attrs.onPointerleave({});
@@ -200,9 +200,9 @@ test('a button sends its maximum while held and its minimum when let go', () => 
 });
 
 test('a stepper starts at its binding neutral and steps within the range', () => {
-    const { api, calls, drive } = rig();
+    const { api, calls, operation } = rig();
     const zoom = element('zoom', 'stepper');
-    controlled(api, drive, [zoom], [bind('level', 'zoom', { min: 0, max: 2, neutral: 1, deadMan: false })]);
+    controlled(api, operation, [zoom], [bind('level', 'zoom', { min: 0, max: 2, neutral: 1, deadMan: false })]);
     assert.equal(api.step(zoom, 1), 2);
     assert.equal(api.step(zoom, 1), 2);
     assert.equal(api.step(zoom, -1), 1);
@@ -210,9 +210,9 @@ test('a stepper starts at its binding neutral and steps within the range', () =>
 });
 
 test('a toggle switches on and off', () => {
-    const { api, calls, drive } = rig();
+    const { api, calls, operation } = rig();
     const light = element('light', 'toggle');
-    controlled(api, drive, [light], [bind('lamp', 'light', { min: 0, max: 1, deadMan: false })]);
+    controlled(api, operation, [light], [bind('lamp', 'light', { min: 0, max: 1, deadMan: false })]);
     find(api.renderElement(light), n => n.tag === 'button').attrs.onClick();
     find(api.renderElement(light), n => n.tag === 'button').attrs.onClick();
     assert.deepEqual(calls.inputs, [['lamp', 1], ['lamp', 0]]);
@@ -504,10 +504,10 @@ test('setting the default names what is open; unsetting clears it', async () => 
 });
 
 test('a springing lever goes back to rest when let go; a holding one stays', () => {
-    const { api, calls, drive } = rig();
+    const { api, calls, operation } = rig();
     const lift = element('lift', 'lever', { centered: true, springs: true, orientation: 'vertical' });
     const trim = element('trim', 'lever');
-    const s = controlled(api, drive, [lift, trim], [bind('up', 'lift'), bind('t', 'trim', { min: 0, max: 1, deadMan: false })]);
+    const s = controlled(api, operation, [lift, trim], [bind('up', 'lift'), bind('t', 'trim', { min: 0, max: 1, deadMan: false })]);
     api.moveLever(lift, 0.5);
     api.moveLever(trim, 0.4);
     api.letGo(trim);
@@ -601,7 +601,7 @@ test('taking control is not offered while designing, and designing not while in 
 
     s.designing = false;
     s.inControl = true;
-    s.drive = {};
+    s.operation = {};
     assert.equal(find(api.renderMain(), byId('bowire-control-design')), null, 'in control, designing is not even shown (#1209)');
 });
 
@@ -734,15 +734,15 @@ test('designing, the whole element takes a drop, not only its grip (#1206)', () 
     assert.deepEqual(placeOf(s).c, ['Gimbal', 1, 2]);
 });
 
-// A rig whose drives are separate objects that keep their handlers, as the real client does.
-function drives(doc, extra) {
+// A rig whose operations are separate objects that keep their handlers, as the real client does.
+function operations(doc, extra) {
     const opened = [];
     const api = load({
         el: (tag, attrs, ...children) => ({ tag, attrs: attrs || {}, children }),
         render: () => {},
         fetch: (extra && extra.fetch) || (async () => ({ ok: true, status: 200, json: async () => ({}) })),
         config: { prefix: '/bowire' },
-        bowireOpenDrive: (url, bindings, handlers) => {
+        bowireOpenOperate: (url, bindings, handlers) => {
             const d = { handlers, closed: false, inputs: [], commands: [], take() {}, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {},
                 fly(m) { d.commands.push(['fly', m]); }, pause() { d.commands.push(['pause']); }, resume() { d.commands.push(['resume']); }, abort(m) { d.commands.push(m ? ['abort', m] : ['abort']); } };
             opened.push(d);
@@ -765,7 +765,7 @@ function drives(doc, extra) {
 // #1214: the deck shows its controls at neutral, but no value goes out until
 // one moves: a device could read neutral as the operator taking over its mission.
 test('taking control sends no input until a control moves (#1214)', () => {
-    const { api, opened } = drives();
+    const { api, opened } = operations();
     api.take();
     opened[0].handlers.onOpened({});
     api.renderMain();
@@ -773,24 +773,24 @@ test('taking control sends no input until a control moves (#1214)', () => {
     assert.deepEqual(opened[0].inputs, []);
 });
 
-test('a drive that was let go cannot touch the one opened after it', () => {
-    const { api, s, opened } = drives();
+test('an operation that was let go cannot touch the one opened after it', () => {
+    const { api, s, opened } = operations();
     api.take();
     opened[0].handlers.onOpened({});
     api.release();
     assert.equal(opened[0].closed, true);
-    assert.equal(s.drive, null, 'releasing control forgets the drive at once');
+    assert.equal(s.operation, null, 'releasing control forgets the operation at once');
     api.take();
     opened[1].handlers.onOpened({});
     assert.equal(s.inControl, true);
     opened[0].handlers.onNeutralised('close');
     opened[0].handlers.onDone();
-    assert.equal(s.drive, opened[1]);
+    assert.equal(s.operation, opened[1]);
     assert.equal(s.inControl, true);
 });
 
 test('after a neutral the panel shows what the target got: dead-man elements at their neutral', () => {
-    const { api, s, opened } = drives();
+    const { api, s, opened } = operations();
     api.take();
     opened[0].handlers.onOpened({});
     s.values.thr = 0.7;
@@ -802,7 +802,7 @@ test('after a neutral the panel shows what the target got: dead-man elements at 
 });
 
 
-// #1207 — flying a route: the drive gets the element's route, its guidance
+// #1207 — flying a route: the operation gets the element's route, its guidance
 // and where the position comes from; its progress is kept per element.
 const routeMap = (extra) => element('map', 'kuestenlogik.map', Object.assign({
     waypoints: [{ latitude: 47.05, longitude: 8.31 }, { latitude: 47.06, longitude: 8.32, altitude: 150 }],
@@ -850,8 +850,8 @@ test('a route that cannot be flown says why (#1207)', () => {
     assert.equal(api.routeProblem(map), t('control.route.noWaypoints'));
 });
 
-test("an instrument learns its route's progress from the drive, and pauses, resumes and aborts through it (#1207)", () => {
-    const { api, s, opened } = drives();
+test("an instrument learns its route's progress from the operation, and pauses, resumes and aborts through it (#1207)", () => {
+    const { api, s, opened } = operations();
     s.elements.push(routeMap());
     flyable(s);
     api.take();
@@ -912,7 +912,7 @@ test('a route flown as a mission goes with its mission, without guidance or posi
     assert.equal(flown[0].latitude, undefined);
 
     s.inControl = false; // designing happens released, in prepare
-    s.drive = null;
+    s.operation = null;
     s.designing = true;
     s.designTab = 'route';
     const tree = api.renderMain();
@@ -965,7 +965,7 @@ test('watch shows the deck under a slim bar with take control and back, and noth
 });
 
 test('operating shows the deck under a bar with release only: no back, no picking, no designing (#1209)', () => {
-    const { api, s, opened: drv } = drives();
+    const { api, s, opened: drv } = operations();
     s.loaded = true;
     api.take();
     drv[0].handlers.onOpened({});
@@ -980,8 +980,8 @@ test('operating shows the deck under a bar with release only: no back, no pickin
         assert.equal(find(main, byId(id)), null, id + ' is not shown while in control');
 });
 
-test('releasing control, a dead man or a lost drive land in watch with the reason, never in prepare (#1209)', () => {
-    const { api, s, opened: drv } = drives();
+test('releasing control, a dead man or a lost operation land in watch with the reason, never in prepare (#1209)', () => {
+    const { api, s, opened: drv } = operations();
     s.loaded = true;
 
     api.take();
@@ -1003,7 +1003,7 @@ test('releasing control, a dead man or a lost drive land in watch with the reaso
 });
 
 test('taking control puts every stick and lever at its neutral, latching ones too; steppers and toggles keep their state (#1209)', () => {
-    const { api, s, opened: drv } = drives();
+    const { api, s, opened: drv } = operations();
     s.elements.push(element('zoom', 'stepper'), element('light', 'toggle'));
     s.bindings.push(bind('pan2', 'hold.y', { neutral: -0.5, deadMan: false }), bind('zoom', 'zoom', { min: 0, max: 7, deadMan: false }),
         bind('light', 'light', { min: 0, max: 1, deadMan: false }));
@@ -1021,7 +1021,7 @@ test('taking control puts every stick and lever at its neutral, latching ones to
 
 test('Esc releases control wherever the focus is; released, it does nothing (#1209)', () => {
     const listeners = {};
-    const { api, s, opened: drv } = drives({ addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); } });
+    const { api, s, opened: drv } = operations({ addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); } });
     s.loaded = true;
     api.renderMain();
     const key = (k) => { const ev = { key: k, prevented: false, preventDefault() { ev.prevented = true; } }; (listeners.keydown || []).forEach((fn) => fn(ev)); return ev; };
@@ -1082,7 +1082,7 @@ test('prepare says what is ready, and why taking control is not (#1209)', () => 
 test('operating keeps the screen awake, and lets go of it when control is released (#1209)', async () => {
     const locks = [];
     const navigator = { wakeLock: { request: async (type) => { const l = { type, released: false, release: async () => { l.released = true; } }; locks.push(l); return l; } } };
-    const { api, s, opened: drv } = drives({}, { navigator });
+    const { api, s, opened: drv } = operations({}, { navigator });
 
     api.take();
     drv[0].handlers.onOpened({});
@@ -1127,10 +1127,10 @@ test("the bar names what is open: a preset by its name, not the name field's (#1
 });
 
 // #1210 — a mission the device flies on without the ground link: ending the
-// drive hands it over instead of stopping it. #1214 — aborting it is an
-// intervention: Watch says to take control, and the drive in control aborts it.
+// operation hands it over instead of stopping it. #1214 — aborting it is an
+// intervention: Watch says to take control, and the operation in control aborts it.
 const missionFlown = (extra) => {
-    const { api, s, opened } = drives();
+    const { api, s, opened } = operations();
     s.loaded = true;
     s.elements.push(routeMap({ guidance: undefined, mission: Object.assign({
         abort: { service: 'Mission', method: 'Abort', template: '{"Id":7}' } }, (extra && extra.mission) || {}) }));
@@ -1143,7 +1143,7 @@ const autonomousHintIn = (main) => find(main, byId('bowire-control-autonomous-hi
 const mapRoute = (api, s) => api.instrumentContext(s.elements.find(e => e.id === 'map'), { values: [] }).route;
 
 test('releasing control hands a mission the device flies on to it, and Watch says to take control to abort it (#1210, #1214)', () => {
-    const { api, s } = missionFlown({ mission: { continuesWithoutDrive: true } });
+    const { api, s } = missionFlown({ mission: { continuesWithoutOperator: true } });
 
     api.release();
     const main = api.renderMain();
@@ -1164,8 +1164,8 @@ test('without the capability, releasing control stops the mission as before and 
     assert.equal(autonomousHintIn(api.renderMain()), null);
 });
 
-test('with control taken again, the abort goes over the drive with the element and its mission (#1214)', () => {
-    const { api, s, opened } = missionFlown({ mission: { continuesWithoutDrive: true } });
+test('with control taken again, the abort goes over the operation with the element and its mission (#1214)', () => {
+    const { api, s, opened } = missionFlown({ mission: { continuesWithoutOperator: true } });
     api.release();
     api.take();
     opened[1].handlers.onOpened({});
@@ -1183,7 +1183,7 @@ test('with control taken again, the abort goes over the drive with the element a
 });
 
 test('a refused abort says why, and the mission still flies on (#1214)', () => {
-    const { api, s, opened } = missionFlown({ mission: { continuesWithoutDrive: true } });
+    const { api, s, opened } = missionFlown({ mission: { continuesWithoutOperator: true } });
     api.release();
     api.take();
     opened[1].handlers.onOpened({});
@@ -1196,8 +1196,8 @@ test('a refused abort says why, and the mission still flies on (#1214)', () => {
 });
 
 test('a mission the target reports as flying on after the dead man reads the same (#1210)', () => {
-    const { api, s, opened } = drives();
-    s.elements.push(routeMap({ guidance: undefined, mission: { continuesWithoutDrive: true, abort: { service: 'Mission', method: 'Abort' } } }));
+    const { api, s, opened } = operations();
+    s.elements.push(routeMap({ guidance: undefined, mission: { continuesWithoutOperator: true, abort: { service: 'Mission', method: 'Abort' } } }));
     api.take();
     opened[0].handlers.onOpened({});
     opened[0].handlers.onRoute({ element: 'map', state: 'autonomous', reason: 'dead_man' });

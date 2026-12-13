@@ -12,7 +12,7 @@ import "google/protobuf/timestamp.proto";
 
 // The control panel (#1185): on-screen inputs bound to method calls.
 //
-// The browser never sends to the target itself. It opens one Drive session
+// The browser never sends to the target itself. It opens one Operate session
 // and streams input values and a heartbeat; the server fills each binding's
 // request template and sends it through the invocation pipeline, with the
 // same rights, audit and errors as any channel send. The dead man lives on
@@ -89,11 +89,11 @@ service Control {
     };
   }
 
-  // One drive session. The first client message is open; the server answers
+  // One operation session. The first client message is open; the server answers
   // opened, then sent / rejected per input, neutralised when it sends neutral
-  // values, and done last. HTTP form: a WebSocket at /api/v1/control/drive
+  // values, and done last. HTTP form: a WebSocket at /api/v1/control/operate
   // carrying these messages as JSON.
-  rpc Drive(stream DriveClientMessage) returns (stream DriveServerMessage);
+  rpc Operate(stream OperateClientMessage) returns (stream OperateServerMessage);
 }
 
 // One input bound to one method call.
@@ -176,9 +176,9 @@ message ControlMission {
   repeated string stopped_states = 12;
   // #1210: the device flies the mission on when the ground link goes. A
   // capability of the device, declared by its plugin. Set, the dead man and a
-  // closed or lost drive leave the mission running (DriveRoute "autonomous")
+  // closed or lost operation leave the mission running (OperateRoute "autonomous")
   // and only an abort stops it; unset, they abort it.
-  bool continues_without_drive = 13;
+  bool continues_without_operator = 13;
 }
 
 message ControlMissionCall {
@@ -369,22 +369,22 @@ message ControlDefault {
   string preset = 2;
 }
 
-message DriveClientMessage {
+message OperateClientMessage {
   oneof kind {
-    DriveOpen open = 1;
-    DriveInput input = 2;
-    DriveHeartbeat heartbeat = 3;
-    DriveTake take = 4;
-    DriveRelease release = 5;
-    DriveClose close = 6;
-    DriveFly fly = 7;
-    DrivePause pause = 8;
-    DriveResume resume = 9;
-    DriveAbort abort = 10;
+    OperateOpen open = 1;
+    OperateInput input = 2;
+    OperateHeartbeat heartbeat = 3;
+    OperateTake take = 4;
+    OperateRelease release = 5;
+    OperateClose close = 6;
+    OperateFly fly = 7;
+    OperatePause pause = 8;
+    OperateResume resume = 9;
+    OperateAbort abort = 10;
   }
 }
 
-message DriveOpen {
+message OperateOpen {
   // The target server, as the workbench's invocations name it.
   string server_url = 1;
   repeated ControlBinding bindings = 2;
@@ -392,26 +392,26 @@ message DriveOpen {
   string protocol = 3;
 }
 
-message DriveInput {
+message OperateInput {
   string binding_id = 1;
   // The value in the binding's range; the server clamps it.
   double value = 2;
 }
 
-message DriveHeartbeat {}
+message OperateHeartbeat {}
 
 // Start sending; also needed again after the dead man has fired.
-message DriveTake {}
+message OperateTake {}
 
 // The user let go: neutral on every dead-man binding.
-message DriveRelease {}
+message OperateRelease {}
 
-message DriveClose {}
+message OperateClose {}
 
 // Fly an element's route with its guidance (#1207); needs control taken.
 // The server follows the vehicle on the element's position feeds and moves
-// the guidance's inputs, as the panel would; progress comes as DriveRoute.
-message DriveFly {
+// the guidance's inputs, as the panel would; progress comes as OperateRoute.
+message OperateFly {
   // The element whose route it flies.
   string element = 1;
   repeated ControlWaypoint waypoints = 2;
@@ -428,44 +428,44 @@ message DriveFly {
 
 // Hold the route: neutral on the guidance's inputs, the active waypoint kept.
 // A mission is not held: it flies on.
-message DrivePause {}
+message OperatePause {}
 
 // Fly on from the active waypoint.
-message DriveResume {}
+message OperateResume {}
 
 // Stop the route: neutral on the guidance's inputs, or the mission's abort.
-// #1214: with no route flown in this drive, element and mission name a
-// mission the device flies on its own (DriveRoute "autonomous"); in control,
-// the drive calls that mission's abort and reports the route stopped, or the
+// #1214: with no route flown in this operation, element and mission name a
+// mission the device flies on its own (OperateRoute "autonomous"); in control,
+// the operation calls that mission's abort and reports the route stopped, or the
 // target's refusal with the mission flying on.
-message DriveAbort {
+message OperateAbort {
   string element = 1;
   ControlMission mission = 2;
 }
 
-message DriveServerMessage {
+message OperateServerMessage {
   oneof kind {
-    DriveOpened opened = 1;
-    DriveSent sent = 2;
-    DriveRejected rejected = 3;
-    DriveNeutralised neutralised = 4;
-    DriveDone done = 5;
-    DriveRoute route = 6;
+    OperateOpened opened = 1;
+    OperateSent sent = 2;
+    OperateRejected rejected = 3;
+    OperateNeutralised neutralised = 4;
+    OperateDone done = 5;
+    OperateRoute route = 6;
   }
 }
 
-message DriveOpened {
+message OperateOpened {
   int32 dead_man_ms = 1;
   int32 heartbeat_ms = 2;
   int32 send_interval_ms = 3;
 }
 
-message DriveSent {
+message OperateSent {
   string binding_id = 1;
   int64 sequence = 2;
 }
 
-message DriveRejected {
+message OperateRejected {
   string binding_id = 1;
   // The InvokeStatus name, e.g. INVALID_INPUT or REFUSED.
   string code = 2;
@@ -473,16 +473,16 @@ message DriveRejected {
   string message = 4;
 }
 
-message DriveNeutralised {
+message OperateNeutralised {
   // release, dead_man, close, stream_lost or shutdown.
   string cause = 1;
 }
 
-message DriveDone {}
+message OperateDone {}
 
 // How a route is flown (#1207): sent when its state or active waypoint
-// changes, and while flying at the drive's progress interval.
-message DriveRoute {
+// changes, and while flying at the operation's progress interval.
+message OperateRoute {
   string element = 1;
   // flying, paused, done, stopped, lost, refused, or (#1210) autonomous.
   string state = 2;
@@ -494,7 +494,7 @@ message DriveRoute {
   // (dead_man, close, stream_lost, shutdown), no position for a while (lost),
   // a mission's stopped state, or what makes the route unflyable. #1210:
   // "autonomous" hands a mission the device flies on to its own status feed;
-  // the reason is what ended the drive's part.
+  // the reason is what ended the operation's part.
   string reason = 5;
 }
 

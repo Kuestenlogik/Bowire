@@ -7,7 +7,7 @@ using Kuestenlogik.Bowire.Invocation;
 namespace Kuestenlogik.Bowire.Control;
 
 /// <summary>
-/// #1207 — one route being flown in a drive session. Every position fix gives
+/// #1207 — one route being flown in an operation session. Every position fix gives
 /// guidance a step, and the step's command goes onto the guided bindings as
 /// the panel's sticks would put it. The flight ends done at the last waypoint,
 /// stopped (abort, the panel taking over, or the session neutralising), or
@@ -27,7 +27,7 @@ internal sealed class RouteFlight : IRouteRun
     private readonly Func<string, double, Task> _guide;
     private readonly TimeProvider _time;
     private readonly ControlOptions _options;
-    private readonly Action<DriveServerMessage> _emit;
+    private readonly Action<OperateServerMessage> _emit;
     private readonly CancellationTokenSource _cts = new();
     private readonly HashSet<string> _bindingIds;
     private ITimer? _lost;
@@ -38,7 +38,7 @@ internal sealed class RouteFlight : IRouteRun
     private DateTimeOffset _reportedAt;
 
     public RouteFlight(string element, RouteGuidance guidance, IReadOnlyList<GuidedAxis> axes, RoutePosition position,
-        Func<string, double, Task> guide, TimeProvider time, ControlOptions options, Action<DriveServerMessage> emit)
+        Func<string, double, Task> guide, TimeProvider time, ControlOptions options, Action<OperateServerMessage> emit)
     {
         _element = element;
         _guidance = guidance;
@@ -174,9 +174,9 @@ internal sealed class RouteFlight : IRouteRun
         if (!force && _guidance.Active == _reportedActive && now - _reportedAt < TimeSpan.FromMilliseconds(_options.RouteProgressMs)) return;
         _reportedActive = _guidance.Active;
         _reportedAt = now;
-        _emit(new DriveServerMessage
+        _emit(new OperateServerMessage
         {
-            Route = new DriveRoute { Element = _element, State = _state, Active = _guidance.Active, DistanceM = _guidance.DistanceM, Reason = _reason },
+            Route = new OperateRoute { Element = _element, State = _state, Active = _guidance.Active, DistanceM = _guidance.DistanceM, Reason = _reason },
         });
     }
 

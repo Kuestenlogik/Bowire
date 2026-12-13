@@ -102,9 +102,9 @@ public sealed record BowireControlMission
 
     /// <summary>
     /// #1210: the device flies the mission on when the ground link goes, a capability its plugin declares.
-    /// Then the dead man and a closed drive leave it running; only an abort stops it.
+    /// Then the dead man and a closed operation leave it running; only an abort stops it.
     /// </summary>
-    public bool ContinuesWithoutDrive { get; init; }
+    public bool ContinuesWithoutOperator { get; init; }
 }
 
 /// <summary>#1208: one call of a mission.</summary>

@@ -3,7 +3,7 @@
 
 // #1185 — the control panel's input math. Stitched into the workbench bundle
 // like every *.wwwroot.js.*.js resource; plain function declarations so the
-// rail and the drive client reach them through the shared scope.
+// rail and the operation client reach them through the shared scope.
 
 /**
  * Zero inside |value| <= zone; outside, the rest is stretched back onto the

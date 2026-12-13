@@ -3817,7 +3817,7 @@
             highlightByPath: highlightByPath,
             clearHighlight: clearHighlight,
             // #238 — the trajectory toggle, on the same surface as the
-            // hover-sync. The JSON viewer does not drive it today; a
+            // hover-sync. The JSON viewer does not operation it today; a
             // browser check does, and it is the only way to ask a
             // mounted widget what geometry it actually handed MapLibre
             // without reaching into the source's private state.

@@ -18,14 +18,14 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Kuestenlogik.Bowire.Control;
 
 /// <summary>
-/// The WebSocket form of <c>bowire.control.v1.Control/Drive</c>: one JSON text
+/// The WebSocket form of <c>bowire.control.v1.Control/Operate</c>: one JSON text
 /// frame per message, as the gRPC stream carries them. A failure ends with the
 /// <c>google.rpc.Status</c> as the last text frame and close code 4000 + the
 /// gRPC status code, as the call channel's socket does.
 /// </summary>
-internal static class DriveSocket
+internal static class OperateSocket
 {
-    internal const string RouteSuffix = "/api/v1/control/drive";
+    internal const string RouteSuffix = "/api/v1/control/operate";
     private const int MaxCloseReasonBytes = 123;
 
     private static readonly JsonParser s_parser = new(JsonParser.Settings.Default.WithIgnoreUnknownFields(true));
@@ -50,11 +50,11 @@ internal static class DriveSocket
 
         var options = context.RequestServices.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
         // As for the call channel: a browser lets any page open a WebSocket to
-        // this host, and a drive moves real hardware.
+        // this host, and an operation moves real hardware.
         if (!ChannelSocket.OriginAllowed(context.Request, options))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            await context.Response.WriteAsync("This origin may not drive through this Bowire. Allow it with Bowire:AllowedChannelOrigins.", context.RequestAborted)
+            await context.Response.WriteAsync("This origin may not operation through this Bowire. Allow it with Bowire:AllowedChannelOrigins.", context.RequestAborted)
                 .ConfigureAwait(false);
             return;
         }
@@ -64,11 +64,11 @@ internal static class DriveSocket
         var services = context.RequestServices;
         var socket = await context.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
         var run = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
-        var inbox = Channel.CreateUnbounded<DriveClientMessage>(new UnboundedChannelOptions { SingleWriter = true, SingleReader = true });
+        var inbox = Channel.CreateUnbounded<OperateClientMessage>(new UnboundedChannelOptions { SingleWriter = true, SingleReader = true });
         var receive = ReceiveAsync(socket, inbox.Writer, run);
         try
         {
-            async Task Write(DriveServerMessage message)
+            async Task Write(OperateServerMessage message)
             {
                 var bytes = Encoding.UTF8.GetBytes(JsonFormatter.Default.Format(message));
                 await socket.SendAsync(bytes, WebSocketMessageType.Text, endOfMessage: true, run.Token).ConfigureAwait(false);
@@ -78,8 +78,8 @@ internal static class DriveSocket
             var reason = "";
             try
             {
-                await DriveRpc.RunAsync(inbox.Reader.ReadAllAsync(CancellationToken.None), Write, pipeline, defaultServerUrl,
-                    services.GetRequiredService<DriveSessions>(), services.GetRequiredService<ControlOptions>(),
+                await OperateRpc.RunAsync(inbox.Reader.ReadAllAsync(CancellationToken.None), Write, pipeline, defaultServerUrl,
+                    services.GetRequiredService<OperateSessions>(), services.GetRequiredService<ControlOptions>(),
                     services.GetService<TimeProvider>() ?? TimeProvider.System, CancellationToken.None).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is BowireInvocationException or RpcException)
@@ -130,10 +130,10 @@ internal static class DriveSocket
 
     /// <summary>
     /// Reads frames into the inbox. The inbox ends when the client closes or
-    /// the connection drops — the drive reads that end as a lost panel unless
+    /// the connection drops — the operation reads that end as a lost panel unless
     /// a close message came first.
     /// </summary>
-    private static async Task ReceiveAsync(WebSocket socket, ChannelWriter<DriveClientMessage> inbox, CancellationTokenSource run)
+    private static async Task ReceiveAsync(WebSocket socket, ChannelWriter<OperateClientMessage> inbox, CancellationTokenSource run)
     {
         var buffer = new byte[16 * 1024];
         using var message = new MemoryStream();
@@ -157,12 +157,12 @@ internal static class DriveSocket
                 if (!result.EndOfMessage) continue;
                 try
                 {
-                    inbox.TryWrite(s_parser.Parse<DriveClientMessage>(Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length)));
+                    inbox.TryWrite(s_parser.Parse<OperateClientMessage>(Encoding.UTF8.GetString(message.GetBuffer(), 0, (int)message.Length)));
                 }
                 catch (Exception ex) when (ex is InvalidProtocolBufferException or InvalidJsonException)
                 {
                     inbox.TryComplete(new BowireInvocationException(BowireInvocationFailure.InvalidInput,
-                        "A drive message is not valid JSON for bowire.control.v1.DriveClientMessage: " + ex.Message, inner: ex));
+                        "An operation message is not valid JSON for bowire.control.v1.OperateClientMessage: " + ex.Message, inner: ex));
                     return;
                 }
                 finally
@@ -193,15 +193,15 @@ internal static class DriveSocket
     }
 }
 
-/// <summary>Puts <c>UseWebSockets</c> in front of the drive route only, as core does for the call channel.</summary>
-internal sealed class DriveWebSocketsStartupFilter : IStartupFilter
+/// <summary>Puts <c>UseWebSockets</c> in front of the operation route only, as core does for the call channel.</summary>
+internal sealed class OperateWebSocketsStartupFilter : IStartupFilter
 {
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next)
         => app =>
         {
             app.UseWhen(
-                context => context.Request.Path.Value?.EndsWith(DriveSocket.RouteSuffix, StringComparison.Ordinal) == true,
-                drive => drive.UseWebSockets());
+                context => context.Request.Path.Value?.EndsWith(OperateSocket.RouteSuffix, StringComparison.Ordinal) == true,
+                operation => operation.UseWebSockets());
             next(app);
         };
 }

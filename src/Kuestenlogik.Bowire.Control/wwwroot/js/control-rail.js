@@ -38,7 +38,7 @@ var bowireControl = {
     gamepad: [],
     pad: { index: null, frame: 0, seen: false, last: {}, down: {}, held: {}, base: {}, gate: {}, hadControl: false },
     serverUrl: '',
-    drive: null,
+    operation: null,
     inControl: false,
     // #1207 — per element, how its flown route goes: {state, active, distanceM, reason}.
     routes: {},
@@ -135,7 +135,7 @@ function bowireControlWake(on) {
 /** Esc releases control wherever the focus is: stopping comes before anything else the key does. */
 function bowireControlKey(ev) {
     var s = bowireControl;
-    if (ev.key !== 'Escape' || !(s.inControl || s.drive)) return;
+    if (ev.key !== 'Escape' || !(s.inControl || s.operation)) return;
     ev.preventDefault();
     bowireControlRelease();
 }
@@ -421,8 +421,8 @@ async function bowireControlSetDefault(on) {
 
 function bowireControlTake() {
     var s = bowireControl;
-    if (s.drive) {
-        s.drive.take();
+    if (s.operation) {
+        s.operation.take();
         s.note = '';
         bowireControlTaken();
         render();
@@ -435,14 +435,14 @@ function bowireControlTake() {
     s.opening = true;
     s.error = '';
     s.note = '';
-    // A drive that was let go still reports its end: only the drive in use may change the panel.
-    var drive = null;
-    function mine() { return s.drive === drive; }
-    drive = bowireOpenDrive(s.serverUrl || (typeof serverUrls !== 'undefined' && serverUrls[0]) || '', s.bindings, {
+    // An operation that was let go still reports its end: only the operation in use may change the panel.
+    var operation = null;
+    function mine() { return s.operation === operation; }
+    operation = bowireOpenOperate(s.serverUrl || (typeof serverUrls !== 'undefined' && serverUrls[0]) || '', s.bindings, {
         onOpened: function () {
             if (!mine()) return;
             s.opening = false;
-            drive.take();
+            operation.take();
             bowireControlTaken();
             render();
         },
@@ -476,13 +476,13 @@ function bowireControlTake() {
         onError: function (e) { if (mine()) bowireControlEnded(e && e.message ? e.message : String(e)); },
         onLost: function () { if (mine()) bowireControlEnded(t('control.lost')); },
     }, { protocol: s.protocol });
-    s.drive = drive;
+    s.operation = operation;
 }
 
 function bowireControlEnded(error) {
     var s = bowireControl;
     if (typeof bowireControlRoutesEnded === 'function') bowireControlRoutesEnded();
-    s.drive = null;
+    s.operation = null;
     s.inControl = false;
     s.opening = false;
     s.held = {};
@@ -491,12 +491,12 @@ function bowireControlEnded(error) {
     render();
 }
 
-/** Close the drive and forget it at once: taking control again opens a new one, never the closing one. */
+/** Close the operation and forget it at once: taking control again opens a new one, never the closing one. */
 function bowireControlRelease() {
     var s = bowireControl;
-    if (s.drive) s.drive.close();
+    if (s.operation) s.operation.close();
     if (typeof bowireControlRoutesEnded === 'function') bowireControlRoutesEnded();
-    s.drive = null;
+    s.operation = null;
     s.inControl = false;
     s.opening = false;
     s.held = {};
@@ -597,17 +597,17 @@ function renderControlMain() {
 
     var toolbar = el('div', { className: 'bowire-control-toolbar' }, [
         el('label', {}, [t('control.connection'), el('input', {
-            type: 'text', value: s.serverUrl, className: 'bowire-settings-input bowire-control-server', disabled: s.drive ? 'disabled' : null,
+            type: 'text', value: s.serverUrl, className: 'bowire-settings-input bowire-control-server', disabled: s.operation ? 'disabled' : null,
             onChange: function (ev) { s.serverUrl = ev.target.value; },
         })]),
         el('label', {}, [t('control.preset'), el('select', {
             className: 'bowire-settings-select bowire-control-preset',
-            disabled: s.drive ? 'disabled' : null,
+            disabled: s.operation ? 'disabled' : null,
             onChange: function (ev) { bowireControlPick(ev.target.value).then(render); },
         }, options)]),
         el('button', {
             id: 'bowire-control-design', type: 'button', className: 'bowire-settings-action-btn' + (s.designing ? ' bowire-control-designing' : ''),
-            'aria-pressed': s.designing ? 'true' : 'false', disabled: s.drive ? 'disabled' : null, title: t('control.designHint'),
+            'aria-pressed': s.designing ? 'true' : 'false', disabled: s.operation ? 'disabled' : null, title: t('control.designHint'),
             onClick: function () { s.designing = !s.designing; render(); },
         }, s.designing ? t('control.designDone') : t('control.design')),
         el('button', { id: 'bowire-control-watch', type: 'button', className: 'bowire-settings-action-btn', title: t('control.watchHint'),
@@ -649,7 +649,7 @@ function bowireControlRenderDesignPanel() {
                 onClick: function () { bowireControlRename(); } }, t('control.rename', { from: s.cockpit }))
             : null,
         s.cockpit
-            ? el('button', { id: 'bowire-control-delete', type: 'button', className: 'bowire-settings-action-btn', disabled: s.drive ? 'disabled' : null,
+            ? el('button', { id: 'bowire-control-delete', type: 'button', className: 'bowire-settings-action-btn', disabled: s.operation ? 'disabled' : null,
                 onClick: function () { bowireControlDelete(); } }, t('control.delete'))
             : null,
         el('label', { className: 'bowire-control-default', title: t('control.defaultHint') }, [el('input', {

@@ -22,7 +22,7 @@ function bowireControlShowsFeeds(kind) {
     return bowireControlIsDisplay(kind) || bowireControlIsInstrument(kind);
 }
 
-/** The protocol an address names by its scheme, as the drive takes it: '' for http(s) and ws(s). */
+/** The protocol an address names by its scheme, as the operation takes it: '' for http(s) and ws(s). */
 function bowireControlProtocolOf(url) {
     var end = String(url || '').indexOf('://');
     if (end <= 0) return '';
@@ -395,8 +395,8 @@ function bowireControlRenderFeeds() {
 function bowireControlLeaveRail() {
     var s = bowireControl;
     bowireControlStopFeeds();
-    if (s.drive) s.drive.close();
-    s.drive = null;
+    if (s.operation) s.operation.close();
+    s.operation = null;
     s.inControl = false;
     s.opening = false;
     s.held = {};
