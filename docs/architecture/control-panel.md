@@ -88,7 +88,20 @@ A neutral the target did not take stays owed and is sent again by the next cause
 
 Every cause other than `release` releases control. The session then ignores input until the panel takes control again, so a tab that comes back from the background does not resume flying on its own. A binding without `deadMan` keeps its last value: a zoom does not reset because a tab was lost.
 
-One target is driven by one session. A target is the server URL plus service, method and the value of the template's key field; a second session that binds a target already driven is refused with `FAILED_PRECONDITION`, reason `CONTROL_TARGET_BUSY`.
+### One operator per target
+
+A session claims its targets when it takes control and frees them when control ends (any cause but `release`) or the session closes; opening a session claims nothing, so a second panel can prepare and watch freely. A target is the server URL plus service, method and the value of the template's key field: a pilot on axes 0–3 and a payload operator on axes 4–6 share one vehicle, a zoom both bind collides.
+
+`Bowire:Control:TakePolicy` says what a take on a target another session of this host holds gets:
+
+| Value | A take on a held target |
+|---|---|
+| `OnePerTarget` (default) | Refused with `take_refused`, naming the target. Other targets stay free. |
+| `Shared` | Taken: any number of sessions steer the same target. |
+
+An unknown value is refused at start, naming the key and the allowed values.
+
+This is no lock at the target: a pub/sub target takes inputs from anyone allowed to publish. It keeps the sessions of one Bowire host from steering a target against each other; a lock at the target would be a plugin capability (a control lease).
 
 ### A game controller
 

@@ -411,9 +411,14 @@ public sealed class BowireControlServiceContribution : IBowireServiceContributio
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddGrpc().AddJsonTranscoding();
-        services.TryAddSingleton(sp => (sp.GetService<IConfiguration>()?.GetSection(ControlOptions.Section).Get<ControlOptions>()
-            ?? new ControlOptions()).Validate());
-        services.TryAddSingleton<OperateSessions>();
+        services.TryAddSingleton(sp =>
+        {
+            var section = sp.GetService<IConfiguration>()?.GetSection(ControlOptions.Section);
+            // #1211: read by name first, so an unknown policy is refused naming the key and the values.
+            var policy = ControlOptions.ParseTakePolicy(section?["TakePolicy"]);
+            return ((section?.Get<ControlOptions>() ?? new ControlOptions()) with { TakePolicy = policy }).Validate();
+        });
+        services.TryAddSingleton(sp => new OperateSessions(sp.GetRequiredService<ControlOptions>().TakePolicy));
         services.AddHostedService(sp => sp.GetRequiredService<OperateSessions>());
         services.AddTransient<IStartupFilter, OperateWebSocketsStartupFilter>();
     }

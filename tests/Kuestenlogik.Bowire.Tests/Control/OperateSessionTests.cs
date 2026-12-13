@@ -84,6 +84,9 @@ public sealed class OperateSessionTests
         /// <summary>When set, each send waits for the task it returns.</summary>
         public Func<Task>? Send { get; set; }
 
+        /// <summary>#1211: the host's claims, shared by every session of this rig.</summary>
+        public OperateSessions Claims { get; init; } = new();
+
         public OperateSession Session(params BowireControlBinding[] bindings) => new(
             bindings, "http://twin",
             (service, method, _) =>
@@ -91,7 +94,17 @@ public sealed class OperateSessionTests
                 Opened++;
                 return Task.FromResult<IBowireChannel>(new FakeChannel(method, Log, json => Refuse(json), method == ThrowOnDispose, () => Send?.Invoke()));
             },
-            s_options, Time, m => { lock (Emitted) Emitted.Add(m); });
+            s_options, Time, m => { lock (Emitted) Emitted.Add(m); }, Claims);
+
+        /// <summary>A session whose messages go to their own list, sharing this rig's claims and log.</summary>
+        public (OperateSession Session, List<OperateServerMessage> Emitted) Other(params BowireControlBinding[] bindings)
+        {
+            var emitted = new List<OperateServerMessage>();
+            var session = new OperateSession(bindings, "http://twin",
+                (service, method, _) => Task.FromResult<IBowireChannel>(new FakeChannel(method, Log, json => Refuse(json))),
+                s_options, Time, m => { lock (emitted) emitted.Add(m); }, Claims);
+            return (session, emitted);
+        }
 
         /// <summary>The values sent to one axis, in order.</summary>
         public List<double> Values(int index) => [.. Log
@@ -570,6 +583,106 @@ public sealed class OperateSessionTests
 
         Assert.Equal([0], rig.Values(0));
         Assert.Equal([0, 0.1], rig.Values(1));
+    }
+
+    private static List<OperateServerMessage.KindOneofCase> KindsOf(List<OperateServerMessage> emitted)
+    {
+        lock (emitted) return [.. emitted.Select(m => m.KindCase)];
+    }
+
+    // #1211: one operator per target on a host. The claim comes with control, not with opening.
+    [Fact]
+    public async Task Take_AnAxisAnotherSessionOperates_IsRefused_UntilTheDeadManFreesIt()
+    {
+        var rig = new Rig();
+        await using var first = rig.Session(Axis("roll", 0));
+        var (second, emitted) = rig.Other(Axis("roll", 0));
+        await using var _ = second;
+        await first.OpenAsync(TestContext.Current.CancellationToken);
+        await second.OpenAsync(TestContext.Current.CancellationToken);
+
+        await first.TakeAsync(Says(BowireReachabilityState.Reachable));
+        await second.TakeAsync(Says(BowireReachabilityState.Reachable));
+        OperateServerMessage refused;
+        lock (emitted) refused = Assert.Single(emitted, m => m.KindCase == OperateServerMessage.KindOneofCase.TakeRefused);
+        Assert.Contains("Another session", refused.TakeRefused.Reason, StringComparison.Ordinal);
+
+        rig.Time.Advance(TimeSpan.FromMilliseconds(251));        // the first panel went quiet
+        await first.Idle();
+        await second.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        Assert.Contains(OperateServerMessage.KindOneofCase.Taken, KindsOf(emitted));
+    }
+
+    [Fact]
+    public async Task Take_AfterTheOperatingSessionClosed_IsTaken()
+    {
+        var rig = new Rig();
+        var first = rig.Session(Axis("roll", 0));
+        var (second, emitted) = rig.Other(Axis("roll", 0));
+        await using var _ = second;
+        await first.OpenAsync(TestContext.Current.CancellationToken);
+        await second.OpenAsync(TestContext.Current.CancellationToken);
+        await first.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        await first.DisposeAsync();
+        await second.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        Assert.Equal([OperateServerMessage.KindOneofCase.Taken], KindsOf(emitted));
+    }
+
+    [Fact]
+    public async Task Opening_ClaimsNothing_AndDisjointAxesAreTakenSideBySide()
+    {
+        var rig = new Rig();
+        await using var pilot = rig.Session(Axis("roll", 0));
+        var (payload, emitted) = rig.Other(Axis("pan", 4));
+        await using var _ = payload;
+        var (watcher, _) = rig.Other(Axis("roll", 0));
+        await using var __ = watcher;
+        await watcher.OpenAsync(TestContext.Current.CancellationToken);  // opened, never taken: no claim
+        await pilot.OpenAsync(TestContext.Current.CancellationToken);
+        await payload.OpenAsync(TestContext.Current.CancellationToken);
+
+        await pilot.TakeAsync(Says(BowireReachabilityState.Reachable));
+        await payload.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        Assert.Contains(OperateServerMessage.KindOneofCase.Taken, Kinds(rig));
+        Assert.Equal([OperateServerMessage.KindOneofCase.Taken], KindsOf(emitted));
+    }
+
+    [Fact]
+    public async Task Take_UnderTheSharedPolicy_TheSameAxisIsTakenByBoth()
+    {
+        var rig = new Rig { Claims = new OperateSessions(ControlTakePolicy.Shared) };
+        await using var first = rig.Session(Axis("roll", 0));
+        var (second, emitted) = rig.Other(Axis("roll", 0));
+        await using var _ = second;
+        await first.OpenAsync(TestContext.Current.CancellationToken);
+        await second.OpenAsync(TestContext.Current.CancellationToken);
+
+        await first.TakeAsync(Says(BowireReachabilityState.Reachable));
+        await second.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        Assert.Equal([OperateServerMessage.KindOneofCase.Taken], KindsOf(emitted));
+    }
+
+    [Theory]
+    [InlineData("OnePerTarget", ControlTakePolicy.OnePerTarget)]
+    [InlineData("shared", ControlTakePolicy.Shared)]
+    [InlineData(null, ControlTakePolicy.OnePerTarget)]
+    public void Options_TakePolicy_IsReadByName(string? value, ControlTakePolicy expected)
+        => Assert.Equal(expected, ControlOptions.ParseTakePolicy(value));
+
+    [Theory]
+    [InlineData("Exclusive")]
+    [InlineData("1")]
+    public void Options_AnUnknownTakePolicy_IsRefusedNamingTheKeyAndTheValues(string value)
+    {
+        var ex = Assert.Throws<ArgumentException>(() => ControlOptions.ParseTakePolicy(value));
+        Assert.Contains("Bowire:Control:TakePolicy", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("OnePerTarget", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("Shared", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

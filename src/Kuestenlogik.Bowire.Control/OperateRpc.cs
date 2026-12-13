@@ -50,27 +50,23 @@ internal static class OperateRpc
                 [.. open.Bindings.Select(ControlRpc.FromMessage)], serverUrl,
                 async (service, method, token) => new OpenedChannel(await pipeline.OpenChannelAsync(
                     new BowireInvocation(serverUrl, protocol, service, method, [], null), token).ConfigureAwait(false)),
-                options, time, m => outbox.Writer.TryWrite(m));
+                options, time, m => outbox.Writer.TryWrite(m), sessions);
             // #1208/#1214: a mission's calls, through the pipeline as an invoke goes.
             Task Invoke(string service, string method, string json, CancellationToken token) => pipeline.InvokeAsync(
                 new BowireInvocation(serverUrl, protocol, service, method, [string.IsNullOrWhiteSpace(json) ? "{}" : json], null), token);
             // #1215: whether the target and the bound services are there, for take and the panel's warning.
             string[] services = [.. open.Bindings.Select(b => b.Service).Where(s => s.Length > 0).Distinct(StringComparer.Ordinal)];
             using var following = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            var claimed = false;
+            var joined = false;
             var finished = false;
             try
             {
                 session.Validate();
                 if (sessions.Stopping)
                     throw ControlStatus.Error(Code.Unavailable, "CONTROL_SHUTTING_DOWN", "Bowire is stopping; no operation starts now.");
-                if (sessions.TryClaim(session) is { } busy)
-                {
-                    throw ControlStatus.Error(Code.FailedPrecondition, "CONTROL_TARGET_BUSY",
-                        "Another control panel is driving this target. Close it first.",
-                        ("target", busy.Replace('\u001f', ' ')));
-                }
-                claimed = true;
+                // #1211: opening claims nothing; the targets are claimed with control, at take.
+                sessions.Join(session);
+                joined = true;
                 await session.OpenAsync(ct).ConfigureAwait(false);
                 outbox.Writer.TryWrite(new OperateServerMessage
                 {
@@ -142,7 +138,7 @@ internal static class OperateRpc
                 finally
                 {
                     // Whatever closing did, the targets are free and the writer ends.
-                    if (claimed) sessions.Release(session);
+                    if (joined) sessions.Leave(session);
                     // Done only for a session that ended as asked; a failure ends with its status instead.
                     if (finished) outbox.Writer.TryWrite(new OperateServerMessage { Done = new OperateDone() });
                     outbox.Writer.TryComplete();

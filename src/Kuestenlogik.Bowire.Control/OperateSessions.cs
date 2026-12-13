@@ -6,44 +6,78 @@ using Microsoft.Extensions.Hosting;
 namespace Kuestenlogik.Bowire.Control;
 
 /// <summary>
-/// The live operation sessions of this host. One session per target: a second
-/// panel that binds an axis another panel drives is refused, so two tabs
-/// never fight over it. On host shutdown every session sends its neutral
-/// values before the server stops.
+/// The live operation sessions of this host. #1211: a session claims its
+/// targets when it takes control and frees them when control ends; under
+/// <see cref="ControlTakePolicy.OnePerTarget"/> a take on a target another
+/// session holds is refused. On host shutdown every session sends its
+/// neutral values before the server stops.
 /// </summary>
-internal sealed class OperateSessions : IHostedLifecycleService
+/// <remarks>
+/// This is no lock at the target: a pub/sub target takes inputs from anyone
+/// allowed to publish. It keeps the sessions of this host from steering one
+/// target against each other.
+/// </remarks>
+internal sealed class OperateSessions(ControlTakePolicy policy = ControlTakePolicy.OnePerTarget) : IHostedLifecycleService
 {
     private readonly Lock _lock = new();
-    private readonly Dictionary<string, OperateSession> _owners = new(StringComparer.Ordinal);
+    private readonly Dictionary<OperateSession, IReadOnlyList<string>> _claims = [];
     private readonly HashSet<OperateSession> _live = [];
+
     /// <summary>True once the host stops: the shutdown neutral is final, no operation starts again.</summary>
     public bool Stopping { get; private set; }
 
+    /// <summary>What a take on a target another session holds gets.</summary>
+    public ControlTakePolicy Policy => policy;
+
+    /// <summary>A session that is open: it gets the shutdown neutral.</summary>
+    public void Join(OperateSession session)
+    {
+        lock (_lock) _live.Add(session);
+    }
+
+    /// <summary>A session that ended: no shutdown neutral, no claims.</summary>
+    public void Leave(OperateSession session)
+    {
+        lock (_lock)
+        {
+            _live.Remove(session);
+            _claims.Remove(session);
+        }
+    }
+
     /// <summary>Claims every target of <paramref name="session"/>, or none.</summary>
-    /// <returns>Null when claimed; otherwise the first target another session drives.</returns>
+    /// <returns>Null when claimed; otherwise why the take is refused.</returns>
     public string? TryClaim(OperateSession session)
     {
         var targets = session.Targets();
         lock (_lock)
         {
-            foreach (var target in targets)
+            if (policy == ControlTakePolicy.OnePerTarget)
             {
-                if (_owners.TryGetValue(target, out var owner) && !ReferenceEquals(owner, session)) return target;
+                foreach (var (other, held) in _claims)
+                {
+                    if (ReferenceEquals(other, session)) continue;
+                    var shared = held.Intersect(targets, StringComparer.Ordinal).FirstOrDefault();
+                    if (shared is not null)
+                        return $"Another session on this host operates {Describe(shared)}. Take control there, or wait until it releases.";
+                }
             }
-            foreach (var target in targets) _owners[target] = session;
-            _live.Add(session);
+            _claims[session] = targets;
             return null;
         }
     }
 
+    /// <summary>Frees the targets of <paramref name="session"/>: its control ended.</summary>
     public void Release(OperateSession session)
     {
-        lock (_lock)
-        {
-            foreach (var key in _owners.Where(o => ReferenceEquals(o.Value, session)).Select(o => o.Key).ToList())
-                _owners.Remove(key);
-            _live.Remove(session);
-        }
+        lock (_lock) _claims.Remove(session);
+    }
+
+    /// <summary>A target key as people read it: service, method and the key value, without the server.</summary>
+    private static string Describe(string target)
+    {
+        var parts = target.Split('\u001f');
+        return string.Join(' ', parts.Skip(1).Where(p => p.Length > 0));
     }
 
     /// <summary>Runs before the server stops: every live session sends neutral.</summary>

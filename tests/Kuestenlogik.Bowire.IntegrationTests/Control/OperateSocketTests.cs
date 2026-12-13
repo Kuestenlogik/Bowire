@@ -493,19 +493,20 @@ public sealed class OperateSocketTests
     }
 
     [Fact]
-    public async Task Operate_ASecondSessionOnTheSameTarget_IsRefusedAsBusy_AndTheFirstKeepsDriving()
+    public async Task Operate_ASecondSessionOnTheSameTarget_OpensToWatch_ItsTakeIsRefused_AndTheFirstKeepsDriving()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder));
         using var first = await Flying(host, 0.5);
 
+        // #1211: opening claims nothing; the take is what another session's control refuses.
         using var second = await Connect(host);
         await Send(second, Open);
-        var (status, _) = await Next(second);
-        var (_, close) = await Next(second);
+        await Until(second, "opened");
+        await Send(second, """{"take":{}}""");
+        var refused = await Until(second, "takeRefused");
 
-        Assert.Equal(4009, close);
-        Assert.Contains("CONTROL_TARGET_BUSY", status!.Value.GetRawText(), StringComparison.Ordinal);
+        Assert.Contains("Another session", refused.GetProperty("reason").GetString(), StringComparison.Ordinal);
         await Send(first, """{"input":{"bindingId":"lift","value":0.25}}""");
         await Until(first, "sent");
         Assert.Equal([0.5, 0.25], recorder.Values());

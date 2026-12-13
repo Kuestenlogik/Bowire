@@ -27,9 +27,9 @@ look in the docs / settings.>
 Each change has been on a back-compat ramp through the prior minor and
 is removed in this release.
 
-### <Title of the breaking change> (#issue)
+### A target is claimed at Take control, not when the operation opens (#1211)
 
-<What changed on the wire / API / package surface, what to do to migrate.>
+Opening an operate session no longer claims its targets, and a second session on a held target no longer fails with `FAILED_PRECONDITION` / `CONTROL_TARGET_BUSY`. It opens, and its `take` is answered with `take_refused`, naming the target. The claim ends with control (dead man, lost stream, shutdown) and when the session closes. `Bowire:Control:TakePolicy` (`OnePerTarget`, the default, or `Shared`) decides whether a take on a held target is refused. An API client that read `CONTROL_TARGET_BUSY` from the open reads `take_refused` from the take instead.
 
 ## Acknowledgements
 

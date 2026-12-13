@@ -29,6 +29,8 @@ internal sealed class OperateSession : IAsyncDisposable
     private readonly TimeProvider _time;
     private readonly Action<OperateServerMessage> _emit;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    // #1211: the host's claims; null where a session stands alone.
+    private readonly OperateSessions? _claims;
     private ITimer? _watchdog;
     private Task _deadMan = Task.CompletedTask;
     private readonly Dictionary<string, double> _pending = new(StringComparer.Ordinal);
@@ -56,9 +58,11 @@ internal sealed class OperateSession : IAsyncDisposable
         Func<string, string, CancellationToken, Task<IBowireChannel>> openChannel,
         ControlOptions options,
         TimeProvider time,
-        Action<OperateServerMessage> emit)
+        Action<OperateServerMessage> emit,
+        OperateSessions? claims = null)
     {
         _bindings = bindings;
+        _claims = claims;
         ServerUrl = serverUrl;
         _openChannel = openChannel;
         _options = options;
@@ -138,6 +142,8 @@ internal sealed class OperateSession : IAsyncDisposable
         if (_closing) return;
         if (_stopped) RefuseTake(Stopping);
         else if (reachability.Target == BowireReachabilityState.Unreachable) RefuseTake(reachability.Reason);
+        // #1211: control claims the targets; another session's claim refuses the take.
+        else if (_claims?.TryClaim(this) is { } busy) RefuseTake(busy);
         else
         {
             TakeControl();
@@ -411,6 +417,7 @@ internal sealed class OperateSession : IAsyncDisposable
             {
                 _inControl = false;
                 _watchdog?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                _claims?.Release(this);
             }
             _emit(new OperateServerMessage { Neutralised = new OperateNeutralised { Cause = cause } });
         }
@@ -436,6 +443,7 @@ internal sealed class OperateSession : IAsyncDisposable
         lock (_queue) tail = _tail;
         await tail.ConfigureAwait(false);
         await NeutraliseAsync("close").ConfigureAwait(false);
+        _claims?.Release(this);
         _disposed = true;
         foreach (var channel in _channels.Values)
         {

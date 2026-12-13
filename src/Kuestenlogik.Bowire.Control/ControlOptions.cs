@@ -20,6 +20,24 @@ public sealed record ControlOptions(int DeadManMs = 250, int HeartbeatMs = 80, i
     /// <summary>#1207: how often a flown route reports its progress while nothing else changes.</summary>
     public int RouteProgressMs { get; init; } = 250;
 
+    /// <summary>
+    /// #1211: whether a take on a target another session of this host operates
+    /// is refused (<see cref="ControlTakePolicy.OnePerTarget"/>, the default) or
+    /// allowed (<see cref="ControlTakePolicy.Shared"/>).
+    /// </summary>
+    public ControlTakePolicy TakePolicy { get; init; } = ControlTakePolicy.OnePerTarget;
+
+    /// <summary>The configured <c>TakePolicy</c> by name; absent is <see cref="ControlTakePolicy.OnePerTarget"/>.</summary>
+    /// <exception cref="ArgumentException">Not one of the policy names, naming the key and the allowed values.</exception>
+    public static ControlTakePolicy ParseTakePolicy(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return ControlTakePolicy.OnePerTarget;
+        if (!int.TryParse(value, out _) && Enum.TryParse<ControlTakePolicy>(value, ignoreCase: true, out var policy) && Enum.IsDefined(policy))
+            return policy;
+        throw new ArgumentException(
+            $"{Section}:TakePolicy is '{value}'; it must be one of {string.Join(", ", Enum.GetNames<ControlTakePolicy>())}.");
+    }
+
     /// <summary>Throws when the timing cannot work: a heartbeat that does not come before the dead man fires.</summary>
     /// <exception cref="ArgumentException">A value is not positive, or the heartbeat is not below the dead man.</exception>
     public ControlOptions Validate()
@@ -33,4 +51,14 @@ public sealed record ControlOptions(int DeadManMs = 250, int HeartbeatMs = 80, i
         }
         return this;
     }
+}
+
+/// <summary>#1211: what a take on a target another session of this host operates gets.</summary>
+public enum ControlTakePolicy
+{
+    /// <summary>Refused: one operator per target. Other targets, other axes included, stay free.</summary>
+    OnePerTarget,
+
+    /// <summary>Allowed: any number of sessions take control, the same target included.</summary>
+    Shared,
 }
