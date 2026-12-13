@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**18/32 done** · 14 backlog
+**18/30 done** · 12 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -28,8 +28,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1176](https://github.com/Kuestenlogik/Bowire/issues/1176) | Bowire | [Scripts: ctx.deadline.setSeconds has no effect on the call](#issue-kuestenlogik-bowire-1176) | ⬜ Backlog |  |
 | [1177](https://github.com/Kuestenlogik/Bowire/issues/1177) | Bowire | [gRPC plugin: the Connect transport sends no Connect-Timeout-Ms](#issue-kuestenlogik-bowire-1177) | ⬜ Backlog |  |
 | [1178](https://github.com/Kuestenlogik/Bowire/issues/1178) | Bowire | [NATS JetStream tests time out under heavy load on a non-English Windows time zone](#issue-kuestenlogik-bowire-1178) | ⬜ Backlog |  |
-| [1180](https://github.com/Kuestenlogik/Bowire/issues/1180) | Bowire | [TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load](#issue-kuestenlogik-bowire-1180) | ⬜ Backlog |  |
-| [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ✅ Done |  |
 | [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
 | [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ✅ Done |  |
@@ -51,11 +49,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.18 — One operator per target, every call through the pipeline
 
-**0/8 done** · 8 backlog
+**0/10 done** · 10 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
+| [1180](https://github.com/Kuestenlogik/Bowire/issues/1180) | Bowire | [TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load](#issue-kuestenlogik-bowire-1180) | ⬜ Backlog |  |
+| [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
 | [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
 | [1191](https://github.com/Kuestenlogik/Bowire/issues/1191) | Bowire | [Control panel: smaller findings from the 2.15 review](#issue-kuestenlogik-bowire-1191) | ⬜ Backlog |  |
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
@@ -249,14 +249,6 @@ Follow-up of #1169. Over native gRPC and gRPC-Web a call's deadline reaches the 
 
 Follow-up of #1170. Under heavy extra load (40 extra NATS fixtures started in parallel with a full run) 1–3 JetStream tests fail with `NatsJSApiNoResponseException: No API response received from the server`, e.g. `NatsTraceContextTests.A_JetStream_Message_Names_Its_Trace_Context_In_Its_Frame`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1178)
 
-#### <a id="issue-kuestenlogik-bowire-1180"></a>⬜ Backlog · [#1180](https://github.com/Kuestenlogik/Bowire/issues/1180) TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load
-
-Failed once in a full-solution run on 2026-12-10: expected `Vulnerable`, got `Skipped`; alone it passes 3/3. The probe runs with `DurationSeconds = 1` against an infinite SSE stream on a local test host. Under load it seemingly does not see enough of the stream within that second and reports Skipped. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1180)
-
-#### <a id="issue-kuestenlogik-bowire-1181"></a>⬜ Backlog · [#1181](https://github.com/Kuestenlogik/Bowire/issues/1181) Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins
-
-Two findings from the 2.14 release gate (2026-12-10): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1181)
-
 #### <a id="issue-kuestenlogik-bowire-1162"></a>✅ Done · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
@@ -334,6 +326,14 @@ Owner (2026-12-13): "Drive" reads as driving a vehicle, but the stream takes con
 #### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
 
 Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
+
+#### <a id="issue-kuestenlogik-bowire-1180"></a>⬜ Backlog · [#1180](https://github.com/Kuestenlogik/Bowire/issues/1180) TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load
+
+Failed once in a full-solution run on 2026-12-10: expected `Vulnerable`, got `Skipped`; alone it passes 3/3. The probe runs with `DurationSeconds = 1` against an infinite SSE stream on a local test host. Under load it seemingly does not see enough of the stream within that second and reports Skipped. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1180)
+
+#### <a id="issue-kuestenlogik-bowire-1181"></a>⬜ Backlog · [#1181](https://github.com/Kuestenlogik/Bowire/issues/1181) Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins
+
+Two findings from the 2.14 release gate (2026-12-10): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1181)
 
 #### <a id="issue-kuestenlogik-bowire-1184"></a>⬜ Backlog · [#1184](https://github.com/Kuestenlogik/Bowire/issues/1184) release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade
 
