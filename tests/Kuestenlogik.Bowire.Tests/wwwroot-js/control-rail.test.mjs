@@ -15,7 +15,7 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
-    ['el', 'render', 'fetch', 'config', 'bowireOpenOperate', 'workspaceParam', 'document', 'window', 'serverUrls', 'sessionStorage', 'navigator'],
+    ['el', 'render', 'fetch', 'config', 'bowireOpenOperate', 'workspaceParam', 'document', 'window', 'serverUrls', 'sessionStorage', 'navigator', 'bowireCanAdminister'],
     js('control-deck.js') + '\n' + js('control-reach.js') + '\n' + js('control-arrange.js') + '\n' + js('control-route.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + `
     function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
     function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
@@ -747,8 +747,8 @@ function operations(doc, extra) {
         config: { prefix: '/bowire' },
         bowireOpenOperate: (url, bindings, handlers) => {
             // The server answers take at once unless a test answers it itself (#1215).
-            const d = { handlers, closed: false, inputs: [], commands: [], takes: 0,
-                take() { d.takes++; if (!(extra && extra.answerTake === false) && d.handlers.onTaken) d.handlers.onTaken(); }, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {},
+            const d = { handlers, closed: false, inputs: [], commands: [], takes: 0, takeOptions: [],
+                take(o) { d.takes++; d.takeOptions.push(o || {}); if (!(extra && extra.answerTake === false) && d.handlers.onTaken) d.handlers.onTaken(); }, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {},
                 fly(m) { d.commands.push(['fly', m]); }, pause() { d.commands.push(['pause']); }, resume() { d.commands.push(['resume']); }, abort(m) { d.commands.push(m ? ['abort', m] : ['abort']); } };
             opened.push(d);
             return d;
@@ -759,6 +759,7 @@ function operations(doc, extra) {
         serverUrls: ['http://twin'],
         sessionStorage: (extra && extra.sessionStorage) || undefined,
         navigator: (extra && extra.navigator) || undefined,
+        bowireCanAdminister: extra && extra.admin !== undefined ? () => extra.admin : undefined,
     });
     const s = api.state();
     s.serverUrl = 'http://twin';
@@ -1359,6 +1360,40 @@ test('another session in control shows in prepare and the bar; the panel leaves 
 
     api.operatorsReported({ operators: [{ sessionId: 'mine' }, { sessionId: 'tab2', sameUser: true }] });
     assert.match(textOf(barIn(api.renderMain())), new RegExp(t('control.operators.you')));
+});
+
+// #1211: a take refused because another session holds the target offers an administrator the takeover.
+test('a held target offers an administrator Take over, which takes over; others get no offer', () => {
+    const { api, s, opened: ops } = operations(undefined, { answerTake: false, admin: true });
+    s.loaded = true;
+    api.take();
+    ops[0].handlers.onOpened({});
+    ops[0].handlers.onTakeRefused({ reason: 'Another session on this host operates HidJoystick ReportAxis 0.', held: true });
+    const over = find(api.renderMain(), byId('bowire-control-take-over'));
+    assert.ok(over, 'Take over is offered');
+
+    over.attrs.onClick();
+    ops[1].handlers.onOpened({});
+    assert.deepEqual(ops[1].takeOptions, [{ takeOver: true }]);
+
+    const plain = operations(undefined, { answerTake: false, admin: false });
+    plain.s.loaded = true;
+    plain.api.take();
+    plain.opened[0].handlers.onOpened({});
+    plain.opened[0].handlers.onTakeRefused({ reason: 'held', held: true });
+    assert.equal(find(plain.api.renderMain(), byId('bowire-control-take-over')), null);
+});
+
+test('a session taken over lands in Watch, saying by whom', () => {
+    const { api, s, opened: ops } = operations();
+    api.take();
+    ops[0].handlers.onOpened({});
+
+    ops[0].handlers.onNeutralised('taken_over', 'Alice');
+
+    assert.equal(s.inControl, false);
+    assert.equal(s.note, t('control.neutralised.takenOver', { name: 'Alice' }));
+    assert.match(s.note, /Alice/);
 });
 
 test("an instrument whose feed has no connection is greyed too", () => {

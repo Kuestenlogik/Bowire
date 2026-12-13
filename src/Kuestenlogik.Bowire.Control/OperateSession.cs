@@ -123,18 +123,20 @@ internal sealed class OperateSession : IAsyncDisposable
     /// <c>take_refused</c>. A refusal sends nothing and leaves the session open.
     /// #1217: a take while another is checked joins it, so two takes get one
     /// answer; a take whose check comes back while the session closes takes nothing.
+    /// #1211: <paramref name="takeOver"/> from an administrator neutralises the
+    /// sessions holding the target (cause taken_over) and takes it.
     /// </summary>
-    public Task TakeAsync(Func<Task<BowireReachability>> check)
+    public Task TakeAsync(Func<Task<BowireReachability>> check, bool takeOver = false)
     {
         ArgumentNullException.ThrowIfNull(check);
         lock (_takeLock)
         {
             if (_taking is { IsCompleted: false } pending) return pending;
-            return _taking = TakeOnceAsync(check);
+            return _taking = TakeOnceAsync(check, takeOver);
         }
     }
 
-    private async Task TakeOnceAsync(Func<Task<BowireReachability>> check)
+    private async Task TakeOnceAsync(Func<Task<BowireReachability>> check, bool takeOver)
     {
         if (_stopped)
         {
@@ -155,7 +157,7 @@ internal sealed class OperateSession : IAsyncDisposable
         if (_stopped) RefuseTake(Stopping);
         else if (reachability.Target == BowireReachabilityState.Unreachable) RefuseTake(reachability.Reason);
         // #1211: control claims the targets; another session's claim refuses the take.
-        else if (_claims?.TryClaim(this) is { } busy) RefuseTake(busy);
+        else if (_claims?.TryClaim(this) is { } busy && !await TakeOverAsync(busy, takeOver).ConfigureAwait(false)) return;
         else
         {
             TakeControl();
@@ -164,12 +166,38 @@ internal sealed class OperateSession : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// #1211: the target is held. An administrator's take over neutralises the
+    /// holders and claims again; otherwise, or when the claim still fails, the
+    /// take is refused as held. True when the target is now claimed.
+    /// </summary>
+    private async Task<bool> TakeOverAsync(string busy, bool takeOver)
+    {
+        if (!takeOver || !Owner.IsAdministrator || _claims is null)
+        {
+            RefuseTake(takeOver ? "Only an administrator can take over a target another session operates." : busy, held: true);
+            return false;
+        }
+        foreach (var holder in _claims.Holding(this))
+        {
+            _audit?.Invoke("control.taken_over", $"from {holder.Owner.Name}");
+            await holder.NeutraliseAsync("taken_over", Owner.Name).ConfigureAwait(false);
+        }
+        if (_closing) return false;
+        if (_claims.TryClaim(this) is { } still)
+        {
+            RefuseTake(still, held: true);
+            return false;
+        }
+        return true;
+    }
+
     private const string Stopping = "Bowire is stopping; control is not taken now.";
 
-    private void RefuseTake(string reason)
+    private void RefuseTake(string reason, bool held = false)
     {
         _audit?.Invoke("control.take_refused", reason);
-        _emit(new OperateServerMessage { TakeRefused = new OperateTakeRefused { Reason = reason } });
+        _emit(new OperateServerMessage { TakeRefused = new OperateTakeRefused { Reason = reason, Held = held } });
     }
 
     /// <summary>
@@ -400,7 +428,7 @@ internal sealed class OperateSession : IAsyncDisposable
     /// <c>shutdown</c> for good. A neutral the target did not take stays owed and
     /// is sent again by the next cause, in control or not.
     /// </summary>
-    public async Task NeutraliseAsync(string cause)
+    public async Task NeutraliseAsync(string cause, string? by = null)
     {
         if (cause == "shutdown") _stopped = true;
         // #1207: a release leaves a flown route's bindings to it; every other cause ends the route.
@@ -436,7 +464,7 @@ internal sealed class OperateSession : IAsyncDisposable
                 _watchdog?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
                 _claims?.Release(this);
             }
-            _emit(new OperateServerMessage { Neutralised = new OperateNeutralised { Cause = cause } });
+            _emit(new OperateServerMessage { Neutralised = new OperateNeutralised { Cause = cause, By = by ?? "" } });
         }
         finally
         {

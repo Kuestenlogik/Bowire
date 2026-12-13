@@ -87,6 +87,17 @@ test('the open names the cockpit when the panel gives one', () => {
     assert.equal(r.sockets[0].sent[0].open.cockpit, 'Drone, gimbal and zoom');
 });
 
+// #1211: an administrator's take over, and who took a session over.
+test('take can ask to take over, and a neutral names who took over', () => {
+    const r = rig();
+    const seen = [];
+    const { operation, socket } = opened(r, { onNeutralised: (cause, by) => seen.push([cause, by]) });
+    operation.take({ takeOver: true });
+    socket.serverSays({ neutralised: { cause: 'taken_over', by: 'Alice' } });
+    assert.deepEqual(socket.sent.find(m => m.take), { take: { takeOver: true } });
+    assert.deepEqual(seen, [['taken_over', 'Alice']]);
+});
+
 test('heartbeats run at the heartbeat the server named', () => {
     const r = rig();
     const { socket } = opened(r);

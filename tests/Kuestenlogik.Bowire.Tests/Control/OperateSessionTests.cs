@@ -102,11 +102,14 @@ public sealed class OperateSessionTests
 
         /// <summary>A session whose messages go to their own list, sharing this rig's claims and log.</summary>
         public (OperateSession Session, List<OperateServerMessage> Emitted) Other(params BowireControlBinding[] bindings)
+            => Other(null, bindings);
+
+        public (OperateSession Session, List<OperateServerMessage> Emitted) Other(OperateOwner? owner, params BowireControlBinding[] bindings)
         {
             var emitted = new List<OperateServerMessage>();
             var session = new OperateSession(bindings, "http://twin",
                 (service, method, _) => Task.FromResult<IBowireChannel>(new FakeChannel(method, Log, json => Refuse(json))),
-                s_options, Time, m => { lock (emitted) emitted.Add(m); }, Claims);
+                s_options, Time, m => { lock (emitted) emitted.Add(m); }, Claims, owner);
             return (session, emitted);
         }
 
@@ -616,6 +619,69 @@ public sealed class OperateSessionTests
         await second.TakeAsync(Says(BowireReachabilityState.Reachable));
 
         Assert.Contains(OperateServerMessage.KindOneofCase.Taken, KindsOf(emitted));
+    }
+
+    // #1211: an administrator may take over; the holder gets neutral as with the dead man.
+    [Fact]
+    public async Task TakeOver_ByAnAdministrator_NeutralisesTheHolder_AndTakes()
+    {
+        var rig = new Rig();
+        await using var holder = rig.Session(Axis("roll", 0));
+        var (admin, emitted) = rig.Other(new OperateOwner("alice", "Alice", null, IsAdministrator: true), Axis("roll", 0));
+        await using var _ = admin;
+        await holder.OpenAsync(TestContext.Current.CancellationToken);
+        await admin.OpenAsync(TestContext.Current.CancellationToken);
+        await holder.TakeAsync(Says(BowireReachabilityState.Reachable));
+        await holder.InputAsync("roll", 0.5);
+
+        await admin.TakeAsync(Says(BowireReachabilityState.Reachable), takeOver: true);
+
+        OperateServerMessage neutralised;
+        lock (rig.Emitted) neutralised = Assert.Single(rig.Emitted, m => m.KindCase == OperateServerMessage.KindOneofCase.Neutralised);
+        Assert.Equal(("taken_over", "Alice"), (neutralised.Neutralised.Cause, neutralised.Neutralised.By));
+        Assert.Equal([0.5, 0], rig.Values(0));
+        Assert.Equal([OperateServerMessage.KindOneofCase.Taken], KindsOf(emitted));
+        Assert.Contains(("control.release", "taken_over"), rig.Audit);
+    }
+
+    [Fact]
+    public async Task TakeOver_ByAnotherUser_IsRefused_AndTheHolderKeepsControl()
+    {
+        var rig = new Rig();
+        await using var holder = rig.Session(Axis("roll", 0));
+        var (other, emitted) = rig.Other(new OperateOwner("carol", "Carol", null, IsAdministrator: false), Axis("roll", 0));
+        await using var _ = other;
+        await holder.OpenAsync(TestContext.Current.CancellationToken);
+        await other.OpenAsync(TestContext.Current.CancellationToken);
+        await holder.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        await other.TakeAsync(Says(BowireReachabilityState.Reachable), takeOver: true);
+        await holder.InputAsync("roll", 0.25);
+
+        Assert.Equal([OperateServerMessage.KindOneofCase.TakeRefused], KindsOf(emitted));
+        Assert.DoesNotContain(OperateServerMessage.KindOneofCase.Neutralised, Kinds(rig));
+        Assert.Equal([0.25], rig.Values(0));
+    }
+
+    [Fact]
+    public async Task Take_RefusedForAHeldTarget_SaysItIsHeld_SoAnAdministratorCanBeOfferedATakeover()
+    {
+        var rig = new Rig();
+        await using var holder = rig.Session(Axis("roll", 0));
+        var (second, emitted) = rig.Other(Axis("roll", 0));
+        await using var _ = second;
+        await holder.OpenAsync(TestContext.Current.CancellationToken);
+        await second.OpenAsync(TestContext.Current.CancellationToken);
+        await holder.TakeAsync(Says(BowireReachabilityState.Reachable));
+        await second.TakeAsync(Says(BowireReachabilityState.Unreachable, "gone"));
+        await holder.NeutraliseAsync("dead_man");
+        await holder.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        await second.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        List<bool> held;
+        lock (emitted) held = [.. emitted.Where(m => m.KindCase == OperateServerMessage.KindOneofCase.TakeRefused).Select(m => m.TakeRefused.Held)];
+        Assert.Equal([false, true], held);
     }
 
     [Fact]

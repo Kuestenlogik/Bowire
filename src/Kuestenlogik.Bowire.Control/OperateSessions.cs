@@ -91,6 +91,16 @@ internal sealed class OperateSessions(ControlTakePolicy policy = ControlTakePoli
         }
     }
 
+    /// <summary>#1211: the other sessions holding a target <paramref name="session"/> would claim.</summary>
+    public IReadOnlyList<OperateSession> Holding(OperateSession session)
+    {
+        var targets = session.Targets();
+        lock (_lock)
+        {
+            return [.. _claims.Where(c => !ReferenceEquals(c.Key, session) && c.Value.Intersect(targets, StringComparer.Ordinal).Any()).Select(c => c.Key)];
+        }
+    }
+
     /// <summary>Frees the targets of <paramref name="session"/>: its control ended.</summary>
     public void Release(OperateSession session)
     {

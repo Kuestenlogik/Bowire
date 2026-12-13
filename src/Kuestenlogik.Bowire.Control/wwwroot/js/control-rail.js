@@ -421,15 +421,31 @@ async function bowireControlSetDefault(on) {
     render();
 }
 
+/** #1211: an administrator takes the target from the session holding it. */
+function bowireControlTakeOver() {
+    bowireControl.takeOver = true;
+    bowireControlTake();
+}
+
+/** #1211: Take over, after a take refused because another session holds the target, for an administrator. */
+function bowireControlTakeOverButton() {
+    var s = bowireControl;
+    if (!s.held || s.opening || typeof bowireCanAdminister !== 'function' || !bowireCanAdminister()) return null;
+    return el('button', { id: 'bowire-control-take-over', type: 'button', className: 'bowire-settings-action-btn',
+        title: t('control.takeOverHint'), onClick: bowireControlTakeOver }, t('control.takeOver'));
+}
+
 function bowireControlTake() {
     var s = bowireControl;
     // #1215: a target that is not there is not taken; the bar says why.
     if (bowireControlTakeBlocked()) return;
+    s.held = false;
     if (s.operation) {
         // #1215: in control once the server says taken.
         s.opening = true;
         s.note = '';
-        s.operation.take();
+        s.operation.take(s.takeOver ? { takeOver: true } : undefined);
+        s.takeOver = false;
         render();
         return;
     }
@@ -449,7 +465,8 @@ function bowireControlTake() {
             if (!mine()) return;
             // #1211: Watch names the sessions in control; this one is left out of the notice.
             s.sessionId = (opened && opened.sessionId) || null;
-            operation.take();
+            operation.take(s.takeOver ? { takeOver: true } : undefined);
+            s.takeOver = false;
             render();
         },
         onTaken: function () {
@@ -467,6 +484,8 @@ function bowireControlTake() {
             s.opening = false;
             s.mode = 'watch';
             s.error = t('control.reach.refused', { reason: m.reason || t('control.reach.unreachable') });
+            // #1211: held by another session: an administrator is offered Take over.
+            s.held = !!m.held;
             render();
         },
         onReachability: function (m) {
@@ -484,7 +503,7 @@ function bowireControlTake() {
             s.refusals[r.bindingId] = r.message || r.code;
             render();
         },
-        onNeutralised: function (cause) {
+        onNeutralised: function (cause, by) {
             if (!mine()) return;
             if (cause !== 'release') {
                 // A take the server ended this way is over too: no Taking control… without a way out.
@@ -493,7 +512,7 @@ function bowireControlTake() {
                 bowireControlWake(false);
             }
             bowireControlShowNeutral();
-            s.note = t('control.neutralised.' + bowireControlCamel(cause));
+            s.note = t('control.neutralised.' + bowireControlCamel(cause), { name: by || '' });
             render();
         },
         // #1207: how a flown route goes, per element.
@@ -586,7 +605,7 @@ function bowireControlStateBar(stage) {
         bowireControlOperatorsLine(),
     ];
     var blocked = bowireControlTakeBlocked();
-    if (s.error) parts.push(el('span', { className: 'bowire-control-state-reason bowire-control-error' }, s.error));
+    if (s.error) parts.push(el('span', { className: 'bowire-control-state-reason bowire-control-error' }, s.error), bowireControlTakeOverButton());
     else if (s.note) parts.push(el('span', { className: 'bowire-control-state-reason' }, s.note));
     if (stage === 'operate' && held.length) parts.push(el('span', { className: 'bowire-control-state-hold' }, t('control.centre', { names: held.join(', ') })));
     if (route) parts.push(el('span', { className: 'bowire-control-state-route' }, route));
@@ -655,7 +674,7 @@ function renderControlMain() {
     ]);
 
     var body = [toolbar];
-    if (s.error) body.push(el('div', { className: 'bowire-control-error', role: 'alert' }, s.error));
+    if (s.error) body.push(el('div', { className: 'bowire-control-error', role: 'alert' }, [s.error, bowireControlTakeOverButton()]));
     if (s.note) body.push(el('div', { className: 'bowire-control-note' }, s.note));
     body.push(s.designing
         ? el('div', { className: 'bowire-control-designer' }, [el('div', { className: 'bowire-control-designer-deck' }, [deck || bowireControlRenderDeck()]), bowireControlRenderDesignPanel()])

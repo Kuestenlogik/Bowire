@@ -515,6 +515,28 @@ public sealed class OperateSocketTests
         Assert.Equal([0.5, 0.25], recorder.Values());
     }
 
+    // #1211: on a single-user install the caller administers it, so a takeover is allowed.
+    [Fact]
+    public async Task Operate_ATakeover_NeutralisesTheHolder_WhoLandsInWatch_AndTheNewSessionDrives()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+        using var first = await Flying(host, 0.5);
+        using var second = await Connect(host);
+        await Send(second, Open);
+        await Until(second, "opened");
+
+        await Send(second, """{"take":{"takeOver":true}}""");
+
+        var neutralised = await Until(first, "neutralised");
+        Assert.Equal("taken_over", neutralised.GetProperty("cause").GetString());
+        Assert.False(string.IsNullOrEmpty(neutralised.GetProperty("by").GetString()));
+        await Until(second, "taken");
+        await Send(second, """{"input":{"bindingId":"lift","value":0.25}}""");
+        await Until(second, "sent");
+        Assert.Equal([0.5, 0, 0.25], recorder.Values());
+    }
+
     // #1211: where the host keeps an audit log, taking control and its end are recorded, with the cockpit.
     [Fact]
     public async Task Operate_TakeAndClose_GoToTheHostsAuditLog()

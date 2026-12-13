@@ -100,7 +100,8 @@ internal static class OperateRpc
                                 session.Heartbeat();
                                 break;
                             case OperateClientMessage.KindOneofCase.Take:
-                                _ = session.TakeAsync(() => pipeline.GetReachabilityAsync(serverUrl, protocol, services, following.Token));
+                                _ = session.TakeAsync(() => pipeline.GetReachabilityAsync(serverUrl, protocol, services, following.Token),
+                                    message.Take.TakeOver);
                                 break;
                             case OperateClientMessage.KindOneofCase.Release:
                                 _ = session.ReleaseAsync();

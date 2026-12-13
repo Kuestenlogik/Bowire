@@ -105,6 +105,8 @@ Watch shows who else is in control: a watch with `operators` set reports the ses
 
 An operate session belongs to the signed-in user; two tabs of one user are two sessions, and the policy holds across all users of the host. Where the host keeps an audit log (a multi-user install), each session records `control.take`, `control.take_refused` and `control.release` (the end of control, with its cause: dead man, close, lost stream, shutdown) with the user, the target (server URL and the bound services), the cockpit (`OperateOpen.cockpit`) and the reason. Under impersonation the line names the administrator as actor and the user as acting-as.
 
+An administrator can take over a held target: `OperateTake.take_over` neutralises every session holding a target the take claims, as the dead man would, with cause `taken_over` and `OperateNeutralised.by` naming the administrator, and then takes. The holder's panel lands in Watch and says who took over; the audit log records `control.taken_over` for the taker and `control.release` with cause `taken_over` for the holder. A take over from anyone else is refused. A take refused because the target is held says so (`OperateTakeRefused.held`), so the panel offers Take over to an administrator (`/api/me` `canAdminister`). Without an auth provider the single user administers the install and may take over their own other tab.
+
 This is no lock at the target: a pub/sub target takes inputs from anyone allowed to publish. It keeps the sessions of one Bowire host from steering a target against each other; a lock at the target would be a plugin capability (a control lease).
 
 ### A game controller
