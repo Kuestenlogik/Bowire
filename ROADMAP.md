@@ -10,31 +10,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ## Overview
 
-### v2.17 — The vehicle on the map, flying routes
-
-**18/18 done**
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ✅ Done |  |
-| [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
-| [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ✅ Done |  |
-| [1198](https://github.com/Kuestenlogik/Bowire/issues/1198) | Bowire | [Control panel map: the track lags behind the vehicle on a fast position stream](#issue-kuestenlogik-bowire-1198) | ✅ Done |  |
-| [1200](https://github.com/Kuestenlogik/Bowire/issues/1200) | Bowire | [Control panel: a feed can read when a message was taken (time path), so a replayed backlog does not skew derived values](#issue-kuestenlogik-bowire-1200) | ✅ Done |  |
-| [1201](https://github.com/Kuestenlogik/Bowire/issues/1201) | Bowire | [Control panel: a binding may send one fixed value (min equal to max), for a button that sends a fixed command](#issue-kuestenlogik-bowire-1201) | ✅ Done |  |
-| [1202](https://github.com/Kuestenlogik/Bowire/issues/1202) | Bowire | [Control panel: operate and design are separate modes; configuration moves to a side panel](#issue-kuestenlogik-bowire-1202) | ✅ Done |  |
-| [1203](https://github.com/Kuestenlogik/Bowire/issues/1203) | Bowire | [Control panel: group elements in framed groups and place them on a grid](#issue-kuestenlogik-bowire-1203) | ✅ Done |  |
-| [1204](https://github.com/Kuestenlogik/Bowire/issues/1204) | Bowire | [Control panel: move elements by drag and drop in design mode](#issue-kuestenlogik-bowire-1204) | ✅ Done |  |
-| [1205](https://github.com/Kuestenlogik/Bowire/issues/1205) | Bowire | [Control panel: a binding's value path may go through list entries ([n]), as a feed's does](#issue-kuestenlogik-bowire-1205) | ✅ Done |  |
-| [1206](https://github.com/Kuestenlogik/Bowire/issues/1206) | Bowire | [Control panel: a route on the map — waypoints set, kept in the cockpit (#1190 slice 1)](#issue-kuestenlogik-bowire-1206) | ✅ Done |  |
-| [1207](https://github.com/Kuestenlogik/Bowire/issues/1207) | Bowire | [Control panel: fly the route — guidance in the drive session (#1190 slice 2)](#issue-kuestenlogik-bowire-1207) | ✅ Done |  |
-| [1208](https://github.com/Kuestenlogik/Bowire/issues/1208) | Bowire | [Control panel: a route as a mission where the target has one (#1190 slice 3)](#issue-kuestenlogik-bowire-1208) | ✅ Done |  |
-| [1209](https://github.com/Kuestenlogik/Bowire/issues/1209) | Bowire | [Control panel: prepare, watch, operate](#issue-kuestenlogik-bowire-1209) | ✅ Done |  |
-| [1210](https://github.com/Kuestenlogik/Bowire/issues/1210) | Bowire | [Control panel: a mission that outlives the drive, where the device says so](#issue-kuestenlogik-bowire-1210) | ✅ Done |  |
-| [1213](https://github.com/Kuestenlogik/Bowire/issues/1213) | Bowire | [Control panel: take and release control instead of arm and disarm](#issue-kuestenlogik-bowire-1213) | ✅ Done |  |
-| [1214](https://github.com/Kuestenlogik/Bowire/issues/1214) | Bowire | [Control panel: abort an autonomous mission after taking control, drop AbortMission](#issue-kuestenlogik-bowire-1214) | ✅ Done |  |
-| [1216](https://github.com/Kuestenlogik/Bowire/issues/1216) | Bowire | [Control panel: rename the Drive stream to Operate](#issue-kuestenlogik-bowire-1216) | ✅ Done |  |
-
 ### v2.18 — One operator per target, every call through the pipeline
 
 **0/22 done** · 22 backlog
@@ -190,80 +165,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) | Templates | [No suppression without a reason in the template package](#issue-kuestenlogik-bowire-templates-25) | ✅ Done |  |
 
 ## Details
-
-### v2.17 — The vehicle on the map, flying routes
-
-#### <a id="issue-kuestenlogik-bowire-1162"></a>✅ Done · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
-
-<!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
-
-#### <a id="issue-kuestenlogik-bowire-1195"></a>✅ Done · [#1195](https://github.com/Kuestenlogik/Bowire/issues/1195) Control panel: the vehicle on a map, as a cockpit element fed by positions
-
-The control panel shows the vehicle on a map: a cockpit element whose position comes from feeds, like the flight instruments. It is the base the route element of #1190 builds on. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1195)
-
-#### <a id="issue-kuestenlogik-bowire-1197"></a>✅ Done · [#1197](https://github.com/Kuestenlogik/Bowire/issues/1197) Control panel: a default cockpit that loads late replaces the cockpit the user opened
-
-1. Load the workbench with a default cockpit set (here "Virtual gamecontroller") and open the Control rail. 2. Pick a plugin preset in "Open" right away, while the default cockpit is still loading. 3. The preset opens and its instruments show values. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1197)
-
-#### <a id="issue-kuestenlogik-bowire-1198"></a>✅ Done · [#1198](https://github.com/Kuestenlogik/Bowire/issues/1198) Control panel map: the track lags behind the vehicle on a fast position stream
-
-Found in the live check of #1195 on the onboardapi digital twin (Unreal), which reports about 110 positions a second. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1198)
-
-#### <a id="issue-kuestenlogik-bowire-1200"></a>✅ Done · [#1200](https://github.com/Kuestenlogik/Bowire/issues/1200) Control panel: a feed can read when a message was taken (time path), so a replayed backlog does not skew derived values
-
-Derivations (rate, ground speed, course) use the time the host received each message. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1200)
-
-#### <a id="issue-kuestenlogik-bowire-1201"></a>✅ Done · [#1201](https://github.com/Kuestenlogik/Bowire/issues/1201) Control panel: a binding may send one fixed value (min equal to max), for a button that sends a fixed command
-
-A button that sends a fixed command, e.g. "turn the gimbal forward" as `MultiMount/NotifyAxisRotations` with Yaw 0 and Pitch 0, needs a binding whose value is the same on press and release: min equal to max. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1201)
-
-#### <a id="issue-kuestenlogik-bowire-1202"></a>✅ Done · [#1202](https://github.com/Kuestenlogik/Bowire/issues/1202) Control panel: operate and design are separate modes; configuration moves to a side panel
-
-Someone who flies a cockpit does not care how it is built. Today the elements, bindings, feeds and controller tables sit below the deck, vertically; without scrolling they are out of sight, and with it the deck is. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1202)
-
-#### <a id="issue-kuestenlogik-bowire-1203"></a>✅ Done · [#1203](https://github.com/Kuestenlogik/Bowire/issues/1203) Control panel: group elements in framed groups and place them on a grid
-
-For orientation, controls that belong together sit together. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1203)
-
-#### <a id="issue-kuestenlogik-bowire-1204"></a>✅ Done · [#1204](https://github.com/Kuestenlogik/Bowire/issues/1204) Control panel: move elements by drag and drop in design mode
-
-In design mode, an element can be dragged to another grid cell or into another group; the row, column and group it lands in are written to the element, as if edited in the table. Keyboard alternative: move with the arrow keys while an element is selected. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1204)
-
-#### <a id="issue-kuestenlogik-bowire-1205"></a>✅ Done · [#1205](https://github.com/Kuestenlogik/Bowire/issues/1205) Control panel: a binding's value path may go through list entries ([n]), as a feed's does
-
-A feed's value path takes `[n]` for a list entry (`PositionList[0].Altitude`); a binding's does not: `ControlTemplate` only walks dotted object names. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1205)
-
-#### <a id="issue-kuestenlogik-bowire-1206"></a>✅ Done · [#1206](https://github.com/Kuestenlogik/Bowire/issues/1206) Control panel: a route on the map — waypoints set, kept in the cockpit (#1190 slice 1)
-
-First slice of #1190. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1206)
-
-#### <a id="issue-kuestenlogik-bowire-1207"></a>✅ Done · [#1207](https://github.com/Kuestenlogik/Bowire/issues/1207) Control panel: fly the route — guidance in the drive session (#1190 slice 2)
-
-Second slice of #1190: the vehicle flies the map's route where the target only takes stick input (the onboardapi digital twin). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1207)
-
-#### <a id="issue-kuestenlogik-bowire-1208"></a>✅ Done · [#1208](https://github.com/Kuestenlogik/Bowire/issues/1208) Control panel: a route as a mission where the target has one (#1190 slice 3)
-
-Third slice of #1190: when a binding names a mission method, the route goes to the target as a mission instead of being flown by guidance: `ConfigStoreMission` then `CmdPerformMission`, `CmdAbortMission` to abort; progress from `ReportMissionStatus`. Tests against a mock target: store, perform, abort, status.
-
-#### <a id="issue-kuestenlogik-bowire-1209"></a>✅ Done · [#1209](https://github.com/Kuestenlogik/Bowire/issues/1209) Control panel: prepare, watch, operate
-
-Operating is where the time goes, yet the server field, cockpit picker, Design and Arm stay in the rail's header all through a flight. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1209)
-
-#### <a id="issue-kuestenlogik-bowire-1210"></a>✅ Done · [#1210](https://github.com/Kuestenlogik/Bowire/issues/1210) Control panel: a mission that outlives the drive, where the device says so
-
-Whether a mission flies on when the ground link goes is the device's capability. The plugin declares it in the preset; the core decides nothing. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md` (follow-ups). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1210)
-
-#### <a id="issue-kuestenlogik-bowire-1213"></a>✅ Done · [#1213](https://github.com/Kuestenlogik/Bowire/issues/1213) Control panel: take and release control instead of arm and disarm
-
-Owner (2026-12-12): "arm" and "disarm" are the wrong words. On a drone, arming releases the motors, a command to the vehicle; the panel's arm only lets Bowire send control inputs. A preset with a real motor-arm button would show two "Arm"s meaning different things. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1213)
-
-#### <a id="issue-kuestenlogik-bowire-1214"></a>✅ Done · [#1214](https://github.com/Kuestenlogik/Bowire/issues/1214) Control panel: abort an autonomous mission after taking control, drop AbortMission
-
-Owner (2026-12-12), follow-up of #1210: aborting a mission is an intervention in the vehicle and belongs to having control (operator rule, administrator takeover and audit from #1211), not beside it. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1214)
-
-#### <a id="issue-kuestenlogik-bowire-1216"></a>✅ Done · [#1216](https://github.com/Kuestenlogik/Bowire/issues/1216) Control panel: rename the Drive stream to Operate
-
-Owner (2026-12-13): "Drive" reads as driving a vehicle, but the stream takes control, sends inputs, zooms and flies routes and missions. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1216)
 
 ### v2.18 — One operator per target, every call through the pipeline
 
