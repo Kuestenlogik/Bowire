@@ -12,14 +12,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**15/20 done** · 5 backlog
+**16/20 done** · 4 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
 | [1211](https://github.com/Kuestenlogik/Bowire/issues/1211) | Bowire | [Control panel: one operator per target on a host](#issue-kuestenlogik-bowire-1211) | ⬜ Backlog |  |
 | [1212](https://github.com/Kuestenlogik/Bowire/issues/1212) | Bowire | [Workbench: focus mode](#issue-kuestenlogik-bowire-1212) | ⬜ Backlog |  |
-| [1214](https://github.com/Kuestenlogik/Bowire/issues/1214) | Bowire | [Control panel: abort an autonomous mission after taking control, drop AbortMission](#issue-kuestenlogik-bowire-1214) | ⬜ Backlog |  |
 | [1215](https://github.com/Kuestenlogik/Bowire/issues/1215) | Bowire | [Control panel: refuse Take control when the target is unreachable, and show the connection status](#issue-kuestenlogik-bowire-1215) | ⬜ Backlog |  |
 | [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
 | [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ✅ Done |  |
@@ -36,6 +35,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1209](https://github.com/Kuestenlogik/Bowire/issues/1209) | Bowire | [Control panel: prepare, watch, operate](#issue-kuestenlogik-bowire-1209) | ✅ Done |  |
 | [1210](https://github.com/Kuestenlogik/Bowire/issues/1210) | Bowire | [Control panel: a mission that outlives the drive, where the device says so](#issue-kuestenlogik-bowire-1210) | ✅ Done |  |
 | [1213](https://github.com/Kuestenlogik/Bowire/issues/1213) | Bowire | [Control panel: take and release control instead of arm and disarm](#issue-kuestenlogik-bowire-1213) | ✅ Done |  |
+| [1214](https://github.com/Kuestenlogik/Bowire/issues/1214) | Bowire | [Control panel: abort an autonomous mission after taking control, drop AbortMission](#issue-kuestenlogik-bowire-1214) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -182,10 +182,6 @@ Watch invites a second person to look on from another browser, and nothing stops
 
 Give the active rail's stage the whole window, as Terracle's focus mode does. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1212)
 
-#### <a id="issue-kuestenlogik-bowire-1214"></a>⬜ Backlog · [#1214](https://github.com/Kuestenlogik/Bowire/issues/1214) Control panel: abort an autonomous mission after taking control, drop AbortMission
-
-Owner (2026-12-12), follow-up of #1210: aborting a mission is an intervention in the vehicle and belongs to having control (operator rule, administrator takeover and audit from #1211), not beside it. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1214)
-
 #### <a id="issue-kuestenlogik-bowire-1215"></a>⬜ Backlog · [#1215](https://github.com/Kuestenlogik/Bowire/issues/1215) Control panel: refuse Take control when the target is unreachable, and show the connection status
 
 Owner (2026-12-13), found while testing #1213 with the twin down: **Take control** succeeds against a target nobody can reach. Nothing is buffered either: the first input comes back as a rejected binding and is dropped, so the panel shows *In control* while it controls nothing. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1215)
@@ -249,6 +245,10 @@ Whether a mission flies on when the ground link goes is the device's capability.
 #### <a id="issue-kuestenlogik-bowire-1213"></a>✅ Done · [#1213](https://github.com/Kuestenlogik/Bowire/issues/1213) Control panel: take and release control instead of arm and disarm
 
 Owner (2026-12-12): "arm" and "disarm" are the wrong words. On a drone, arming releases the motors, a command to the vehicle; the panel's arm only lets Bowire send control inputs. A preset with a real motor-arm button would show two "Arm"s meaning different things. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1213)
+
+#### <a id="issue-kuestenlogik-bowire-1214"></a>✅ Done · [#1214](https://github.com/Kuestenlogik/Bowire/issues/1214) Control panel: abort an autonomous mission after taking control, drop AbortMission
+
+Owner (2026-12-12), follow-up of #1210: aborting a mission is an intervention in the vehicle and belongs to having control (operator rule, administrator takeover and audit from #1211), not beside it. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1214)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -570,4 +570,4 @@ Since #1167 the workbench, MCP and the CLI reach plugins only through the invoca
 
 ---
 
-*Generated 2026-12-12 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-13 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
