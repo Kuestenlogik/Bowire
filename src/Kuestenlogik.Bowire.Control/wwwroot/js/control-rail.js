@@ -153,7 +153,7 @@ function bowireControlTaken() {
     bowireControlWake(true);
 }
 
-var BOWIRE_CONTROL_DESIGN_TABS = ['elements', 'bindings', 'feeds', 'gamepad', 'route'];
+var BOWIRE_CONTROL_DESIGN_TABS = ['elements', 'bindings', 'feeds', 'gamepad', 'route', 'check'];
 
 var BOWIRE_CONTROL_API = '/api/v1/control';
 // Marks a saved cockpit among the choices, ahead of its name.
@@ -237,6 +237,7 @@ function bowireControlUsePreset(preset) {
 function bowireControlShowCockpit(cockpit) {
     var s = bowireControl;
     bowireControlShow(cockpit.bindings, cockpit.elements, cockpit.presetId, cockpit.feeds, cockpit.gamepad);
+    s.check = null; // #1223: the last check was of another cockpit
     s.cockpit = cockpit.name;
     s.name = cockpit.name;
     s.revision = Number(cockpit.revision) || 0;
@@ -702,6 +703,12 @@ function bowireControlRenderDesignPanel() {
         el('button', { id: 'bowire-control-save', type: 'button', className: 'bowire-settings-action-btn',
             disabled: s.bindings.length || s.elements.length ? null : 'disabled',
             title: t('control.saveHint'), onClick: function () { bowireControlSave(); } }, t('control.save')),
+        // #1223: a dry run of what Take control would find.
+        typeof bowireControlCheck === 'function'
+            ? el('button', { id: 'bowire-control-check', type: 'button', className: 'bowire-settings-action-btn',
+                disabled: s.bindings.length || (s.feeds || []).length ? null : 'disabled',
+                title: t('control.dryRun.hint'), onClick: function () { bowireControlCheck(); } }, t('control.dryRun.run'))
+            : null,
         renaming
             ? el('button', { id: 'bowire-control-rename', type: 'button', className: 'bowire-settings-action-btn',
                 onClick: function () { bowireControlRename(); } }, t('control.rename', { from: s.cockpit }))
@@ -730,6 +737,7 @@ function bowireControlRenderDesignPanel() {
         : current === 'bindings' ? bowireControlRenderBindings()
         : current === 'feeds' ? (typeof bowireControlRenderFeeds === 'function' ? bowireControlRenderFeeds() : null)
         : current === 'route' ? (typeof bowireControlRenderGuidance === 'function' ? bowireControlRenderGuidance() : null)
+        : current === 'check' ? (typeof bowireControlRenderCheck === 'function' ? bowireControlRenderCheck() : null)
         : (typeof bowireControlRenderGamepad === 'function' ? bowireControlRenderGamepad() : null);
     return el('aside', { className: 'bowire-control-design-panel', 'aria-label': t('control.design') }, [
         saving,

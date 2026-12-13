@@ -16,7 +16,7 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
     ['el', 'render', 'fetch', 'config', 'bowireOpenOperate', 'workspaceParam', 'document', 'window', 'serverUrls', 'sessionStorage', 'navigator', 'bowireCanAdminister'],
-    js('control-deck.js') + '\n' + js('control-reach.js') + '\n' + js('control-arrange.js') + '\n' + js('control-route.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + `
+    js('control-deck.js') + '\n' + js('control-reach.js') + '\n' + js('control-arrange.js') + '\n' + js('control-route.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + '\n' + js('control-check.js') + `
     function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
     function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
     function bowireControlScaleUnit(v, min, max) { return min + v * (max - min); }
@@ -51,6 +51,7 @@ const load = compileFragment(
         reading: bowireControlReading,
         reachReported: bowireControlReachReported,
         operatorsReported: bowireControlOperatorsReported,
+        check: bowireControlCheck,
         reachCheck: bowireControlReachCheck,
     };
 `);
@@ -578,7 +579,7 @@ test('designing shows the configuration beside the deck, one tab at a time (#120
     assert.ok(panel, 'a side panel');
     const tabs = [];
     find(panel, n => { if (n.attrs && n.attrs.role === 'tab') tabs.push(n); return false; });
-    assert.deepEqual(tabs.map(t => t.attrs.id), ['bowire-control-tab-elements', 'bowire-control-tab-bindings', 'bowire-control-tab-feeds', 'bowire-control-tab-gamepad', 'bowire-control-tab-route']);
+    assert.deepEqual(tabs.map(t => t.attrs.id), ['bowire-control-tab-elements', 'bowire-control-tab-bindings', 'bowire-control-tab-feeds', 'bowire-control-tab-gamepad', 'bowire-control-tab-route', 'bowire-control-tab-check']);
     assert.equal(tabs[0].attrs['aria-selected'], 'true');
     assert.ok(find(panel, byId('bowire-control-add-element')));
     assert.equal(find(panel, byId('bowire-control-add-binding')), null);
@@ -1461,3 +1462,89 @@ test('a reachability report keeps what it does not name', () => {
     assert.equal(s.reach.services.CoordinateFrame.state, 'unreachable');
     assert.equal(s.reach.services.HidJoystick.state, 'reachable');
 });
+
+// #1223: Check in Design, a dry run on the server of what Take control would find.
+function designingWithCheck(routes) {
+    const r = rig(routes);
+    const s = r.api.state();
+    s.loaded = true;
+    s.designing = true;
+    s.serverUrl = 'onboardapi://twin';
+    s.elements = [element('left', 'stick_spring'), element('alt', 'gauge')];
+    s.bindings = [bind('roll', 'left.x')];
+    s.feeds = [{ id: 'alt', element: 'alt', service: 'Frame', method: 'Positions', request: '{}', valuePath: 'Altitude' }];
+    return Object.assign(r, { s });
+}
+
+const checkRows = {
+    first: { checks: [
+        { kind: 'target', subject: 'onboardapi://twin', state: 'ok', reason: 'The target is there.', elements: [] },
+        { kind: 'binding', subject: 'roll', state: 'problem', reason: "Binding 'roll': min (1) must not be above max (-1).", elements: ['left'] },
+    ], nextPageToken: 'p2' },
+    second: { checks: [
+        { kind: 'feed', subject: 'alt', state: 'problem', reason: 'No message from Frame/Positions within 3000 ms.', elements: ['alt'] },
+    ] },
+};
+
+test('Check sends the cockpit and lists every row, following the pages (#1223)', async () => {
+    const bodies = [];
+    const { api, s, calls } = designingWithCheck(async (method, path) => {
+        if (path !== ':check') return undefined;
+        bodies.push(JSON.parse(calls.fetches[calls.fetches.length - 1].init.body));
+        return bodies.length === 1 ? checkRows.first : checkRows.second;
+    });
+    const button = find(api.renderMain(), byId('bowire-control-check'));
+    assert.ok(button, 'Design offers Check');
+
+    await api.check();
+
+    assert.equal(bodies.length, 2);
+    assert.equal(bodies[0].serverUrl, 'onboardapi://twin');
+    assert.deepEqual(bodies[0].bindings.map(b => b.id), ['roll']);
+    assert.deepEqual(bodies[0].feeds.map(f => f.id), ['alt']);
+    assert.equal(bodies[1].pageToken, 'p2');
+    assert.deepEqual(s.check.rows.map(r => r.subject), ['onboardapi://twin', 'roll', 'alt']);
+    assert.equal(s.designTab, 'check');
+    const text = textOf(api.renderMain());
+    assert.match(text, /min \(1\) must not be above max/);
+    assert.match(text, /within 3000 ms/);
+});
+
+test('an element with a problem is outlined in Design, with the reason; outside Design it is not', async () => {
+    const { api, s } = designingWithCheck(async (method, path) => (path === ':check' ? checkRows.second : undefined));
+    await api.check();
+
+    const gauge = api.renderElement(s.elements[1]);
+    assert.match(gauge.attrs.className, /bowire-control-check-problem/);
+    assert.match(gauge.attrs.title, /within 3000 ms/);
+    assert.doesNotMatch(api.renderElement(s.elements[0]).attrs.className, /bowire-control-check-problem/);
+
+    s.designing = false;
+    assert.doesNotMatch(api.renderElement(s.elements[1]).attrs.className, /bowire-control-check-problem/);
+});
+
+test('a check row opens the tab where its subject is set up', async () => {
+    const { api, s } = designingWithCheck(async (method, path) => (path === ':check' ? { checks: [...checkRows.first.checks, ...checkRows.second.checks] } : undefined));
+    await api.check();
+
+    find(api.renderMain(), byId('bowire-control-check-row-1')).attrs.onClick();
+    assert.equal(s.designTab, 'bindings');
+    s.designTab = 'check';
+    find(api.renderMain(), byId('bowire-control-check-row-2')).attrs.onClick();
+    assert.equal(s.designTab, 'feeds');
+});
+
+test('a check that fails says why, and keeps nothing stale', async () => {
+    const { api, s } = designingWithCheck(async (method, path) => {
+        if (path === ':check') throw new Error('Target not allowed');
+        return undefined;
+    });
+    s.check = { rows: [{ kind: 'binding', subject: 'old', state: 'ok', reason: '', elements: [] }] };
+
+    await api.check();
+
+    assert.deepEqual(s.check.rows, []);
+    assert.match(s.check.error, /Target not allowed/);
+    assert.match(textOf(api.renderMain()), /Target not allowed/);
+});
+

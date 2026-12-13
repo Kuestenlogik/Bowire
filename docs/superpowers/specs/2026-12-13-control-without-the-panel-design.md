@@ -65,8 +65,10 @@ subject's key, and a page checks only the subjects after it. Each row has a stat
 The check sends nothing to the target and writes no audit line.
 
 In the designer, a **Check** button lists the rows in the design panel and outlines
-the elements with a problem; a row selects its element. On the command line it is
-`bowire control check`, and on MCP the tool `bowire.control.check`.
+the elements with a problem; a row opens the tab where its subject is set up
+(the designer has no element selection). On the command line it is
+`bowire control check` (#1225), and on MCP the tool `bowire.control.check` (#1226):
+they come with the CLI and MCP plumbing for Control, which does not exist yet.
 
 ### 2. Server-held sessions
 
@@ -121,8 +123,8 @@ without a route element or position feeds answers that it cannot fly a route.
 
 ## Slices
 
-1. **#1223 Check:** the rpc and REST, the designer button and marks, then
-   `bowire control check` and `bowire.control.check`.
+1. **#1223 Check:** the rpc and REST, the designer button and marks.
+   `bowire control check` and `bowire.control.check` ship with #1225 and #1226.
 2. **Server-held sessions:** open, take, set with hold, release, close and state,
    with idle close, REST and tests.
 3. **Routes on the server-held session:** fly, pause, resume, abort.

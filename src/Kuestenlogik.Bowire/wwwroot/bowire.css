@@ -28717,6 +28717,11 @@ not as the
 /* #1211: another session of this host operates the target. */
 .bowire-control-operators { display: inline-flex; align-items: center; color: var(--bowire-warning); }
 .bowire-control-unavailable { opacity: 0.45; filter: grayscale(1); cursor: not-allowed; }
+/* #1223: the last check found a problem with this element (shown while designing). */
+.bowire-control-check-problem { outline: 2px solid var(--bowire-error); outline-offset: 2px; }
+.bowire-control-check tr[id] { cursor: pointer; }
+.bowire-control-dryrun-problem td { color: var(--bowire-error); }
+.bowire-control-dryrun-unknown td { color: var(--bowire-text-muted); }
 .bowire-control-statebar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--bowire-border-subtle); background: var(--bowire-bg-elevated); font-size: 13px; }
 .bowire-control-statebar-operate { border-color: var(--bowire-error); }
 .bowire-control-state { font-weight: 700; letter-spacing: 0.02em; }

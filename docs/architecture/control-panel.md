@@ -18,9 +18,24 @@ Taking control puts every stick and lever at the neutral of its bindings, latchi
 
 ## Designing
 
-**Design**, offered in Prepare, adds a side panel beside the deck, with saving (name, Save, rename, delete, Default) and the configuration in tabs: Elements, Bindings, Feeds, Controller and Route. The panel scrolls on its own, so the deck stays in view while it is set up. Nothing can be armed while designing.
+**Design**, offered in Prepare, adds a side panel beside the deck, with saving (name, Save, rename, delete, Default) and the configuration in tabs: Elements, Bindings, Feeds, Controller, Route and Check. The panel scrolls on its own, so the deck stays in view while it is set up. Nothing can be armed while designing.
 
 Controls that belong together sit together: an element may name a **group**, drawn as a framed section titled by its name, in the order groups first appear (elements without a group form an unframed one). Inside a group, an element may name its **row** and its **column** in that row, both counting from 1: placed rows come first in row order, each ordered by column, and elements without a row follow in list order. The Elements tab edits all three. While designing, each element on the deck also carries a grip in its corner: drag it onto another element to sit before that one, onto the end of a row to join it, or onto a group to start a row of its own; focused, the grip moves the element with the arrow keys, within its row or to the row above or below. The element itself stays usable, so a map takes waypoints while designing. Where it lands is written to its group, row and column, as if edited in the table.
+
+### Check
+
+**Check**, beside Save, is a dry run of what Take control would find, so a cockpit's problems show while it is set up rather than at the take. `CheckCockpit` answers one row per subject, in this order:
+
+| Row | Checked |
+|---|---|
+| target | the target's reachability, as the plugin reports it |
+| binding | everything the operate session checks when it opens: id, range, neutral, the template filled at the value path, the target key read. Every failure, not only the first |
+| method | a channel opened on each bound method and closed again; nothing is sent |
+| service | each bound and fed service's reachability |
+| feed | the first message the feed reads (its filter holds) within `CheckFeedTimeoutMs`, and its value path finds a value in it, read as the panel reads it |
+| claims | whether another session of this host holds axes of this cockpit, and what `TakePolicy` would answer |
+
+Each row says ok, problem or unknown, with the reason. The Check tab lists them, and a row opens the tab where its subject is set up (Bindings, Feeds). While designing, the elements a problem names are outlined, with the reason as their tooltip. The check sends nothing to the target and writes no audit line; on onboardapi, opening a channel creates a DDS writer, which announces itself but sends no sample. The rows are paged with a cursor over their order, and a page checks only its own rows.
 
 ## What a cockpit holds
 
@@ -45,6 +60,7 @@ Everything goes through `bowire.control.v1`, transcoded to REST where transcodin
 | `ListCockpits`, `GetCockpit`, `SaveCockpit`, `DeleteCockpit` | `GET/PUT/DELETE /api/v1/control/cockpits[/{name}]` |
 | `GetDefault`, `SetDefault` | `GET/PUT /api/v1/control/default` |
 | `GetReachability` | `POST /api/v1/control:reachability` |
+| `CheckCockpit` | `POST /api/v1/control:check` |
 | `Watch` (server streaming) | `POST /api/v1/control:watch` |
 | `Operate` (bidirectional) | WebSocket `/api/v1/control/operate` |
 
@@ -214,5 +230,6 @@ The operation stores the route, performs it and reports the status as `OperateRo
 | `SendIntervalMs` | `50` | The shortest gap between two values the panel sends for one input. |
 | `RouteFixTimeoutMs` | `1000` | How long a flown route waits for a position before it stops as lost. |
 | `RouteProgressMs` | `250` | How often a flown route reports its progress while its state and active waypoint stay the same. |
+| `CheckFeedTimeoutMs` | `3000` | How long Check waits for a feed's first message that it reads. |
 
 Presets come from plugins. A plugin reads its presets from its own configuration; none are fixed in code.

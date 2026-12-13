@@ -448,13 +448,16 @@ function bowireControlRenderElement(element) {
         : el('span', { className: 'bowire-control-caption' }, element.label || element.id);
     // #1215: greyed with why when a service it needs has no connection.
     var gone = bowireControlElementUnavailable(element);
+    // #1223: while designing, outlined with why when the last check found a problem with it.
+    var problem = bowireControl.designing && typeof bowireControlCheckProblem === 'function' ? bowireControlCheckProblem(element.id) : null;
     return el('div', {
         className: 'bowire-control-element bowire-control-element-' + element.kind.replace(/\./g, '-')
             + (element.orientation === 'vertical' ? ' bowire-control-element-vertical' : '')
-            + (gone ? ' bowire-control-unavailable' : ''),
+            + (gone ? ' bowire-control-unavailable' : '')
+            + (problem ? ' bowire-control-check-problem' : ''),
         'data-element': element.id,
         'aria-disabled': gone ? 'true' : undefined,
-        title: gone ? t('control.reach.noConnection', { service: gone }) : undefined,
+        title: problem || (gone ? t('control.reach.noConnection', { service: gone }) : undefined),
     }, [body, caption]);
 }
 

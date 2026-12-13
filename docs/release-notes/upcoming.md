@@ -13,9 +13,9 @@ before Highlights drops into specifics.>
 
 Two panels on one Bowire host no longer steer the same target against each other. Taking control claims the target's axes: a second session opens and watches, its Take control is refused with the reason, and it sees "Another session on this host operates this target", or "You operate this target in another tab". An administrator can take over: the holder gets neutral values and returns to watching, told who took over. Take, refusal, takeover and the end of control go to the audit log with the user, target and cockpit. `Bowire:Control:TakePolicy` (`OnePerTarget`, the default, or `Shared`) decides whether a held target is refused; see the control panel architecture page.
 
-### <Headline of the second major change> (#issue)
+### Check a cockpit before taking control (#1223)
 
-<...>
+**Check** in the control panel's Design runs a dry run on the server of what Take control would find: every binding (all failures at once), every bound method (a channel opened and closed, nothing sent), the target's and each service's reachability, every feed (a message within `Bowire:Control:CheckFeedTimeoutMs` whose value path finds a value) and whether another session holds the cockpit's axes. One row per subject with the reason; the elements with a problem are outlined while designing. The same check is `CheckCockpit`, REST `POST /api/v1/control:check`.
 
 ## Fixes along the way
 
