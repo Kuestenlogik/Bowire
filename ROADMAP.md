@@ -12,15 +12,31 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**17/22 done** · 5 backlog
+**18/38 done** · 20 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
+| [639](https://github.com/Kuestenlogik/Bowire/issues/639) | Bowire | [SCIM: live Okta and Entra ID provisioning round-trips](#issue-kuestenlogik-bowire-639) | ⬜ Backlog | `area:workbench` |
+| [667](https://github.com/Kuestenlogik/Bowire/issues/667) | Bowire | [Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench](#issue-kuestenlogik-bowire-667) | ⬜ Backlog | `area:multi` |
+| [670](https://github.com/Kuestenlogik/Bowire/issues/670) | Bowire | [Get listed where developers and models actually look](#issue-kuestenlogik-bowire-670) | ⬜ Backlog | `area:site` |
+| [1047](https://github.com/Kuestenlogik/Bowire/issues/1047) | Bowire | [Winget: notice when a submitted PR is refused by validation](#issue-kuestenlogik-bowire-1047) | ⬜ Backlog |  |
+| [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
+| [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
+| [1122](https://github.com/Kuestenlogik/Bowire/issues/1122) | Bowire | [Security scan: match the MQTT broker version from $SYS against the CVE database](#issue-kuestenlogik-bowire-1122) | ⬜ Backlog |  |
+| [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
+| [1175](https://github.com/Kuestenlogik/Bowire/issues/1175) | Bowire | [A script can run close to twice its time budget and still succeed](#issue-kuestenlogik-bowire-1175) | ⬜ Backlog |  |
+| [1176](https://github.com/Kuestenlogik/Bowire/issues/1176) | Bowire | [Scripts: ctx.deadline.setSeconds has no effect on the call](#issue-kuestenlogik-bowire-1176) | ⬜ Backlog |  |
+| [1177](https://github.com/Kuestenlogik/Bowire/issues/1177) | Bowire | [gRPC plugin: the Connect transport sends no Connect-Timeout-Ms](#issue-kuestenlogik-bowire-1177) | ⬜ Backlog |  |
+| [1178](https://github.com/Kuestenlogik/Bowire/issues/1178) | Bowire | [NATS JetStream tests time out under heavy load on a non-English Windows time zone](#issue-kuestenlogik-bowire-1178) | ⬜ Backlog |  |
+| [1180](https://github.com/Kuestenlogik/Bowire/issues/1180) | Bowire | [TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load](#issue-kuestenlogik-bowire-1180) | ⬜ Backlog |  |
+| [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
+| [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
+| [1191](https://github.com/Kuestenlogik/Bowire/issues/1191) | Bowire | [Control panel: smaller findings from the 2.15 review](#issue-kuestenlogik-bowire-1191) | ⬜ Backlog |  |
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
 | [1211](https://github.com/Kuestenlogik/Bowire/issues/1211) | Bowire | [Control panel: one operator per target on a host](#issue-kuestenlogik-bowire-1211) | ⬜ Backlog |  |
 | [1212](https://github.com/Kuestenlogik/Bowire/issues/1212) | Bowire | [Workbench: focus mode](#issue-kuestenlogik-bowire-1212) | ⬜ Backlog |  |
 | [1215](https://github.com/Kuestenlogik/Bowire/issues/1215) | Bowire | [Control panel: refuse Take control when the target is unreachable, and show the connection status](#issue-kuestenlogik-bowire-1215) | ⬜ Backlog |  |
+| [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ✅ Done |  |
 | [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
 | [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ✅ Done |  |
 | [1198](https://github.com/Kuestenlogik/Bowire/issues/1198) | Bowire | [Control panel map: the track lags behind the vehicle on a fast position stream](#issue-kuestenlogik-bowire-1198) | ✅ Done |  |
@@ -83,13 +99,14 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.Akka v1.6 — Hosting, cluster metrics, leases, the whole journal
 
-**1/4 done** · 3 backlog
+**1/5 done** · 4 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [163](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/163) | Protocol.Akka | [Cluster metrics: CPU and memory per node, live, in the topology](#issue-kuestenlogik-bowire-protocol-akka-163) | ⬜ Backlog |  |
 | [164](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/164) | Protocol.Akka | [Leases: which leases the system uses and whether it holds them](#issue-kuestenlogik-bowire-protocol-akka-164) | ⬜ Backlog |  |
 | [165](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/165) | Protocol.Akka | [Persistence: the whole journal by offset, paged and followed live](#issue-kuestenlogik-bowire-protocol-akka-165) | ⬜ Backlog |  |
+| [166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) | Protocol.Akka | [Flaky: WithBowireTests.Code_changes_what_the_configuration_says](#issue-kuestenlogik-bowire-protocol-akka-166) | ⬜ Backlog |  |
 | [162](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/162) | Protocol.Akka | [Akka.Hosting: the tap, Tell and the ActorRegistry from the host's builder](#issue-kuestenlogik-bowire-protocol-akka-162) | ✅ Done |  |
 
 ### Protocol.Amqp v1.2 — Hand-entry form
@@ -121,7 +138,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.OnboardApi v0.1 — See a domain, send to it, record and replay
 
-**2/6 done** · 4 backlog
+**2/13 done** · 11 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -129,6 +146,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [3](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3) | Protocol.OnboardApi | [Discovery: the services and clients of a DDS domain](#issue-kuestenlogik-bowire-protocol-onboardapi-3) | ⬜ Backlog |  |
 | [5](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5) | Protocol.OnboardApi | [Record and replay a session on a domain](#issue-kuestenlogik-bowire-protocol-onboardapi-5) | ⬜ Backlog |  |
 | [6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) | Protocol.OnboardApi | [Integration test against the digital twin on a Windows runner](#issue-kuestenlogik-bowire-protocol-onboardapi-6) | ⬜ Backlog |  |
+| [10](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10) | Protocol.OnboardApi | [Slice 1 review: smaller hardening points](#issue-kuestenlogik-bowire-protocol-onboardapi-10) | ⬜ Backlog |  |
+| [17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) | Protocol.OnboardApi | [Plugin's own cockpit displays: gimbal pan and tilt from MultiMount](#issue-kuestenlogik-bowire-protocol-onboardapi-17) | ⬜ Backlog |  |
+| [18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) | Protocol.OnboardApi | [Twin tests: a failing flight test makes the catalogue test create HidJoystick twice](#issue-kuestenlogik-bowire-protocol-onboardapi-18) | ⬜ Backlog |  |
+| [19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) | Protocol.OnboardApi | [Control panel: a new subscriber's replayed old position shows on the instruments](#issue-kuestenlogik-bowire-protocol-onboardapi-19) | ⬜ Backlog |  |
+| [21](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21) | Protocol.OnboardApi | [Drone preset: groups and rows on the deck](#issue-kuestenlogik-bowire-protocol-onboardapi-21) | ⬜ Backlog |  |
+| [22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) | Protocol.OnboardApi | [Drone sample preset: guidance for the map's route (needs Bowire 2.17)](#issue-kuestenlogik-bowire-protocol-onboardapi-22) | ⬜ Backlog |  |
+| [23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) | Protocol.OnboardApi | [Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)](#issue-kuestenlogik-bowire-protocol-onboardapi-23) | ⬜ Backlog |  |
 | [2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) | Protocol.OnboardApi | [Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time](#issue-kuestenlogik-bowire-protocol-onboardapi-2) | ✅ Done |  |
 | [4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) | Protocol.OnboardApi | [Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams](#issue-kuestenlogik-bowire-protocol-onboardapi-4) | ✅ Done |  |
 
@@ -164,23 +188,81 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [23](https://github.com/Kuestenlogik/Bowire.Templates/issues/23) | Templates | [Scaffolded plugins start without a known advisory: SignalR.Client and TestHost pins to 10.0.13](#issue-kuestenlogik-bowire-templates-23) | ✅ Done | `area:plugin-sdk` |
 | [25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) | Templates | [No suppression without a reason in the template package](#issue-kuestenlogik-bowire-templates-25) | ✅ Done |  |
 
-### Backlog (not yet scheduled)
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [10](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10) | Protocol.OnboardApi | [Slice 1 review: smaller hardening points](#issue-kuestenlogik-bowire-protocol-onboardapi-10) | ⬜ Backlog |  |
-| [17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) | Protocol.OnboardApi | [Plugin's own cockpit displays: gimbal pan and tilt from MultiMount](#issue-kuestenlogik-bowire-protocol-onboardapi-17) | ⬜ Backlog |  |
-| [18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) | Protocol.OnboardApi | [Twin tests: a failing flight test makes the catalogue test create HidJoystick twice](#issue-kuestenlogik-bowire-protocol-onboardapi-18) | ⬜ Backlog |  |
-| [19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) | Protocol.OnboardApi | [Control panel: a new subscriber's replayed old position shows on the instruments](#issue-kuestenlogik-bowire-protocol-onboardapi-19) | ⬜ Backlog |  |
-| [166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) | Protocol.Akka | [Flaky: WithBowireTests.Code_changes_what_the_configuration_says](#issue-kuestenlogik-bowire-protocol-akka-166) | ⬜ Backlog |  |
-
 ## Details
 
 ### v2.17 — The vehicle on the map, flying routes
 
-#### <a id="issue-kuestenlogik-bowire-1162"></a>⬜ Backlog · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
+#### <a id="issue-kuestenlogik-bowire-639"></a>⬜ Backlog · [#639](https://github.com/Kuestenlogik/Bowire/issues/639) SCIM: live Okta and Entra ID provisioning round-trips
 
-<!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
+> `area:workbench`
+
+Split from #96 so the SCIM surface can ship on its own merits. [[more]](https://github.com/Kuestenlogik/Bowire/issues/639)
+
+#### <a id="issue-kuestenlogik-bowire-667"></a>⬜ Backlog · [#667](https://github.com/Kuestenlogik/Bowire/issues/667) Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench
+
+> `area:multi`
+
+Mockoon has [playground.mockoon.com](https://mockoon.com/playground/) — a public, zero-install mock API (11 CRUD collections, 100 fake records each, plus `/echo`, `/time`, `/error`, `/lorem` utilities). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/667)
+
+#### <a id="issue-kuestenlogik-bowire-670"></a>⬜ Backlog · [#670](https://github.com/Kuestenlogik/Bowire/issues/670) Get listed where developers and models actually look
+
+> `area:site`
+
+Six credible competitors turned up during the competitive survey **via openalternative.co**. Bowire was not there. That is the whole diagnosis: when a developer — or a language model — asks for "open source Postman alternative", the answer is assembled from these directories, not from bowire.io. [[more]](https://github.com/Kuestenlogik/Bowire/issues/670)
+
+#### <a id="issue-kuestenlogik-bowire-1047"></a>⬜ Backlog · [#1047](https://github.com/Kuestenlogik/Bowire/issues/1047) Winget: notice when a submitted PR is refused by validation
+
+The winget workflow ends when `wingetcreate submit` has opened the PR against microsoft/winget-pkgs, and reports green. Whether Microsoft's validation accepts that PR is never looked at. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1047)
+
+#### <a id="issue-kuestenlogik-bowire-1056"></a>⬜ Backlog · [#1056](https://github.com/Kuestenlogik/Bowire/issues/1056) Importer fixtures from collections built and exported by hand in Insomnia and Bruno
+
+> `area:workbench`
+
+Follow-up of #940, split out because it needs the apps installed and clicked through by a person. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1056)
+
+#### <a id="issue-kuestenlogik-bowire-1074"></a>⬜ Backlog · [#1074](https://github.com/Kuestenlogik/Bowire/issues/1074) Tray item on macOS: a menu-bar item for the running workbench
+
+Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`, `bowirew.exe`). `Bowire.app` (#685) starts the workbench with no window of its own, so nothing shows that it runs and nothing offers to stop it but Activity Monitor. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1074)
+
+#### <a id="issue-kuestenlogik-bowire-1122"></a>⬜ Backlog · [#1122](https://github.com/Kuestenlogik/Bowire/issues/1122) Security scan: match the MQTT broker version from $SYS against the CVE database
+
+Follow-up from Kuestenlogik/Bowire.VulnDb#58 (CVE-2026-110486, Eclipse Mosquitto 2.1 through 2.1.2, `protocol websockets` listener). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1122)
+
+#### <a id="issue-kuestenlogik-bowire-1123"></a>⬜ Backlog · [#1123](https://github.com/Kuestenlogik/Bowire/issues/1123) Scheduled benchmarks: declared response metrics and a price profile
+
+Follow-up of #621. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1123)
+
+#### <a id="issue-kuestenlogik-bowire-1175"></a>⬜ Backlog · [#1175](https://github.com/Kuestenlogik/Bowire/issues/1175) A script can run close to twice its time budget and still succeed
+
+Found while fixing #1171. `JintScriptRunner` checks the sum of a script's own slices only before each `ctx.sendRequest`, not after the last slice. Jint's own time limit applies per slice and restarts each time. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1175)
+
+#### <a id="issue-kuestenlogik-bowire-1176"></a>⬜ Backlog · [#1176](https://github.com/Kuestenlogik/Bowire/issues/1176) Scripts: ctx.deadline.setSeconds has no effect on the call
+
+Follow-up of #1169. A pre-request script can call `ctx.deadline.setSeconds(n)`, but nothing reads the value: the call goes out with the builder's deadline (or none). Pass the script's deadline on as the call's `deadline` in bowire.invoke.v1, with a test.
+
+#### <a id="issue-kuestenlogik-bowire-1177"></a>⬜ Backlog · [#1177](https://github.com/Kuestenlogik/Bowire/issues/1177) gRPC plugin: the Connect transport sends no Connect-Timeout-Ms
+
+Follow-up of #1169. Over native gRPC and gRPC-Web a call's deadline reaches the server as `grpc-timeout`. Over the Connect transport no `Connect-Timeout-Ms` header is sent; the call is only cancelled locally when the deadline expires, so the server never learns of it. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1177)
+
+#### <a id="issue-kuestenlogik-bowire-1178"></a>⬜ Backlog · [#1178](https://github.com/Kuestenlogik/Bowire/issues/1178) NATS JetStream tests time out under heavy load on a non-English Windows time zone
+
+Follow-up of #1170. Under heavy extra load (40 extra NATS fixtures started in parallel with a full run) 1–3 JetStream tests fail with `NatsJSApiNoResponseException: No API response received from the server`, e.g. `NatsTraceContextTests.A_JetStream_Message_Names_Its_Trace_Context_In_Its_Frame`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1178)
+
+#### <a id="issue-kuestenlogik-bowire-1180"></a>⬜ Backlog · [#1180](https://github.com/Kuestenlogik/Bowire/issues/1180) TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load
+
+Failed once in a full-solution run on 2026-12-10: expected `Vulnerable`, got `Skipped`; alone it passes 3/3. The probe runs with `DurationSeconds = 1` against an infinite SSE stream on a local test host. Under load it seemingly does not see enough of the stream within that second and reports Skipped. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1180)
+
+#### <a id="issue-kuestenlogik-bowire-1181"></a>⬜ Backlog · [#1181](https://github.com/Kuestenlogik/Bowire/issues/1181) Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins
+
+Two findings from the 2.14 release gate (2026-12-10): [[more]](https://github.com/Kuestenlogik/Bowire/issues/1181)
+
+#### <a id="issue-kuestenlogik-bowire-1184"></a>⬜ Backlog · [#1184](https://github.com/Kuestenlogik/Bowire/issues/1184) release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade
+
+At v2.14.0 the step "Wait for nuget.org to index the release" gated only on `kuestenlogik.bowire`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1184)
+
+#### <a id="issue-kuestenlogik-bowire-1191"></a>⬜ Backlog · [#1191](https://github.com/Kuestenlogik/Bowire/issues/1191) Control panel: smaller findings from the 2.15 review
+
+Findings from the whole-branch review of the control panel (#1185–#1189) that were graded minor and left for later. Each needs a test that fails first. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1191)
 
 #### <a id="issue-kuestenlogik-bowire-1199"></a>⬜ Backlog · [#1199](https://github.com/Kuestenlogik/Bowire/issues/1199) IntegrationTests process crashes with a segmentation fault right after 'Starting'
 
@@ -197,6 +279,10 @@ Give the active rail's stage the whole window, as Terracle's focus mode does. De
 #### <a id="issue-kuestenlogik-bowire-1215"></a>⬜ Backlog · [#1215](https://github.com/Kuestenlogik/Bowire/issues/1215) Control panel: refuse Take control when the target is unreachable, and show the connection status
 
 Owner (2026-12-13), found while testing #1213 with the twin down: **Take control** succeeds against a target nobody can reach. Nothing is buffered either: the first input comes back as a rejected binding and is dropped, so the panel shows *In control* while it controls nothing. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1215)
+
+#### <a id="issue-kuestenlogik-bowire-1162"></a>✅ Done · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
+
+<!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
 
 #### <a id="issue-kuestenlogik-bowire-1195"></a>✅ Done · [#1195](https://github.com/Kuestenlogik/Bowire/issues/1195) Control panel: the vehicle on a map, as a cockpit element fed by positions
 
@@ -442,6 +528,10 @@ Leases ([Akka.Coordination](https://getakka.net/articles/clustering/split-brain-
 
 The Persistence inspector (#106) reads the journal per persistence id and per tag. It cannot answer "what happened in the system between 10:02 and 10:05" across all event-sourced actors. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/165)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-akka-166"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) Flaky: WithBowireTests.Code_changes_what_the_configuration_says
+
+`WithBowireTests.Code_changes_what_the_configuration_says...` in the Hosting tests fails intermittently, also on HEAD before the ctx.host.invoke change (seen 2026-12-09). Find the cause; do not serialise the tests.
+
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-162"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.Akka#162](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/162) Akka.Hosting: the tap, Tell and the ActorRegistry from the host's builder
 
 Most .NET hosts no longer build their actor system by hand. They use [Akka.Hosting](https://github.com/akkadotnet/Akka.Hosting): `services.AddAkka("name", builder => …)`. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/162)
@@ -495,6 +585,34 @@ Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-6"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) Integration test against the digital twin on a Windows runner
 
 Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-10"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#10](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10) Slice 1 review: smaller hardening points
+
+Smaller points from the slice 1 review, deferred: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-17"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) Plugin's own cockpit displays: gimbal pan and tilt from MultiMount
+
+Displays that only make sense for onboardapi ship with this plugin, as its own UI extension, and register their element kinds with Bowire's control panel (Kuestenlogik/Bowire#1193). [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-18"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) Twin tests: a failing flight test makes the catalogue test create HidJoystick twice
+
+`TwinCatalogueTests.Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis)` fails with the runtime's assertion "Created HidJoystick twice?" when a `TwinFlightTests` test fails in the same run. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-19"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) Control panel: a new subscriber's replayed old position shows on the instruments
+
+The twin sends a new subscriber an old position first (noted in #13). The control panel's instruments then show that old value for a moment, and a derived rate or ground speed between the old and the first fresh sample is far off. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-21"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#21](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21) Drone preset: groups and rows on the deck
+
+Bowire 2.17 lets an element name a group (a framed, titled section) and its row and column in it (Kuestenlogik/Bowire#1203, #1204). The drone preset's deck is a long flowing line today. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-22"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) Drone sample preset: guidance for the map's route (needs Bowire 2.17)
+
+Bowire 2.17 flies a map's route on stick input (Kuestenlogik/Bowire#1207): `BowireControlElement.Guidance` names the sticks guidance moves and how the vehicle answers them. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-23"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)
+
+Bowire 2.17 hands a map's route to the target as a mission where the element names one (Kuestenlogik/Bowire#1208): store, perform and abort calls, the waypoint list's place in the store template, a waypoint template with coordinate paths, and a status feed with the active waypoint and the target's state. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-2"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time
 
@@ -559,28 +677,6 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 #### <a id="issue-kuestenlogik-bowire-templates-25"></a>✅ Done · [Kuestenlogik/Bowire.Templates#25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) No suppression without a reason in the template package
 
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
-
-### Backlog (not yet scheduled)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-10"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#10](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10) Slice 1 review: smaller hardening points
-
-Smaller points from the slice 1 review, deferred: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-17"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) Plugin's own cockpit displays: gimbal pan and tilt from MultiMount
-
-Displays that only make sense for onboardapi ship with this plugin, as its own UI extension, and register their element kinds with Bowire's control panel (Kuestenlogik/Bowire#1193). [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-18"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) Twin tests: a failing flight test makes the catalogue test create HidJoystick twice
-
-`TwinCatalogueTests.Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis)` fails with the runtime's assertion "Created HidJoystick twice?" when a `TwinFlightTests` test fails in the same run. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-19"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) Control panel: a new subscriber's replayed old position shows on the instruments
-
-The twin sends a new subscriber an old position first (noted in #13). The control panel's instruments then show that old value for a moment, and a derived rate or ground speed between the old and the first fresh sample is far off. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-akka-166"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) Flaky: WithBowireTests.Code_changes_what_the_configuration_says
-
-`WithBowireTests.Code_changes_what_the_configuration_says...` in the Hosting tests fails intermittently, also on HEAD before the ctx.host.invoke change (seen 2026-12-09). Find the cause; do not serialise the tests.
 
 ---
 
