@@ -3856,6 +3856,8 @@
   "control.state.watching": "Watching",
   "control.state.inControl": "In control",
   "control.state.taking": "Taking control…",
+  "control.reach.refused": "Taking control refused: {reason}",
+  "control.reach.unreachable": "Target unreachable",
   "control.centre": "Bring {names} to neutral to take over.",
   "control.check.title": "Ready to fly",
   "control.check.connection": "Target: {url}",

@@ -3854,6 +3854,8 @@
   "control.state.watching": "Beobachtung",
   "control.state.inControl": "Steuert",
   "control.state.taking": "Steuerung wird übernommen …",
+  "control.reach.refused": "Übernahme verweigert: {reason}",
+  "control.reach.unreachable": "Ziel nicht erreichbar",
   "control.centre": "{names} in Neutralstellung bringen, um zu übernehmen.",
   "control.check.title": "Startbereitschaft",
   "control.check.connection": "Ziel: {url}",

@@ -213,3 +213,20 @@ test('a route is flown, held, continued and stopped over the operation, and its 
         [{ fly }, { pause: {} }, { resume: {} }, { abort: {} }]);
     assert.deepEqual(routes, [['map', 'flying', 1]]);
 });
+
+// #1215 — take is answered: taken, or refused with why; the target's reachability arrives as it changes.
+test('the answer to take and the reachability reach their handlers', () => {
+    const r = rig();
+    const seen = [];
+    const { socket } = opened(r, {
+        onTaken: () => seen.push(['taken']),
+        onTakeRefused: (m) => seen.push(['refused', m.reason]),
+        onReachability: (m) => seen.push(['reach', m.target, m.services[0].service]),
+    });
+
+    socket.serverSays({ reachability: { target: 'unreachable', reason: 'twin gone', services: [{ service: 'HidJoystick', state: 'unreachable' }] } });
+    socket.serverSays({ takeRefused: { reason: 'twin gone' } });
+    socket.serverSays({ taken: {} });
+
+    assert.deepEqual(seen, [['reach', 'unreachable', 'HidJoystick'], ['refused', 'twin gone'], ['taken']]);
+});

@@ -743,7 +743,9 @@ function operations(doc, extra) {
         fetch: (extra && extra.fetch) || (async () => ({ ok: true, status: 200, json: async () => ({}) })),
         config: { prefix: '/bowire' },
         bowireOpenOperate: (url, bindings, handlers) => {
-            const d = { handlers, closed: false, inputs: [], commands: [], take() {}, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {},
+            // The server answers take at once unless a test answers it itself (#1215).
+            const d = { handlers, closed: false, inputs: [], commands: [], takes: 0,
+                take() { d.takes++; if (!(extra && extra.answerTake === false) && d.handlers.onTaken) d.handlers.onTaken(); }, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {},
                 fly(m) { d.commands.push(['fly', m]); }, pause() { d.commands.push(['pause']); }, resume() { d.commands.push(['resume']); }, abort(m) { d.commands.push(m ? ['abort', m] : ['abort']); } };
             opened.push(d);
             return d;
@@ -1203,4 +1205,32 @@ test('a mission the target reports as flying on after the dead man reads the sam
     opened[0].handlers.onRoute({ element: 'map', state: 'autonomous', reason: 'dead_man' });
 
     assert.match(textOf(barIn(api.renderMain())), new RegExp(t('control.route.autonomous')));
+});
+
+// #1215 — in control only once the server says so; a refusal lands in Watch with why.
+test('taking control waits for the server: taking until taken, in control after', () => {
+    const { api, s, opened } = operations(undefined, { answerTake: false });
+    api.take();
+    opened[0].handlers.onOpened({});
+
+    assert.equal(opened[0].takes, 1);
+    assert.equal(s.inControl, false);
+    assert.equal(s.opening, true, 'the bar says Taking control…');
+    opened[0].handlers.onTaken();
+    assert.equal(s.inControl, true);
+    assert.equal(s.opening, false);
+});
+
+test('a refused take closes the operation and lands in Watch with the reason', () => {
+    const { api, s, opened } = operations(undefined, { answerTake: false });
+    api.take();
+    opened[0].handlers.onOpened({});
+    opened[0].handlers.onTakeRefused({ reason: 'twin not on DDS domain 2' });
+
+    assert.equal(s.inControl, false);
+    assert.equal(s.opening, false);
+    assert.equal(opened[0].closed, true);
+    assert.equal(s.operation, null);
+    assert.equal(s.mode, 'watch');
+    assert.match(s.error, /twin not on DDS domain 2/);
 });

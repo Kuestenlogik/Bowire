@@ -9,7 +9,8 @@
 /**
  * Open an operation. handlers: onOpened(opened), onSent({bindingId, sequence}),
  * onRejected({bindingId, code, reason, message}), onNeutralised(cause),
- * onRoute({element, state, active, distanceM, reason}) (#1207), onDone(),
+ * onRoute({element, state, active, distanceM, reason}) (#1207), onTaken(),
+ * onTakeRefused({reason}), onReachability({target, reason, services}) (#1215), onDone(),
  * onError(BowireCallError), onLost(). opts: { protocol }.
  * Returns { input(bindingId, value), take(), release(), fly(route), pause(),
  * resume(), abort(mission), close() }. abort's mission ({element, mission})
@@ -100,6 +101,12 @@ function bowireOpenOperate(serverUrl, bindings, handlers, opts) {
             if (handlers.onNeutralised) handlers.onNeutralised(obj.neutralised.cause);
         } else if (obj.route) {
             if (handlers.onRoute) handlers.onRoute(obj.route);
+        } else if (obj.taken) {
+            if (handlers.onTaken) handlers.onTaken();
+        } else if (obj.takeRefused) {
+            if (handlers.onTakeRefused) handlers.onTakeRefused({ reason: obj.takeRefused.reason || '' });
+        } else if (obj.reachability) {
+            if (handlers.onReachability) handlers.onReachability(obj.reachability);
         } else if (obj.done) {
             finished = true;
             if (handlers.onDone) handlers.onDone();

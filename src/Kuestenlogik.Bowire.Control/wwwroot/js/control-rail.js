@@ -422,9 +422,10 @@ async function bowireControlSetDefault(on) {
 function bowireControlTake() {
     var s = bowireControl;
     if (s.operation) {
-        s.operation.take();
+        // #1215: in control once the server says taken.
+        s.opening = true;
         s.note = '';
-        bowireControlTaken();
+        s.operation.take();
         render();
         return;
     }
@@ -439,11 +440,32 @@ function bowireControlTake() {
     var operation = null;
     function mine() { return s.operation === operation; }
     operation = bowireOpenOperate(s.serverUrl || (typeof serverUrls !== 'undefined' && serverUrls[0]) || '', s.bindings, {
+        // #1215: opened, then take; in control only once the server says taken.
         onOpened: function () {
             if (!mine()) return;
-            s.opening = false;
             operation.take();
+            render();
+        },
+        onTaken: function () {
+            if (!mine()) return;
+            s.opening = false;
             bowireControlTaken();
+            render();
+        },
+        onTakeRefused: function (m) {
+            if (!mine()) return;
+            operation.close();
+            if (typeof bowireControlRoutesEnded === 'function') bowireControlRoutesEnded();
+            s.operation = null;
+            s.inControl = false;
+            s.opening = false;
+            s.mode = 'watch';
+            s.error = t('control.reach.refused', { reason: m.reason || t('control.reach.unreachable') });
+            render();
+        },
+        onReachability: function (m) {
+            if (!mine() || typeof bowireControlReachReported !== 'function') return;
+            bowireControlReachReported(m);
             render();
         },
         onSent: function (m) {
