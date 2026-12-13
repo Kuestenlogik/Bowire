@@ -3854,6 +3854,8 @@
   "control.state.watching": "Beobachtung",
   "control.state.inControl": "Steuert",
   "control.state.taking": "Steuerung wird übernommen …",
+  "control.operators.other": "Eine andere Sitzung auf diesem Host steuert dieses Ziel",
+  "control.operators.you": "Sie steuern dieses Ziel in einem anderen Tab",
   "control.reach.refused": "Übernahme verweigert: {reason}",
   "control.reach.unreachable": "Ziel nicht erreichbar",
   "control.reach.connected": "Verbunden",

@@ -482,6 +482,8 @@ message OperateOpened {
   int32 dead_man_ms = 1;
   int32 heartbeat_ms = 2;
   int32 send_interval_ms = 3;
+  // #1211: this session, as Watch's operators name it.
+  string session_id = 4;
 }
 
 message OperateSent {
@@ -553,6 +555,9 @@ message WatchRequest {
   // #1215: report whether the target and these services are there, now and at
   // each change. A watch with services and no feeds runs for them alone.
   repeated string services = 4;
+  // #1211: report the sessions of this host in control of the target, now and
+  // at each change. The watch then runs until the client leaves.
+  bool operators = 5;
 }
 
 message WatchEvent {
@@ -560,7 +565,21 @@ message WatchEvent {
     FeedMessage message = 1;
     FeedEnded ended = 2;
     ControlReachability reachability = 3;
+    ControlOperators operators = 4;
   }
+}
+
+// #1211: every session of this host in control of the watched target, now.
+message ControlOperators {
+  repeated ControlOperator operators = 1;
+}
+
+message ControlOperator {
+  // The session, as OperateOpened names it: a panel leaves out its own.
+  string session_id = 1;
+  // The watching user operates it, in another tab. Nothing else about another
+  // user crosses to the watcher.
+  bool same_user = 2;
 }
 
 // One message of a stream, once, with every feed it serves.

@@ -50,6 +50,7 @@ const load = compileFragment(
         instrumentContext: bowireControlInstrumentContext,
         reading: bowireControlReading,
         reachReported: bowireControlReachReported,
+        operatorsReported: bowireControlOperatorsReported,
         reachCheck: bowireControlReachCheck,
     };
 `);
@@ -1344,7 +1345,23 @@ test('a button let go after its service went away still sends its release', () =
     assert.deepEqual(calls.inputs, [['trigger', 1], ['trigger', 0]]);
 });
 
-test('an instrument whose feed has no connection is greyed too', () => {
+// #1211: Watch says when another session of this host operates the target; a panel leaves out its own.
+test('another session in control shows in prepare and the bar; the panel leaves out its own', () => {
+    const { api, opened: ops } = operations();
+    api.renderMain();
+    api.operatorsReported({ operators: [{ sessionId: 'theirs' }] });
+    assert.match(textOf(api.renderMain()), new RegExp(t('control.operators.other')));
+
+    api.take();
+    ops[0].handlers.onOpened({ sessionId: 'mine' });
+    api.operatorsReported({ operators: [{ sessionId: 'mine' }] });
+    assert.doesNotMatch(textOf(barIn(api.renderMain())), new RegExp(t('control.operators.other')));
+
+    api.operatorsReported({ operators: [{ sessionId: 'mine' }, { sessionId: 'tab2', sameUser: true }] });
+    assert.match(textOf(barIn(api.renderMain())), new RegExp(t('control.operators.you')));
+});
+
+test("an instrument whose feed has no connection is greyed too", () => {
     const { api, s } = operations();
     s.elements.push(element('alt', 'display'));
     s.feeds = [{ id: 'f', element: 'alt', service: 'CoordinateFrame', method: 'ReportPosition', request: '{}', valuePath: 'Alt', min: 0, max: 100, unit: 'm' }];

@@ -229,6 +229,9 @@ function bowireControlWatchEvent(event) {
             bowireControlReading(feed, { data: event.message.data, receivedAt: event.message.receivedAt,
                 error: event.message.error ? { message: event.message.error } : null });
         });
+    } else if (event.operators) {
+        bowireControlOperatorsReported(event.operators);
+        render();
     } else if (event.reachability) {
         // #1215: whether the target and its services are there, now and at each change.
         bowireControlReachReported(event.reachability);
@@ -317,6 +320,8 @@ function bowireControlStartFeeds() {
         protocol: s.protocol || bowireControlProtocolOf(s.serverUrl),
         feeds: feeds,
         services: services,
+        // #1211: who else on this host is in control of the target; the watch then runs until the panel leaves.
+        operators: true,
     }, controller);
 }
 

@@ -139,6 +139,7 @@ test('showing the rail opens one watch for every feed: a browser has few connect
     assert.equal(watches[0].request.serverUrl, 'onboardapi://twin');
     assert.equal(watches[0].request.protocol, 'onboardapi');
     assert.deepEqual(watches[0].request.feeds.map(f => f.id), ['alt-feed', 'lamp-feed']);
+    assert.equal(watches[0].request.operators, true, 'the watch reports who is in control (#1211)');
     api.renderMain();
     assert.equal(watches.length, 1, 'a re-render keeps the watch');
     assert.equal(s.feeds.length, 2);

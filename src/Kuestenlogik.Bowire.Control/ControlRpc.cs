@@ -380,7 +380,8 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
         var http = context.GetHttpContext();
         var options = services.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
         await WatchRpc.RunAsync(request, m => responseStream.WriteAsync(m), BowireInvocationPipeline.ForRequest(options, http),
-            BowireEndpointHelpers.ResolveServerUrl(options, http.Request), context.CancellationToken).ConfigureAwait(false);
+            BowireEndpointHelpers.ResolveServerUrl(options, http.Request), services.GetService<OperateSessions>(),
+            context.CancellationToken).ConfigureAwait(false);
     }
 
     public override async Task Operate(IAsyncStreamReader<OperateClientMessage> requestStream,

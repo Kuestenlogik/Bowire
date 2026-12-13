@@ -445,8 +445,10 @@ function bowireControlTake() {
     function mine() { return s.operation === operation; }
     operation = bowireOpenOperate(s.serverUrl || (typeof serverUrls !== 'undefined' && serverUrls[0]) || '', s.bindings, {
         // #1215: opened, then take; in control only once the server says taken.
-        onOpened: function () {
+        onOpened: function (opened) {
             if (!mine()) return;
+            // #1211: Watch names the sessions in control; this one is left out of the notice.
+            s.sessionId = (opened && opened.sessionId) || null;
             operation.take();
             render();
         },
@@ -581,6 +583,7 @@ function bowireControlStateBar(stage) {
             : ['\u25C9 ', s.opening ? t('control.state.taking') : t('control.state.watching')]),
         el('span', { className: 'bowire-control-state-name' }, bowireControlOpenLabel()),
         bowireControlReachLine(stage),
+        bowireControlOperatorsLine(),
     ];
     var blocked = bowireControlTakeBlocked();
     if (s.error) parts.push(el('span', { className: 'bowire-control-state-reason bowire-control-error' }, s.error));
@@ -660,6 +663,7 @@ function renderControlMain() {
             bowireControlChecklist(),
             // The checklist says how the target stands; the line adds Check again when it is gone (#1215).
             bowireControlTakeBlocked() ? bowireControlReachLine('prepare') : null,
+            bowireControlOperatorsLine(),
             el('div', { className: 'bowire-control-hint' }, t('control.takeHint')),
         ]));
     return el('div', { className: 'bowire-control-main bowire-control-prepare-main' }, body);

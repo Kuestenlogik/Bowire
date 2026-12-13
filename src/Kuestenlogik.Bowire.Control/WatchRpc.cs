@@ -16,7 +16,7 @@ namespace Kuestenlogik.Bowire.Control;
 internal static class WatchRpc
 {
     public static async Task RunAsync(WatchRequest request, Func<WatchEvent, Task> write,
-        BowireInvocationPipeline pipeline, string? defaultServerUrl, CancellationToken ct)
+        BowireInvocationPipeline pipeline, string? defaultServerUrl, OperateSessions? sessions, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(write);
@@ -30,13 +30,15 @@ internal static class WatchRpc
             .GroupBy(f => (f.Service, f.Method, Request: string.IsNullOrWhiteSpace(f.Request) ? "{}" : f.Request))
             .ToList();
         string[] services = [.. request.Services.Where(s => s.Length > 0).Distinct(StringComparer.Ordinal)];
-        if (calls.Count == 0 && services.Length == 0) return;
+        var operators = request.Operators && sessions is not null;
+        if (calls.Count == 0 && services.Length == 0 && !operators) return;
 
         var outbox = Channel.CreateUnbounded<WatchEvent>(new UnboundedChannelOptions { SingleReader = true });
         var streams = calls.Select(group => RunOneAsync(pipeline,
             new BowireInvocation(serverUrl, protocol, group.Key.Service, group.Key.Method, [group.Key.Request], null),
             [.. group.Select(f => f.Id)], outbox.Writer, ct)).ToList();
         if (services.Length > 0) streams.Add(RunReachabilityAsync(pipeline, serverUrl, protocol, services, outbox.Writer, ct));
+        if (operators) streams.Add(RunOperatorsAsync(sessions!, serverUrl, outbox.Writer, ct));
         _ = Task.WhenAll(streams).ContinueWith(_ => outbox.Writer.TryComplete(), CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 
@@ -70,6 +72,35 @@ internal static class WatchRpc
         catch (BowireInvocationException)
         {
             // Refused target or no plugin: the feeds on the same target say so themselves.
+        }
+    }
+
+    /// <summary>
+    /// #1211: the sessions in control of the target, now and at each change,
+    /// until the client leaves. Waits on the registry's change signal.
+    /// </summary>
+    private static async Task RunOperatorsAsync(OperateSessions sessions, string serverUrl, ChannelWriter<WatchEvent> outbox, CancellationToken ct)
+    {
+        string? last = null;
+        try
+        {
+            while (true)
+            {
+                var (holders, changed) = sessions.Operators(serverUrl);
+                var message = new ControlOperators();
+                message.Operators.AddRange(holders.OrderBy(h => h.Id, StringComparer.Ordinal)
+                    .Select(h => new ControlOperator { SessionId = h.Id }));
+                var key = message.ToString();
+                if (key != last)
+                {
+                    outbox.TryWrite(new WatchEvent { Operators = message });
+                    last = key;
+                }
+                await changed.WaitAsync(ct).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
         }
     }
 

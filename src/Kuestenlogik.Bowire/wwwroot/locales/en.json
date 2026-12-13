@@ -3856,6 +3856,8 @@
   "control.state.watching": "Watching",
   "control.state.inControl": "In control",
   "control.state.taking": "Taking control…",
+  "control.operators.other": "Another session on this host operates this target",
+  "control.operators.you": "You operate this target in another tab",
   "control.reach.refused": "Taking control refused: {reason}",
   "control.reach.unreachable": "Target unreachable",
   "control.reach.connected": "Connected",

@@ -70,7 +70,11 @@ internal static class OperateRpc
                 await session.OpenAsync(ct).ConfigureAwait(false);
                 outbox.Writer.TryWrite(new OperateServerMessage
                 {
-                    Opened = new OperateOpened { DeadManMs = options.DeadManMs, HeartbeatMs = options.HeartbeatMs, SendIntervalMs = options.SendIntervalMs },
+                    Opened = new OperateOpened
+                    {
+                        DeadManMs = options.DeadManMs, HeartbeatMs = options.HeartbeatMs, SendIntervalMs = options.SendIntervalMs,
+                        SessionId = session.Id,
+                    },
                 });
                 _ = session.FollowReachabilityAsync(
                     pipeline.WatchReachabilityAsync(serverUrl, protocol, services, following.Token), following.Token);

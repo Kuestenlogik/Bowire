@@ -82,6 +82,24 @@ function bowireControlElementUnavailable(element) {
     return '';
 }
 
+/** #1211: the sessions of this host in control of the target, as Watch reports them. */
+function bowireControlOperatorsReported(report) {
+    bowireControl.operators = (report && report.operators) || [];
+}
+
+/**
+ * #1211: a line when another session operates the target: the user's own other
+ * tab by name, anyone else as another session. The panel leaves out its own.
+ */
+function bowireControlOperatorsLine() {
+    var s = bowireControl;
+    var others = (s.operators || []).filter(function (o) { return o.sessionId !== s.sessionId; });
+    if (!others.length) return null;
+    var you = others.some(function (o) { return o.sameUser; });
+    return el('span', { className: 'bowire-control-operators', role: 'status' },
+        t(you ? 'control.operators.you' : 'control.operators.other'));
+}
+
 /** The bar's connection line: what is known, the warning in control, Check again when it is gone. */
 function bowireControlReachLine(stage) {
     var r = bowireControlReach();

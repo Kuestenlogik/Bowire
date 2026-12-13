@@ -72,6 +72,9 @@ internal sealed class OperateSession : IAsyncDisposable
 
     public string ServerUrl { get; }
 
+    /// <summary>#1211: this session, as Watch's operators name it.</summary>
+    public string Id { get; } = Guid.NewGuid().ToString("N");
+
     public IReadOnlyList<BowireControlBinding> Bindings => _bindings;
 
     /// <summary>Checks every binding, then opens one channel per method.</summary>

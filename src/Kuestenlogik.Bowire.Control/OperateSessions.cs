@@ -22,6 +22,8 @@ internal sealed class OperateSessions(ControlTakePolicy policy = ControlTakePoli
     private readonly Lock _lock = new();
     private readonly Dictionary<OperateSession, IReadOnlyList<string>> _claims = [];
     private readonly HashSet<OperateSession> _live = [];
+    // Completed and replaced at each change of the claims: a watch waits on it, never polls.
+    private TaskCompletionSource _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>True once the host stops: the shutdown neutral is final, no operation starts again.</summary>
     public bool Stopping { get; private set; }
@@ -41,8 +43,28 @@ internal sealed class OperateSessions(ControlTakePolicy policy = ControlTakePoli
         lock (_lock)
         {
             _live.Remove(session);
-            _claims.Remove(session);
+            if (_claims.Remove(session)) Changed();
         }
+    }
+
+    /// <summary>
+    /// #1211: the sessions in control of <paramref name="serverUrl"/> now, and a
+    /// task that completes at the next change of any claim.
+    /// </summary>
+    public (IReadOnlyList<OperateSession> Holders, Task Changed) Operators(string serverUrl)
+    {
+        lock (_lock)
+        {
+            return ([.. _claims.Keys.Where(s => string.Equals(s.ServerUrl, serverUrl, StringComparison.Ordinal))], _changed.Task);
+        }
+    }
+
+    /// <summary>Under the lock: wakes every watch waiting for a change.</summary>
+    private void Changed()
+    {
+        var changed = _changed;
+        _changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        changed.TrySetResult();
     }
 
     /// <summary>Claims every target of <paramref name="session"/>, or none.</summary>
@@ -62,7 +84,9 @@ internal sealed class OperateSessions(ControlTakePolicy policy = ControlTakePoli
                         return $"Another session on this host operates {Describe(shared)}. Take control there, or wait until it releases.";
                 }
             }
+            var known = _claims.ContainsKey(session);
             _claims[session] = targets;
+            if (!known) Changed();
             return null;
         }
     }
@@ -70,7 +94,10 @@ internal sealed class OperateSessions(ControlTakePolicy policy = ControlTakePoli
     /// <summary>Frees the targets of <paramref name="session"/>: its control ended.</summary>
     public void Release(OperateSession session)
     {
-        lock (_lock) _claims.Remove(session);
+        lock (_lock)
+        {
+            if (_claims.Remove(session)) Changed();
+        }
     }
 
     /// <summary>A target key as people read it: service, method and the key value, without the server.</summary>

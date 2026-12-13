@@ -101,6 +101,8 @@ A session claims its targets when it takes control and frees them when control e
 
 An unknown value is refused at start, naming the key and the allowed values.
 
+Watch shows who else is in control: a watch with `operators` set reports the sessions of this host in control of its server URL, now and at each change (`ControlOperators`), and then runs until the client leaves. `OperateOpened.session_id` names a panel's own session, which it leaves out. The notice names the user only for their own other tab (`same_user`); anyone else reads as another session, so nothing about another user crosses to the watcher.
+
 This is no lock at the target: a pub/sub target takes inputs from anyone allowed to publish. It keeps the sessions of one Bowire host from steering a target against each other; a lock at the target would be a plugin capability (a control lease).
 
 ### A game controller
