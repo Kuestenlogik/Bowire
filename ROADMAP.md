@@ -12,10 +12,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**17/21 done** · 4 backlog
+**17/22 done** · 5 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
+| [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
 | [1211](https://github.com/Kuestenlogik/Bowire/issues/1211) | Bowire | [Control panel: one operator per target on a host](#issue-kuestenlogik-bowire-1211) | ⬜ Backlog |  |
 | [1212](https://github.com/Kuestenlogik/Bowire/issues/1212) | Bowire | [Workbench: focus mode](#issue-kuestenlogik-bowire-1212) | ⬜ Backlog |  |
@@ -164,12 +165,15 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) | Protocol.OnboardApi | [Twin tests: a failing flight test makes the catalogue test create HidJoystick twice](#issue-kuestenlogik-bowire-protocol-onboardapi-18) | ⬜ Backlog |  |
 | [19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) | Protocol.OnboardApi | [Control panel: a new subscriber's replayed old position shows on the instruments](#issue-kuestenlogik-bowire-protocol-onboardapi-19) | ⬜ Backlog |  |
 | [166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) | Protocol.Akka | [Flaky: WithBowireTests.Code_changes_what_the_configuration_says](#issue-kuestenlogik-bowire-protocol-akka-166) | ⬜ Backlog |  |
-| [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ⬜ Backlog |  |
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
 
 ## Details
 
 ### v2.17 — The vehicle on the map, flying routes
+
+#### <a id="issue-kuestenlogik-bowire-1162"></a>⬜ Backlog · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
+
+<!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
 
 #### <a id="issue-kuestenlogik-bowire-1199"></a>⬜ Backlog · [#1199](https://github.com/Kuestenlogik/Bowire/issues/1199) IntegrationTests process crashes with a segmentation fault right after 'Starting'
 
@@ -564,10 +568,6 @@ The twin sends a new subscriber an old position first (noted in #13). The contro
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-166"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) Flaky: WithBowireTests.Code_changes_what_the_configuration_says
 
 `WithBowireTests.Code_changes_what_the_configuration_says...` in the Hosting tests fails intermittently, also on HEAD before the ctx.host.invoke change (seen 2026-12-09). Find the cause; do not serialise the tests.
-
-#### <a id="issue-kuestenlogik-bowire-1162"></a>⬜ Backlog · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
-
-<!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
 
 #### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
 
