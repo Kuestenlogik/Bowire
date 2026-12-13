@@ -43,8 +43,17 @@ public sealed class ControlRpcTests : IAsyncLifetime
         $$$"""{"Axis":{"KeyAxisIndex":{{{index}}},"Value":0}}""", "Axis.Value",
         -1, 1, 0, DeadMan: true, "Axis.KeyAxisIndex");
 
-    internal sealed class PresetPlugin : IBowireProtocol, IBowireControlPresets
+    internal sealed class PresetPlugin : IBowireProtocol, IBowireControlPresets, IBowireReachability
     {
+        /// <summary>#1215: what the plugin says about the target; null: it cannot tell.</summary>
+        public BowireReachability? Reachability { get; set; }
+
+        public Task<BowireReachability> GetReachabilityAsync(string serverUrl, IReadOnlyList<string> services, CancellationToken ct)
+            => Task.FromResult(Reachability ?? BowireReachability.Unknown(services));
+
+        public IAsyncEnumerable<BowireReachability> WatchReachabilityAsync(string serverUrl, IReadOnlyList<string> services, CancellationToken ct)
+            => new[] { Reachability ?? BowireReachability.Unknown(services) }.ToAsyncEnumerable();
+
         public List<BowireControlPreset> Presets { get; } =
         [
             new("drone", "Drone", [Axis("roll", 0)], [new BowireControlElement("right", "stick_spring", "Right stick") { Group = "Flight", Row = 1, Column = 2, Waypoints = [new BowireControlWaypoint(47.05, 8.31), new BowireControlWaypoint(47.06, 8.32, 150)],
@@ -95,6 +104,40 @@ public sealed class ControlRpcTests : IAsyncLifetime
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(response.IsSuccessStatusCode, $"{(int)response.StatusCode}: {body}");
         return JsonDocument.Parse(body).RootElement.Clone();
+    }
+
+    [Fact]
+    public async Task GetReachability_OverRest_ReportsTheTargetAndEachService()
+    {
+        _plugin.Reachability = new BowireReachability(BowireReachabilityState.Reachable, "",
+        [
+            new BowireServiceReachability("HidJoystick", BowireReachabilityState.Reachable, ""),
+            new BowireServiceReachability("Camera", BowireReachabilityState.Unreachable, "no service"),
+        ]);
+
+        using var response = await Send(HttpMethod.Post, "/api/v1/control:reachability",
+            """{"serverUrl":"fake://twin","services":["HidJoystick","Camera"]}""");
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.True(response.IsSuccessStatusCode, $"{(int)response.StatusCode}: {body}");
+        var json = JsonDocument.Parse(body).RootElement;
+
+        Assert.Equal("reachable", json.GetProperty("target").GetString());
+        var services = json.GetProperty("services").EnumerateArray().ToList();
+        Assert.Equal(["HidJoystick", "Camera"], services.Select(s => s.GetProperty("service").GetString()));
+        Assert.Equal("reachable", services[0].GetProperty("state").GetString());
+        Assert.Equal("unreachable", services[1].GetProperty("state").GetString());
+        Assert.Equal("no service", services[1].GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task GetReachability_WhenThePluginCannotTell_IsUnknown()
+    {
+        using var response = await Send(HttpMethod.Post, "/api/v1/control:reachability",
+            """{"serverUrl":"fake://twin","services":["Camera"]}""");
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.True(response.IsSuccessStatusCode, $"{(int)response.StatusCode}: {body}");
+
+        Assert.Equal("unknown", JsonDocument.Parse(body).RootElement.GetProperty("target").GetString());
     }
 
     private string Scope => $"workspaceId=ws-1&storageRoot={Uri.EscapeDataString(_root)}";

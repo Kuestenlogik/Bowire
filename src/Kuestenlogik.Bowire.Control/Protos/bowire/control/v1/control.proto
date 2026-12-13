@@ -76,6 +76,17 @@ service Control {
     };
   }
 
+  // Whether the target application and the named services are there (#1215),
+  // as the target's plugin reports it, asked through the invocation pipeline
+  // (target policy and protocol pick as for a call). Nothing is sent to the
+  // target. A plugin that cannot tell answers "unknown".
+  rpc GetReachability(GetReachabilityRequest) returns (ControlReachability) {
+    option (google.api.http) = {
+      post: "/api/v1/control:reachability"
+      body: "*"
+    };
+  }
+
   // What a panel's instruments show (#1188): the streaming method of every
   // feed, opened through the invocation pipeline (same rights, audit and
   // errors as any call), their messages over this one stream. Feeds on the
@@ -496,6 +507,29 @@ message OperateRoute {
   // "autonomous" hands a mission the device flies on to its own status feed;
   // the reason is what ended the operation's part.
   string reason = 5;
+}
+
+message GetReachabilityRequest {
+  // Empty: the host's default server. Its scheme names the protocol unless protocol does.
+  string server_url = 1;
+  string protocol = 2;
+  // The services to report on, by name as discovery lists them.
+  repeated string services = 3;
+}
+
+// The target application and its services (#1215). States: "reachable",
+// "unreachable", "unknown" (the plugin cannot tell, or its check failed).
+message ControlReachability {
+  string target = 1;
+  // Why not reachable, or why nobody can say; empty when reachable.
+  string reason = 2;
+  repeated ControlServiceReachability services = 3;
+}
+
+message ControlServiceReachability {
+  string service = 1;
+  string state = 2;
+  string reason = 3;
 }
 
 message WatchRequest {
