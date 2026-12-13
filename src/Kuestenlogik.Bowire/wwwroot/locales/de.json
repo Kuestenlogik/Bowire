@@ -3861,7 +3861,7 @@
   "control.reach.checkAgain": "Erneut prüfen",
   "control.reach.lost": "Ziel nicht erreichbar – Eingaben kommen nicht an",
   "control.reach.noConnection": "Keine Verbindung ({service})",
-  "control.check.target": "Ziel: {reason}",
+  "control.check.notConnected": "Nicht verbunden: {reason}",
   "control.centre": "{names} in Neutralstellung bringen, um zu übernehmen.",
   "control.check.title": "Startbereitschaft",
   "control.check.connection": "Ziel: {url}",

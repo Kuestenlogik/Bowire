@@ -32,7 +32,8 @@ public sealed class OperateSessionTests
         0, 7, 0, DeadMan: false, TargetKeyPath: null);
 
     /// <summary>One plugin channel; records what it receives, in order, into the shared log.</summary>
-    private sealed class FakeChannel(string method, ConcurrentQueue<string> log, Func<string, Exception?> refuse, bool throwOnDispose = false) : IBowireChannel
+    private sealed class FakeChannel(string method, ConcurrentQueue<string> log, Func<string, Exception?> refuse, bool throwOnDispose = false,
+        Func<Task?>? send = null) : IBowireChannel
     {
         private int _sent;
         public string Id => method;
@@ -42,12 +43,13 @@ public sealed class OperateSessionTests
         public bool IsClosed { get; private set; }
         public long ElapsedMs => 0;
 
-        public Task<bool> SendAsync(string jsonMessage, CancellationToken ct = default)
+        public async Task<bool> SendAsync(string jsonMessage, CancellationToken ct = default)
         {
             if (refuse(jsonMessage) is { } ex) throw ex;
+            if (send?.Invoke() is { } wait) await wait;
             Interlocked.Increment(ref _sent);
             log.Enqueue($"{method} {jsonMessage}");
-            return Task.FromResult(true);
+            return true;
         }
 
         public Task CloseAsync(CancellationToken ct = default)
@@ -79,13 +81,15 @@ public sealed class OperateSessionTests
         public Func<string, Exception?> Refuse { get; set; } = _ => null;
         public int Opened { get; private set; }
         public string? ThrowOnDispose { get; set; }
+        /// <summary>When set, each send waits for the task it returns.</summary>
+        public Func<Task>? Send { get; set; }
 
         public OperateSession Session(params BowireControlBinding[] bindings) => new(
             bindings, "http://twin",
             (service, method, _) =>
             {
                 Opened++;
-                return Task.FromResult<IBowireChannel>(new FakeChannel(method, Log, json => Refuse(json), method == ThrowOnDispose));
+                return Task.FromResult<IBowireChannel>(new FakeChannel(method, Log, json => Refuse(json), method == ThrowOnDispose, () => Send?.Invoke()));
             },
             s_options, Time, m => { lock (Emitted) Emitted.Add(m); });
 
@@ -125,8 +129,8 @@ public sealed class OperateSessionTests
         Assert.Equal([0.5], rig.Values(0));
     }
 
-    private static Func<CancellationToken, Task<BowireReachability>> Says(BowireReachabilityState state, string reason = "")
-        => _ => Task.FromResult(new BowireReachability(state, reason, []));
+    private static Func<Task<BowireReachability>> Says(BowireReachabilityState state, string reason = "")
+        => () => Task.FromResult(new BowireReachability(state, reason, []));
 
     private static List<OperateServerMessage.KindOneofCase> Kinds(Rig rig)
     {
@@ -164,6 +168,53 @@ public sealed class OperateSessionTests
 
         Assert.Contains(OperateServerMessage.KindOneofCase.TakeRefused, Kinds(rig));
         Assert.DoesNotContain(OperateServerMessage.KindOneofCase.Taken, Kinds(rig));
+    }
+
+    // #1217: a second take while the first is checked joins it: one check, one answer.
+    [Fact]
+    public async Task Take_ASecondTakeWhileTheFirstIsChecked_JoinsIt()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        var answer = new TaskCompletionSource<BowireReachability>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var checks = 0;
+
+        var first = session.TakeAsync(() => { checks++; return answer.Task; });
+        var second = session.TakeAsync(Says(BowireReachabilityState.Unreachable, "would refuse"));
+        answer.SetResult(new BowireReachability(BowireReachabilityState.Reachable, "", []));
+        await Task.WhenAll(first, second);
+
+        Assert.Equal(1, checks);
+        Assert.Equal([OperateServerMessage.KindOneofCase.Taken], Kinds(rig));
+    }
+
+    // #1217: a check that comes back while the session closes takes nothing
+    // (no watchdog on a closed session) and answers nothing.
+    [Fact]
+    public async Task Take_ACheckThatReturnsWhileTheSessionCloses_TakesNothing()
+    {
+        var rig = new Rig();
+        var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.TakeControl();
+        var sending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        rig.Send = () => { sending.TrySetResult(); return sent.Task; };
+        var input = session.InputAsync("roll", 0.5);
+        await sending.Task;                                        // a value is in flight: closing waits for it
+        var answer = new TaskCompletionSource<BowireReachability>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var take = session.TakeAsync(() => answer.Task);
+
+        var dispose = session.DisposeAsync().AsTask();
+        answer.SetResult(new BowireReachability(BowireReachabilityState.Reachable, "", []));
+        await take;
+        rig.Send = null;
+        sent.SetResult();
+        await Task.WhenAll(input, dispose);
+
+        Assert.DoesNotContain(OperateServerMessage.KindOneofCase.Taken, Kinds(rig));
+        Assert.DoesNotContain(OperateServerMessage.KindOneofCase.TakeRefused, Kinds(rig));
     }
 
     [Theory]

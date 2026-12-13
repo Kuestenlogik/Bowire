@@ -101,6 +101,6 @@ function bowireControlReachLine(stage) {
 function bowireControlReachCheckItem() {
     var r = bowireControlReach();
     if (r.target === 'reachable') return { ok: true, text: t('control.reach.connected') };
-    if (r.target === 'unreachable') return { ok: false, text: t('control.check.target', { reason: r.reason || t('control.reach.unreachable') }) };
+    if (r.target === 'unreachable') return { ok: false, text: t('control.check.notConnected', { reason: r.reason || t('control.reach.unreachable') }) };
     return { ok: null, text: t('control.reach.unknown') };
 }

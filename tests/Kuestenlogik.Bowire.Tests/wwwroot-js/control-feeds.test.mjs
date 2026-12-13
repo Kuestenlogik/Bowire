@@ -194,6 +194,22 @@ test('what is read from a message changes without a new watch', () => {
     assert.equal(watches.length, 1);
 });
 
+// #1217: a binding's service edited in the designer asks the watch for other
+// services; the instruments keep what they read until a new message comes.
+test('a new bound service opens the watch again but keeps the readings', async () => {
+    const { api, watches } = rig();
+    const s = cockpit(api);
+    api.renderMain();
+    watches[0].push(message(['alt-feed'], { PositionList: [{ Altitude: 30 }] }));
+    await tick();
+    s.bindings.push({ id: 'z', input: 'zoom', service: 'Camera', method: 'ConfigZoomLevel', template: '{"Level":0}', valuePath: 'Level',
+        min: 0, max: 7, neutral: 0, deadMan: false });
+    api.renderMain();
+    assert.equal(watches.length, 2);
+    assert.ok(watches[1].request.services.includes('Camera'));
+    assert.equal(s.readings.alt.value, 30);
+});
+
 test('leaving the rail ends the watch and releases control', () => {
     const { api, watches, calls } = rig();
     const s = cockpit(api);

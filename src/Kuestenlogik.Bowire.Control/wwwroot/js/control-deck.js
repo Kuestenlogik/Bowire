@@ -62,8 +62,13 @@ function bowireControlValueFor(binding, raw, kind, element) {
     return bowireControlScale(v, binding.min, binding.max);
 }
 
-/** Send a raw value on every binding of an input; nothing without control. */
-function bowireControlInput(input, raw) {
+/**
+ * Send a raw value on every binding of an input; nothing without control.
+ * #1215: nothing to a service without a connection; #1217: a release
+ * (`release`) is sent all the same, so a button let go after
+ * its service went away is not left pressed at the target.
+ */
+function bowireControlInput(input, raw, release) {
     var s = bowireControl;
     if (!s.inControl || !s.operation) return;
     var element = bowireControlElementOf(input);
@@ -71,7 +76,7 @@ function bowireControlInput(input, raw) {
     for (var i = 0; i < s.bindings.length; i++) {
         var b = s.bindings[i];
         // #1215: nothing to a service without a connection.
-        if (b.input === input && !bowireControlServiceAvailable(b.service)) continue;
+        if (b.input === input && !release && !bowireControlServiceAvailable(b.service)) continue;
         if (b.input === input) s.operation.input(b.id, bowireControlValueFor(b, raw, element.kind, element));
     }
 }
@@ -100,7 +105,7 @@ function bowireControlLetGo(element) {
     var s = bowireControl;
     delete s.held[element.id];
     if (element.kind === 'button') {
-        bowireControlInput(element.id, false);
+        bowireControlInput(element.id, false, true);
         return;
     }
     if (!bowireControlSprings(element)) return;
@@ -275,6 +280,8 @@ function bowireControlStep(element, delta) {
     var range = bowireControlStepRange(element);
     var now = bowireControl.values[element.id];
     if (typeof now !== 'number') now = range.start;
+    // #1217: a greyed stepper sends nothing, so it does not move on screen either.
+    if (bowireControlElementUnavailable(element)) return now;
     var next = Math.max(range.min, Math.min(range.max, now + delta));
     bowireControl.values[element.id] = next;
     bowireControlInput(element.id, next);
@@ -307,11 +314,18 @@ function bowireControlRenderToggle(element) {
         type: 'button', className: 'bowire-control-toggle' + (on ? ' bowire-control-toggle-on' : ''),
         'aria-pressed': on ? 'true' : 'false',
         onClick: function () {
-            bowireControl.values[element.id] = !on;
-            bowireControlInput(element.id, !on);
+            bowireControlFlip(element);
             render();
         },
     }, element.label || element.id);
+}
+
+/** Flip a toggle and send its new state; #1217: a greyed toggle keeps its state. */
+function bowireControlFlip(element) {
+    if (bowireControlElementUnavailable(element)) return;
+    var on = !bowireControl.values[element.id];
+    bowireControl.values[element.id] = on;
+    bowireControlInput(element.id, on);
 }
 
 function bowireControlRenderButton(element) {

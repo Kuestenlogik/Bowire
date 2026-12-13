@@ -3863,7 +3863,7 @@
   "control.reach.checkAgain": "Check again",
   "control.reach.lost": "Target unreachable: inputs do not arrive",
   "control.reach.noConnection": "No connection ({service})",
-  "control.check.target": "Target: {reason}",
+  "control.check.notConnected": "Not connected: {reason}",
   "control.centre": "Bring {names} to neutral to take over.",
   "control.check.title": "Ready to fly",
   "control.check.connection": "Target: {url}",

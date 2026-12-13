@@ -1312,6 +1312,38 @@ test('an element whose service has no connection is greyed with why, and sends n
     assert.deepEqual(ops[0].inputs.map(i => i[0]), ['roll']);
 });
 
+// #1217: a greyed element changes nothing, on screen either.
+test('a greyed toggle or stepper keeps its state', () => {
+    const { api, calls, operation } = rig();
+    const light = element('light', 'toggle');
+    const zoom = element('zoom', 'stepper');
+    const s = controlled(api, operation, [light, zoom], [
+        bind('lamp', 'light', { service: 'Camera', min: 0, max: 1, deadMan: false }),
+        bind('level', 'zoom', { service: 'Camera', min: 0, max: 2, neutral: 1, deadMan: false }),
+    ]);
+    api.reachReported(reach('reachable', '', [['Camera', 'unreachable', 'no service']]));
+
+    find(api.renderElement(light), n => n.tag === 'button').attrs.onClick();
+    assert.equal(api.step(zoom, 1), 1);
+
+    assert.equal(!!s.values.light, false);
+    assert.equal(s.values.zoom, undefined);
+    assert.deepEqual(calls.inputs, []);
+});
+
+test('a button let go after its service went away still sends its release', () => {
+    const { api, calls, operation } = rig();
+    const fire = element('fire', 'button');
+    controlled(api, operation, [fire], [bind('trigger', 'fire', { service: 'Camera', min: 0, max: 1 })]);
+    const button = find(api.renderElement(fire), n => n.tag === 'button');
+    button.attrs.onPointerdown({});
+    api.reachReported(reach('reachable', '', [['Camera', 'unreachable', 'no service']]));
+
+    button.attrs.onPointerup({});
+
+    assert.deepEqual(calls.inputs, [['trigger', 1], ['trigger', 0]]);
+});
+
 test('an instrument whose feed has no connection is greyed too', () => {
     const { api, s } = operations();
     s.elements.push(element('alt', 'display'));

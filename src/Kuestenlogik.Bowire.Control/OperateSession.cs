@@ -43,6 +43,11 @@ internal sealed class OperateSession : IAsyncDisposable
     // #1207/#1208: every route flown in the session, the current one last; each is disposed with the session.
     private readonly List<IRouteRun> _runs = [];
     private bool _disposed;
+    // #1217: set first thing in DisposeAsync; a take that comes back after it takes nothing.
+    private volatile bool _closing;
+    // #1217: the take being checked; a second take joins it.
+    private Task? _taking;
+    private readonly object _takeLock = new();
     private long _sequence;
 
     public OperateSession(
@@ -100,10 +105,21 @@ internal sealed class OperateSession : IAsyncDisposable
     /// #1215: take control once <paramref name="check"/> says the target is not
     /// unreachable (unknown is taken), answered by <c>taken</c> or
     /// <c>take_refused</c>. A refusal sends nothing and leaves the session open.
+    /// #1217: a take while another is checked joins it, so two takes get one
+    /// answer; a take whose check comes back while the session closes takes nothing.
     /// </summary>
-    public async Task TakeAsync(Func<CancellationToken, Task<BowireReachability>> check)
+    public Task TakeAsync(Func<Task<BowireReachability>> check)
     {
         ArgumentNullException.ThrowIfNull(check);
+        lock (_takeLock)
+        {
+            if (_taking is { IsCompleted: false } pending) return pending;
+            return _taking = TakeOnceAsync(check);
+        }
+    }
+
+    private async Task TakeOnceAsync(Func<Task<BowireReachability>> check)
+    {
         if (_stopped)
         {
             RefuseTake(Stopping);
@@ -112,14 +128,14 @@ internal sealed class OperateSession : IAsyncDisposable
         BowireReachability reachability;
         try
         {
-            reachability = await check(CancellationToken.None).ConfigureAwait(false);
+            reachability = await check().ConfigureAwait(false);
         }
         catch (BowireInvocationException ex)
         {
             RefuseTake(ex.Message);
             return;
         }
-        if (_disposed) return;
+        if (_closing) return;
         if (_stopped) RefuseTake(Stopping);
         else if (reachability.Target == BowireReachabilityState.Unreachable) RefuseTake(reachability.Reason);
         else
@@ -409,7 +425,8 @@ internal sealed class OperateSession : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_disposed) return;
+        if (_disposed || _closing) return;
+        _closing = true;
         IRouteRun[] runs;
         lock (_runs) runs = [.. _runs];
         foreach (var run in runs) await run.DisposeAsync().ConfigureAwait(false);

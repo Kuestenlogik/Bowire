@@ -194,10 +194,15 @@ function bowireControlSample(feed, message, receivedAt) {
  * read for (value path, filter, range, unit) is looked up when it arrives.
  */
 function bowireControlFeedsKey() {
+    return bowireControlReadingsKey() + '|' + bowireControlReachServices().join(',');
+}
+
+/** #1217: what the instruments read from; the readings hold while it stays the same. */
+function bowireControlReadingsKey() {
     var s = bowireControl;
     return s.serverUrl + '|' + JSON.stringify(s.feeds.map(function (f) {
         return [f.id, f.service, f.method, f.request];
-    })) + '|' + bowireControlReachServices().join(',');
+    }));
 }
 
 function bowireControlStopFeeds() {
@@ -289,9 +294,14 @@ function bowireControlStartFeeds() {
     if (key === s.feedsKey) return;
     bowireControlStopFeeds();
     s.feedsKey = key;
-    s.readings = {};
-    s.derived = {};
-    s.sampleAt = {};
+    // #1217: a watch opened again for other bound services keeps what the instruments read.
+    var readingsKey = bowireControlReadingsKey();
+    if (s.readingsKey !== readingsKey) {
+        s.readings = {};
+        s.derived = {};
+        s.sampleAt = {};
+    }
+    s.readingsKey = readingsKey;
     var feeds = s.feeds.filter(function (f) { return f.service && f.method; });
     // #1215: the watch also reports whether the target is there, so it runs for the bound services alone.
     // What is known about the target holds until the target or its services change.

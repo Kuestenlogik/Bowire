@@ -18,6 +18,10 @@ look in the docs / settings.>
 
 <...>
 
+## Fixes along the way
+
+- **Control panel (#1217).** A second Take control while the first is being checked joins it, so a client gets one answer. A take whose check comes back while the panel closes takes nothing. A plugin whose reachability watch throws while its enumerator is created or disposed reads as unknown and no longer leaves a fault unobserved. A greyed toggle or stepper keeps its state on screen, and a button let go after its service went away still sends its release. Editing a binding's service in the designer keeps the instruments' readings. The checklist says "Not connected: <reason>" instead of repeating "Target:".
+
 ## Breaking changes
 
 Each change has been on a back-compat ramp through the prior minor and
