@@ -360,6 +360,23 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
     public override Task<ControlDefault> SetDefault(SetDefaultRequest request, ServerCallContext context)
         => Task.FromResult(ControlRpc.SetDefault(request));
 
+    public override async Task<CheckCockpitResponse> CheckCockpit(CheckCockpitRequest request, ServerCallContext context)
+    {
+        var http = context.GetHttpContext();
+        var options = services.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
+        try
+        {
+            return await CheckRpc.RunAsync(request, BowireInvocationPipeline.ForRequest(options, http),
+                BowireEndpointHelpers.ResolveServerUrl(options, http.Request), services.GetService<OperateSessions>(),
+                services.GetRequiredService<ControlOptions>(), services.GetService<TimeProvider>() ?? TimeProvider.System,
+                context.CancellationToken).ConfigureAwait(false);
+        }
+        catch (BowireInvocationException ex)
+        {
+            throw InvokeStatus.ToRpcException(ex);
+        }
+    }
+
     public override async Task<ControlReachability> GetReachability(GetReachabilityRequest request, ServerCallContext context)
     {
         var http = context.GetHttpContext();

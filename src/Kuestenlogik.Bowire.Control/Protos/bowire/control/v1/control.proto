@@ -87,6 +87,17 @@ service Control {
     };
   }
 
+  // A dry run of what Take control would find (#1223): the bindings, the
+  // methods, the target and its services, the feeds and the claims, one row
+  // each in a stable order, paged. Channels are opened and closed and feeds
+  // read, through the invocation pipeline; nothing is sent to the target.
+  rpc CheckCockpit(CheckCockpitRequest) returns (CheckCockpitResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/control:check"
+      body: "*"
+    };
+  }
+
   // What a panel's instruments show (#1188): the streaming method of every
   // feed, opened through the invocation pipeline (same rights, audit and
   // errors as any call), their messages over this one stream. Feeds on the
@@ -533,6 +544,40 @@ message OperateRoute {
   // "autonomous" hands a mission the device flies on to its own status feed;
   // the reason is what ended the operation's part.
   string reason = 5;
+}
+
+message CheckCockpitRequest {
+  // Empty: the host's default server. Its scheme names the protocol unless protocol does.
+  string server_url = 1;
+  string protocol = 2;
+  repeated ControlBinding bindings = 3;
+  repeated ControlFeed feeds = 4;
+  // At most this many rows; 0 for the server's choice (100), capped at 500.
+  int32 page_size = 5;
+  // next_page_token of the page before; empty for the first. Only the rows
+  // after it are checked.
+  string page_token = 6;
+}
+
+message CheckCockpitResponse {
+  repeated ControlCheck checks = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+// One subject of a check (#1223), in the order: target, bindings, methods,
+// services, feeds, claims.
+message ControlCheck {
+  // target, binding, method, service, feed or claims.
+  string kind = 1;
+  // The server URL, a binding or feed id, "Service/Method", a service name,
+  // or "claims".
+  string subject = 2;
+  // ok, problem or unknown (the plugin cannot tell).
+  string state = 3;
+  string reason = 4;
+  // The panel elements the row concerns.
+  repeated string elements = 5;
 }
 
 message GetReachabilityRequest {

@@ -110,8 +110,17 @@ internal sealed class OperateSessions(ControlTakePolicy policy = ControlTakePoli
         }
     }
 
+    /// <summary>#1223: those of <paramref name="targets"/> some session of this host holds now.</summary>
+    public IReadOnlyList<string> Held(IReadOnlyCollection<string> targets)
+    {
+        lock (_lock)
+        {
+            return [.. targets.Where(t => _claims.Values.Any(held => held.Contains(t, StringComparer.Ordinal)))];
+        }
+    }
+
     /// <summary>A target key as people read it: service, method and the key value, without the server.</summary>
-    private static string Describe(string target)
+    internal static string Describe(string target)
     {
         var parts = target.Split('\u001f');
         return string.Join(' ', parts.Skip(1).Where(p => p.Length > 0));

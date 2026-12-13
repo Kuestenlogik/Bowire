@@ -111,11 +111,13 @@ internal sealed class OperateSession : IAsyncDisposable
     public IReadOnlyList<string> Targets()
     {
         Validate();
-        return [.. _bindings
-            .Select(b => string.Join('\u001f', ServerUrl, b.Service, b.Method,
-                b.TargetKeyPath is { } key ? ControlTemplate.Read(b.Template, key) : ""))
-            .Distinct(StringComparer.Ordinal)];
+        return [.. _bindings.Select(b => TargetOf(ServerUrl, b)).Distinct(StringComparer.Ordinal)];
     }
+
+    /// <summary>What <paramref name="binding"/> drives on <paramref name="serverUrl"/>, as claims name it; the binding is valid.</summary>
+    internal static string TargetOf(string serverUrl, BowireControlBinding binding)
+        => string.Join('\u001f', serverUrl, binding.Service, binding.Method,
+            binding.TargetKeyPath is { } key ? ControlTemplate.Read(binding.Template, key) : "");
 
     /// <summary>
     /// #1215: take control once <paramref name="check"/> says the target is not
@@ -520,14 +522,23 @@ internal sealed class OperateSession : IAsyncDisposable
     {
         if (string.IsNullOrWhiteSpace(binding.Id)) throw Invalid(binding, "a binding needs an id");
         if (!_byId.TryAdd(binding.Id, binding)) throw Invalid(binding, "the id is used twice");
+        if (Problem(binding) is { } why) throw Invalid(binding, why);
+    }
+
+    /// <summary>
+    /// #1223: why <paramref name="binding"/> cannot work on its own (its id
+    /// aside), or null. The open refuses on it; the check lists it.
+    /// </summary>
+    internal static string? Problem(BowireControlBinding binding)
+    {
         if (string.IsNullOrWhiteSpace(binding.Service) || string.IsNullOrWhiteSpace(binding.Method))
-            throw Invalid(binding, "service and method are required");
+            return "service and method are required";
         // #1201: min equal to max is a binding that sends one fixed value, as
         // a button that sends a fixed command does; only min above max is wrong.
         if (!double.IsFinite(binding.Min) || !double.IsFinite(binding.Max) || binding.Min > binding.Max)
-            throw Invalid(binding, $"min ({binding.Min}) must not be above max ({binding.Max})");
+            return $"min ({binding.Min}) must not be above max ({binding.Max})";
         if (binding.Neutral < binding.Min || binding.Neutral > binding.Max)
-            throw Invalid(binding, $"neutral ({binding.Neutral}) must be within {binding.Min}..{binding.Max}");
+            return $"neutral ({binding.Neutral}) must be within {binding.Min}..{binding.Max}";
         try
         {
             ControlTemplate.Fill(binding.Template, binding.ValuePath, binding.Neutral);
@@ -535,8 +546,9 @@ internal sealed class OperateSession : IAsyncDisposable
         }
         catch (BowireInvocationException ex)
         {
-            throw Invalid(binding, ex.Message);
+            return ex.Message;
         }
+        return null;
     }
 
     private static BowireInvocationException Invalid(BowireControlBinding binding, string why)

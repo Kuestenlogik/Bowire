@@ -20,6 +20,9 @@ public sealed record ControlOptions(int DeadManMs = 250, int HeartbeatMs = 80, i
     /// <summary>#1207: how often a flown route reports its progress while nothing else changes.</summary>
     public int RouteProgressMs { get; init; } = 250;
 
+    /// <summary>#1223: how long a check waits for a feed's first message that it reads.</summary>
+    public int CheckFeedTimeoutMs { get; init; } = 3000;
+
     /// <summary>
     /// #1211: whether a take on a target another session of this host operates
     /// is refused (<see cref="ControlTakePolicy.OnePerTarget"/>, the default) or
@@ -42,8 +45,8 @@ public sealed record ControlOptions(int DeadManMs = 250, int HeartbeatMs = 80, i
     /// <exception cref="ArgumentException">A value is not positive, or the heartbeat is not below the dead man.</exception>
     public ControlOptions Validate()
     {
-        if (DeadManMs <= 0 || HeartbeatMs <= 0 || SendIntervalMs <= 0 || RouteFixTimeoutMs <= 0 || RouteProgressMs <= 0)
-            throw new ArgumentException($"{Section}: DeadManMs, HeartbeatMs, SendIntervalMs, RouteFixTimeoutMs and RouteProgressMs must be positive.");
+        if (DeadManMs <= 0 || HeartbeatMs <= 0 || SendIntervalMs <= 0 || RouteFixTimeoutMs <= 0 || RouteProgressMs <= 0 || CheckFeedTimeoutMs <= 0)
+            throw new ArgumentException($"{Section}: DeadManMs, HeartbeatMs, SendIntervalMs, RouteFixTimeoutMs, RouteProgressMs and CheckFeedTimeoutMs must be positive.");
         if (HeartbeatMs >= DeadManMs)
         {
             throw new ArgumentException(
