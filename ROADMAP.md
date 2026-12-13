@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**18/38 done** · 20 backlog
+**18/35 done** · 17 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -33,9 +33,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
 | [1191](https://github.com/Kuestenlogik/Bowire/issues/1191) | Bowire | [Control panel: smaller findings from the 2.15 review](#issue-kuestenlogik-bowire-1191) | ⬜ Backlog |  |
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
-| [1211](https://github.com/Kuestenlogik/Bowire/issues/1211) | Bowire | [Control panel: one operator per target on a host](#issue-kuestenlogik-bowire-1211) | ⬜ Backlog |  |
-| [1212](https://github.com/Kuestenlogik/Bowire/issues/1212) | Bowire | [Workbench: focus mode](#issue-kuestenlogik-bowire-1212) | ⬜ Backlog |  |
-| [1215](https://github.com/Kuestenlogik/Bowire/issues/1215) | Bowire | [Control panel: refuse Take control when the target is unreachable, and show the connection status](#issue-kuestenlogik-bowire-1215) | ⬜ Backlog |  |
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ✅ Done |  |
 | [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
 | [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ✅ Done |  |
@@ -57,11 +54,14 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.18 — One operator per target, every call through the pipeline
 
-**0/2 done** · 2 backlog
+**0/5 done** · 5 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
+| [1211](https://github.com/Kuestenlogik/Bowire/issues/1211) | Bowire | [Control panel: one operator per target on a host](#issue-kuestenlogik-bowire-1211) | ⬜ Backlog |  |
+| [1212](https://github.com/Kuestenlogik/Bowire/issues/1212) | Bowire | [Workbench: focus mode](#issue-kuestenlogik-bowire-1212) | ⬜ Backlog |  |
+| [1215](https://github.com/Kuestenlogik/Bowire/issues/1215) | Bowire | [Control panel: refuse Take control when the target is unreachable, and show the connection status](#issue-kuestenlogik-bowire-1215) | ⬜ Backlog |  |
 | [1217](https://github.com/Kuestenlogik/Bowire/issues/1217) | Bowire | [Control panel: smaller findings from the #1215 review](#issue-kuestenlogik-bowire-1217) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
@@ -269,18 +269,6 @@ Findings from the whole-branch review of the control panel (#1185–#1189) that 
 
 Seen on 2026-12-12 in the push gate for #1197 (clean clone, Release, Windows 11, .NET 10.0.16, xunit v3 in-process runner 4.0.4). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1199)
 
-#### <a id="issue-kuestenlogik-bowire-1211"></a>⬜ Backlog · [#1211](https://github.com/Kuestenlogik/Bowire/issues/1211) Control panel: one operator per target on a host
-
-Watch invites a second person to look on from another browser, and nothing stops them arming too: two drive sessions would then steer one target. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md` (follow-ups). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1211)
-
-#### <a id="issue-kuestenlogik-bowire-1212"></a>⬜ Backlog · [#1212](https://github.com/Kuestenlogik/Bowire/issues/1212) Workbench: focus mode
-
-Give the active rail's stage the whole window, as Terracle's focus mode does. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1212)
-
-#### <a id="issue-kuestenlogik-bowire-1215"></a>⬜ Backlog · [#1215](https://github.com/Kuestenlogik/Bowire/issues/1215) Control panel: refuse Take control when the target is unreachable, and show the connection status
-
-Owner (2026-12-13), found while testing #1213 with the twin down: **Take control** succeeds against a target nobody can reach. Nothing is buffered either: the first input comes back as a rejected binding and is dropped, so the panel shows *In control* while it controls nothing. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1215)
-
 #### <a id="issue-kuestenlogik-bowire-1162"></a>✅ Done · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
@@ -358,6 +346,18 @@ Owner (2026-12-13): "Drive" reads as driving a vehicle, but the stream takes con
 #### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
 
 Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
+
+#### <a id="issue-kuestenlogik-bowire-1211"></a>⬜ Backlog · [#1211](https://github.com/Kuestenlogik/Bowire/issues/1211) Control panel: one operator per target on a host
+
+Watch invites a second person to look on from another browser, and nothing stops them arming too: two drive sessions would then steer one target. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md` (follow-ups). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1211)
+
+#### <a id="issue-kuestenlogik-bowire-1212"></a>⬜ Backlog · [#1212](https://github.com/Kuestenlogik/Bowire/issues/1212) Workbench: focus mode
+
+Give the active rail's stage the whole window, as Terracle's focus mode does. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1212)
+
+#### <a id="issue-kuestenlogik-bowire-1215"></a>⬜ Backlog · [#1215](https://github.com/Kuestenlogik/Bowire/issues/1215) Control panel: refuse Take control when the target is unreachable, and show the connection status
+
+Owner (2026-12-13), found while testing #1213 with the twin down: **Take control** succeeds against a target nobody can reach. Nothing is buffered either: the first input comes back as a rejected binding and is dropped, so the panel shows *In control* while it controls nothing. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1215)
 
 #### <a id="issue-kuestenlogik-bowire-1217"></a>⬜ Backlog · [#1217](https://github.com/Kuestenlogik/Bowire/issues/1217) Control panel: smaller findings from the #1215 review
 
