@@ -658,7 +658,8 @@ function renderControlMain() {
         ? el('div', { className: 'bowire-control-designer' }, [el('div', { className: 'bowire-control-designer-deck' }, [deck || bowireControlRenderDeck()]), bowireControlRenderDesignPanel()])
         : deck || el('div', { className: 'bowire-control-prepare' }, [
             bowireControlChecklist(),
-            bowireControlReachLine('prepare'),
+            // The checklist says how the target stands; the line adds Check again when it is gone (#1215).
+            bowireControlTakeBlocked() ? bowireControlReachLine('prepare') : null,
             el('div', { className: 'bowire-control-hint' }, t('control.takeHint')),
         ]));
     return el('div', { className: 'bowire-control-main bowire-control-prepare-main' }, body);

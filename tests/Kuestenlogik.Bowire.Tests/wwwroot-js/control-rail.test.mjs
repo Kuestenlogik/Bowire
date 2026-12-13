@@ -1264,7 +1264,7 @@ test('an unknown reachability keeps Take enabled and says so', () => {
     const main = api.renderMain();
 
     assert.equal(find(main, byId('bowire-control-take')).attrs.disabled, null);
-    assert.match(textOf(main), new RegExp(t('control.reach.unknown')));
+    assert.equal(textOf(main).split(t('control.reach.unknown')).length - 1, 1, 'said once, in the checklist');
 });
 
 test('a reachable target reads Connected in the checklist', () => {
