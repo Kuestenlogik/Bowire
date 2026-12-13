@@ -487,6 +487,27 @@ test('a feed that derives a course reads the latitude and the longitude', async 
     assert.ok(Math.abs(s.readings.alt.value - 90) < 1e-6);
 });
 
+// #1227 — preparing, a feed's first value redraws the checklist once. A
+// derived value can stay unknown for a long time (a hovering vehicle has no
+// course): every message of such a feed was taken for its first, and redrew the
+// whole workbench, which froze the page while designing a large cockpit.
+test('preparing, a feed whose value stays unknown does not redraw on every message, and its first value redraws once (#1227)', async () => {
+    const { api, watches, calls } = rig();
+    cockpit(api, [Object.assign({}, altitude, { element: 'alt', derive: 'course',
+        valuePath: 'P.Lat', longitudePath: 'P.Lon' })]);
+    api.renderMain();
+    const at = (ms) => new Date(Date.UTC(2026, 11, 11, 12, 0, 0) + ms).toISOString();
+    const pos = (ms, lat, lon) => ({ message: { feedIds: ['alt-feed'], receivedAt: at(ms), data: JSON.stringify({ P: { Lat: lat, Lon: lon } }) } });
+    const before = calls.renders;
+    for (let i = 0; i < 5; i++) watches[0].push(pos(i * 1000, 0, 0));
+    await tick(); await tick(); await tick();
+    assert.equal(calls.renders, before, 'standing still, the course stays unknown and nothing redraws');
+    watches[0].push(pos(5000, 0, 0.001));
+    watches[0].push(pos(6000, 0, 0.002));
+    await tick(); await tick(); await tick();
+    assert.equal(calls.renders, before + 1, 'the first known course redraws the checklist once');
+});
+
 test('one button adds a control, from a gallery of every kind with a preview', () => {
     const kind = attitudeKind();
     const { api } = rig([kind]);

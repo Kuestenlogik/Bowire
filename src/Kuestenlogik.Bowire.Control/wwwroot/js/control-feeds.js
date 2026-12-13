@@ -142,7 +142,11 @@ function bowireControlReading(feed, frame) {
             s.derived[feed.id] = out.state;
             var prior = s.readings[feed.element] || {};
             var next = { value: prior.value, values: Object.assign({}, prior.values), at: sample.at };
-            var first = feed.value ? prior.values === undefined || prior.values[feed.value] === undefined : prior.value === undefined;
+            // #1227: first is the value becoming known. A derived value may stay
+            // unknown for long (no course while hovering); counting each of
+            // those messages as the first redrew the workbench on every one.
+            var had = feed.value ? prior.values !== undefined && prior.values[feed.value] !== undefined : prior.value !== undefined;
+            var first = !had && out.value !== undefined;
             if (feed.value) next.values[feed.value] = out.value;
             else next.value = out.value;
             s.readings[feed.element] = next;

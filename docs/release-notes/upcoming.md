@@ -20,6 +20,7 @@ Two panels on one Bowire host no longer steer the same target against each other
 ## Fixes along the way
 
 - **Control panel (#1217).** A second Take control while the first is being checked joins it, so a client gets one answer. A take whose check comes back while the panel closes takes nothing. A plugin whose reachability watch throws while its enumerator is created or disposed reads as unknown and no longer leaves a fault unobserved. A greyed toggle or stepper keeps its state on screen, and a button let go after its service went away still sends its release. Editing a binding's service in the designer keeps the instruments' readings. The checklist says "Not connected: <reason>" instead of repeating "Target:".
+- **Control panel: Design froze with a large cockpit (#1227).** While preparing or designing, every message of a feed whose value was still unknown (a derived course while the vehicle hovers) counted as its first value and redrew the whole workbench. With the drone preset in Design the page stopped answering. Only a value becoming known redraws now.
 
 ## Breaking changes
 
