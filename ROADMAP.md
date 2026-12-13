@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.18 — One operator per target, every call through the pipeline
 
-**3/23 done** · 20 backlog
+**3/26 done** · 23 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -36,6 +36,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
 | [1212](https://github.com/Kuestenlogik/Bowire/issues/1212) | Bowire | [Workbench: focus mode](#issue-kuestenlogik-bowire-1212) | ⬜ Backlog |  |
 | [1223](https://github.com/Kuestenlogik/Bowire/issues/1223) | Bowire | [Control panel: a Check button in the designer, a dry run of everything Take control would find](#issue-kuestenlogik-bowire-1223) | ⬜ Backlog |  |
+| [1224](https://github.com/Kuestenlogik/Bowire/issues/1224) | Bowire | [Control: sessions the server holds, for clients that cannot keep a stream](#issue-kuestenlogik-bowire-1224) | ⬜ Backlog |  |
+| [1225](https://github.com/Kuestenlogik/Bowire/issues/1225) | Bowire | [Control from the command line: bowire control](#issue-kuestenlogik-bowire-1225) | ⬜ Backlog |  |
+| [1226](https://github.com/Kuestenlogik/Bowire/issues/1226) | Bowire | [Control over MCP and in the assistant](#issue-kuestenlogik-bowire-1226) | ⬜ Backlog |  |
 | [1211](https://github.com/Kuestenlogik/Bowire/issues/1211) | Bowire | [Control panel: one operator per target on a host](#issue-kuestenlogik-bowire-1211) | ✅ Done |  |
 | [1215](https://github.com/Kuestenlogik/Bowire/issues/1215) | Bowire | [Control panel: refuse Take control when the target is unreachable, and show the connection status](#issue-kuestenlogik-bowire-1215) | ✅ Done |  |
 | [1217](https://github.com/Kuestenlogik/Bowire/issues/1217) | Bowire | [Control panel: smaller findings from the #1215 review](#issue-kuestenlogik-bowire-1217) | ✅ Done |  |
@@ -257,6 +260,18 @@ Give the active rail's stage the whole window, as Terracle's focus mode does. De
 #### <a id="issue-kuestenlogik-bowire-1223"></a>⬜ Backlog · [#1223](https://github.com/Kuestenlogik/Bowire/issues/1223) Control panel: a Check button in the designer, a dry run of everything Take control would find
 
 Today a cockpit's problems show only at Take control: the bindings are checked when the operate session opens, reachability right before the take. While designing or editing, nothing tells whether the cockpit would pass. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1223)
+
+#### <a id="issue-kuestenlogik-bowire-1224"></a>⬜ Backlog · [#1224](https://github.com/Kuestenlogik/Bowire/issues/1224) Control: sessions the server holds, for clients that cannot keep a stream
+
+Follows #1223. Design: `docs/superpowers/specs/2026-12-13-control-without-the-panel-design.md` (section 2). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1224)
+
+#### <a id="issue-kuestenlogik-bowire-1225"></a>⬜ Backlog · [#1225](https://github.com/Kuestenlogik/Bowire/issues/1225) Control from the command line: bowire control
+
+Follows #1224. Design: `docs/superpowers/specs/2026-12-13-control-without-the-panel-design.md` (section 3). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1225)
+
+#### <a id="issue-kuestenlogik-bowire-1226"></a>⬜ Backlog · [#1226](https://github.com/Kuestenlogik/Bowire/issues/1226) Control over MCP and in the assistant
+
+Follows #1224. Design: `docs/superpowers/specs/2026-12-13-control-without-the-panel-design.md` (section 4). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1226)
 
 #### <a id="issue-kuestenlogik-bowire-1211"></a>✅ Done · [#1211](https://github.com/Kuestenlogik/Bowire/issues/1211) Control panel: one operator per target on a host
 
