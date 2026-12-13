@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.18 — One operator per target, every call through the pipeline
 
-**3/26 done** · 23 backlog
+**3/27 done** · 24 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -39,6 +39,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1224](https://github.com/Kuestenlogik/Bowire/issues/1224) | Bowire | [Control: sessions the server holds, for clients that cannot keep a stream](#issue-kuestenlogik-bowire-1224) | ⬜ Backlog |  |
 | [1225](https://github.com/Kuestenlogik/Bowire/issues/1225) | Bowire | [Control from the command line: bowire control](#issue-kuestenlogik-bowire-1225) | ⬜ Backlog |  |
 | [1226](https://github.com/Kuestenlogik/Bowire/issues/1226) | Bowire | [Control over MCP and in the assistant](#issue-kuestenlogik-bowire-1226) | ⬜ Backlog |  |
+| [1227](https://github.com/Kuestenlogik/Bowire/issues/1227) | Bowire | [Control panel: Design with the onboardapi drone preset freezes the page](#issue-kuestenlogik-bowire-1227) | ⬜ Backlog |  |
 | [1211](https://github.com/Kuestenlogik/Bowire/issues/1211) | Bowire | [Control panel: one operator per target on a host](#issue-kuestenlogik-bowire-1211) | ✅ Done |  |
 | [1215](https://github.com/Kuestenlogik/Bowire/issues/1215) | Bowire | [Control panel: refuse Take control when the target is unreachable, and show the connection status](#issue-kuestenlogik-bowire-1215) | ✅ Done |  |
 | [1217](https://github.com/Kuestenlogik/Bowire/issues/1217) | Bowire | [Control panel: smaller findings from the #1215 review](#issue-kuestenlogik-bowire-1217) | ✅ Done |  |
@@ -272,6 +273,10 @@ Follows #1224. Design: `docs/superpowers/specs/2026-12-13-control-without-the-pa
 #### <a id="issue-kuestenlogik-bowire-1226"></a>⬜ Backlog · [#1226](https://github.com/Kuestenlogik/Bowire/issues/1226) Control over MCP and in the assistant
 
 Follows #1224. Design: `docs/superpowers/specs/2026-12-13-control-without-the-panel-design.md` (section 4). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1226)
+
+#### <a id="issue-kuestenlogik-bowire-1227"></a>⬜ Backlog · [#1227](https://github.com/Kuestenlogik/Bowire/issues/1227) Control panel: Design with the onboardapi drone preset freezes the page
+
+Opening **Design** while the preset "Drone, gimbal and zoom (onboardapi)" is loaded freezes the workbench page: the click on Design completes, then the page answers nothing more (no script evaluation, no further clicks). The renderer shows little CPU, so it may be a wait rather than a busy loop. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1227)
 
 #### <a id="issue-kuestenlogik-bowire-1211"></a>✅ Done · [#1211](https://github.com/Kuestenlogik/Bowire/issues/1211) Control panel: one operator per target on a host
 
