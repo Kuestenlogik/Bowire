@@ -39,6 +39,14 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1214](https://github.com/Kuestenlogik/Bowire/issues/1214) | Bowire | [Control panel: abort an autonomous mission after taking control, drop AbortMission](#issue-kuestenlogik-bowire-1214) | ✅ Done |  |
 | [1216](https://github.com/Kuestenlogik/Bowire/issues/1216) | Bowire | [Control panel: rename the Drive stream to Operate](#issue-kuestenlogik-bowire-1216) | ✅ Done |  |
 
+### v2.18 — One operator per target, every call through the pipeline
+
+**0/1 done** · 1 backlog
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
+
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
 **2/27 done** · 25 backlog
@@ -165,7 +173,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) | Protocol.OnboardApi | [Twin tests: a failing flight test makes the catalogue test create HidJoystick twice](#issue-kuestenlogik-bowire-protocol-onboardapi-18) | ⬜ Backlog |  |
 | [19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) | Protocol.OnboardApi | [Control panel: a new subscriber's replayed old position shows on the instruments](#issue-kuestenlogik-bowire-protocol-onboardapi-19) | ⬜ Backlog |  |
 | [166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) | Protocol.Akka | [Flaky: WithBowireTests.Code_changes_what_the_configuration_says](#issue-kuestenlogik-bowire-protocol-akka-166) | ⬜ Backlog |  |
-| [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
 
 ## Details
 
@@ -258,6 +265,12 @@ Owner (2026-12-12), follow-up of #1210: aborting a mission is an intervention in
 #### <a id="issue-kuestenlogik-bowire-1216"></a>✅ Done · [#1216](https://github.com/Kuestenlogik/Bowire/issues/1216) Control panel: rename the Drive stream to Operate
 
 Owner (2026-12-13): "Drive" reads as driving a vehicle, but the stream takes control, sends inputs, zooms and flies routes and missions. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1216)
+
+### v2.18 — One operator per target, every call through the pipeline
+
+#### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
+
+Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -568,10 +581,6 @@ The twin sends a new subscriber an old position first (noted in #13). The contro
 #### <a id="issue-kuestenlogik-bowire-protocol-akka-166"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.Akka#166](https://github.com/Kuestenlogik/Bowire.Protocol.Akka/issues/166) Flaky: WithBowireTests.Code_changes_what_the_configuration_says
 
 `WithBowireTests.Code_changes_what_the_configuration_says...` in the Hosting tests fails intermittently, also on HEAD before the ctx.host.invoke change (seen 2026-12-09). Find the cause; do not serialise the tests.
-
-#### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
-
-Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
 
 ---
 
