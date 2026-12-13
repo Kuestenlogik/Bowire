@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.18 — One operator per target, every call through the pipeline
 
-**1/22 done** · 21 backlog
+**2/22 done** · 20 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -36,8 +36,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
 | [1211](https://github.com/Kuestenlogik/Bowire/issues/1211) | Bowire | [Control panel: one operator per target on a host](#issue-kuestenlogik-bowire-1211) | ⬜ Backlog |  |
 | [1212](https://github.com/Kuestenlogik/Bowire/issues/1212) | Bowire | [Workbench: focus mode](#issue-kuestenlogik-bowire-1212) | ⬜ Backlog |  |
-| [1217](https://github.com/Kuestenlogik/Bowire/issues/1217) | Bowire | [Control panel: smaller findings from the #1215 review](#issue-kuestenlogik-bowire-1217) | ⬜ Backlog |  |
 | [1215](https://github.com/Kuestenlogik/Bowire/issues/1215) | Bowire | [Control panel: refuse Take control when the target is unreachable, and show the connection status](#issue-kuestenlogik-bowire-1215) | ✅ Done |  |
+| [1217](https://github.com/Kuestenlogik/Bowire/issues/1217) | Bowire | [Control panel: smaller findings from the #1215 review](#issue-kuestenlogik-bowire-1217) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -257,13 +257,13 @@ Watch invites a second person to look on from another browser, and nothing stops
 
 Give the active rail's stage the whole window, as Terracle's focus mode does. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1212)
 
-#### <a id="issue-kuestenlogik-bowire-1217"></a>⬜ Backlog · [#1217](https://github.com/Kuestenlogik/Bowire/issues/1217) Control panel: smaller findings from the #1215 review
-
-Deferred from the final review of the target reachability work (#1215). None blocks the release; each is small. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1217)
-
 #### <a id="issue-kuestenlogik-bowire-1215"></a>✅ Done · [#1215](https://github.com/Kuestenlogik/Bowire/issues/1215) Control panel: refuse Take control when the target is unreachable, and show the connection status
 
 Owner (2026-12-13), found while testing #1213 with the twin down: **Take control** succeeds against a target nobody can reach. Nothing is buffered either: the first input comes back as a rejected binding and is dropped, so the panel shows *In control* while it controls nothing. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1215)
+
+#### <a id="issue-kuestenlogik-bowire-1217"></a>✅ Done · [#1217](https://github.com/Kuestenlogik/Bowire/issues/1217) Control panel: smaller findings from the #1215 review
+
+Deferred from the final review of the target reachability work (#1215). None blocks the release; each is small. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1217)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
