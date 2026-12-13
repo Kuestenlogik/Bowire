@@ -3874,7 +3874,7 @@
   "control.check.controller": "Controller: {name}",
   "control.check.noController": "Kein Controller verbunden",
   "control.stickHint": "Ziehen zum Steuern, loslassen zum Anhalten. Pfeiltasten bewegen den Stick, die Leertaste lässt los.",
-  "control.lost": "Die Verbindung zu Bowire ist abgerissen. Der Server hat Neutralwerte gesendet.",
+  "control.lost": "Die Verbindung zu Bowire ist abgerissen, die Steuerung ist abgegeben. Ob das Ziel Neutralwerte bekommen hat, lässt sich von hier aus nicht sehen: Ein laufendes Bowire sendet sie, sobald es das Panel verliert.",
   "control.neutralised.release": "Losgelassen: Neutralwerte gesendet.",
   "control.neutralised.deadMan": "Das Pult hat sich nicht mehr gemeldet: Neutralwerte gesendet. Zum Weitermachen die Steuerung erneut übernehmen.",
   "control.neutralised.close": "Steuerung abgegeben: Neutralwerte gesendet.",

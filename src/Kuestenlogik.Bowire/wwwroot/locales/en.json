@@ -3876,7 +3876,7 @@
   "control.check.controller": "Controller: {name}",
   "control.check.noController": "No controller connected",
   "control.stickHint": "Drag to steer, let go to stop. Arrow keys move the stick, Space lets go.",
-  "control.lost": "The connection to Bowire dropped. The server sent neutral values.",
+  "control.lost": "The connection to Bowire dropped and control is released. Whether the target got neutral values cannot be seen from here: a running Bowire sends them as soon as it loses the panel.",
   "control.neutralised.release": "Let go: neutral values sent.",
   "control.neutralised.deadMan": "The panel went quiet: neutral values sent. Take control again to go on.",
   "control.neutralised.close": "Control released: neutral values sent.",
