@@ -4,6 +4,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 using Kuestenlogik.Bowire.Control;
+using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Control.V1;
 using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Plugins;
@@ -122,6 +123,70 @@ public sealed class OperateSessionTests
         Assert.DoesNotContain(rig.Log, l => !l.EndsWith(" close", StringComparison.Ordinal) && !l.EndsWith(" dispose", StringComparison.Ordinal));
         await session.InputAsync("roll", 0.5);
         Assert.Equal([0.5], rig.Values(0));
+    }
+
+    private static Func<CancellationToken, Task<BowireReachability>> Says(BowireReachabilityState state, string reason = "")
+        => _ => Task.FromResult(new BowireReachability(state, reason, []));
+
+    private static List<OperateServerMessage.KindOneofCase> Kinds(Rig rig)
+    {
+        lock (rig.Emitted) return [.. rig.Emitted.Select(m => m.KindCase)];
+    }
+
+    // #1215: a target that is not there is not taken; nothing is sent to it.
+    [Fact]
+    public async Task Take_TheTargetUnreachable_IsRefusedWithTheReason_AndSendsNothing()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+
+        await session.TakeAsync(Says(BowireReachabilityState.Unreachable, "twin not on DDS domain 2"));
+        await session.InputAsync("roll", 0.5);
+
+        OperateServerMessage refused;
+        lock (rig.Emitted) refused = Assert.Single(rig.Emitted, m => m.KindCase == OperateServerMessage.KindOneofCase.TakeRefused);
+        Assert.Equal("twin not on DDS domain 2", refused.TakeRefused.Reason);
+        Assert.DoesNotContain(OperateServerMessage.KindOneofCase.Taken, Kinds(rig));
+        Assert.Empty(rig.Values(0));
+    }
+
+    [Theory]
+    [InlineData(BowireReachabilityState.Reachable)]
+    [InlineData(BowireReachabilityState.Unknown)]
+    public async Task Take_TheTargetReachableOrUnknown_IsTaken(BowireReachabilityState state)
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+
+        await session.TakeAsync(Says(state));
+        await session.InputAsync("roll", 0.5);
+
+        Assert.Contains(OperateServerMessage.KindOneofCase.Taken, Kinds(rig));
+        Assert.Equal([0.5], rig.Values(0));
+    }
+
+    [Fact]
+    public async Task FollowReachability_EmitsEachChange_AndAnEndedStreamChangesNothing()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        await session.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        BowireReachability[] changes =
+        [
+            new(BowireReachabilityState.Unreachable, "lease expired", []),
+            new(BowireReachabilityState.Reachable, "", []),
+        ];
+        await session.FollowReachabilityAsync(changes.ToAsyncEnumerable(), TestContext.Current.CancellationToken);
+        await session.InputAsync("roll", 0.25);
+
+        List<string> targets;
+        lock (rig.Emitted) targets = [.. rig.Emitted.Where(m => m.KindCase == OperateServerMessage.KindOneofCase.Reachability).Select(m => m.Reachability.Target)];
+        Assert.Equal(["unreachable", "reachable"], targets);
+        Assert.Equal([0.25], rig.Values(0));
     }
 
     [Fact]

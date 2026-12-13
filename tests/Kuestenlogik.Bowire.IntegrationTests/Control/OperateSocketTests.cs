@@ -73,8 +73,17 @@ public sealed class OperateSocketTests
             .Select(l => JsonNode.Parse(l)!["Axis"]!["Value"]!.GetValue<double>())];
     }
 
-    private sealed class RecordingPlugin(Recorder recorder) : IBowireProtocol
+    private sealed class RecordingPlugin(Recorder recorder) : IBowireProtocol, IBowireReachability
     {
+        /// <summary>#1215: what the plugin says about the target; null: it cannot tell.</summary>
+        public BowireReachability? Reachability { get; init; }
+
+        public Task<BowireReachability> GetReachabilityAsync(string serverUrl, IReadOnlyList<string> services, CancellationToken ct)
+            => Task.FromResult(Reachability ?? BowireReachability.Unknown(services));
+
+        public IAsyncEnumerable<BowireReachability> WatchReachabilityAsync(string serverUrl, IReadOnlyList<string> services, CancellationToken ct)
+            => new[] { Reachability ?? BowireReachability.Unknown(services) }.ToAsyncEnumerable();
+
         public Exception? RefuseOpen { get; init; }
         /// <summary>#1207: what a streaming call reports, written by the test.</summary>
         public Channel<string>? Positions { get; init; }
@@ -225,6 +234,48 @@ public sealed class OperateSocketTests
         await Send(socket, $$$"""{"input":{"bindingId":"lift","value":{{{value.ToString(System.Globalization.CultureInfo.InvariantCulture)}}}}}""");
         await Until(socket, "sent");
         return socket;
+    }
+
+    // #1215: a target that is not there is not taken.
+    [Fact]
+    public async Task Operate_Take_AgainstAnUnreachableTarget_IsRefused()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder)
+        {
+            Reachability = new BowireReachability(BowireReachabilityState.Unreachable, "twin gone", []),
+        });
+        using var socket = await Connect(host);
+        await Send(socket, Open);
+        await Until(socket, "opened");
+        Assert.Equal("unreachable", (await Until(socket, "reachability")).GetProperty("target").GetString());
+
+        await Send(socket, """{"take":{}}""");
+
+        Assert.Equal("twin gone", (await Until(socket, "takeRefused")).GetProperty("reason").GetString());
+        await Send(socket, """{"close":{}}""");
+        await Until(socket, "done");
+        Assert.DoesNotContain(recorder.Log, l => l.StartsWith('{'));
+    }
+
+    [Fact]
+    public async Task Operate_Take_AgainstAReachableTarget_SaysTaken()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder)
+        {
+            Reachability = new BowireReachability(BowireReachabilityState.Reachable, "", []),
+        });
+        using var socket = await Connect(host);
+        await Send(socket, Open);
+        await Until(socket, "opened");
+
+        await Send(socket, """{"take":{}}""");
+        await Until(socket, "taken");
+        await Send(socket, """{"input":{"bindingId":"lift","value":0.5}}""");
+
+        await Until(socket, "sent");
+        Assert.Equal([0.5], recorder.Values());
     }
 
     // #1207: two sticks guidance moves, and a route one waypoint 100 m north of the start.

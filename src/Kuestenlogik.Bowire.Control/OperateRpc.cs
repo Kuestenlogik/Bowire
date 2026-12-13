@@ -54,6 +54,9 @@ internal static class OperateRpc
             // #1208/#1214: a mission's calls, through the pipeline as an invoke goes.
             Task Invoke(string service, string method, string json, CancellationToken token) => pipeline.InvokeAsync(
                 new BowireInvocation(serverUrl, protocol, service, method, [string.IsNullOrWhiteSpace(json) ? "{}" : json], null), token);
+            // #1215: whether the target and the bound services are there, for take and the panel's warning.
+            string[] services = [.. open.Bindings.Select(b => b.Service).Where(s => s.Length > 0).Distinct(StringComparer.Ordinal)];
+            using var following = CancellationTokenSource.CreateLinkedTokenSource(ct);
             var claimed = false;
             var finished = false;
             try
@@ -73,6 +76,8 @@ internal static class OperateRpc
                 {
                     Opened = new OperateOpened { DeadManMs = options.DeadManMs, HeartbeatMs = options.HeartbeatMs, SendIntervalMs = options.SendIntervalMs },
                 });
+                _ = session.FollowReachabilityAsync(
+                    pipeline.WatchReachabilityAsync(serverUrl, protocol, services, following.Token), following.Token);
 
                 var closed = false;
                 try
@@ -90,7 +95,7 @@ internal static class OperateRpc
                                 session.Heartbeat();
                                 break;
                             case OperateClientMessage.KindOneofCase.Take:
-                                session.TakeControl();
+                                _ = session.TakeAsync(token => pipeline.GetReachabilityAsync(serverUrl, protocol, services, following.Token));
                                 break;
                             case OperateClientMessage.KindOneofCase.Release:
                                 _ = session.ReleaseAsync();
@@ -129,6 +134,7 @@ internal static class OperateRpc
             }
             finally
             {
+                await following.CancelAsync().ConfigureAwait(false);
                 try
                 {
                     await session.DisposeAsync().ConfigureAwait(false);

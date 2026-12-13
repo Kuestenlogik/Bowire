@@ -462,7 +462,20 @@ message OperateServerMessage {
     OperateNeutralised neutralised = 4;
     OperateDone done = 5;
     OperateRoute route = 6;
+    // #1215: take is answered by taken or take_refused; inputs count only after taken.
+    OperateTaken taken = 7;
+    OperateTakeRefused take_refused = 8;
+    // #1215: the target's reachability, at open and at each change.
+    ControlReachability reachability = 9;
   }
+}
+
+// The operation is in control: inputs are sent from now on.
+message OperateTaken {}
+
+// The target is not there; the operation stays open and not in control.
+message OperateTakeRefused {
+  string reason = 1;
 }
 
 message OperateOpened {

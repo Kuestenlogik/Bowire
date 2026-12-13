@@ -3,6 +3,7 @@
 
 using Kuestenlogik.Bowire.Control.V1;
 using Kuestenlogik.Bowire.Invocation;
+using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Plugins;
 
 namespace Kuestenlogik.Bowire.Control;
@@ -95,8 +96,62 @@ internal sealed class OperateSession : IAsyncDisposable
             .Distinct(StringComparer.Ordinal)];
     }
 
+    /// <summary>
+    /// #1215: take control once <paramref name="check"/> says the target is not
+    /// unreachable (unknown is taken), answered by <c>taken</c> or
+    /// <c>take_refused</c>. A refusal sends nothing and leaves the session open.
+    /// </summary>
+    public async Task TakeAsync(Func<CancellationToken, Task<BowireReachability>> check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        if (_stopped)
+        {
+            _emit(new OperateServerMessage { Neutralised = new OperateNeutralised { Cause = "shutdown" } });
+            return;
+        }
+        BowireReachability reachability;
+        try
+        {
+            reachability = await check(CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (BowireInvocationException ex)
+        {
+            _emit(new OperateServerMessage { TakeRefused = new OperateTakeRefused { Reason = ex.Message } });
+            return;
+        }
+        if (_disposed) return;
+        if (reachability.Target == BowireReachabilityState.Unreachable)
+        {
+            _emit(new OperateServerMessage { TakeRefused = new OperateTakeRefused { Reason = reachability.Reason } });
+            return;
+        }
+        TakeControl();
+        if (_inControl) _emit(new OperateServerMessage { Taken = new OperateTaken() });
+    }
+
+    /// <summary>
+    /// #1215: each reachability change, as the panel's warning. A stream that ends
+    /// or fails changes nothing: the last state stays, the session goes on.
+    /// </summary>
+    public async Task FollowReachabilityAsync(IAsyncEnumerable<BowireReachability> changes, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        try
+        {
+            await foreach (var change in changes.WithCancellation(ct).ConfigureAwait(false))
+                _emit(new OperateServerMessage { Reachability = ReachabilityRpc.ToMessage(change) });
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (BowireInvocationException)
+        {
+            // Refused or no plugin: the operation's own calls report that.
+        }
+    }
+
     /// <summary>Start sending; also starts the dead-man watch. Refused once the host stops.</summary>
-    public void TakeControl()
+    internal void TakeControl()
     {
         if (_stopped)
         {
