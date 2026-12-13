@@ -44,6 +44,7 @@ Everything goes through `bowire.control.v1`, transcoded to REST where transcodin
 | `ListPresets` | `GET /api/v1/control/presets` |
 | `ListCockpits`, `GetCockpit`, `SaveCockpit`, `DeleteCockpit` | `GET/PUT/DELETE /api/v1/control/cockpits[/{name}]` |
 | `GetDefault`, `SetDefault` | `GET/PUT /api/v1/control/default` |
+| `GetReachability` | `POST /api/v1/control:reachability` |
 | `Watch` (server streaming) | `POST /api/v1/control:watch` |
 | `Operate` (bidirectional) | WebSocket `/api/v1/control/operate` |
 
@@ -59,6 +60,17 @@ The work is split:
 - **The server** clamps, rejects values that are not numbers, fills the template and sends. It sends the newest value per binding, one after another; reading the panel's stream never waits for the target, so a slow target cannot starve the heartbeat.
 
 Nothing is sent until control is taken.
+
+### Reachability
+
+Whether the target is there is asked of the target's plugin, through the invocation pipeline (target policy and protocol pick as for a call), on two levels:
+
+- **The target application.** While its plugin says it is unreachable, **Take control** is disabled with the reason as its hint and a **Check again** button, the checklist marks it ✗, and a `take` on the Operate stream is answered by `takeRefused { reason }` instead of `taken`: the operation stays open and sends nothing. The panel is in control only once the server answers `taken`. In control, a target that goes away shows a warning in the bar; **Release control** and Esc stay as they are.
+- **Each service.** An element whose binding's service, or an instrument whose feed's service, has no connection is greyed out with the hint "No connection (service)", and nothing is sent to it. The route bar's buttons are never greyed.
+
+The watch carries it: `WatchRequest.services` names the bound and fed services, the watch sends a `reachability` event at once and at each change, and it runs for the services alone when a cockpit has no feeds. The Operate stream sends `reachability` the same way. `GetReachability` is the one look behind **Check again**.
+
+A plugin that cannot tell — every plugin without `IBowireReachability` — reads *unknown*: nothing is disabled or greyed, and the bar says "Reachability unknown". A plugin that checks once per request answers at open and at each take; how often a plugin looks on its own is its setting. Nothing is sent to the target to find out.
 
 ### The dead man
 

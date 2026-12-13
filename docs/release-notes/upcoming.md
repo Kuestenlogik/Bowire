@@ -9,6 +9,9 @@ before Highlights drops into specifics.>
 
 ## Highlights
 
+### Take control only of a target that is there (#1215)
+A plugin can now say whether a target application and its services are there (`IBowireReachability`, asked through the invocation pipeline). The control panel then disables **Take control** while the target is unreachable, with the reason and a **Check again** button, warns in the bar when the target goes away while in control, and greys out the elements and instruments whose service has no connection. A plugin that cannot tell changes nothing. On the wire: `GetReachability` (`POST /api/v1/control:reachability`), `services` on `Watch` with a `reachability` event, and on the Operate stream `taken`, `takeRefused` and `reachability`. A client of the Operate stream waits for `taken` before it sends input: input sent earlier is ignored. See [Reachability](../architecture/control-panel.md#reachability).
+
 ### The vehicle on a map in the control panel (#1195)
 A cockpit can show the vehicle on a map, fed by a latitude, a longitude and a heading, like the flight instruments. The map follows the vehicle until the user pans, keeps a track of `Bowire:MapTrackSeconds`, and greys the vehicle out when its stream ends. It comes with `Kuestenlogik.Bowire.Map`; see [Control panel](../architecture/control-panel.md#the-vehicle-on-a-map).
 
