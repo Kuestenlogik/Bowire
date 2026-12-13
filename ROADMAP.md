@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.17 — The vehicle on the map, flying routes
 
-**18/30 done** · 12 backlog
+**18/28 done** · 10 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -26,8 +26,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1123](https://github.com/Kuestenlogik/Bowire/issues/1123) | Bowire | [Scheduled benchmarks: declared response metrics and a price profile](#issue-kuestenlogik-bowire-1123) | ⬜ Backlog |  |
 | [1175](https://github.com/Kuestenlogik/Bowire/issues/1175) | Bowire | [A script can run close to twice its time budget and still succeed](#issue-kuestenlogik-bowire-1175) | ⬜ Backlog |  |
 | [1176](https://github.com/Kuestenlogik/Bowire/issues/1176) | Bowire | [Scripts: ctx.deadline.setSeconds has no effect on the call](#issue-kuestenlogik-bowire-1176) | ⬜ Backlog |  |
-| [1177](https://github.com/Kuestenlogik/Bowire/issues/1177) | Bowire | [gRPC plugin: the Connect transport sends no Connect-Timeout-Ms](#issue-kuestenlogik-bowire-1177) | ⬜ Backlog |  |
-| [1178](https://github.com/Kuestenlogik/Bowire/issues/1178) | Bowire | [NATS JetStream tests time out under heavy load on a non-English Windows time zone](#issue-kuestenlogik-bowire-1178) | ⬜ Backlog |  |
 | [1162](https://github.com/Kuestenlogik/Bowire/issues/1162) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1162) | ✅ Done |  |
 | [1195](https://github.com/Kuestenlogik/Bowire/issues/1195) | Bowire | [Control panel: the vehicle on a map, as a cockpit element fed by positions](#issue-kuestenlogik-bowire-1195) | ✅ Done |  |
 | [1197](https://github.com/Kuestenlogik/Bowire/issues/1197) | Bowire | [Control panel: a default cockpit that loads late replaces the cockpit the user opened](#issue-kuestenlogik-bowire-1197) | ✅ Done |  |
@@ -49,11 +47,13 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.18 — One operator per target, every call through the pipeline
 
-**0/10 done** · 10 backlog
+**0/12 done** · 12 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1168](https://github.com/Kuestenlogik/Bowire/issues/1168) | Bowire | [Machine-driven runners call plugins directly instead of through bowire.invoke.v1](#issue-kuestenlogik-bowire-1168) | ⬜ Backlog |  |
+| [1177](https://github.com/Kuestenlogik/Bowire/issues/1177) | Bowire | [gRPC plugin: the Connect transport sends no Connect-Timeout-Ms](#issue-kuestenlogik-bowire-1177) | ⬜ Backlog |  |
+| [1178](https://github.com/Kuestenlogik/Bowire/issues/1178) | Bowire | [NATS JetStream tests time out under heavy load on a non-English Windows time zone](#issue-kuestenlogik-bowire-1178) | ⬜ Backlog |  |
 | [1180](https://github.com/Kuestenlogik/Bowire/issues/1180) | Bowire | [TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load](#issue-kuestenlogik-bowire-1180) | ⬜ Backlog |  |
 | [1181](https://github.com/Kuestenlogik/Bowire/issues/1181) | Bowire | [Tests reach the real ~/.bowire: AddBowire resets an explicit user store, and something touches ~/.bowire/plugins](#issue-kuestenlogik-bowire-1181) | ⬜ Backlog |  |
 | [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
@@ -241,14 +241,6 @@ Found while fixing #1171. `JintScriptRunner` checks the sum of a script's own sl
 
 Follow-up of #1169. A pre-request script can call `ctx.deadline.setSeconds(n)`, but nothing reads the value: the call goes out with the builder's deadline (or none). Pass the script's deadline on as the call's `deadline` in bowire.invoke.v1, with a test.
 
-#### <a id="issue-kuestenlogik-bowire-1177"></a>⬜ Backlog · [#1177](https://github.com/Kuestenlogik/Bowire/issues/1177) gRPC plugin: the Connect transport sends no Connect-Timeout-Ms
-
-Follow-up of #1169. Over native gRPC and gRPC-Web a call's deadline reaches the server as `grpc-timeout`. Over the Connect transport no `Connect-Timeout-Ms` header is sent; the call is only cancelled locally when the deadline expires, so the server never learns of it. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1177)
-
-#### <a id="issue-kuestenlogik-bowire-1178"></a>⬜ Backlog · [#1178](https://github.com/Kuestenlogik/Bowire/issues/1178) NATS JetStream tests time out under heavy load on a non-English Windows time zone
-
-Follow-up of #1170. Under heavy extra load (40 extra NATS fixtures started in parallel with a full run) 1–3 JetStream tests fail with `NatsJSApiNoResponseException: No API response received from the server`, e.g. `NatsTraceContextTests.A_JetStream_Message_Names_Its_Trace_Context_In_Its_Frame`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1178)
-
 #### <a id="issue-kuestenlogik-bowire-1162"></a>✅ Done · [#1162](https://github.com/Kuestenlogik/Bowire/issues/1162) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/48245354626 - Workflow: `Roadmap field guard` - Commit: 87c954a99493fa383db60c5daee8cc8c697f3c0c [[more]](https://github.com/Kuestenlogik/Bowire/issues/1162)
@@ -326,6 +318,14 @@ Owner (2026-12-13): "Drive" reads as driving a vehicle, but the stream takes con
 #### <a id="issue-kuestenlogik-bowire-1168"></a>⬜ Backlog · [#1168](https://github.com/Kuestenlogik/Bowire/issues/1168) Machine-driven runners call plugins directly instead of through bowire.invoke.v1
 
 Since #1167 the workbench, MCP and the CLI reach plugins only through the invocation pipeline behind `bowire.invoke.v1` (target policy, `hint@url`, query-string auth, tracing, frame probing, one error shape). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1168)
+
+#### <a id="issue-kuestenlogik-bowire-1177"></a>⬜ Backlog · [#1177](https://github.com/Kuestenlogik/Bowire/issues/1177) gRPC plugin: the Connect transport sends no Connect-Timeout-Ms
+
+Follow-up of #1169. Over native gRPC and gRPC-Web a call's deadline reaches the server as `grpc-timeout`. Over the Connect transport no `Connect-Timeout-Ms` header is sent; the call is only cancelled locally when the deadline expires, so the server never learns of it. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1177)
+
+#### <a id="issue-kuestenlogik-bowire-1178"></a>⬜ Backlog · [#1178](https://github.com/Kuestenlogik/Bowire/issues/1178) NATS JetStream tests time out under heavy load on a non-English Windows time zone
+
+Follow-up of #1170. Under heavy extra load (40 extra NATS fixtures started in parallel with a full run) 1–3 JetStream tests fail with `NatsJSApiNoResponseException: No API response received from the server`, e.g. `NatsTraceContextTests.A_JetStream_Message_Names_Its_Trace_Context_In_Its_Frame`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1178)
 
 #### <a id="issue-kuestenlogik-bowire-1180"></a>⬜ Backlog · [#1180](https://github.com/Kuestenlogik/Bowire/issues/1180) TimingDosProbeIntegrationTests.SseSlowConsume_InfiniteStream_FlagsNoDrop reports Skipped under full-suite load
 
