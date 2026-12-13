@@ -24,9 +24,12 @@ function bowireControlReachServices() {
     return names;
 }
 
-/** Take what the server reports: { target, reason, services: [{ service, state, reason }] }. */
+/**
+ * Take what the server reports: { target, reason, services: [{ service, state, reason }] }.
+ * A report names some services (the operation only the bound ones): the others keep what was known.
+ */
 function bowireControlReachReported(m) {
-    var services = {};
+    var services = Object.assign({}, bowireControlReach().services);
     ((m && m.services) || []).forEach(function (x) {
         if (x && x.service) services[x.service] = { state: x.state || 'unknown', reason: x.reason || '' };
     });

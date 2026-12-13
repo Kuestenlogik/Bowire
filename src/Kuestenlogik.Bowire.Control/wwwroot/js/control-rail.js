@@ -485,6 +485,8 @@ function bowireControlTake() {
         onNeutralised: function (cause) {
             if (!mine()) return;
             if (cause !== 'release') {
+                // A take the server ended this way is over too: no Taking control… without a way out.
+                s.opening = false;
                 s.inControl = false;
                 bowireControlWake(false);
             }

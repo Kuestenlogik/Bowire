@@ -1356,3 +1356,24 @@ test('Check again asks the server and shows what it says', async () => {
     assert.deepEqual(asked[1].services, ['HidJoystick']);
     assert.equal(s.reach.target, 'reachable');
 });
+
+// Review: a take the server ends otherwise than taken/refused does not leave the bar stuck.
+test('a neutral while taking control ends Taking control…', () => {
+    const { api, s, opened: ops } = operations(undefined, { answerTake: false });
+    api.take();
+    ops[0].handlers.onOpened({});
+
+    ops[0].handlers.onNeutralised('shutdown');
+
+    assert.equal(s.opening, false);
+});
+
+// Review: the operation reports the bound services only; what the watch said about fed ones stays.
+test('a reachability report keeps what it does not name', () => {
+    const { api, s } = operations();
+    api.reachReported(reach('reachable', '', [['CoordinateFrame', 'unreachable']]));
+    api.reachReported(reach('reachable', '', [['HidJoystick', 'reachable']]));
+
+    assert.equal(s.reach.services.CoordinateFrame.state, 'unreachable');
+    assert.equal(s.reach.services.HidJoystick.state, 'reachable');
+});

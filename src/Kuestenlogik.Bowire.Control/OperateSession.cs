@@ -106,7 +106,7 @@ internal sealed class OperateSession : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(check);
         if (_stopped)
         {
-            _emit(new OperateServerMessage { Neutralised = new OperateNeutralised { Cause = "shutdown" } });
+            RefuseTake(Stopping);
             return;
         }
         BowireReachability reachability;
@@ -116,18 +116,23 @@ internal sealed class OperateSession : IAsyncDisposable
         }
         catch (BowireInvocationException ex)
         {
-            _emit(new OperateServerMessage { TakeRefused = new OperateTakeRefused { Reason = ex.Message } });
+            RefuseTake(ex.Message);
             return;
         }
         if (_disposed) return;
-        if (reachability.Target == BowireReachabilityState.Unreachable)
+        if (_stopped) RefuseTake(Stopping);
+        else if (reachability.Target == BowireReachabilityState.Unreachable) RefuseTake(reachability.Reason);
+        else
         {
-            _emit(new OperateServerMessage { TakeRefused = new OperateTakeRefused { Reason = reachability.Reason } });
-            return;
+            TakeControl();
+            _emit(new OperateServerMessage { Taken = new OperateTaken() });
         }
-        TakeControl();
-        if (_inControl) _emit(new OperateServerMessage { Taken = new OperateTaken() });
     }
+
+    private const string Stopping = "Bowire is stopping; control is not taken now.";
+
+    private void RefuseTake(string reason)
+        => _emit(new OperateServerMessage { TakeRefused = new OperateTakeRefused { Reason = reason } });
 
     /// <summary>
     /// #1215: each reachability change, as the panel's warning. A stream that ends

@@ -45,6 +45,10 @@ A binding's value path now also goes through list entries (`AxisRotations[0].Ang
 
 ## Breaking changes
 
+### Take is answered before input counts (#1215)
+
+On the Operate stream, `take` no longer puts the operation in control at once: the server answers `taken`, or `takeRefused { reason }` while the target is unreachable or Bowire is stopping, and input sent before `taken` is ignored. A client of the Operate rpc or its WebSocket form waits for `taken` before it sends input.
+
 ### The Drive stream is now Operate (#1216)
 
 The control service's bidirectional stream is named after the rail's Operate stage: `bowire.control.v1.Control/Drive` is now `Control/Operate`, and every `Drive*` message is `Operate*` (`OperateClientMessage`, `OperateServerMessage`, `OperateOpen`, `OperateRoute` …) with unchanged field numbers. Its WebSocket form moved from `/api/v1/control/drive` to `/api/v1/control/operate`. A mission's `continues_without_drive` is now `continues_without_operator` (field 13 unchanged; `ContinuesWithoutOperator` on the preset's mission). There are no aliases: a client of the old names needs the new ones.

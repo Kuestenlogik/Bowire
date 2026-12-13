@@ -151,6 +151,21 @@ public sealed class OperateSessionTests
         Assert.Empty(rig.Values(0));
     }
 
+    // Review: every take is answered, also once Bowire is stopping.
+    [Fact]
+    public async Task Take_OnceBowireIsStopping_IsRefused_NotLeftUnanswered()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        await session.NeutraliseAsync("shutdown");
+
+        await session.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        Assert.Contains(OperateServerMessage.KindOneofCase.TakeRefused, Kinds(rig));
+        Assert.DoesNotContain(OperateServerMessage.KindOneofCase.Taken, Kinds(rig));
+    }
+
     [Theory]
     [InlineData(BowireReachabilityState.Reachable)]
     [InlineData(BowireReachabilityState.Unknown)]
