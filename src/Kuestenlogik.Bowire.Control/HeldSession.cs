@@ -187,17 +187,10 @@ internal sealed class HeldSession : IAsyncDisposable
     /// target as its mission, with the guidance and position feeds the session's
     /// elements and feeds give, as the panel's route tab picks them.
     /// </summary>
-    /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT for an element the session does not have.</exception>
+    /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT for an element the session does not have, or with none named, no single element with a route.</exception>
     public void Fly(string elementId, IEnumerable<ControlWaypoint> waypoints, ControlGuidance? guidance)
     {
-        var element = Element(elementId);
-        var fly = new OperateFly { Element = element.Id, Guidance = guidance ?? element.Guidance, Mission = element.Mission };
-        var route = waypoints.ToList();
-        fly.Waypoints.AddRange(route.Count > 0 ? route : element.Waypoints);
-        var (latitude, longitude, altitude) = RouteFeeds(element);
-        if (latitude is not null) fly.Latitude = latitude;
-        if (longitude is not null) fly.Longitude = longitude;
-        if (altitude is not null) fly.Altitude = altitude;
+        var fly = RouteFeeds.Fly(Element(elementId), _feeds, waypoints, guidance);
         _session.Fly(fly, (feed, token) => OperateRpc.Messages(_pipeline,
             new BowireInvocation(ServerUrl, Protocol, feed.Service, feed.Method, [string.IsNullOrWhiteSpace(feed.Request) ? "{}" : feed.Request], null),
             token), Invoke);
@@ -227,27 +220,9 @@ internal sealed class HeldSession : IAsyncDisposable
         new BowireInvocation(ServerUrl, Protocol, service, method, [string.IsNullOrWhiteSpace(json) ? "{}" : json], null), token);
 
     private ControlElement Element(string elementId)
-        => _elements.FirstOrDefault(e => string.Equals(e.Id, elementId, StringComparison.Ordinal))
-           ?? throw ControlStatus.InvalidInput($"No element '{elementId}' in this session.", ("element", elementId ?? ""));
-
-    /// <summary>
-    /// Where the vehicle is, as the element's feeds read it: its own latitude and
-    /// longitude; the altitude its own, else the session's altitude feed on the
-    /// same call (an altimeter beside the map). As control-route.js picks them.
-    /// </summary>
-    private (ControlFeed? Latitude, ControlFeed? Longitude, ControlFeed? Altitude) RouteFeeds(ControlElement element)
     {
-        ControlFeed? Own(string value) => _feeds.FirstOrDefault(f => f.Element == element.Id && f.Value == value && f.Derive.Length == 0);
-        var latitude = Own("latitude");
-        var altitude = Own("altitude");
-        if (altitude is null && latitude is not null)
-        {
-            altitude = _feeds.FirstOrDefault(f => f.Value == "altitude" && f.Derive.Length == 0 && f.Service == latitude.Service
-                && f.Method == latitude.Method && Request(f) == Request(latitude));
-        }
-        return (latitude, Own("longitude"), altitude);
-
-        static string Request(ControlFeed f) => string.IsNullOrWhiteSpace(f.Request) ? "{}" : f.Request;
+        var (element, problem) = RouteFeeds.Element(_elements, elementId);
+        return element ?? throw ControlStatus.InvalidInput(problem!, ("element", elementId ?? ""));
     }
 
     /// <summary>Neutral on the dead-man bindings; control is kept.</summary>

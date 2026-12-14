@@ -107,8 +107,8 @@ and `OperateSessions`.
   while the process runs. Over `--host` it streams `Operate`.
 - One-shot commands on the server-held session: `bowire control fly --to LAT,LON[,ALT]`,
   `set BINDING VALUE --hold MS`, `take`, `release`, `state`.
-- `--host URL` talks to a running host's gRPC. Without it the CLI starts the control
-  services in-process with the plugins (`--plugin-dir`, appsettings).
+- `--host URL` talks to a running host's control rpcs. Without it the CLI starts the
+  control services in-process with the plugins (`--plugin-dir`, appsettings).
 
 The commands live in `Kuestenlogik.Bowire.Control` as an `IBowireCliCommand`.
 
@@ -140,5 +140,20 @@ are #1224, slice 4 is #1225, slice 5 is #1226.
 - Names of messages and fields beyond those above.
 - The interactive key layout of `bowire control operate`.
 - Whether `GetSession` readings carry the derived values (rate, ground speed) or
-  only the raw ones. Derivations run in the browser today; the first cut returns
-  raw values.
+  only the raw ones. Derivations run in the browser today; the first cut reports a
+  derived feed as not computed (#1228 computes them on the server).
+
+## Builder's calls (#1224, #1225)
+
+- The CLI calls the rpcs through their HTTP forms (REST transcoding, Watch as
+  newline-delimited JSON, the Operate WebSocket), not native gRPC: a Bowire host on
+  plain http serves no HTTP/2 without TLS, and the HTTP form is the same rpc with the
+  same rights, audit and errors. The in-process host is reached the same way, so
+  both paths share one client.
+- With `--session` a command works on a session the host holds and leaves it open;
+  `open` prints the id. Without it, `set` and `fly` hold an Operate stream for as
+  long as they run (heartbeat, then close with neutral) and `state` reads a watch
+  once. `take`, `release`, `pause`, `resume`, `abort` and `close` need a session.
+- `operate` moves bindings in steps of a tenth of their range: a terminal reports no
+  key release, so nothing springs back.
+- `FlySession` without an element flies the session's one element with a route.

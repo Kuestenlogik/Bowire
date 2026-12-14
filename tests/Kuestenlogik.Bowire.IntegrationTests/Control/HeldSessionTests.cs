@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
+using Host = Kuestenlogik.Bowire.IntegrationTests.Control.TwinHost;
 
 namespace Kuestenlogik.Bowire.IntegrationTests.Control;
 
@@ -26,202 +27,13 @@ namespace Kuestenlogik.Bowire.IntegrationTests.Control;
 /// </summary>
 public sealed class HeldSessionTests
 {
-    /// <summary>What reached the target: every send, as JSON, and "close" per channel closed.</summary>
-    private sealed class Target
-    {
-        private readonly List<(Func<bool> Met, TaskCompletionSource Done)> _waiters = [];
-        public ConcurrentQueue<string> Log { get; } = new();
-
-        /// <summary>Completes when the target has had <paramref name="count"/> sends, calls or closes.</summary>
-        public Task Reached(int count) => When(() => Log.Count >= count);
-
-        /// <summary>Completes when <paramref name="met"/> holds, checked at each entry.</summary>
-        public Task When(Func<bool> met)
-        {
-            var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            lock (_waiters) _waiters.Add((met, reached));
-            Check();
-            return reached.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        }
-
-        public void Add(string entry)
-        {
-            Log.Enqueue(entry);
-            Check();
-        }
-
-        private void Check()
-        {
-            lock (_waiters)
-            {
-                foreach (var waiter in _waiters.Where(w => w.Met()).ToList())
-                {
-                    waiter.Done.TrySetResult();
-                    _waiters.Remove(waiter);
-                }
-            }
-        }
-
-        public List<double> Values(int axis = 3) => [.. Log
-            .Where(l => l.StartsWith('{') && JsonNode.Parse(l)!["Axis"]?["KeyAxisIndex"]?.GetValue<int>() == axis)
-            .Select(l => JsonNode.Parse(l)!["Axis"]!["Value"]!.GetValue<double>())];
-    }
-
-    private sealed class TwinPlugin(Target target) : IBowireProtocol, IBowireReachability, IBowireControlPresets
-    {
-        public BowireReachability Reachability { get; set; } = new(BowireReachabilityState.Reachable, "", []);
-
-        private readonly Lock _lock = new();
-        private readonly List<Channel<string>> _readers = [];
-        private string? _latest;
-
-        /// <summary>The count of messages a reader had taken each time it asked for the next one.</summary>
-        public Channel<int> Asked { get; } = Channel.CreateUnbounded<int>();
-
-        /// <summary>
-        /// A position, reported to every stream open on the target as a real one
-        /// reports to each caller; a stream opened later starts with the latest.
-        /// </summary>
-        public void Report(string message)
-        {
-            lock (_lock)
-            {
-                _latest = message;
-                foreach (var reader in _readers) reader.Writer.TryWrite(message);
-            }
-        }
-
-        public string Id => "fake";
-        public string Name => "fake";
-        public string IconSvg => "<svg/>";
-
-        public IReadOnlyList<BowireControlPreset> GetControlPresets() =>
-        [
-            new BowireControlPreset("drone", "Drone", [new BowireControlBinding("lift", "left.y", "HidJoystick", "ReportAxis",
-                """{"Axis":{"KeyAxisIndex":3,"Value":0}}""", "Axis.Value", -1, 1, 0, true, "Axis.KeyAxisIndex")], []),
-        ];
-
-        public Task<BowireReachability> GetReachabilityAsync(string serverUrl, IReadOnlyList<string> services, CancellationToken ct)
-            => Task.FromResult(Reachability);
-
-        public IAsyncEnumerable<BowireReachability> WatchReachabilityAsync(string serverUrl, IReadOnlyList<string> services, CancellationToken ct)
-            => new[] { Reachability }.ToAsyncEnumerable();
-
-        public Task<List<BowireServiceInfo>> DiscoverAsync(string serverUrl, bool showInternalServices, CancellationToken ct = default)
-            => Task.FromResult(new List<BowireServiceInfo>());
-
-        public Task<InvokeResult> InvokeAsync(string serverUrl, string service, string method, List<string> jsonMessages,
-            bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
-        {
-            // #1208/#1214: a mission's calls, recorded as "method json".
-            target.Add(method + " " + string.Join(",", jsonMessages));
-            return Task.FromResult(new InvokeResult("{}", 0, "OK", []));
-        }
-
-        public IAsyncEnumerable<string> InvokeStreamAsync(string serverUrl, string service, string method,
-            List<string> jsonMessages, bool showInternalServices, Dictionary<string, string>? metadata = null,
-            CancellationToken ct = default)
-            => Read(ct);
-
-        // The reader handles a message before it asks for the next: asking says the last one is read.
-        private async IAsyncEnumerable<string> Read([EnumeratorCancellation] CancellationToken ct)
-        {
-            var channel = Channel.CreateUnbounded<string>();
-            lock (_lock)
-            {
-                if (_latest is { } latest) channel.Writer.TryWrite(latest);
-                _readers.Add(channel);
-            }
-            try
-            {
-                var taken = 0;
-                while (true)
-                {
-                    Asked.Writer.TryWrite(taken);
-                    var message = await channel.Reader.ReadAsync(ct);
-                    taken++;
-                    yield return message;
-                }
-            }
-            finally
-            {
-                lock (_lock) _readers.Remove(channel);
-            }
-        }
-
-        public Task<IBowireChannel?> OpenChannelAsync(string serverUrl, string service, string method,
-            bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
-            => Task.FromResult<IBowireChannel?>(new Sink(target));
-
-        private sealed class Sink(Target target) : IBowireChannel
-        {
-            public string Id => "sink";
-            public bool IsClientStreaming => true;
-            public bool IsServerStreaming => false;
-            public int SentCount => 0;
-            public bool IsClosed { get; private set; }
-            public long ElapsedMs => 0;
-
-            public Task<bool> SendAsync(string jsonMessage, CancellationToken ct = default)
-            {
-                target.Add(jsonMessage);
-                return Task.FromResult(true);
-            }
-
-            public Task CloseAsync(CancellationToken ct = default)
-            {
-                IsClosed = true;
-                target.Add("close");
-                return Task.CompletedTask;
-            }
-
-            public async IAsyncEnumerable<string> ReadResponsesAsync([EnumeratorCancellation] CancellationToken ct = default)
-            {
-                await Task.CompletedTask;
-                yield break;
-            }
-
-            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-        }
-    }
-
-    private sealed class Host(WebApplication app, FakeTimeProvider time) : IAsyncDisposable
-    {
-        public WebApplication App => app;
-        public FakeTimeProvider Time => time;
-        public HttpClient Http { get; } = new() { BaseAddress = new Uri(app.Urls.First()) };
-
-        public async ValueTask DisposeAsync()
-        {
-            Http.Dispose();
-            await app.DisposeAsync().ConfigureAwait(false);
-        }
-    }
-
-    private readonly Target _target = new();
+    private readonly TwinTarget _target = new();
     private readonly TwinPlugin _plugin;
 
     public HeldSessionTests() => _plugin = new TwinPlugin(_target);
 
-    private async Task<Host> StartAsync(Kuestenlogik.Bowire.Auth.BowireAuditLog? audit = null, Dictionary<string, string?>? settings = null)
-    {
-        _ = typeof(BowireControlServiceContribution).Assembly;
-        var time = new FakeTimeProvider();
-        var builder = WebApplication.CreateSlimBuilder();
-        builder.Logging.ClearProviders();
-        builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, 0));
-        if (settings is not null) builder.Configuration.AddInMemoryCollection(settings);
-        builder.Services.AddBowire();
-        builder.Services.AddSingleton<TimeProvider>(time);
-        if (audit is not null) builder.Services.AddSingleton(audit);
-        var app = builder.Build();
-        app.MapBowire("/bowire");
-        var registry = new BowireProtocolRegistry();
-        registry.Register(_plugin);
-        app.Services.GetRequiredService<BowireHostRegistry>().Set(registry);
-        await app.StartAsync(TestContext.Current.CancellationToken);
-        return new Host(app, time);
-    }
+    private Task<Host> StartAsync(Kuestenlogik.Bowire.Auth.BowireAuditLog? audit = null, Dictionary<string, string?>? settings = null)
+        => TwinHost.StartAsync(_plugin, audit, settings);
 
     private static object Lift(bool deadMan = true) => new
     {
@@ -634,6 +446,22 @@ public sealed class HeldSessionTests
         var (status, unknown) = await Call(host, HttpMethod.Post, $"sessions/{id}:fly", new { element = "radar" });
         Assert.Equal(HttpStatusCode.BadRequest, status);
         Assert.Contains("No element 'radar'", unknown.ToString(), StringComparison.Ordinal);
+    }
+
+    // #1225: a fly naming no element flies the session's one element with a route, so a CLI or LLM need not know it.
+    [Fact]
+    public async Task Fly_NamingNoElement_FliesTheSessionsOneRouteElement()
+    {
+        await using var host = await StartAsync();
+        var id = await OpenMap(host);
+        await Take(host, id);
+
+        var (status, flying) = await Call(host, HttpMethod.Post, $"sessions/{id}:fly",
+            new { waypoints = new[] { new { latitude = 47.0508983, longitude = 8.31 } } });
+
+        Assert.True(status == HttpStatusCode.OK, flying.ToString());
+        Assert.Equal("map", flying.GetProperty("route").GetProperty("element").GetString());
+        Assert.Equal("flying", RouteState(flying));
     }
 
     // A route in flight keeps the session open past the idle window; it closes once the route has ended.

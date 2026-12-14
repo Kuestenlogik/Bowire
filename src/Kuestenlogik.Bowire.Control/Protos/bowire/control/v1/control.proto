@@ -617,7 +617,8 @@ message OperateRejected {
 }
 
 message OperateNeutralised {
-  // release, dead_man, close, stream_lost, shutdown or taken_over.
+  // release, dead_man, close, stream_lost, shutdown, taken_over, or (#1224)
+  // idle for a session the server holds.
   string cause = 1;
   // #1211: for taken_over, the name of the administrator who took over.
   string by = 2;
@@ -829,7 +830,8 @@ message CloseSessionResponse {}
 
 message FlySessionRequest {
   string session_id = 1;
-  // An element of the session with a route: guidance, or a mission.
+  // An element of the session with a route: guidance, or a mission. Empty:
+  // the session's one such element.
   string element = 2;
   // The route; empty flies the element's own waypoints.
   repeated ControlWaypoint waypoints = 3;

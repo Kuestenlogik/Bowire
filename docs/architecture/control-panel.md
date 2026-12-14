@@ -142,6 +142,22 @@ In place of the heartbeat:
 
 A session belongs to the user who opened it: another user's call is refused, and only the opener sees it in `ListSessions`. `ReleaseSession` and `CloseSession` are the panel's release and close. When Bowire stops, every session sends neutral and closes.
 
+### From the command line
+
+`bowire control` calls the same rpcs, through their HTTP forms (REST, the Watch stream as newline-delimited JSON, the Operate WebSocket), so rights, audit and errors are those of any call. `--host URL` talks to a running host, its sessions counting with the panels'; without it the command starts the control services in its own process with the plugins it loaded (`--plugin-dir`) and its configuration. A command names what to fly with `--cockpit` or `--preset PLUGIN/ID` (default: the workspace's default) and the target with `--url`.
+
+| Command | Does |
+|---|---|
+| `check` | The Check above, one row per subject; exit code 2 when a row has a problem. |
+| `open` | Opens a session the host holds (`--host` required) and prints its id. |
+| `take`, `release`, `close`, `pause`, `resume`, `abort` | That call on the session named with `--session`. |
+| `set BINDING VALUE [--hold MS]` | With `--session`: `SetSession`. Without: takes control over the Operate stream, sends, keeps the value for the hold while its heartbeat holds the dead man, and closes, sending neutral. |
+| `fly --to LAT,LON[,ALT] [--element ID]` | With `--session`: `FlySession`. Without: takes control, flies the route and reports it until it ends; Ctrl+C aborts. `--to` repeats for a route. |
+| `state` | With `--session`: `GetSession`. Without: the target's reachability and a first reading of each feed (within `CheckFeedTimeoutMs`). |
+| `operate` | Interactive over the Operate stream: 1–9 pick a binding, Up/Down move it a tenth of its range (a terminal reports no key let go, so nothing springs back), 0 neutral, Space release, `t` take again, `q` closes. |
+
+Exit codes: 0 done, 1 a call failed or was invalid, 2 the answer is no (take refused, a check problem, a route that did not get there, a value not sent). `--json` prints the rpc's answer. `--host` and `--session` default to `Bowire:Control:Host` and `Bowire:Control:Session`, so a script sets them once.
+
 ### A game controller
 
 While the panel has control and the tab is visible, the workbench reads the controller once an animation frame and moves the mapped elements as the on-screen ones would move, so dead zone, scaling, rate limit and dead man apply alike. A springing element back at rest lets go. A controller that disconnects, a hidden tab or releasing control lets go of everything the controller held. Where each control stands when reading starts is its rest — a trigger reported as an axis rests at −1: taking control never sends a control that has not moved.
