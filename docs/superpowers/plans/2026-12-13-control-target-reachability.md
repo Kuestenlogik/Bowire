@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- English everywhere in the repo; German only in `locales/de.json`, idiomatic ("Keine Verbindung", "Ziel nicht erreichbar", "Erneut prüfen", "Erreichbarkeit unbekannt").
+- English everywhere in the repo; German only in `locales/de.json`, idiomatic, never word for word.
 - gRPC is the capsule: the rail, REST, CLI and MCP reach reachability only through the control service's rpcs; the plugin capability is called only through `BowireInvocationPipeline`.
 - Every new unary rpc has `google.api.http`; `RpcHttpFormRuleTests` stays green.
 - Nothing about reachability sends a message to the target (#1214).
@@ -158,7 +158,7 @@
 **Interfaces:**
 - Consumes: Task 2 REST `POST {prefix}/api/v1/control:reachability`, Task 3 watch event `reachability`, Task 5 `onReachability`.
 - Produces: `bowireControl.reach = { target: 'reachable'|'unreachable'|'unknown', reason: '', services: { [name]: { state, reason } } }`; `bowireControlReachCheck()` (POST, sets `reach`, renders); `bowireControlServiceAvailable(service) -> boolean` (false only when `services[service].state === 'unreachable'`); `bowireControlTakeBlocked() -> string` (reason or '').
-- Locale keys (en / de): `control.reach.connected` "Connected" / "Verbunden"; `control.reach.unreachable` "Target unreachable" / "Ziel nicht erreichbar"; `control.reach.unknown` "Reachability unknown" / "Erreichbarkeit unbekannt"; `control.reach.checkAgain` "Check again" / "Erneut prüfen"; `control.reach.lost` "Target unreachable: inputs do not arrive" / "Ziel nicht erreichbar – Eingaben kommen nicht an"; `control.reach.noConnection` "No connection ({service})" / "Keine Verbindung ({service})"; `control.check.target` "Target: {reason}" / "Ziel: {reason}".
+- Locale keys (en / de): `control.reach.connected` "Connected"; `control.reach.unreachable` "Target unreachable"; `control.reach.unknown` "Reachability unknown"; `control.reach.checkAgain` "Check again"; `control.reach.lost` "Target unreachable: inputs do not arrive"; `control.reach.noConnection` "No connection ({service})"; `control.check.target` "Target: {reason}". The German texts live in `locales/de.json`.
 - [ ] **Step 1: Write the failing tests**:
   - `control-reach.test.mjs`: the one look posts server, protocol and the bindings' plus feeds' services; `unreachable` → `bowireControlTakeBlocked()` returns the reason; `unknown` → ''.
   - rail: Prepare with `reach.target = 'unreachable'` renders Take disabled with the reason as title and a Check again button; `unknown` renders Take enabled and the text `control.reach.unknown`; checklist target line ✗ / ✓ / ?.
