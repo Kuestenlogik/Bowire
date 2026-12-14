@@ -177,6 +177,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1228](https://github.com/Kuestenlogik/Bowire/issues/1228) | Bowire | [Control: compute derived feeds (rate, ground speed, course) in server-held sessions](#issue-kuestenlogik-bowire-1228) | ⬜ Backlog |  |
 | [1229](https://github.com/Kuestenlogik/Bowire/issues/1229) | Bowire | [Control CLI: authenticate against a host that signs users in](#issue-kuestenlogik-bowire-1229) | ⬜ Backlog |  |
 | [1230](https://github.com/Kuestenlogik/Bowire/issues/1230) | Bowire | [bowire mcp serve: the first tool call fails with a circular dependency on the protocol registry](#issue-kuestenlogik-bowire-1230) | ⬜ Backlog |  |
+| [1231](https://github.com/Kuestenlogik/Bowire/issues/1231) | Bowire | [bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream](#issue-kuestenlogik-bowire-1231) | ⬜ Backlog |  |
+| [1232](https://github.com/Kuestenlogik/Bowire/issues/1232) | Bowire | [MCP: streams an agent pages up to the head and then follows, with a cursor](#issue-kuestenlogik-bowire-1232) | ⬜ Backlog |  |
 
 ## Details
 
@@ -635,6 +637,14 @@ Server-held control sessions (#1224) run a cockpit's feeds as Watch does and ret
 #### <a id="issue-kuestenlogik-bowire-1230"></a>⬜ Backlog · [#1230](https://github.com/Kuestenlogik/Bowire/issues/1230) bowire mcp serve: the first tool call fails with a circular dependency on the protocol registry
 
 `bowire mcp serve` fails its first tool call that needs the protocol registry (`bowire.discover`, `bowire.invoke`, `bowire.subscribe`), even with no extra plugin loaded: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1230)
+
+#### <a id="issue-kuestenlogik-bowire-1231"></a>⬜ Backlog · [#1231](https://github.com/Kuestenlogik/Bowire/issues/1231) bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream
+
+Under `bowire mcp serve` (stdio), a plugin's native library that writes to the process's stdout corrupts the protocol stream: the client reads a line that is not JSON-RPC and gives up. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1231)
+
+#### <a id="issue-kuestenlogik-bowire-1232"></a>⬜ Backlog · [#1232](https://github.com/Kuestenlogik/Bowire/issues/1232) MCP: streams an agent pages up to the head and then follows, with a cursor
+
+An agent reading a device's state over Bowire's MCP server has only `bowire.subscribe`, which collects frames for a sample window and forgets them. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1232)
 
 ---
 
