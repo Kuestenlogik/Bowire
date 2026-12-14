@@ -179,6 +179,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1230](https://github.com/Kuestenlogik/Bowire/issues/1230) | Bowire | [bowire mcp serve: the first tool call fails with a circular dependency on the protocol registry](#issue-kuestenlogik-bowire-1230) | ⬜ Backlog |  |
 | [1231](https://github.com/Kuestenlogik/Bowire/issues/1231) | Bowire | [bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream](#issue-kuestenlogik-bowire-1231) | ⬜ Backlog |  |
 | [1232](https://github.com/Kuestenlogik/Bowire/issues/1232) | Bowire | [MCP: streams an agent pages up to the head and then follows, with a cursor](#issue-kuestenlogik-bowire-1232) | ⬜ Backlog |  |
+| [1233](https://github.com/Kuestenlogik/Bowire/issues/1233) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1233) | ⬜ Backlog |  |
 
 ## Details
 
@@ -645,6 +646,10 @@ Under `bowire mcp serve` (stdio), a plugin's native library that writes to the p
 #### <a id="issue-kuestenlogik-bowire-1232"></a>⬜ Backlog · [#1232](https://github.com/Kuestenlogik/Bowire/issues/1232) MCP: streams an agent pages up to the head and then follows, with a cursor
 
 An agent reading a device's state over Bowire's MCP server has only `bowire.subscribe`, which collects frames for a sample window and forgets them. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1232)
+
+#### <a id="issue-kuestenlogik-bowire-1233"></a>⬜ Backlog · [#1233](https://github.com/Kuestenlogik/Bowire/issues/1233) roadmap-release-field publish is failing
+
+<!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/49230127811 - Workflow: `Roadmap field guard` - Commit: 9166066e15433c6e1b99aa3fb8c0e9eb5ba3d4b2 [[more]](https://github.com/Kuestenlogik/Bowire/issues/1233)
 
 ---
 
