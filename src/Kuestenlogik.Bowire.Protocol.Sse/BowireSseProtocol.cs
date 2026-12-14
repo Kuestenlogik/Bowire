@@ -249,6 +249,22 @@ public sealed class BowireSseProtocol : IBowireProtocol, IBowireManualEntry, Kue
     }
 
     /// <summary>
+    /// Whether <paramref name="path"/> lies in the same tree as the path of
+    /// <paramref name="serverUrl"/> (the same first segment), so it is a path
+    /// from the host's root; <paramref name="origin"/> is the URL's scheme and authority.
+    /// </summary>
+    private static bool SharesFirstSegment(string serverUrl, string path, out string origin)
+    {
+        origin = "";
+        if (!Uri.TryCreate(serverUrl, UriKind.Absolute, out var uri)) return false;
+        var first = uri.AbsolutePath.Trim('/').Split('/')[0];
+        if (first.Length == 0) return false;
+        origin = uri.GetLeftPart(UriPartial.Authority);
+        return path.StartsWith("/" + first + "/", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(path.TrimEnd('/'), "/" + first, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Resolves the SSE endpoint URL from the method's full name and optional JSON body override.
     /// The method FullName is encoded as "SSE{path}" (e.g., "SSE/events/ticker").
     /// </summary>
@@ -295,7 +311,12 @@ public sealed class BowireSseProtocol : IBowireProtocol, IBowireManualEntry, Kue
         var trimmed = serverUrl.TrimEnd('/');
         var url = trimmed.EndsWith(path.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)
             ? trimmed
-            : trimmed + path;
+            : SharesFirstSegment(trimmed, path, out var origin)
+                // A sibling of the endpoint the URL names (a catalogue entry is
+                // one endpoint; discovery there finds the others): its path is
+                // from the host's root, not below the endpoint.
+                ? origin + path
+                : trimmed + path;
 
         // Allow URL override from the request body. The override is
         // only honoured when it's an absolute http(s) URL or a path
