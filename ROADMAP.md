@@ -180,6 +180,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1232](https://github.com/Kuestenlogik/Bowire/issues/1232) | Bowire | [MCP: streams an agent pages up to the head and then follows, with a cursor](#issue-kuestenlogik-bowire-1232) | ⬜ Backlog |  |
 | [1233](https://github.com/Kuestenlogik/Bowire/issues/1233) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1233) | ⬜ Backlog |  |
 | [1235](https://github.com/Kuestenlogik/Bowire/issues/1235) | Bowire | [CLI: --plugin-dir after a switch without a value is taken as that switch's value](#issue-kuestenlogik-bowire-1235) | ⬜ Backlog |  |
+| [1238](https://github.com/Kuestenlogik/Bowire/issues/1238) | Bowire | [Assistant drawer: a sent message shows only after the drawer is closed and opened again](#issue-kuestenlogik-bowire-1238) | ⬜ Backlog |  |
+| [1239](https://github.com/Kuestenlogik/Bowire/issues/1239) | Bowire | [Assistant drawer says the AI package is not installed until the page has its AI status](#issue-kuestenlogik-bowire-1239) | ⬜ Backlog |  |
 
 ## Details
 
@@ -650,6 +652,14 @@ An agent reading a device's state over Bowire's MCP server has only `bowire.subs
 #### <a id="issue-kuestenlogik-bowire-1235"></a>⬜ Backlog · [#1235](https://github.com/Kuestenlogik/Bowire/issues/1235) CLI: --plugin-dir after a switch without a value is taken as that switch's value
 
 `bowire mcp serve --allow-arbitrary-urls --plugin-dir C:\x` loads the plugins from the default directory: the bootstrap configuration (`BowireConfiguration.Build(args)`, read before the parser runs) takes `--plugin-dir` as the value of `--allow-arbitrary-urls`, so the plugin loader never sees the di … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1235)
+
+#### <a id="issue-kuestenlogik-bowire-1238"></a>⬜ Backlog · [#1238](https://github.com/Kuestenlogik/Bowire/issues/1238) Assistant drawer: a sent message shows only after the drawer is closed and opened again
+
+Sending a message in the assistant drawer leaves the conversation as it was: neither the message nor "KI: denkt nach…" appears. Closing and opening the drawer shows both. Seen with the unified right drawer, Ollama provider, 2026-12-14.
+
+#### <a id="issue-kuestenlogik-bowire-1239"></a>⬜ Backlog · [#1239](https://github.com/Kuestenlogik/Bowire/issues/1239) Assistant drawer says the AI package is not installed until the page has its AI status
+
+Opening the assistant drawer right after the page loads shows "Das KI-Paket ist nicht installiert — kein Chat" (ai.statusNotInstalled), although the host has a model (/api/ai/status: hasClient true). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1239)
 
 ---
 
