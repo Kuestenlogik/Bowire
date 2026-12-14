@@ -101,6 +101,26 @@ public sealed class LearnedMethodsMcpToolTests : IAsyncDisposable
         Assert.IsType<BowirePluginStateStore>(probe.State);
     }
 
+    [Fact(Timeout = 30_000)] // the circular resolution deadlocked rather than threw
+    public async Task A_Plugin_That_Asks_For_The_Registry_While_Initialized_Gets_The_One_Being_Built()
+    {
+        // AsyncApi does, to route to the wire plugins: asking the container
+        // re-entered the registry's factory, and `bowire mcp serve` failed its
+        // first tool call with a circular dependency.
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddBowireMcp();
+        await using var sp = services.BuildServiceProvider();
+
+        // on a thread of its own, so a deadlock ends at the test's timeout
+        var cancel = TestContext.Current.CancellationToken;
+        var registry = await Task.Run(sp.GetRequiredService<BowireProtocolRegistry>, cancel).WaitAsync(cancel);
+
+        var probe = registry.Protocols.OfType<RegistryProbeProtocol>().Single();
+        Assert.Same(registry, probe.Registry);
+        Assert.IsType<BowirePluginStateStore>(probe.State);
+    }
+
     /// <summary>
     /// Abstract, and the learning one has no public constructor, so the
     /// registry's assembly scan in other tests of this assembly finds neither.
@@ -149,6 +169,19 @@ public sealed class LearnedMethodsMcpToolTests : IAsyncDisposable
     }
 
     /// <summary>Found by the registry's assembly scan; records what <see cref="Initialize"/> handed it.</summary>
+    private sealed class RegistryProbeProtocol : PlainProtocol, IBowireProtocol
+    {
+        public override string Id => "mcp-tests-registry-probe";
+        public BowireProtocolRegistry? Registry { get; private set; }
+        public IBowirePluginState? State { get; private set; }
+
+        public void Initialize(IServiceProvider? serviceProvider)
+        {
+            Registry = serviceProvider?.GetService(typeof(BowireProtocolRegistry)) as BowireProtocolRegistry;
+            State = serviceProvider?.GetService(typeof(IBowirePluginState)) as IBowirePluginState;
+        }
+    }
+
     private sealed class StateProbeProtocol : PlainProtocol, IBowireProtocol
     {
         public override string Id => "mcp-tests-state-probe";
