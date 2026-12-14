@@ -176,7 +176,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 |---|---|---|---|---|
 | [1228](https://github.com/Kuestenlogik/Bowire/issues/1228) | Bowire | [Control: compute derived feeds (rate, ground speed, course) in server-held sessions](#issue-kuestenlogik-bowire-1228) | ⬜ Backlog |  |
 | [1229](https://github.com/Kuestenlogik/Bowire/issues/1229) | Bowire | [Control CLI: authenticate against a host that signs users in](#issue-kuestenlogik-bowire-1229) | ⬜ Backlog |  |
-| [1230](https://github.com/Kuestenlogik/Bowire/issues/1230) | Bowire | [bowire mcp serve: the first tool call fails with a circular dependency on the protocol registry](#issue-kuestenlogik-bowire-1230) | ⬜ Backlog |  |
 | [1231](https://github.com/Kuestenlogik/Bowire/issues/1231) | Bowire | [bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream](#issue-kuestenlogik-bowire-1231) | ⬜ Backlog |  |
 | [1232](https://github.com/Kuestenlogik/Bowire/issues/1232) | Bowire | [MCP: streams an agent pages up to the head and then follows, with a cursor](#issue-kuestenlogik-bowire-1232) | ⬜ Backlog |  |
 | [1233](https://github.com/Kuestenlogik/Bowire/issues/1233) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1233) | ⬜ Backlog |  |
@@ -636,10 +635,6 @@ Server-held control sessions (#1224) run a cockpit's feeds as Watch does and ret
 #### <a id="issue-kuestenlogik-bowire-1229"></a>⬜ Backlog · [#1229](https://github.com/Kuestenlogik/Bowire/issues/1229) Control CLI: authenticate against a host that signs users in
 
 `bowire control --host` (#1225) sends no credentials, so it works only against hosts without an auth provider (single user). A multi-user host needs the CLI to present a token or API key, so its sessions, claims and audit lines name the user. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1229)
-
-#### <a id="issue-kuestenlogik-bowire-1230"></a>⬜ Backlog · [#1230](https://github.com/Kuestenlogik/Bowire/issues/1230) bowire mcp serve: the first tool call fails with a circular dependency on the protocol registry
-
-`bowire mcp serve` fails its first tool call that needs the protocol registry (`bowire.discover`, `bowire.invoke`, `bowire.subscribe`), even with no extra plugin loaded: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1230)
 
 #### <a id="issue-kuestenlogik-bowire-1231"></a>⬜ Backlog · [#1231](https://github.com/Kuestenlogik/Bowire/issues/1231) bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream
 
