@@ -160,7 +160,7 @@ Exit codes: 0 done, 1 a call failed or was invalid, 2 the answer is no (take ref
 
 ### From an agent
 
-MCP tools `bowire.control.check`, `.open`, `.take`, `.set`, `.fly`, `.pause`, `.resume`, `.abort`, `.release`, `.state` and `.close` are the same calls as the commands above, one rpc each, on the host at `Bowire:Control:Host` or on control services the MCP server starts with its plugins; a session opened by one call is there for the next. A target URL is held to the MCP allowlist. The workbench assistant has the same tools as `bowire_control_*`, offered only while AI invokes are switched on in its drawer; there they run in the host as the person chatting. Each answers the rpc's JSON, or `{"error": "…"}` with the rpc's reason.
+MCP tools `bowire.control.check`, `.open`, `.take`, `.set`, `.fly`, `.pause`, `.resume`, `.abort`, `.release`, `.state` and `.close` are the same calls as the commands above, one rpc each, on the host at `Bowire:Control:Host` or on control services the MCP server starts with its plugins; a session opened by one call is there for the next. A target URL is held to the MCP allowlist. The workbench assistant has the same tools as `bowire_control_*`, offered only while AI invokes are switched on in its drawer; there they run in the host as the person chatting. With a cockpit on screen, the rail adds a section to the assistant's workbench context (#1240): the cockpit or preset and its target, whether the tab is in control, the other operators, the latest readings and the routes, and which url and cockpit or preset the tools take. Each answers the rpc's JSON, or `{"error": "…"}` with the rpc's reason.
 
 ### A game controller
 

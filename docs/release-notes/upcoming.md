@@ -29,6 +29,10 @@ A script or an LLM can now fly a cockpit without keeping a stream alive. `OpenSe
 
 An MCP agent checks a cockpit (`bowire.control.check`), opens a session the host holds, takes control, sets values, flies a route to a coordinate and reads the instruments back (`bowire.control.state`). The workbench assistant gets the same tools as `bowire_control_*` once AI invokes are switched on in its drawer. Rights, audit and errors are those of the control rpcs; MCP holds the target URL to its allowlist.
 
+### The assistant knows the control rail next to it (#1240)
+
+With a cockpit on screen, the assistant is told which one, its target, whether this tab is in control, the instruments' latest readings and how the route goes, and that its `bowire_control_*` tools reach this cockpit with that URL and cockpit or preset. Asked to fly, it no longer asks where Bowire is or opens the workspace's default cockpit. A module adds such a section through `bowireRegisterAssistantContext`; the Ai and Control packages stay independent.
+
 ## Fixes along the way
 
 - **Control panel (#1217).** A second Take control while the first is being checked joins it, so a client gets one answer. A take whose check comes back while the panel closes takes nothing. A plugin whose reachability watch throws while its enumerator is created or disposed reads as unknown and no longer leaves a fault unobserved. A greyed toggle or stepper keeps its state on screen, and a button let go after its service went away still sends its release. Editing a binding's service in the designer keeps the instruments' readings. The checklist says "Not connected: <reason>" instead of repeating "Target:".

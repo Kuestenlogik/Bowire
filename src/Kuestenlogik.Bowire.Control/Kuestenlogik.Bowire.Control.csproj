@@ -56,6 +56,8 @@
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-check.js" />
     <EmbeddedResource Include="wwwroot\js\control-gamepad.js"
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-gamepad.js" />
+    <EmbeddedResource Include="wwwroot\js\control-assistant.js"
+                      LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-assistant.js" />
     <EmbeddedResource Include="wwwroot\js\control-rail.js"
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-rail.js" />
   </ItemGroup>

@@ -1081,6 +1081,8 @@
             services: svcSummary,
             selected: selected,
             recent: recent,
+            // #1240 — what the modules on screen say about themselves (the control rail, …).
+            sections: typeof bowireAssistantContextSections === 'function' ? bowireAssistantContextSections() : [],
             ai: aiStatus ? { model: aiStatus.model, provider: aiStatus.providerId, endpoint: aiStatus.endpoint } : null,
         };
     }
@@ -1145,7 +1147,8 @@
         var hasAnything = (ctx.urls && ctx.urls.length)
             || (ctx.services && ctx.services.length)
             || ctx.selected
-            || (ctx.recent && ctx.recent.length);
+            || (ctx.recent && ctx.recent.length)
+            || (ctx.sections && ctx.sections.length);
         if (!hasAnything) return null;
 
         var lines = [
@@ -1197,6 +1200,13 @@
             }
             lines.push('');
         }
+
+        (ctx.sections || []).forEach(function (section) {
+            lines.push('## ' + section.title);
+            lines.push('');
+            section.lines.forEach(function (line) { lines.push(line); });
+            lines.push('');
+        });
 
         if (ctx.ai) {
             lines.push('AI provider: ' + (ctx.ai.provider || 'unknown') + ', model: ' + (ctx.ai.model || 'unknown') + ', endpoint: ' + (ctx.ai.endpoint || 'unknown'));
