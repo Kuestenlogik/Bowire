@@ -119,7 +119,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.OnboardApi v0.1 — See a domain, send to it, record and replay
 
-**3/14 done** · 11 backlog
+**4/14 done** · 10 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -133,9 +133,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) | Protocol.OnboardApi | [Control panel: a new subscriber's replayed old position shows on the instruments](#issue-kuestenlogik-bowire-protocol-onboardapi-19) | ⬜ Backlog |  |
 | [21](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21) | Protocol.OnboardApi | [Drone preset: groups and rows on the deck](#issue-kuestenlogik-bowire-protocol-onboardapi-21) | ⬜ Backlog |  |
 | [22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) | Protocol.OnboardApi | [Drone sample preset: guidance for the map's route (needs Bowire 2.17)](#issue-kuestenlogik-bowire-protocol-onboardapi-22) | ⬜ Backlog |  |
-| [23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) | Protocol.OnboardApi | [Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)](#issue-kuestenlogik-bowire-protocol-onboardapi-23) | ⬜ Backlog |  |
 | [2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) | Protocol.OnboardApi | [Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time](#issue-kuestenlogik-bowire-protocol-onboardapi-2) | ✅ Done |  |
 | [4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) | Protocol.OnboardApi | [Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams](#issue-kuestenlogik-bowire-protocol-onboardapi-4) | ✅ Done |  |
+| [23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) | Protocol.OnboardApi | [Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)](#issue-kuestenlogik-bowire-protocol-onboardapi-23) | ✅ Done |  |
 | [24](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/24) | Protocol.OnboardApi | [Reachability: tell Bowire whether the twin and its interfaces are there (Bowire#1215)](#issue-kuestenlogik-bowire-protocol-onboardapi-24) | ✅ Done |  |
 
 ### Protocol.OnboardApi v0.2 — Without hardware: decoys and an agent at the controls
@@ -176,6 +176,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 |---|---|---|---|---|
 | [1228](https://github.com/Kuestenlogik/Bowire/issues/1228) | Bowire | [Control: compute derived feeds (rate, ground speed, course) in server-held sessions](#issue-kuestenlogik-bowire-1228) | ⬜ Backlog |  |
 | [1229](https://github.com/Kuestenlogik/Bowire/issues/1229) | Bowire | [Control CLI: authenticate against a host that signs users in](#issue-kuestenlogik-bowire-1229) | ⬜ Backlog |  |
+| [1230](https://github.com/Kuestenlogik/Bowire/issues/1230) | Bowire | [bowire mcp serve: the first tool call fails with a circular dependency on the protocol registry](#issue-kuestenlogik-bowire-1230) | ⬜ Backlog |  |
 
 ## Details
 
@@ -549,10 +550,6 @@ Bowire 2.17 lets an element name a group (a framed, titled section) and its row 
 
 Bowire 2.17 flies a map's route on stick input (Kuestenlogik/Bowire#1207): `BowireControlElement.Guidance` names the sticks guidance moves and how the vehicle answers them. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-23"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)
-
-Bowire 2.17 hands a map's route to the target as a mission where the element names one (Kuestenlogik/Bowire#1208): store, perform and abort calls, the waypoint list's place in the store template, a waypoint template with coordinate paths, and a status feed with the active waypoint and the target's state. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-2"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time
 
 Part of #1. Settle before code lands. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2)
@@ -560,6 +557,10 @@ Part of #1. Settle before code lands. [[more]](https://github.com/Kuestenlogik/B
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-4"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams
 
 Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-23"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)
+
+Bowire 2.17 hands a map's route to the target as a mission where the element names one (Kuestenlogik/Bowire#1208): store, perform and abort calls, the waypoint list's place in the store template, a waypoint template with coordinate paths, and a status feed with the active waypoint and the target's state. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-24"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#24](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/24) Reachability: tell Bowire whether the twin and its interfaces are there (Bowire#1215)
 
@@ -630,6 +631,10 @@ Server-held control sessions (#1224) run a cockpit's feeds as Watch does and ret
 #### <a id="issue-kuestenlogik-bowire-1229"></a>⬜ Backlog · [#1229](https://github.com/Kuestenlogik/Bowire/issues/1229) Control CLI: authenticate against a host that signs users in
 
 `bowire control --host` (#1225) sends no credentials, so it works only against hosts without an auth provider (single user). A multi-user host needs the CLI to present a token or API key, so its sessions, claims and audit lines name the user. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1229)
+
+#### <a id="issue-kuestenlogik-bowire-1230"></a>⬜ Backlog · [#1230](https://github.com/Kuestenlogik/Bowire/issues/1230) bowire mcp serve: the first tool call fails with a circular dependency on the protocol registry
+
+`bowire mcp serve` fails its first tool call that needs the protocol registry (`bowire.discover`, `bowire.invoke`, `bowire.subscribe`), even with no extra plugin loaded: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1230)
 
 ---
 
