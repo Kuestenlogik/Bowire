@@ -182,6 +182,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1235](https://github.com/Kuestenlogik/Bowire/issues/1235) | Bowire | [CLI: --plugin-dir after a switch without a value is taken as that switch's value](#issue-kuestenlogik-bowire-1235) | ⬜ Backlog |  |
 | [1238](https://github.com/Kuestenlogik/Bowire/issues/1238) | Bowire | [Assistant drawer: a sent message shows only after the drawer is closed and opened again](#issue-kuestenlogik-bowire-1238) | ⬜ Backlog |  |
 | [1239](https://github.com/Kuestenlogik/Bowire/issues/1239) | Bowire | [Assistant drawer says the AI package is not installed until the page has its AI status](#issue-kuestenlogik-bowire-1239) | ⬜ Backlog |  |
+| [1240](https://github.com/Kuestenlogik/Bowire/issues/1240) | Bowire | [Assistant knows the control rail it runs next to](#issue-kuestenlogik-bowire-1240) | ⬜ Backlog |  |
+| [1241](https://github.com/Kuestenlogik/Bowire/issues/1241) | Bowire | [Control rail shows the assistant's session and hands it over to the panel](#issue-kuestenlogik-bowire-1241) | ⬜ Backlog |  |
 
 ## Details
 
@@ -660,6 +662,14 @@ Sending a message in the assistant drawer leaves the conversation as it was: nei
 #### <a id="issue-kuestenlogik-bowire-1239"></a>⬜ Backlog · [#1239](https://github.com/Kuestenlogik/Bowire/issues/1239) Assistant drawer says the AI package is not installed until the page has its AI status
 
 Opening the assistant drawer right after the page loads shows "Das KI-Paket ist nicht installiert — kein Chat" (ai.statusNotInstalled), although the host has a model (/api/ai/status: hasClient true). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1239)
+
+#### <a id="issue-kuestenlogik-bowire-1240"></a>⬜ Backlog · [#1240](https://github.com/Kuestenlogik/Bowire/issues/1240) Assistant knows the control rail it runs next to
+
+The assistant's system prompt says Bowire is an API workbench and lists URLs, services and the selected method, but nothing of the control rail. Asked to fly the drone, a small model asks where Bowire is, or opens the workspace's default cockpit instead of the one on screen. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1240)
+
+#### <a id="issue-kuestenlogik-bowire-1241"></a>⬜ Backlog · [#1241](https://github.com/Kuestenlogik/Bowire/issues/1241) Control rail shows the assistant's session and hands it over to the panel
+
+The assistant operates through its own session on the host (bowire_control_*). The rail then says "Sie steuern dieses Ziel in einem anderen Tab" and nothing of what the assistant does. The person should see the assistant's work and carry on from it at any moment, as in an agent harness: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1241)
 
 ---
 
