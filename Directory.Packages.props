@@ -166,7 +166,7 @@
          demo's own .csproj inline-pins its version too. Not pulled
          in by any shipping plugin (Bowire.Protocol.OData consumes
          its own EDM reader, not the server stack). -->
-    <PackageVersion Include="Microsoft.AspNetCore.OData" Version="9.5.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.OData" Version="9.7.0" />
     <!-- HotChocolate.AspNetCore — the GraphQL server behind
          Kuestenlogik.Bowire.Sample.GraphQL. Sample-only; the GraphQL
          plugin itself consumes plain introspection JSON and doesn't
@@ -254,11 +254,11 @@
          implements IChatClient against the local Ollama HTTP API
          (auto-detect on 127.0.0.1:11434). Cloud providers slot in via
          the same abstraction once Phase 3 wires Microsoft.Extensions.AI.OpenAI. -->
-    <PackageVersion Include="Microsoft.Extensions.AI" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="11.1.0" />
     <!-- Microsoft.Extensions.AI.OpenAI: IChatClient for OpenAI + any
          OpenAI-compatible endpoint (OpenRouter, Azure OpenAI, &c.).
          Phase 3 of #25 routes cloud BYOK through this. -->
-    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="11.1.0" />
     <!-- Anthropic.SDK: community-maintained SDK with first-class
          Microsoft.Extensions.AI integration (the AnthropicClient().Messages
          property returns IChatClient directly). Phase 3 of #25 uses this
