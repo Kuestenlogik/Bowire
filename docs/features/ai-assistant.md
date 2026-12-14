@@ -14,6 +14,7 @@ The workbench carries an assistant in the right-hand drawer. <kbd>Ctrl</kbd>/<kb
 | `bowire_recent_history` | The last calls and their outcome |
 | `bowire_open_method` | Opens a method in the workbench |
 | `bowire_invoke` | Calls a method — only after you switch off *observe-only* in the drawer's warning bar; that holds for the session and every call is audited |
+| `bowire_control_*` | Operates a cockpit, as `bowire control` does: `check`, `open`, `take`, `set`, `fly`, `pause`, `resume`, `abort`, `release`, `state`, `close`. Behind the same switch as `bowire_invoke`; they run as you, with your rights, and the host audits them |
 
 Ask it what a method does, what a request body should look like, or why the last call failed.
 

@@ -23,6 +23,8 @@
     <PackageReference Include="Google.Api.CommonProtos" />
     <PackageReference Include="Grpc.StatusProto" />
     <PackageReference Include="Microsoft.AspNetCore.Grpc.JsonTranscoding" />
+    <!-- #1226: the control tools for MCP servers (and, through Microsoft.Extensions.AI, the assistant). -->
+    <PackageReference Include="ModelContextProtocol" />
   </ItemGroup>
   <ItemGroup>
     <Protobuf Include="Protos\bowire\control\v1\control.proto" GrpcServices="Server" ProtoRoot="Protos" />

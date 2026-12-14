@@ -336,11 +336,8 @@ public static class ControlRpc
 /// <summary>The gRPC face of <see cref="ControlRpc"/>; the Operate stream is added by the operation session.</summary>
 internal sealed partial class ControlGrpcService(IServiceProvider services) : V1.Control.ControlBase
 {
-    private IEnumerable<IBowireProtocol> Protocols
-        => (services.GetService<BowireHostRegistry>()?.Registry ?? BowireEndpointHelpers.GetRegistry()).Protocols;
-
     public override Task<ListPresetsResponse> ListPresets(ListPresetsRequest request, ServerCallContext context)
-        => Task.FromResult(ControlRpc.ListPresets(Protocols, request));
+        => Task.FromResult(Calls(context).ListPresets(request));
 
     public override Task<ListCockpitsResponse> ListCockpits(ListCockpitsRequest request, ServerCallContext context)
         => Task.FromResult(ControlRpc.ListCockpits(request));
@@ -360,22 +357,8 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
     public override Task<ControlDefault> SetDefault(SetDefaultRequest request, ServerCallContext context)
         => Task.FromResult(ControlRpc.SetDefault(request));
 
-    public override async Task<CheckCockpitResponse> CheckCockpit(CheckCockpitRequest request, ServerCallContext context)
-    {
-        var http = context.GetHttpContext();
-        var options = services.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
-        try
-        {
-            return await CheckRpc.RunAsync(request, BowireInvocationPipeline.ForRequest(options, http),
-                BowireEndpointHelpers.ResolveServerUrl(options, http.Request), services.GetService<OperateSessions>(),
-                services.GetRequiredService<ControlOptions>(), services.GetService<TimeProvider>() ?? TimeProvider.System,
-                context.CancellationToken).ConfigureAwait(false);
-        }
-        catch (BowireInvocationException ex)
-        {
-            throw InvokeStatus.ToRpcException(ex);
-        }
-    }
+    public override Task<CheckCockpitResponse> CheckCockpit(CheckCockpitRequest request, ServerCallContext context)
+        => Calls(context).CheckCockpitAsync(request, context.CancellationToken);
 
     public override async Task<ControlReachability> GetReachability(GetReachabilityRequest request, ServerCallContext context)
     {
@@ -425,24 +408,8 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
 
     // #1224: sessions the server holds.
 
-    public override async Task<ControlSession> OpenSession(OpenSessionRequest request, ServerCallContext context)
-    {
-        var http = context.GetHttpContext();
-        var options = services.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
-        var held = SessionContext(context);
-        // The session outlives this request: its pipeline takes the host's services, with this caller's target policy.
-        var pipeline = new BowireInvocationPipeline(services.GetService<BowireHostRegistry>()?.Registry ?? BowireEndpointHelpers.GetRegistry(),
-            options, Kuestenlogik.Bowire.Net.BowireTargetPolicy.For(options, http.Request), held.Held.Services);
-        try
-        {
-            return await SessionRpc.OpenAsync(request, held, pipeline, Protocols,
-                BowireEndpointHelpers.ResolveServerUrl(options, http.Request), context.CancellationToken).ConfigureAwait(false);
-        }
-        catch (BowireInvocationException ex)
-        {
-            throw InvokeStatus.ToRpcException(ex);
-        }
-    }
+    public override Task<ControlSession> OpenSession(OpenSessionRequest request, ServerCallContext context)
+        => Calls(context).OpenSessionAsync(request, context.CancellationToken);
 
     public override Task<ListSessionsResponse> ListSessions(ListSessionsRequest request, ServerCallContext context)
         => Task.FromResult(SessionRpc.List(request, SessionContext(context)));
@@ -474,13 +441,9 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
     public override Task<ControlSession> AbortSession(AbortSessionRequest request, ServerCallContext context)
         => SessionRpc.AbortAsync(request, SessionContext(context));
 
-    private SessionRpc.Context SessionContext(ServerCallContext context)
-    {
-        var http = context.GetHttpContext();
-        return new SessionRpc.Context(services.GetRequiredService<HeldSessions>(), services.GetRequiredService<OperateSessions>(),
-            services.GetRequiredService<ControlOptions>(), services.GetService<TimeProvider>() ?? TimeProvider.System,
-            OperateOwner.From(http), http.RequestServices.GetService<Kuestenlogik.Bowire.Auth.BowireAuditLog>());
-    }
+    private ControlLocalCalls Calls(ServerCallContext context) => new(services, context.GetHttpContext());
+
+    private SessionRpc.Context SessionContext(ServerCallContext context) => Calls(context).SessionContext();
 }
 
 /// <summary>Registers gRPC with JSON transcoding for the Control service.</summary>
@@ -504,6 +467,8 @@ public sealed class BowireControlServiceContribution : IBowireServiceContributio
         services.TryAddSingleton(sp => new HeldSessions(sp));
         services.AddHostedService(sp => sp.GetRequiredService<HeldSessions>());
         services.AddTransient<IStartupFilter, OperateWebSocketsStartupFilter>();
+        // #1226: the assistant's control tools, behind its AI-invokes switch.
+        Tools.ControlAssistantTools.Register(services);
     }
 }
 

@@ -158,6 +158,10 @@ A session belongs to the user who opened it: another user's call is refused, and
 
 Exit codes: 0 done, 1 a call failed or was invalid, 2 the answer is no (take refused, a check problem, a route that did not get there, a value not sent). `--json` prints the rpc's answer. `--host` and `--session` default to `Bowire:Control:Host` and `Bowire:Control:Session`, so a script sets them once.
 
+### From an agent
+
+MCP tools `bowire.control.check`, `.open`, `.take`, `.set`, `.fly`, `.pause`, `.resume`, `.abort`, `.release`, `.state` and `.close` are the same calls as the commands above, one rpc each, on the host at `Bowire:Control:Host` or on control services the MCP server starts with its plugins; a session opened by one call is there for the next. A target URL is held to the MCP allowlist. The workbench assistant has the same tools as `bowire_control_*`, offered only while AI invokes are switched on in its drawer; there they run in the host as the person chatting. Each answers the rpc's JSON, or `{"error": "…"}` with the rpc's reason.
+
 ### A game controller
 
 While the panel has control and the tab is visible, the workbench reads the controller once an animation frame and moves the mapped elements as the on-screen ones would move, so dead zone, scaling, rate limit and dead man apply alike. A springing element back at rest lets go. A controller that disconnects, a hidden tab or releasing control lets go of everything the controller held. Where each control stands when reading starts is its rest — a trigger reported as an axis rests at −1: taking control never sends a control that has not moved.

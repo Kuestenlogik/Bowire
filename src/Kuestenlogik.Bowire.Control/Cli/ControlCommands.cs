@@ -21,22 +21,10 @@ internal sealed class ControlCommands(IControlHosts hosts, IConfiguration? confi
     {
         await using var host = await hosts.ConnectAsync(v.Host, ct).ConfigureAwait(false);
         var source = await ResolveAsync(host.Client, v, ct).ConfigureAwait(false);
-        var request = new CheckCockpitRequest { ServerUrl = v.ServerUrl ?? "", Protocol = v.Protocol ?? "" };
-        request.Bindings.AddRange(source.Bindings);
-        request.Feeds.AddRange(source.Feeds);
-        var rows = new List<ControlCheck>();
-        do
-        {
-            var page = await host.Client.CheckAsync(request, ct).ConfigureAwait(false);
-            rows.AddRange(page.Checks);
-            request.PageToken = page.NextPageToken;
-        }
-        while (request.PageToken.Length > 0);
-
+        var all = await ControlSources.CheckAllAsync(host.Client, source, v.ServerUrl, v.Protocol, ct).ConfigureAwait(false);
+        var rows = all.Checks;
         if (v.Json)
         {
-            var all = new CheckCockpitResponse();
-            all.Checks.AddRange(rows);
             await output.WriteLineAsync(JsonFormatter.Default.Format(all)).ConfigureAwait(false);
         }
         else
@@ -58,10 +46,7 @@ internal sealed class ControlCommands(IControlHosts hosts, IConfiguration? confi
         await using var host = await hosts.ConnectAsync(v.Host, ct).ConfigureAwait(false);
         if (!host.Held)
             throw new ControlCliException("A session lives on a host: name it with --host, or use set and fly without a session.");
-        var request = new OpenSessionRequest { ServerUrl = v.ServerUrl ?? "", Protocol = v.Protocol ?? "", WorkspaceId = v.Workspace ?? "" };
-        var (cockpit, preset) = await NamedSourceAsync(host.Client, v, ct).ConfigureAwait(false);
-        if (cockpit is not null) request.Cockpit = cockpit;
-        else (request.PresetPluginId, request.PresetId) = SplitPreset(preset!);
+        var request = await Sourced(() => ControlSources.OpenRequestAsync(host.Client, v.ServerUrl, v.Protocol, v.Cockpit, v.Preset, v.Workspace, ct)).ConfigureAwait(false);
         var session = await host.Client.OpenSessionAsync(request, ct).ConfigureAwait(false);
         if (v.Json) await output.WriteLineAsync(JsonFormatter.Default.Format(session)).ConfigureAwait(false);
         else await output.WriteLineAsync(session.SessionId).ConfigureAwait(false);
@@ -349,51 +334,24 @@ internal sealed class ControlCommands(IControlHosts hosts, IConfiguration? confi
 
     // ---- helpers
 
-    private sealed record Source(string Label, IReadOnlyList<ControlBinding> Bindings, IReadOnlyList<ControlFeed> Feeds, IReadOnlyList<ControlElement> Elements);
+    private static Task<ControlSources.Source> ResolveAsync(ControlClient client, ControlCliCommand.Options.Values v, CancellationToken ct)
+        => Sourced(() => ControlSources.ResolveAsync(client, v.Cockpit, v.Preset, v.Workspace, ct));
 
-    /// <summary>The cockpit or preset named, else the workspace's default.</summary>
-    private static async Task<(string? Cockpit, string? Preset)> NamedSourceAsync(ControlClient client, ControlCliCommand.Options.Values v, CancellationToken ct)
+    /// <summary>A source that is not named well enough fails the command with what is missing, as the flags name it.</summary>
+    private static async Task<T> Sourced<T>(Func<Task<T>> resolve)
     {
-        if (!string.IsNullOrEmpty(v.Cockpit) && !string.IsNullOrEmpty(v.Preset))
-            throw new ControlCliException("Name a cockpit or a preset, not both.");
-        if (!string.IsNullOrEmpty(v.Cockpit)) return (v.Cockpit, null);
-        if (!string.IsNullOrEmpty(v.Preset)) return (null, v.Preset);
-        var fallback = await client.GetDefaultAsync(v.Workspace, ct).ConfigureAwait(false);
-        if (fallback.Cockpit.Length > 0) return (fallback.Cockpit, null);
-        if (fallback.Preset.Length > 0) return (null, fallback.Preset);
-        throw new ControlCliException("Name a cockpit (--cockpit) or a preset (--preset): the workspace has no default.");
-    }
-
-    private static async Task<Source> ResolveAsync(ControlClient client, ControlCliCommand.Options.Values v, CancellationToken ct)
-    {
-        var (cockpit, preset) = await NamedSourceAsync(client, v, ct).ConfigureAwait(false);
-        if (cockpit is not null)
+        try
         {
-            var found = await client.GetCockpitAsync(cockpit, v.Workspace, ct).ConfigureAwait(false);
-            return new Source(found.Name, found.Bindings, found.Feeds, found.Elements);
+            return await resolve().ConfigureAwait(false);
         }
-        var (pluginId, presetId) = SplitPreset(preset!);
-        string? token = null;
-        do
+        catch (ControlSourceException ex)
         {
-            var page = await client.ListPresetsAsync(token, ct).ConfigureAwait(false);
-            var match = page.Presets.FirstOrDefault(p => p.Id == presetId && (pluginId.Length == 0 || p.PluginId == pluginId));
-            if (match is not null) return new Source(match.Id, match.Bindings, match.Feeds, match.Elements);
-            token = page.NextPageToken;
+            throw new ControlCliException(ex.Message.Replace("a cockpit or a preset:", "a cockpit (--cockpit) or a preset (--preset):", StringComparison.Ordinal), ex);
         }
-        while (!string.IsNullOrEmpty(token));
-        throw new ControlCliException($"No plugin offers the preset '{preset}'.");
-    }
-
-    /// <summary>"plugin/id" or "id".</summary>
-    private static (string PluginId, string Id) SplitPreset(string preset)
-    {
-        var slash = preset.IndexOf('/', StringComparison.Ordinal);
-        return slash < 0 ? ("", preset) : (preset[..slash], preset[(slash + 1)..]);
     }
 
     /// <summary>An operation held by this process, in control.</summary>
-    private static async Task<OperateStream> OperateAsync(ControlClient client, ControlCliCommand.Options.Values v, Source source, CancellationToken ct)
+    private static async Task<OperateStream> OperateAsync(ControlClient client, ControlCliCommand.Options.Values v, ControlSources.Source source, CancellationToken ct)
     {
         var operation = await client.OperateAsync(ct).ConfigureAwait(false);
         try

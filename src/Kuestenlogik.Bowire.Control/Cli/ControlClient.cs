@@ -18,7 +18,7 @@ namespace Kuestenlogik.Bowire.Control.Cli;
 /// </summary>
 /// <param name="http">Sends the calls; the client does not own it.</param>
 /// <param name="baseUri">Where the host maps Bowire, ending with '/': <c>http://localhost:5080/</c>.</param>
-internal sealed class ControlClient(HttpClient http, Uri baseUri)
+internal sealed class ControlClient(HttpClient http, Uri baseUri) : IControlCalls
 {
     private static readonly JsonParser s_parser = new(JsonParser.Settings.Default.WithIgnoreUnknownFields(true));
 

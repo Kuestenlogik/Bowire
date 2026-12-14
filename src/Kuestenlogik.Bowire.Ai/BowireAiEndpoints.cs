@@ -1269,6 +1269,10 @@ public static class BowireAiEndpoints
                 },
                 name: "bowire_invoke",
                 description: "Invoke a service method against its server. ONLY available when the user has explicitly enabled AI invokes in the drawer. Returns the actual response payload + status + duration. Use to test a hypothesis or to act on the user's request when they ask you to run something."));
+
+            // #1226: the modules' write-side tools (Control's bowire_control_*),
+            // behind the same switch as invoke.
+            tools.AddRange(sp.GetKeyedServices<AITool>(BowireAssistantTools.WriteSideKey));
         }
 
         return tools;

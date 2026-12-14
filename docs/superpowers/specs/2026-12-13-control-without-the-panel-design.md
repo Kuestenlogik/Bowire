@@ -157,3 +157,20 @@ are #1224, slice 4 is #1225, slice 5 is #1226.
 - `operate` moves bindings in steps of a tenth of their range: a terminal reports no
   key release, so nothing springs back.
 - `FlySession` without an element flies the session's one element with a route.
+
+## Builder's calls (#1226)
+
+- The tools are defined once in Control (`ControlTools`) and offered twice: as MCP
+  tools `bowire.control.*` and as assistant functions `bowire_control_*` (providers
+  allow no dots in a function name).
+- MCP reaches the rpcs as the CLI does, through the host at `Bowire:Control:Host` or
+  control services started in the MCP server on first use; the session outlives a
+  call for as long as the server runs. A target URL is held to the MCP allowlist,
+  as for `bowire.invoke`; an omitted URL is the host's configured one.
+- The assistant's tools run in the host for the chat request's caller
+  (`ControlLocalCalls`, the same code the gRPC service runs), so ownership, the take
+  policy and the audit name the person chatting. A module contributes them as keyed
+  `AITool` services (`BowireAssistantTools.WriteSideKey`); the assistant offers that
+  key only while AI invokes are on.
+- A tool answers the rpc's JSON, or `{"error": "…"}` with the rpc's reason: an agent
+  reads a refusal instead of a failed call.

@@ -25,6 +25,10 @@ A script or an LLM can now fly a cockpit without keeping a stream alive. `OpenSe
 
 `bowire control check` runs Check from a shell (exit code 2 on a problem). `bowire control open --host …` opens a session the host holds; `take`, `set lift 0.6 --hold 2000`, `fly --to 47.05,8.31`, `state`, `release` and `close` work on it with `--session`. Without a session, `set` and `fly` take control themselves, hold it while they run and let go with neutral; `operate` steers from the keyboard. Without `--host` the control services run in the command's own process with the loaded plugins.
 
+### Agents fly too: `bowire.control.*` on MCP and in the assistant (#1226)
+
+An MCP agent checks a cockpit (`bowire.control.check`), opens a session the host holds, takes control, sets values, flies a route to a coordinate and reads the instruments back (`bowire.control.state`). The workbench assistant gets the same tools as `bowire_control_*` once AI invokes are switched on in its drawer. Rights, audit and errors are those of the control rpcs; MCP holds the target URL to its allowlist.
+
 ## Fixes along the way
 
 - **Control panel (#1217).** A second Take control while the first is being checked joins it, so a client gets one answer. A take whose check comes back while the panel closes takes nothing. A plugin whose reachability watch throws while its enumerator is created or disposed reads as unknown and no longer leaves a fault unobserved. A greyed toggle or stepper keeps its state on screen, and a button let go after its service went away still sends its release. Editing a binding's service in the designer keeps the instruments' readings. The checklist says "Not connected: <reason>" instead of repeating "Target:".
