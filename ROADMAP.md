@@ -181,6 +181,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1232](https://github.com/Kuestenlogik/Bowire/issues/1232) | Bowire | [MCP: streams an agent pages up to the head and then follows, with a cursor](#issue-kuestenlogik-bowire-1232) | ⬜ Backlog |  |
 | [1233](https://github.com/Kuestenlogik/Bowire/issues/1233) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1233) | ⬜ Backlog |  |
 | [1234](https://github.com/Kuestenlogik/Bowire/issues/1234) | Bowire | [mcp serve: every tool that needs the plugins fails with a circular dependency](#issue-kuestenlogik-bowire-1234) | ⬜ Backlog |  |
+| [1235](https://github.com/Kuestenlogik/Bowire/issues/1235) | Bowire | [CLI: --plugin-dir after a switch without a value is taken as that switch's value](#issue-kuestenlogik-bowire-1235) | ⬜ Backlog |  |
 
 ## Details
 
@@ -655,6 +656,10 @@ An agent reading a device's state over Bowire's MCP server has only `bowire.subs
 #### <a id="issue-kuestenlogik-bowire-1234"></a>⬜ Backlog · [#1234](https://github.com/Kuestenlogik/Bowire/issues/1234) mcp serve: every tool that needs the plugins fails with a circular dependency
 
 Under `bowire mcp serve`, `bowire.discover` (and every tool that resolves the protocol registry) answers "An error occurred invoking 'bowire.discover'."; stderr shows `InvalidOperationException: A circular dependency was detected for the service of type 'Kuestenlogik.Bowire.BowireProtocolRegistry'`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1234)
+
+#### <a id="issue-kuestenlogik-bowire-1235"></a>⬜ Backlog · [#1235](https://github.com/Kuestenlogik/Bowire/issues/1235) CLI: --plugin-dir after a switch without a value is taken as that switch's value
+
+`bowire mcp serve --allow-arbitrary-urls --plugin-dir C:\x` loads the plugins from the default directory: the bootstrap configuration (`BowireConfiguration.Build(args)`, read before the parser runs) takes `--plugin-dir` as the value of `--allow-arbitrary-urls`, so the plugin loader never sees the di … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1235)
 
 ---
 
