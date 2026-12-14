@@ -105,7 +105,7 @@ internal sealed class HeldSession : IAsyncDisposable
         var token = _background.Token;
         _ = _session.FollowReachabilityAsync(_pipeline.WatchReachabilityAsync(ServerUrl, Protocol, _services, token), token);
         foreach (var group in _feeds
-                     .Where(f => f.Service.Length > 0 && f.Method.Length > 0)
+                     .Where(f => f.Service.Length > 0 && f.Method.Length > 0 && f.Derive.Length == 0)
                      .GroupBy(f => (f.Service, f.Method, Request: string.IsNullOrWhiteSpace(f.Request) ? "{}" : f.Request)))
         {
             _ = RunFeedsAsync(new BowireInvocation(ServerUrl, Protocol, group.Key.Service, group.Key.Method, [group.Key.Request], null),
@@ -284,6 +284,12 @@ internal sealed class HeldSession : IAsyncDisposable
             message.Rejected.AddRange(_rejected.OrderBy(r => r.Key, StringComparer.Ordinal).Select(r => r.Value));
             foreach (var feed in _feeds)
             {
+                if (feed.Derive.Length > 0)
+                {
+                    // Derivation (rate, ground speed, course) lives in the panel; the raw value under its name would mislead.
+                    message.Readings.Add(Reading(feed, null, error: $"A derived value ({feed.Derive}) is not computed for a session the server holds."));
+                    continue;
+                }
                 message.Readings.Add(_readings.TryGetValue(feed.Id, out var reading)
                     ? reading
                     : new ControlSessionReading { FeedId = feed.Id, Element = feed.Element, ValueName = feed.Value });

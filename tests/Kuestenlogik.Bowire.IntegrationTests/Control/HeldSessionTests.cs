@@ -444,6 +444,8 @@ public sealed class HeldSessionTests
                 new { id = "alt", element = "altimeter", value = "altitude", service = "Frame", method = "Positions", request = "{}",
                     valuePath = "Altitude[0]", match = "KeyId=Drone_1" },
                 new { id = "name", element = "label", service = "Frame", method = "Positions", request = "{}", valuePath = "KeyId" },
+                new { id = "speed", element = "speedometer", service = "Frame", method = "Positions", request = "{}", valuePath = "Lat",
+                    longitudePath = "Lon", derive = "ground_speed" },
             },
         });
         Assert.True(status == HttpStatusCode.OK, opened.ToString());
@@ -461,6 +463,10 @@ public sealed class HeldSessionTests
         Assert.Equal(42.5, readings[0].GetProperty("value").GetDouble());
         Assert.Equal("altitude", readings[0].GetProperty("valueName").GetString());
         Assert.Equal("\"Drone_1\"", readings[1].GetProperty("json").GetString());
+        // A derived value is not computed here: no value, rather than the raw one under its name.
+        Assert.False(readings[2].TryGetProperty("value", out _));
+        Assert.Equal("", readings[2].TryGetProperty("json", out var json) ? json.GetString() : "");
+        Assert.Contains("ground_speed", readings[2].GetProperty("error").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]
