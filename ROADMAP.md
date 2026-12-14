@@ -180,6 +180,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1231](https://github.com/Kuestenlogik/Bowire/issues/1231) | Bowire | [bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream](#issue-kuestenlogik-bowire-1231) | ⬜ Backlog |  |
 | [1232](https://github.com/Kuestenlogik/Bowire/issues/1232) | Bowire | [MCP: streams an agent pages up to the head and then follows, with a cursor](#issue-kuestenlogik-bowire-1232) | ⬜ Backlog |  |
 | [1233](https://github.com/Kuestenlogik/Bowire/issues/1233) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1233) | ⬜ Backlog |  |
+| [1234](https://github.com/Kuestenlogik/Bowire/issues/1234) | Bowire | [mcp serve: every tool that needs the plugins fails with a circular dependency](#issue-kuestenlogik-bowire-1234) | ⬜ Backlog |  |
 
 ## Details
 
@@ -650,6 +651,10 @@ An agent reading a device's state over Bowire's MCP server has only `bowire.subs
 #### <a id="issue-kuestenlogik-bowire-1233"></a>⬜ Backlog · [#1233](https://github.com/Kuestenlogik/Bowire/issues/1233) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/49230127811 - Workflow: `Roadmap field guard` - Commit: 9166066e15433c6e1b99aa3fb8c0e9eb5ba3d4b2 [[more]](https://github.com/Kuestenlogik/Bowire/issues/1233)
+
+#### <a id="issue-kuestenlogik-bowire-1234"></a>⬜ Backlog · [#1234](https://github.com/Kuestenlogik/Bowire/issues/1234) mcp serve: every tool that needs the plugins fails with a circular dependency
+
+Under `bowire mcp serve`, `bowire.discover` (and every tool that resolves the protocol registry) answers "An error occurred invoking 'bowire.discover'."; stderr shows `InvalidOperationException: A circular dependency was detected for the service of type 'Kuestenlogik.Bowire.BowireProtocolRegistry'`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1234)
 
 ---
 
