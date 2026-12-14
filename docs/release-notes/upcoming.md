@@ -1,11 +1,10 @@
 ---
 # The release's `#` heading: a sentence about this delivery, not the version.
-title: <what this delivery is about — under 60 chars; v1.6.1 style>
+title: Flying without the panel: one operator, many clients
 version: 2.18.0
 ---
 
-<One-sentence summary of what the release is about. Sets the frame
-before Highlights drops into specifics.>
+2.18 lets a script, a shell or an AI agent fly a cockpit without the control panel: the server holds the session, `bowire control` drives it from the command line, and MCP agents and the workbench assistant get the same calls, the assistant knowing the cockpit on screen. A target has one operator per host, with an administrator's takeover, and Check tells what Take control would find before anyone takes it.
 
 ## Highlights
 
@@ -19,7 +18,7 @@ Two panels on one Bowire host no longer steer the same target against each other
 
 ### Operate without the panel: sessions the server holds (#1224)
 
-A script or an LLM can now fly a cockpit without keeping a stream alive. `OpenSession` (REST `POST /api/v1/control/sessions`) opens a session on a saved cockpit, a preset or bindings given; take, set, release, fly, pause, resume, abort and close are unary calls on it. A value set on a dead-man binding is held for at most `Bowire:Control:MaxHoldMs` and then goes neutral; a session idle for `Bowire:Control:SessionIdleMs` closes, sending neutral, unless a route is in flight. `GetSession` returns the control state, the latest instrument readings and the route. Claims, take policy, take over and the audit log are those of the panel. The CLI and MCP tools come next, on these calls.
+A script or an LLM can now fly a cockpit without keeping a stream alive. `OpenSession` (REST `POST /api/v1/control/sessions`) opens a session on a saved cockpit, a preset or bindings given; take, set, release, fly, pause, resume, abort and close are unary calls on it. A value set on a dead-man binding is held for at most `Bowire:Control:MaxHoldMs` and then goes neutral; a session idle for `Bowire:Control:SessionIdleMs` closes, sending neutral, unless a route is in flight. `GetSession` returns the control state, the latest instrument readings and the route. Claims, take policy, take over and the audit log are those of the panel.
 
 ### `bowire control`: check and fly from the command line (#1225)
 
@@ -37,17 +36,14 @@ With a cockpit on screen, the assistant is told which one, its target, whether t
 
 - **Control panel (#1217).** A second Take control while the first is being checked joins it, so a client gets one answer. A take whose check comes back while the panel closes takes nothing. A plugin whose reachability watch throws while its enumerator is created or disposed reads as unknown and no longer leaves a fault unobserved. A greyed toggle or stepper keeps its state on screen, and a button let go after its service went away still sends its release. Editing a binding's service in the designer keeps the instruments' readings. The checklist says "Not connected: <reason>" instead of repeating "Target:".
 - **Control panel: Design froze with a large cockpit (#1227).** While preparing or designing, every message of a feed whose value was still unknown (a derived course while the vehicle hovers) counted as its first value and redrew the whole workbench. With the drone preset in Design the page stopped answering. Only a value becoming known redraws now.
+- **Control sessions: a derived feed (#1224).** A server-held session read a derived feed (climb, course, speed) as its raw value until it was computed; it now reads as not computed.
+- **`bowire mcp serve` (#1230).** A plugin that resolved the registry while it was being built made every tool call fail.
+- **SSE (#1236).** An endpoint's sibling named as the server URL streamed from a doubled path; it streams from its own.
+- **gRPC (#1237).** Bowire's own services in an embedding host's reflection (`bowire.<name>.v<n>`) count as internal and are no longer listed as the host's.
+- **Assistant (#1238).** A sent message, Thinking and the answer showed only once the drawer was closed and opened again; they show at once.
 
 ## Breaking changes
-
-Each change has been on a back-compat ramp through the prior minor and
-is removed in this release.
 
 ### A target is claimed at Take control, not when the operation opens (#1211)
 
 Opening an operate session no longer claims its targets, and a second session on a held target no longer fails with `FAILED_PRECONDITION` / `CONTROL_TARGET_BUSY`. It opens, and its `take` is answered with `take_refused`, naming the target. The claim ends with control (dead man, lost stream, shutdown) and when the session closes. `Bowire:Control:TakePolicy` (`OnePerTarget`, the default, or `Shared`) decides whether a take on a held target is refused. An API client that read `CONTROL_TARGET_BUSY` from the open reads `take_refused` from the take instead.
-
-## Acknowledgements
-
-<Optional. Short. Names contributors who exercised the rc series or
-reported the bugs that landed as fixes.>
