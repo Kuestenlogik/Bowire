@@ -53,6 +53,8 @@ internal sealed class OperateSession : IAsyncDisposable
     private Task? _taking;
     private readonly object _takeLock = new();
     private long _sequence;
+    // #1224: false for a server-held session, whose holds and idle close stand in for the heartbeat.
+    private readonly bool _watchHeartbeat;
 
     public OperateSession(
         IReadOnlyList<BowireControlBinding> bindings,
@@ -63,8 +65,10 @@ internal sealed class OperateSession : IAsyncDisposable
         Action<OperateServerMessage> emit,
         OperateSessions? claims = null,
         OperateOwner? owner = null,
-        Action<string, string?>? audit = null)
+        Action<string, string?>? audit = null,
+        bool watchHeartbeat = true)
     {
+        _watchHeartbeat = watchHeartbeat;
         _bindings = bindings;
         _claims = claims;
         Owner = owner ?? OperateOwner.Local;
@@ -85,6 +89,12 @@ internal sealed class OperateSession : IAsyncDisposable
     public string Id { get; } = Guid.NewGuid().ToString("N");
 
     public IReadOnlyList<BowireControlBinding> Bindings => _bindings;
+
+    /// <summary>#1224: whether the session is in control now.</summary>
+    public bool InControl => _inControl;
+
+    /// <summary>#1224: a route is being flown (or a mission followed), which keeps a server-held session open.</summary>
+    public bool Flying => Flight is { Holding: true };
 
     /// <summary>Checks every binding, then opens one channel per method.</summary>
     /// <exception cref="BowireInvocationException">InvalidInput naming the first binding that cannot work.</exception>
@@ -232,6 +242,8 @@ internal sealed class OperateSession : IAsyncDisposable
             return;
         }
         _inControl = true;
+        // #1224: a server-held session has no heartbeat to watch.
+        if (!_watchHeartbeat) return;
         if (_watchdog is null)
             _watchdog = _time.CreateTimer(_ => _deadMan = NeutraliseAsync("dead_man"), null, DeadMan, Timeout.InfiniteTimeSpan);
         else

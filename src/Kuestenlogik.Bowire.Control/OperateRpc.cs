@@ -177,7 +177,7 @@ internal static class OperateRpc
     }
 
     /// <summary>The messages a streaming call reports; a frame that carries an error instead is skipped.</summary>
-    private static async IAsyncEnumerable<string> Messages(BowireInvocationPipeline pipeline, BowireInvocation call,
+    internal static async IAsyncEnumerable<string> Messages(BowireInvocationPipeline pipeline, BowireInvocation call,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     {
         await foreach (var frame in pipeline.StreamAsync(call, null, ct).ConfigureAwait(false))
@@ -204,7 +204,7 @@ internal static class OperateRpc
     }
 
     /// <summary>A pipeline-opened channel; disposing it releases the pipeline's deadline too.</summary>
-    private sealed class OpenedChannel(BowireOpenedChannel opened) : IBowireChannel
+    internal sealed class OpenedChannel(BowireOpenedChannel opened) : IBowireChannel
     {
         public string Id => opened.Channel.Id;
         public bool IsClientStreaming => opened.Channel.IsClientStreaming;

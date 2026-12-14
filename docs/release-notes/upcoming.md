@@ -17,6 +17,10 @@ Two panels on one Bowire host no longer steer the same target against each other
 
 **Check** in the control panel's Design runs a dry run on the server of what Take control would find: every binding (all failures at once), every bound method (a channel opened and closed, nothing sent), the target's and each service's reachability, every feed (a message within `Bowire:Control:CheckFeedTimeoutMs` whose value path finds a value) and whether another session holds the cockpit's axes. One row per subject with the reason; the elements with a problem are outlined while designing. The same check is `CheckCockpit`, REST `POST /api/v1/control:check`.
 
+### Operate without the panel: sessions the server holds (#1224)
+
+A script or an LLM can now fly a cockpit without keeping a stream alive. `OpenSession` (REST `POST /api/v1/control/sessions`) opens a session on a saved cockpit, a preset or bindings given; take, set, release, fly, pause, resume, abort and close are unary calls on it. A value set on a dead-man binding is held for at most `Bowire:Control:MaxHoldMs` and then goes neutral; a session idle for `Bowire:Control:SessionIdleMs` closes, sending neutral, unless a route is in flight. `GetSession` returns the control state, the latest instrument readings and the route. Claims, take policy, take over and the audit log are those of the panel. The CLI and MCP tools come next, on these calls.
+
 ## Fixes along the way
 
 - **Control panel (#1217).** A second Take control while the first is being checked joins it, so a client gets one answer. A take whose check comes back while the panel closes takes nothing. A plugin whose reachability watch throws while its enumerator is created or disposed reads as unknown and no longer leaves a fault unobserved. A greyed toggle or stepper keeps its state on screen, and a button let go after its service went away still sends its release. Editing a binding's service in the designer keeps the instruments' readings. The checklist says "Not connected: <reason>" instead of repeating "Target:".

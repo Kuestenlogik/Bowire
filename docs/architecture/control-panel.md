@@ -63,8 +63,11 @@ Everything goes through `bowire.control.v1`, transcoded to REST where transcodin
 | `CheckCockpit` | `POST /api/v1/control:check` |
 | `Watch` (server streaming) | `POST /api/v1/control:watch` |
 | `Operate` (bidirectional) | WebSocket `/api/v1/control/operate` |
+| `OpenSession`, `ListSessions`, `GetSession`, `CloseSession` | `POST/GET/DELETE /api/v1/control/sessions[/{session_id}]` |
+| `TakeSession`, `SetSession`, `ReleaseSession` | `POST /api/v1/control/sessions/{session_id}:take`, `:set`, `:release` |
+| `FlySession`, `PauseSession`, `ResumeSession`, `AbortSession` | `POST /api/v1/control/sessions/{session_id}:fly`, `:pause`, `:resume`, `:abort` |
 
-Lists are paged with a cursor on the name.
+Lists are paged with a cursor on the name; sessions with a cursor on their id.
 
 ## Operating
 
@@ -98,6 +101,7 @@ The server sends the neutral value of every binding marked `deadMan` when:
 | `dead_man` | No heartbeat for `DeadManMs` — a frozen tab, a tab sent to the background, a lost network. |
 | `close` | The panel releases control or closes the session. |
 | `stream_lost` | The session's stream ends without a close. |
+| `idle` | A session the server holds has had no call for `SessionIdleMs`. |
 | `shutdown` | Bowire stops. |
 
 A neutral the target did not take stays owed and is sent again by the next cause, in control or not. After `shutdown` nothing takes control again and no new operation starts.
@@ -124,6 +128,19 @@ An operate session belongs to the signed-in user; two tabs of one user are two s
 An administrator can take over a held target: `OperateTake.take_over` neutralises every session holding a target the take claims, as the dead man would, with cause `taken_over` and `OperateNeutralised.by` naming the administrator, and then takes. The holder's panel lands in Watch and says who took over; the audit log records `control.taken_over` for the taker and `control.release` with cause `taken_over` for the holder. A take over from anyone else is refused. A take refused because the target is held says so (`OperateTakeRefused.held`), so the panel offers Take over to an administrator (`/api/me` `canAdminister`). Without an auth provider the single user administers the install and may take over their own other tab.
 
 This is no lock at the target: a pub/sub target takes inputs from anyone allowed to publish. It keeps the sessions of one Bowire host from steering a target against each other; a lock at the target would be a plugin capability (a control lease).
+
+### Sessions the server holds
+
+A client that cannot keep the Operate stream and its heartbeat alive — a shell script, the CLI, an LLM over MCP — operates through a session the server holds. `OpenSession` opens it on a saved cockpit, a plugin's preset or the bindings, feeds and elements given (exactly one of them) and returns its id; the calls on it are unary and work as the stream's messages do. It is an `OperateSession` like the panel's, so claims, `TakePolicy`, take over, reachability and the audit log are the same: `TakeSession` answers taken, or refused with the reason and `held`.
+
+In place of the heartbeat:
+
+- **A held value.** `SetSession` sends a value and, on a binding with a dead man, holds it for `hold_ms` (none or 0: `MaxHoldMs`; more is capped at it), then sends neutral. A second set restarts the hold. A binding without a dead man keeps its value, as in the panel. The answer says whether the target took the value, the value clamped and the hold in effect; without control the set is refused.
+- **An idle close.** A session without a call for `SessionIdleMs` closes, sending neutral; each call starts the window again. A route in flight keeps it open until the route ends.
+
+`GetSession` returns the state an LLM needs without streaming: in control, reachability, the other operators, each binding's value and how long it is held, the latest reading of every feed (the session runs the feeds as Watch does; no derived values), the last neutral and the rejected values, the route and when the session closes when idle. `FlySession` flies an element's route — its own waypoints or those given — with the element's guidance and the position feeds the panel's route tab would pick; an element with a mission hands it to the target. Pause, resume and abort work as on the map.
+
+A session belongs to the user who opened it: another user's call is refused, and only the opener sees it in `ListSessions`. `ReleaseSession` and `CloseSession` are the panel's release and close. When Bowire stops, every session sends neutral and closes.
 
 ### A game controller
 
@@ -231,5 +248,7 @@ The operation stores the route, performs it and reports the status as `OperateRo
 | `RouteFixTimeoutMs` | `1000` | How long a flown route waits for a position before it stops as lost. |
 | `RouteProgressMs` | `250` | How often a flown route reports its progress while its state and active waypoint stay the same. |
 | `CheckFeedTimeoutMs` | `3000` | How long Check waits for a feed's first message that it reads. |
+| `MaxHoldMs` | `5000` | The longest a server-held session holds a value set on a dead-man binding before it sends neutral. |
+| `SessionIdleMs` | `60000` | How long a server-held session waits for a call before it closes, sending neutral. |
 
 Presets come from plugins. A plugin reads its presets from its own configuration; none are fixed in code.

@@ -23,6 +23,12 @@ public sealed record ControlOptions(int DeadManMs = 250, int HeartbeatMs = 80, i
     /// <summary>#1223: how long a check waits for a feed's first message that it reads.</summary>
     public int CheckFeedTimeoutMs { get; init; } = 3000;
 
+    /// <summary>#1224: the longest a server-held session holds a value on a dead-man binding before neutral.</summary>
+    public int MaxHoldMs { get; init; } = 5000;
+
+    /// <summary>#1224: how long a server-held session waits for a call before it closes, sending neutral.</summary>
+    public int SessionIdleMs { get; init; } = 60000;
+
     /// <summary>
     /// #1211: whether a take on a target another session of this host operates
     /// is refused (<see cref="ControlTakePolicy.OnePerTarget"/>, the default) or
@@ -45,8 +51,9 @@ public sealed record ControlOptions(int DeadManMs = 250, int HeartbeatMs = 80, i
     /// <exception cref="ArgumentException">A value is not positive, or the heartbeat is not below the dead man.</exception>
     public ControlOptions Validate()
     {
-        if (DeadManMs <= 0 || HeartbeatMs <= 0 || SendIntervalMs <= 0 || RouteFixTimeoutMs <= 0 || RouteProgressMs <= 0 || CheckFeedTimeoutMs <= 0)
-            throw new ArgumentException($"{Section}: DeadManMs, HeartbeatMs, SendIntervalMs, RouteFixTimeoutMs, RouteProgressMs and CheckFeedTimeoutMs must be positive.");
+        if (DeadManMs <= 0 || HeartbeatMs <= 0 || SendIntervalMs <= 0 || RouteFixTimeoutMs <= 0 || RouteProgressMs <= 0 || CheckFeedTimeoutMs <= 0
+            || MaxHoldMs <= 0 || SessionIdleMs <= 0)
+            throw new ArgumentException($"{Section}: DeadManMs, HeartbeatMs, SendIntervalMs, RouteFixTimeoutMs, RouteProgressMs, CheckFeedTimeoutMs, MaxHoldMs and SessionIdleMs must be positive.");
         if (HeartbeatMs >= DeadManMs)
         {
             throw new ArgumentException(

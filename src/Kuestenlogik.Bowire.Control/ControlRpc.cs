@@ -422,6 +422,65 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
             throw InvokeStatus.ToRpcException(ex);
         }
     }
+
+    // #1224: sessions the server holds.
+
+    public override async Task<ControlSession> OpenSession(OpenSessionRequest request, ServerCallContext context)
+    {
+        var http = context.GetHttpContext();
+        var options = services.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
+        var held = SessionContext(context);
+        // The session outlives this request: its pipeline takes the host's services, with this caller's target policy.
+        var pipeline = new BowireInvocationPipeline(services.GetService<BowireHostRegistry>()?.Registry ?? BowireEndpointHelpers.GetRegistry(),
+            options, Kuestenlogik.Bowire.Net.BowireTargetPolicy.For(options, http.Request), held.Held.Services);
+        try
+        {
+            return await SessionRpc.OpenAsync(request, held, pipeline, Protocols,
+                BowireEndpointHelpers.ResolveServerUrl(options, http.Request), context.CancellationToken).ConfigureAwait(false);
+        }
+        catch (BowireInvocationException ex)
+        {
+            throw InvokeStatus.ToRpcException(ex);
+        }
+    }
+
+    public override Task<ListSessionsResponse> ListSessions(ListSessionsRequest request, ServerCallContext context)
+        => Task.FromResult(SessionRpc.List(request, SessionContext(context)));
+
+    public override Task<ControlSession> GetSession(GetSessionRequest request, ServerCallContext context)
+        => Task.FromResult(SessionRpc.Get(request, SessionContext(context)));
+
+    public override Task<TakeSessionResponse> TakeSession(TakeSessionRequest request, ServerCallContext context)
+        => SessionRpc.TakeAsync(request, SessionContext(context), context.CancellationToken);
+
+    public override Task<SetSessionResponse> SetSession(SetSessionRequest request, ServerCallContext context)
+        => SessionRpc.SetAsync(request, SessionContext(context));
+
+    public override Task<ControlSession> ReleaseSession(ReleaseSessionRequest request, ServerCallContext context)
+        => SessionRpc.ReleaseAsync(request, SessionContext(context));
+
+    public override Task<CloseSessionResponse> CloseSession(CloseSessionRequest request, ServerCallContext context)
+        => SessionRpc.CloseAsync(request, SessionContext(context));
+
+    public override Task<ControlSession> FlySession(FlySessionRequest request, ServerCallContext context)
+        => Task.FromResult(SessionRpc.Fly(request, SessionContext(context)));
+
+    public override Task<ControlSession> PauseSession(PauseSessionRequest request, ServerCallContext context)
+        => SessionRpc.PauseAsync(request, SessionContext(context));
+
+    public override Task<ControlSession> ResumeSession(ResumeSessionRequest request, ServerCallContext context)
+        => Task.FromResult(SessionRpc.Resume(request, SessionContext(context)));
+
+    public override Task<ControlSession> AbortSession(AbortSessionRequest request, ServerCallContext context)
+        => SessionRpc.AbortAsync(request, SessionContext(context));
+
+    private SessionRpc.Context SessionContext(ServerCallContext context)
+    {
+        var http = context.GetHttpContext();
+        return new SessionRpc.Context(services.GetRequiredService<HeldSessions>(), services.GetRequiredService<OperateSessions>(),
+            services.GetRequiredService<ControlOptions>(), services.GetService<TimeProvider>() ?? TimeProvider.System,
+            OperateOwner.From(http), http.RequestServices.GetService<Kuestenlogik.Bowire.Auth.BowireAuditLog>());
+    }
 }
 
 /// <summary>Registers gRPC with JSON transcoding for the Control service.</summary>
@@ -441,6 +500,9 @@ public sealed class BowireControlServiceContribution : IBowireServiceContributio
         });
         services.TryAddSingleton(sp => new OperateSessions(sp.GetRequiredService<ControlOptions>().TakePolicy));
         services.AddHostedService(sp => sp.GetRequiredService<OperateSessions>());
+        // #1224: registered after OperateSessions, so its shutdown neutral goes out before these close.
+        services.TryAddSingleton(sp => new HeldSessions(sp));
+        services.AddHostedService(sp => sp.GetRequiredService<HeldSessions>());
         services.AddTransient<IStartupFilter, OperateWebSocketsStartupFilter>();
     }
 }
