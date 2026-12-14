@@ -170,6 +170,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [23](https://github.com/Kuestenlogik/Bowire.Templates/issues/23) | Templates | [Scaffolded plugins start without a known advisory: SignalR.Client and TestHost pins to 10.0.13](#issue-kuestenlogik-bowire-templates-23) | ✅ Done | `area:plugin-sdk` |
 | [25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) | Templates | [No suppression without a reason in the template package](#issue-kuestenlogik-bowire-templates-25) | ✅ Done |  |
 
+### Backlog (not yet scheduled)
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [1228](https://github.com/Kuestenlogik/Bowire/issues/1228) | Bowire | [Control: compute derived feeds (rate, ground speed, course) in server-held sessions](#issue-kuestenlogik-bowire-1228) | ⬜ Backlog |  |
+
 ## Details
 
 ### v2.18 — One operator per target, every call through the pipeline
@@ -614,6 +620,12 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
 
+### Backlog (not yet scheduled)
+
+#### <a id="issue-kuestenlogik-bowire-1228"></a>⬜ Backlog · [#1228](https://github.com/Kuestenlogik/Bowire/issues/1228) Control: compute derived feeds (rate, ground speed, course) in server-held sessions
+
+Server-held control sessions (#1224) run a cockpit's feeds as Watch does and return the latest reading per feed in GetSession. A feed with `derive` (rate, ground_speed, course) is computed only in the panel (control-feeds.js), so a held session reports it as not computed, with no value. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1228)
+
 ---
 
-*Generated 2026-12-13 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-14 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
