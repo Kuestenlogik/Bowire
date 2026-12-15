@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.18 — One operator per target, every call through the pipeline
 
-**8/27 done** · 19 backlog
+**13/32 done** · 19 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -43,6 +43,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1225](https://github.com/Kuestenlogik/Bowire/issues/1225) | Bowire | [Control from the command line: bowire control](#issue-kuestenlogik-bowire-1225) | ✅ Done |  |
 | [1226](https://github.com/Kuestenlogik/Bowire/issues/1226) | Bowire | [Control over MCP and in the assistant](#issue-kuestenlogik-bowire-1226) | ✅ Done |  |
 | [1227](https://github.com/Kuestenlogik/Bowire/issues/1227) | Bowire | [Control panel: Design with the onboardapi drone preset freezes the page](#issue-kuestenlogik-bowire-1227) | ✅ Done |  |
+| [1230](https://github.com/Kuestenlogik/Bowire/issues/1230) | Bowire | [bowire mcp serve: the first tool call fails with a circular dependency on the protocol registry](#issue-kuestenlogik-bowire-1230) | ✅ Done |  |
+| [1236](https://github.com/Kuestenlogik/Bowire/issues/1236) | Bowire | [SSE: a sibling of the endpoint named as server URL streams from a doubled path](#issue-kuestenlogik-bowire-1236) | ✅ Done |  |
+| [1237](https://github.com/Kuestenlogik/Bowire/issues/1237) | Bowire | [gRPC: Bowire's own services listed by an embedding host's reflection answer Unimplemented](#issue-kuestenlogik-bowire-1237) | ✅ Done |  |
+| [1238](https://github.com/Kuestenlogik/Bowire/issues/1238) | Bowire | [Assistant drawer: a sent message shows only after the drawer is closed and opened again](#issue-kuestenlogik-bowire-1238) | ✅ Done |  |
+| [1240](https://github.com/Kuestenlogik/Bowire/issues/1240) | Bowire | [Assistant knows the control rail it runs next to](#issue-kuestenlogik-bowire-1240) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -304,6 +309,26 @@ Follows #1224. Design: `docs/superpowers/specs/2026-12-13-control-without-the-pa
 #### <a id="issue-kuestenlogik-bowire-1227"></a>✅ Done · [#1227](https://github.com/Kuestenlogik/Bowire/issues/1227) Control panel: Design with the onboardapi drone preset freezes the page
 
 Opening **Design** while the preset "Drone, gimbal and zoom (onboardapi)" is loaded freezes the workbench page: the click on Design completes, then the page answers nothing more (no script evaluation, no further clicks). The renderer shows little CPU, so it may be a wait rather than a busy loop. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1227)
+
+#### <a id="issue-kuestenlogik-bowire-1230"></a>✅ Done · [#1230](https://github.com/Kuestenlogik/Bowire/issues/1230) bowire mcp serve: the first tool call fails with a circular dependency on the protocol registry
+
+`bowire mcp serve` fails its first tool call that needs the protocol registry (`bowire.discover`, `bowire.invoke`, `bowire.subscribe`), even with no extra plugin loaded: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1230)
+
+#### <a id="issue-kuestenlogik-bowire-1236"></a>✅ Done · [#1236](https://github.com/Kuestenlogik/Bowire/issues/1236) SSE: a sibling of the endpoint named as server URL streams from a doubled path
+
+A catalogue entry names one SSE endpoint as the server URL (`http://host/events`); discovery there finds its siblings too, with paths from the host's root (`/events/report`). Streaming a sibling appended its path to the endpoint's: `http://host/events/events/report`, 404. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1236)
+
+#### <a id="issue-kuestenlogik-bowire-1237"></a>✅ Done · [#1237](https://github.com/Kuestenlogik/Bowire/issues/1237) gRPC: Bowire's own services listed by an embedding host's reflection answer Unimplemented
+
+A host that embeds Bowire lists Bowire's own services (`bowire.invoke.v1.Invoke`, `bowire.control.v1.Control`, …) in its gRPC reflection, but maps them under Bowire's path (`/bowire`). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1237)
+
+#### <a id="issue-kuestenlogik-bowire-1238"></a>✅ Done · [#1238](https://github.com/Kuestenlogik/Bowire/issues/1238) Assistant drawer: a sent message shows only after the drawer is closed and opened again
+
+Sending a message in the assistant drawer leaves the conversation as it was: neither the message nor "KI: denkt nach…" appears. Closing and opening the drawer shows both. Seen with the unified right drawer, Ollama provider, 2026-12-14.
+
+#### <a id="issue-kuestenlogik-bowire-1240"></a>✅ Done · [#1240](https://github.com/Kuestenlogik/Bowire/issues/1240) Assistant knows the control rail it runs next to
+
+The assistant's system prompt says Bowire is an API workbench and lists URLs, services and the selected method, but nothing of the control rail. Asked to fly the drone, a small model asks where Bowire is, or opens the workspace's default cockpit instead of the one on screen. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1240)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -673,4 +698,4 @@ The left side panel can be resized with a splitter; the assistant drawer on the 
 
 ---
 
-*Generated 2026-12-14 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-15 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
