@@ -179,6 +179,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
+| [25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) | Protocol.OnboardApi | [Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream](#issue-kuestenlogik-bowire-protocol-onboardapi-25) | ⬜ Backlog |  |
+| [27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) | Protocol.OnboardApi | [Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"](#issue-kuestenlogik-bowire-protocol-onboardapi-27) | ⬜ Backlog |  |
+| [28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) | Protocol.OnboardApi | [Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed](#issue-kuestenlogik-bowire-protocol-onboardapi-28) | ⬜ Backlog |  |
 | [1228](https://github.com/Kuestenlogik/Bowire/issues/1228) | Bowire | [Control: compute derived feeds (rate, ground speed, course) in server-held sessions](#issue-kuestenlogik-bowire-1228) | ⬜ Backlog |  |
 | [1229](https://github.com/Kuestenlogik/Bowire/issues/1229) | Bowire | [Control CLI: authenticate against a host that signs users in](#issue-kuestenlogik-bowire-1229) | ⬜ Backlog |  |
 | [1231](https://github.com/Kuestenlogik/Bowire/issues/1231) | Bowire | [bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream](#issue-kuestenlogik-bowire-1231) | ⬜ Backlog |  |
@@ -656,6 +659,18 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 
 ### Backlog (not yet scheduled)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-25"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream
+
+With the plugin loaded, `bowire mcp serve` over stdio gets a line on stdout that is no JSON-RPC message: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-27"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"
+
+With BOWIRE_ONBOARDAPI_TWIN=1 and the runtime 9.10.0 against the Unreal twin, TwinCatalogueTests.Runtime_ListsTheTwinsMessage(service: "HidJoystick", message: "ReportAxis") fails on every run: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-28"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed
+
+With BOWIRE_ONBOARDAPI_TWIN=1, runtime 9.10.0 and the Unreal twin started 2026-12-14 12:32, TwinMissionTests.Twin_FliesTheMapsRouteAsAMission_AndAbortsOne fails on d2e007e and on 2f717fc alike: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28)
+
 #### <a id="issue-kuestenlogik-bowire-1228"></a>⬜ Backlog · [#1228](https://github.com/Kuestenlogik/Bowire/issues/1228) Control: compute derived feeds (rate, ground speed, course) in server-held sessions
 
 Server-held control sessions (#1224) run a cockpit's feeds as Watch does and return the latest reading per feed in GetSession. A feed with `derive` (rate, ground_speed, course) is computed only in the panel (control-feeds.js), so a held session reports it as not computed, with no value. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1228)
@@ -698,4 +713,4 @@ The left side panel can be resized with a splitter; the assistant drawer on the 
 
 ---
 
-*Generated 2026-12-15 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-16 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
