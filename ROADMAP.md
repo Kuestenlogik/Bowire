@@ -713,4 +713,4 @@ The left side panel can be resized with a splitter; the assistant drawer on the 
 
 ---
 
-*Generated 2026-12-16 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-17 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
