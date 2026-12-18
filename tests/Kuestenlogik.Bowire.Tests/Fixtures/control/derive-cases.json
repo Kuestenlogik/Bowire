@@ -1,0 +1,343 @@
+{
+  "_comment": "#1228 \u2014 feed derivations, run by Control/FeedDerivationTests.cs (server, held sessions) and wwwroot-js/control-derive.test.mjs (panel). null expects no value yet. Times in ms.",
+  "derive": [
+    {
+      "name": "no derivation shows what it reads",
+      "derive": "",
+      "samples": [
+        {
+          "at": 0,
+          "value": 70
+        },
+        {
+          "at": 10,
+          "value": 71
+        }
+      ],
+      "expect": [
+        70,
+        71
+      ]
+    },
+    {
+      "name": "a rate is the change per second over a window",
+      "derive": "rate",
+      "samples": [
+        {
+          "at": 0,
+          "value": 100
+        },
+        {
+          "at": 250,
+          "value": 101
+        },
+        {
+          "at": 500,
+          "value": 102
+        },
+        {
+          "at": 1000,
+          "value": 102
+        }
+      ],
+      "expect": [
+        null,
+        null,
+        4,
+        0
+      ]
+    },
+    {
+      "name": "between windows a rate keeps the last one taken",
+      "derive": "rate",
+      "samples": [
+        {
+          "at": 0,
+          "value": 0
+        },
+        {
+          "at": 500,
+          "value": 5
+        },
+        {
+          "at": 501,
+          "value": 9
+        }
+      ],
+      "expect": [
+        null,
+        10,
+        10
+      ]
+    },
+    {
+      "name": "a value that is not a number derives nothing",
+      "derive": "rate",
+      "samples": [
+        {
+          "at": 0,
+          "value": "x"
+        },
+        {
+          "at": 500,
+          "value": "y"
+        }
+      ],
+      "expect": [
+        null,
+        null
+      ]
+    },
+    {
+      "name": "a sample without a time derives nothing",
+      "derive": "rate",
+      "samples": [
+        {
+          "value": 1
+        },
+        {
+          "at": 0,
+          "value": 1
+        },
+        {
+          "at": 500,
+          "value": 2
+        }
+      ],
+      "expect": [
+        null,
+        null,
+        2
+      ]
+    },
+    {
+      "name": "a ground speed is the distance over ground per second",
+      "derive": "ground_speed",
+      "samples": [
+        {
+          "at": 0,
+          "lat": 0,
+          "lon": 0
+        },
+        {
+          "at": 500,
+          "lat": 0,
+          "lon": 8.993203637245379e-05
+        }
+      ],
+      "expect": [
+        null,
+        20
+      ],
+      "tolerance": 1e-06
+    },
+    {
+      "name": "a course north",
+      "derive": "course",
+      "samples": [
+        {
+          "at": 0,
+          "lat": 0,
+          "lon": 0
+        },
+        {
+          "at": 500,
+          "lat": 8.993203637245379e-05,
+          "lon": 0
+        }
+      ],
+      "expect": [
+        null,
+        0
+      ],
+      "tolerance": 1e-06
+    },
+    {
+      "name": "a course east",
+      "derive": "course",
+      "samples": [
+        {
+          "at": 0,
+          "lat": 0,
+          "lon": 0
+        },
+        {
+          "at": 500,
+          "lat": 0,
+          "lon": 8.993203637245379e-05
+        }
+      ],
+      "expect": [
+        null,
+        90
+      ],
+      "tolerance": 1e-06
+    },
+    {
+      "name": "a course south",
+      "derive": "course",
+      "samples": [
+        {
+          "at": 0,
+          "lat": 0,
+          "lon": 0
+        },
+        {
+          "at": 500,
+          "lat": -8.993203637245379e-05,
+          "lon": 0
+        }
+      ],
+      "expect": [
+        null,
+        180
+      ],
+      "tolerance": 1e-06
+    },
+    {
+      "name": "a course west",
+      "derive": "course",
+      "samples": [
+        {
+          "at": 0,
+          "lat": 0,
+          "lon": 0
+        },
+        {
+          "at": 500,
+          "lat": 0,
+          "lon": -8.993203637245379e-05
+        }
+      ],
+      "expect": [
+        null,
+        270
+      ],
+      "tolerance": 1e-06
+    },
+    {
+      "name": "hovering keeps the last course",
+      "derive": "course",
+      "samples": [
+        {
+          "at": 0,
+          "lat": 0,
+          "lon": 0
+        },
+        {
+          "at": 500,
+          "lat": 0,
+          "lon": 8.993203637245379e-05
+        },
+        {
+          "at": 1000,
+          "lat": 0,
+          "lon": 8.993203637245379e-05
+        }
+      ],
+      "expect": [
+        null,
+        90,
+        90
+      ],
+      "tolerance": 1e-06
+    },
+    {
+      "name": "hovering from the start has no course",
+      "derive": "course",
+      "samples": [
+        {
+          "at": 0,
+          "lat": 54,
+          "lon": 10
+        },
+        {
+          "at": 500,
+          "lat": 54,
+          "lon": 10
+        }
+      ],
+      "expect": [
+        null,
+        null
+      ]
+    },
+    {
+      "name": "a position without a longitude derives nothing",
+      "derive": "ground_speed",
+      "samples": [
+        {
+          "at": 0,
+          "lat": 0,
+          "lon": 0
+        },
+        {
+          "at": 500,
+          "lat": 0
+        }
+      ],
+      "expect": [
+        null,
+        null
+      ]
+    }
+  ],
+  "takenAt": [
+    {
+      "name": "ISO text in UTC",
+      "value": "2026-12-18T10:00:00Z",
+      "expect": 1797588000000
+    },
+    {
+      "name": "ISO text with an offset",
+      "value": "2026-12-18T11:00:00+01:00",
+      "expect": 1797588000000
+    },
+    {
+      "name": "ISO text with milliseconds",
+      "value": "2026-12-18T10:00:00.250Z",
+      "expect": 1797588000250
+    },
+    {
+      "name": "seconds and nanos",
+      "value": {
+        "seconds": 1797588000,
+        "nanos": 500000000
+      },
+      "expect": 1797588000500
+    },
+    {
+      "name": "seconds as text, as protobuf JSON writes int64",
+      "value": {
+        "seconds": "1797588000",
+        "nanos": 0
+      },
+      "expect": 1797588000000
+    },
+    {
+      "name": "any letter case, nanoseconds spelled out",
+      "value": {
+        "Seconds": 1797588000,
+        "NanoSeconds": 1000000
+      },
+      "expect": 1797588000001
+    },
+    {
+      "name": "no seconds",
+      "value": {
+        "nanos": 5
+      },
+      "expect": null
+    },
+    {
+      "name": "text that is no time",
+      "value": "soon",
+      "expect": null
+    },
+    {
+      "name": "a number is not a time",
+      "value": 1797588000,
+      "expect": null
+    }
+  ]
+}

@@ -4,6 +4,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { compileFragment } from './_load-fragment.mjs';
 
 const load = compileFragment(
@@ -81,3 +84,16 @@ test('hovering keeps the last course: a standing drone has no direction', () => 
     const shown = run('course', [{ at: 0, lat: 0, lon: 0 }, { at: w, lat: 0, lon: step }, { at: 2 * w, lat: 0, lon: step }]);
     near(shown[2], 90, 1e-6);
 });
+
+// #1228 — the cases the server's FeedDerivation is held to as well, so a
+// session the server holds shows what the panel would.
+const shared = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../Fixtures/control/derive-cases.json'), 'utf8')).derive;
+for (const c of shared) {
+    test(`shared case: ${c.name}`, () => {
+        const shown = run(c.derive, c.samples);
+        c.expect.forEach((want, i) => {
+            if (want === null) assert.equal(shown[i], undefined, `sample ${i}`);
+            else near(shown[i], want, c.tolerance ?? 1e-9);
+        });
+    });
+}

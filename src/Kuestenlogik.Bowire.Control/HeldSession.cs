@@ -40,6 +40,9 @@ internal sealed class HeldSession : IAsyncDisposable
     private readonly Dictionary<string, ControlSessionReading> _readings = new(StringComparer.Ordinal);
     // #1245: the last message of a feed whose path names another value of its element, read again when that value changes.
     private readonly Dictionary<string, (JsonNode? Root, Timestamp At)> _placeheld = new(StringComparer.Ordinal);
+    // #1228: what each derived feed keeps between messages, and the time (ms) of the last sample it used.
+    private readonly Dictionary<string, FeedDerivation.State?> _derived = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, double> _sampleAt = new(StringComparer.Ordinal);
     private (bool Taken, string Reason, bool Held) _lastTake;
     private OperateNeutralised? _neutralised;
     private OperateRoute? _route;
@@ -107,7 +110,7 @@ internal sealed class HeldSession : IAsyncDisposable
         var token = _background.Token;
         _ = _session.FollowReachabilityAsync(_pipeline.WatchReachabilityAsync(ServerUrl, Protocol, _services, token), token);
         foreach (var group in _feeds
-                     .Where(f => f.Service.Length > 0 && f.Method.Length > 0 && f.Derive.Length == 0)
+                     .Where(f => f.Service.Length > 0 && f.Method.Length > 0 && (f.Derive.Length == 0 || FeedDerivation.IsKnown(f.Derive)))
                      .GroupBy(f => (f.Service, f.Method, Request: string.IsNullOrWhiteSpace(f.Request) ? "{}" : f.Request)))
         {
             _ = RunFeedsAsync(new BowireInvocation(ServerUrl, Protocol, group.Key.Service, group.Key.Method, [group.Key.Request], null),
@@ -261,10 +264,10 @@ internal sealed class HeldSession : IAsyncDisposable
             message.Rejected.AddRange(_rejected.OrderBy(r => r.Key, StringComparer.Ordinal).Select(r => r.Value));
             foreach (var feed in _feeds)
             {
-                if (feed.Derive.Length > 0)
+                if (feed.Derive.Length > 0 && !FeedDerivation.IsKnown(feed.Derive))
                 {
-                    // Derivation (rate, ground speed, course) lives in the panel; the raw value under its name would mislead.
-                    message.Readings.Add(Reading(feed, null, error: $"A derived value ({feed.Derive}) is not computed for a session the server holds."));
+                    // The raw value under a derivation's name would mislead.
+                    message.Readings.Add(Reading(feed, null, error: $"'{feed.Derive}' is not a derivation this host knows."));
                     continue;
                 }
                 message.Readings.Add(_readings.TryGetValue(feed.Id, out var reading)
@@ -379,7 +382,7 @@ internal sealed class HeldSession : IAsyncDisposable
         _outcomes[bindingId] = (version + 1, rejected);
     }
 
-    /// <summary>One call's stream, read for every feed on it, as Watch reads it; the panel's path reading, no derivation.</summary>
+    /// <summary>One call's stream, read for every feed on it, as Watch reads it, with the panel's path reading and (#1228) derivations.</summary>
     private async Task RunFeedsAsync(BowireInvocation call, ControlFeed[] feeds, CancellationToken ct)
     {
         string ended;
@@ -439,6 +442,11 @@ internal sealed class HeldSession : IAsyncDisposable
     /// </summary>
     private void Read(ControlFeed feed, JsonNode? root, Timestamp at)
     {
+        if (feed.Derive.Length > 0)
+        {
+            ReadDerived(feed, root, at);
+            return;
+        }
         var before = _readings.TryGetValue(feed.Id, out var prior) && prior.Error.Length == 0 ? Text(prior) : null;
         _readings[feed.Id] = FeedPath.TryRead(root, feed.ValuePath, ValuesOf(feed.Element), out var value)
             ? Reading(feed, at, value)
@@ -449,6 +457,48 @@ internal sealed class HeldSession : IAsyncDisposable
             if (other.Id == feed.Id || other.Element != feed.Element || !_placeheld.TryGetValue(other.Id, out var held)) continue;
             if (FeedPath.Placeholders(other.ValuePath).Contains(feed.Value)) Read(other, held.Root, held.At);
         }
+    }
+
+    /// <summary>
+    /// #1228: a derived feed's value out of a message, under the lock, as the
+    /// panel takes it (<c>bowireControlTakeSample</c>): the message's time from
+    /// the feed's time path, else when the host received it; a message older
+    /// than the last one used changes nothing; the value or the position goes
+    /// through <see cref="FeedDerivation.Derive"/>. Until a window of time has
+    /// passed there is no value, and no error.
+    /// </summary>
+    private void ReadDerived(ControlFeed feed, JsonNode? root, Timestamp at)
+    {
+        var taken = feed.TimePath.Length > 0 && FeedPath.TryRead(root, feed.TimePath, out var time) ? FeedDerivation.TakenAt(time) : null;
+        var ms = taken ?? at.ToDateTimeOffset().ToUnixTimeMilliseconds();
+        FeedDerivation.Sample sample;
+        if (FeedDerivation.ReadsPosition(feed.Derive))
+        {
+            if (!FeedPath.TryRead(root, feed.ValuePath, out var lat) || !FeedPath.TryRead(root, feed.LongitudePath, out var lon))
+            {
+                var missing = FeedPath.TryRead(root, feed.ValuePath, out _) ? feed.LongitudePath : feed.ValuePath;
+                _readings[feed.Id] = Reading(feed, at, error: $"'{missing}' finds no value in the message.");
+                return;
+            }
+            sample = new FeedDerivation.Sample(ms, Lat: FeedDerivation.NumberOf(lat), Lon: FeedDerivation.NumberOf(lon));
+        }
+        else
+        {
+            if (!FeedPath.TryRead(root, feed.ValuePath, ValuesOf(feed.Element), out var value))
+            {
+                _readings[feed.Id] = Reading(feed, at, error: $"'{feed.ValuePath}' finds no value in the message.");
+                return;
+            }
+            sample = new FeedDerivation.Sample(ms, Value: FeedDerivation.NumberOf(value));
+        }
+        // #1200: a replayed or out-of-order message never moves an instrument back.
+        if (_sampleAt.TryGetValue(feed.Id, out var last) && ms < last) return;
+        _sampleAt[feed.Id] = ms;
+        var (state, shown) = FeedDerivation.Derive(feed.Derive, _derived.GetValueOrDefault(feed.Id), sample);
+        _derived[feed.Id] = state;
+        var reading = new ControlSessionReading { FeedId = feed.Id, Element = feed.Element, ValueName = feed.Value, ReceivedAt = at };
+        if (shown is { } number) reading.Value = number;
+        _readings[feed.Id] = reading;
     }
 
     /// <summary>#1245: the element's values known so far, as text, for the placeholders of its feeds' paths.</summary>
