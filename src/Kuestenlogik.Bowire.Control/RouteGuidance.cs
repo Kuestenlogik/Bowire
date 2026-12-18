@@ -57,6 +57,9 @@ internal sealed class RouteGuidance(IReadOnlyList<BowireControlWaypoint> route, 
 
     public bool Done => Active >= route.Count;
 
+    /// <summary>#1241: fly on from <paramref name="index"/>, as a route handed over does.</summary>
+    public void StartAt(int index) => Active = Math.Clamp(index, 0, route.Count);
+
     /// <summary>Metres to the active waypoint at the last fix.</summary>
     public double DistanceM { get; private set; }
 

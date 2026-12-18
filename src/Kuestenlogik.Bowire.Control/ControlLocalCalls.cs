@@ -19,7 +19,8 @@ namespace Kuestenlogik.Bowire.Control;
 /// </summary>
 /// <param name="services">The host's services.</param>
 /// <param name="http">The request whose caller acts: its user, target policy and audit.</param>
-internal sealed class ControlLocalCalls(IServiceProvider services, HttpContext http) : IControlCalls
+/// <param name="assistant">#1241: the calls are the workbench assistant's: the sessions it opens are marked as its own.</param>
+internal sealed class ControlLocalCalls(IServiceProvider services, HttpContext http, bool assistant = false) : IControlCalls
 {
     private BowireOptions Options => services.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
 
@@ -64,7 +65,7 @@ internal sealed class ControlLocalCalls(IServiceProvider services, HttpContext h
     public SessionRpc.Context SessionContext()
         => new(services.GetRequiredService<HeldSessions>(), services.GetRequiredService<OperateSessions>(),
             services.GetRequiredService<ControlOptions>(), services.GetService<TimeProvider>() ?? TimeProvider.System,
-            OperateOwner.From(http), http.RequestServices.GetService<Kuestenlogik.Bowire.Auth.BowireAuditLog>());
+            OperateOwner.From(http), http.RequestServices.GetService<Kuestenlogik.Bowire.Auth.BowireAuditLog>(), assistant);
 
     // ---- IControlCalls: the same rpcs, named as the tools call them.
 

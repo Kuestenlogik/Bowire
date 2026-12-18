@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Text.Json;
+using Kuestenlogik.Bowire.Auth;
 using Kuestenlogik.Bowire.Sources;
 
 namespace Kuestenlogik.Bowire.Tests;
@@ -242,5 +243,37 @@ public sealed class BowireCatalogueOverrideTests : IDisposable
         Assert.NotEqual(string.Empty, path);
         Assert.True(Path.IsPathRooted(path), path);
         Assert.EndsWith("catalogue-config.json", path, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ResolvePath_Leaves_The_Disk_Alone()
+    {
+        // #1181 — resolving used to create the storage root, so the test above
+        // created ~/.bowire on a CI runner that had none, and the integration
+        // suite running beside it saw the real root appear.
+        Environment.SetEnvironmentVariable("BOWIRE_CATALOGUE_CONFIG_PATH", null);
+        var root = Path.Combine(_dir, "not-yet");
+        using (BowireUserContext.Enter(new DefaultBowireUserStore(root)))
+        {
+            var path = BowireCatalogueOverrideStore.ResolvePath();
+
+            Assert.StartsWith(root, path, StringComparison.Ordinal);
+        }
+
+        Assert.False(Directory.Exists(root), $"Resolving the path created {root}.");
+    }
+
+    [Fact]
+    public void Save_Creates_The_Directory_It_Writes_Into()
+    {
+        // The directory is now made by the write that needs it, not by the
+        // path lookup, so a first save into a fresh root still lands.
+        var nested = Path.Combine(_dir, "fresh", "catalogue-config.json");
+        Environment.SetEnvironmentVariable("BOWIRE_CATALOGUE_CONFIG_PATH", nested);
+
+        var store = new BowireCatalogueOverrideStore(new BowireCatalogueProviderAccessor(null));
+        store.Save(new BowireCatalogueOverride { Provider = "local" });
+
+        Assert.True(File.Exists(nested));
     }
 }

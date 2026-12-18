@@ -25,6 +25,13 @@ Bowire supports keyboard shortcuts for fast navigation and invocation without re
 | `Ctrl/Cmd+Shift+A` | Open or close the [AI assistant](ai-assistant.md) |
 | `Ctrl/Cmd+Shift+S` | Open or close the security drawer |
 
+## Focus mode
+
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl/Cmd+Shift+F` | Enter or leave [focus mode](../ui-guide/topbar.md#focus-mode): the active rail's stage takes the whole window |
+| `Esc` | Leave focus mode. In an armed control panel, the first Esc releases control and the second leaves |
+
 ## Search and Filter
 
 Press `/` to jump to the search input in the sidebar. Start typing to filter services and methods by name. The filter works across all protocols -- gRPC, SignalR, SSE, and any installed plugins.

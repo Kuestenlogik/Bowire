@@ -134,10 +134,15 @@ function bowireControlWake(on) {
     });
 }
 
+/** #1212 — whether Esc is this panel's to act on: armed, it disarms before focus mode may leave. */
+function bowireControlHoldsEscape() {
+    var s = bowireControl;
+    return !!(s.inControl || s.operation);
+}
+
 /** Esc releases control wherever the focus is: stopping comes before anything else the key does. */
 function bowireControlKey(ev) {
-    var s = bowireControl;
-    if (ev.key !== 'Escape' || !(s.inControl || s.operation)) return;
+    if (ev.key !== 'Escape' || !bowireControlHoldsEscape()) return;
     ev.preventDefault();
     bowireControlRelease();
 }

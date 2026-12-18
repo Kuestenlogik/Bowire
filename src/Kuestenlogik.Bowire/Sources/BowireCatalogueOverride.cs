@@ -161,7 +161,15 @@ internal sealed class BowireCatalogueOverrideStore
         lock (_writeLock)
         {
             _current = payload;
-            try { File.WriteAllText(ResolvePath(), JsonSerializer.Serialize(payload, JsonOptions)); }
+            try
+            {
+                var path = ResolvePath();
+                // Only a write creates the directory: resolving the path, and
+                // so loading or clearing, leaves the disk alone (#1181).
+                var directory = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+                File.WriteAllText(path, JsonSerializer.Serialize(payload, JsonOptions));
+            }
 #pragma warning disable CA1031 // Do not catch general exception types
             catch (Exception ex)
 #pragma warning restore CA1031
@@ -529,14 +537,11 @@ internal sealed class BowireCatalogueOverrideStore
         // Used to return "" when the platform reported no home directory,
         // which turned into a store that silently never persisted. The
         // resolver answers with a usable root in that case (#616).
-        var path = BowirePaths.Resolve(BowireStorageScope.Data, "catalogue-config.json");
-        try { Directory.CreateDirectory(Path.GetDirectoryName(path)!); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
-        {
-            // Best effort — Save() reports the failure it hits when writing.
-        }
-
-        return path;
+        // #1181 — a path only: this used to create the storage root as a side
+        // effect, so merely loading the override (or a test asking where it
+        // would live) created ~/.bowire on a machine that had none. Save()
+        // creates the directory when it actually writes.
+        return BowirePaths.Resolve(BowireStorageScope.Data, "catalogue-config.json");
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new()

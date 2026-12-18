@@ -61,9 +61,12 @@ function bowireControlAssistantContext() {
         : 'This tab is not in control; the user is ' + (stage === 'watch' ? 'watching the instruments.' : 'preparing the cockpit.'));
     var others = (s.operators || []).filter(function (o) { return o.sessionId !== s.sessionId; });
     if (others.length) {
-        lines.push(others.some(function (o) { return o.sameUser; })
-            ? 'Another session of this user is in control, for instance one you opened with bowire_control_open.'
-            : 'Another operator is in control of the target.');
+        // #1241: the user sees the assistant's session as the assistant's and can take it over at any moment.
+        lines.push(others.some(function (o) { return o.sameUser && o.assistant; })
+            ? 'Your own session (opened with bowire_control_open) is in control; the panel shows its route and values. The user can take it over at any moment with Take control: your session then loses control, and its next call says the user took over.'
+            : others.some(function (o) { return o.sameUser; })
+                ? 'Another session of this user is in control, in another tab or from the CLI or MCP.'
+                : 'Another operator is in control of the target.');
     }
     var reach = typeof bowireControlReach === 'function' ? bowireControlReach() : null;
     if (reach && reach.target === 'unreachable') lines.push('The target is not reachable' + (reach.reason ? ': ' + reach.reason : '') + '.');
