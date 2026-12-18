@@ -15,6 +15,14 @@ namespace Kuestenlogik.Bowire.Control;
 /// increases a cockpit's revision, so two panels editing the same cockpit
 /// cannot overwrite each other unseen. Names are unique with case ignored,
 /// as the file systems that keep them are.
+/// <para>
+/// #1191: a name is kept in Unicode normalisation form C and may not hold a
+/// compatibility character (the Kelvin sign, a long s, a full-width letter)
+/// that a file system's case folding could turn into another name's letter.
+/// A file that cannot be read is left out of the list instead of breaking it.
+/// Writes take a lock file in the workspace's <c>control/</c> folder, so two
+/// Bowire processes on one workspace do not interleave either.
+/// </para>
 /// </summary>
 internal static class ControlCockpitStore
 {
@@ -22,6 +30,7 @@ internal static class ControlCockpitStore
     private const string DefaultFile = "control/default.json";
     private const string FilePrefix = "cockpit-";
     private const int MaxNameLength = 64;
+    private const string LockFile = "control/.lock";
     private static readonly Lock s_lock = new();
     private static readonly JsonFormatter s_formatter = new(JsonFormatter.Settings.Default.WithIndentation());
 
@@ -31,7 +40,7 @@ internal static class ControlCockpitStore
         var folder = Folder(workspaceId, storageRoot);
         lock (s_lock)
         {
-            return [.. Files(folder).Select(Read).OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)];
+            return [.. Files(folder).Select(TryRead).OfType<Cockpit>().OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)];
         }
     }
 
@@ -53,6 +62,7 @@ internal static class ControlCockpitStore
         var folder = Folder(workspaceId, storageRoot);
         lock (s_lock)
         {
+            using var _ = AcrossProcesses(workspaceId, storageRoot);
             var existing = Find(folder, name);
             var stored = existing is null ? 0 : Read(existing).Revision;
             if (stored != expectedRevision) throw Conflict(name, stored, expectedRevision);
@@ -73,6 +83,7 @@ internal static class ControlCockpitStore
         var defaultPath = DefaultPath(workspaceId, storageRoot);
         lock (s_lock)
         {
+            using var _ = AcrossProcesses(workspaceId, storageRoot);
             var path = Find(folder, valid) ?? throw NotFound(valid);
             var stored = Read(path);
             if (stored.Revision != expectedRevision) throw Conflict(stored.Name, stored.Revision, expectedRevision);
@@ -104,6 +115,7 @@ internal static class ControlCockpitStore
         var path = DefaultPath(workspaceId, storageRoot);
         lock (s_lock)
         {
+            using var _ = AcrossProcesses(workspaceId, storageRoot);
             var next = value.Clone();
             if (value.Cockpit.Length > 0)
             {
@@ -125,12 +137,13 @@ internal static class ControlCockpitStore
     /// <summary>The name trimmed, or INVALID_ARGUMENT when it is not one.</summary>
     internal static string ValidName(string? name)
     {
-        var trimmed = (name ?? "").Trim();
+        var trimmed = (name ?? "").Trim().Normalize(System.Text.NormalizationForm.FormC);
         if (trimmed.Length is 0 or > MaxNameLength
-            || !trimmed.All(c => char.IsLetterOrDigit(c) || c is ' ' or '_' or '-'))
+            || !trimmed.All(c => char.IsLetterOrDigit(c) || c is ' ' or '_' or '-')
+            || !trimmed.IsNormalized(System.Text.NormalizationForm.FormKC))
         {
             throw ControlStatus.InvalidInput(
-                $"'{name}' is not a cockpit name: use 1 to {MaxNameLength} letters, digits, spaces, '_' and '-'.",
+                $"'{name}' is not a cockpit name: use 1 to {MaxNameLength} letters, digits, spaces, '_' and '-', without compatibility characters such as the Kelvin sign.",
                 ("name", name ?? ""));
         }
         return trimmed;
@@ -146,6 +159,50 @@ internal static class ControlCockpitStore
         => Files(folder).FirstOrDefault(f => string.Equals(Path.GetFileName(f), FileName(name), StringComparison.OrdinalIgnoreCase));
 
     private static Cockpit Read(string path) => Cockpit.Parser.ParseJson(File.ReadAllText(path));
+
+    /// <summary>#1191: the cockpit in <paramref name="path"/>, or null when the file is not one.</summary>
+    private static Cockpit? TryRead(string path)
+    {
+        try
+        {
+            return Read(path);
+        }
+        catch (Exception ex) when (ex is InvalidProtocolBufferException or InvalidJsonException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>How long a write waits for another process's lock before it gives up.</summary>
+    internal static TimeSpan LockWait { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// #1191: the workspace's lock file, held open without sharing for one
+    /// write. Another process holding it is waited for, up to <see cref="LockWait"/>.
+    /// </summary>
+    /// <exception cref="Grpc.Core.RpcException">UNAVAILABLE when the lock stays taken.</exception>
+    private static FileStream AcrossProcesses(string? workspaceId, string? storageRoot)
+    {
+        var path = PathFor(workspaceId, storageRoot, LockFile);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var deadline = DateTime.UtcNow + LockWait;
+        while (true)
+        {
+            try
+            {
+                return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException) when (DateTime.UtcNow < deadline)
+            {
+                Thread.Sleep(25);
+            }
+            catch (IOException)
+            {
+                throw ControlStatus.Error(Code.Unavailable, "COCKPIT_STORE_BUSY",
+                    "Another Bowire process is writing this workspace's cockpits. Try again.");
+            }
+        }
+    }
 
     private static ControlDefault ReadDefault(string path)
         => File.Exists(path) ? ControlDefault.Parser.ParseJson(File.ReadAllText(path)) : new ControlDefault();
