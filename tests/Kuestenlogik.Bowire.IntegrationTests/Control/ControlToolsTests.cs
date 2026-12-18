@@ -1,6 +1,7 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Net.Http.Json;
 using System.Text.Json;
 using Kuestenlogik.Bowire.Control.Tools;
 using Microsoft.AspNetCore.Http;
@@ -150,6 +151,42 @@ public sealed class ControlToolsTests
         await Call(tools, "set", new { sessionId = id, binding = "lift", value = 0.4, holdMs = 1000 });
         await Call(tools, "close", new { sessionId = id });
 
+        Assert.Equal([0.4, 0.0], _target.Values());
+    }
+
+    // #1241: the person takes over from their assistant at once, and the
+    // assistant's next call says so.
+    [Fact]
+    public async Task Assistant_ThePersonTakesOverAtOnce_AndTheAssistantsNextCallSaysSo()
+    {
+        await using var host = await TwinHost.StartAsync(_plugin);
+        var tools = host.App.Services.GetKeyedServices<AITool>(BowireAssistantTools.WriteSideKey).OfType<AIFunction>()
+            .Where(t => t.Name.StartsWith(ControlAssistantTools.ToolPrefix, StringComparison.Ordinal))
+            .ToDictionary(t => t.Name[ControlAssistantTools.ToolPrefix.Length..]);
+        await using var scope = host.App.Services.CreateAsyncScope();
+        host.App.Services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        var assistant = (await Call(tools, "open", new { url = "fake://twin", preset = "drone" })).GetProperty("sessionId").GetString()!;
+        Assert.True((await Call(tools, "take", new { sessionId = assistant })).GetProperty("taken").GetBoolean());
+        await Call(tools, "set", new { sessionId = assistant, binding = "lift", value = 0.4, holdMs = 60_000 });
+        Assert.True((await Call(tools, "state", new { sessionId = assistant })).GetProperty("assistant").GetBoolean());
+
+        // The person, through the rpcs: their session is no assistant's.
+        using var open = await host.Http.PostAsJsonAsync(new Uri("/bowire/api/v1/control/sessions", UriKind.Relative),
+            new { serverUrl = "fake://twin", presetPluginId = "fake", presetId = "drone" }, TestContext.Current.CancellationToken);
+        var person = (await open.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("sessionId").GetString()!;
+        using var take = await host.Http.PostAsJsonAsync(new Uri($"/bowire/api/v1/control/sessions/{person}:take", UriKind.Relative),
+            new { }, TestContext.Current.CancellationToken);
+        var taken = await take.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        Assert.True(taken.GetProperty("taken").GetBoolean(), taken.ToString());
+        Assert.False(taken.GetProperty("session").TryGetProperty("assistant", out var flag) && flag.GetBoolean());
+
+        var set = await Call(tools, "set", new { sessionId = assistant, binding = "lift", value = 0.6 });
+        Assert.Contains("took over control in the control panel", set.GetProperty("error").GetString(), StringComparison.Ordinal);
+        var state = await Call(tools, "state", new { sessionId = assistant });
+        Assert.False(state.TryGetProperty("inControl", out var inControl) && inControl.GetBoolean());
+        Assert.Equal("taken_over", state.GetProperty("neutralised").GetProperty("cause").GetString());
+        var retake = await Call(tools, "take", new { sessionId = assistant });
+        Assert.Contains("took over from you", retake.GetProperty("reason").GetString(), StringComparison.Ordinal);
         Assert.Equal([0.4, 0.0], _target.Values());
     }
 }

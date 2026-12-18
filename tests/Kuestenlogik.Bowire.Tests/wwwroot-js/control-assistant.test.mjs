@@ -104,10 +104,15 @@ test('who is in control: this tab, the user elsewhere, or someone else', () => {
 
     s.inControl = false;
     s.mode = 'watch';
-    s.operators = [{ sessionId: 'assistant', sameUser: true }];
+    s.operators = [{ sessionId: 'tab-2', sameUser: true }];
     const mine = section(api);
     assert.match(mine, /the user is watching the instruments/);
-    assert.match(mine, /Another session of this user is in control, for instance one you opened with bowire_control_open/);
+    assert.match(mine, /Another session of this user is in control, in another tab or from the CLI or MCP/);
+
+    // #1241: the assistant's own session, which the user can take over at any moment.
+    s.operators = [{ sessionId: 'assistant', sameUser: true, assistant: true }];
+    assert.match(section(api), /Your own session \(opened with bowire_control_open\) is in control/);
+    assert.match(section(api), /its next call says the user took over/);
 
     s.operators = [{ sessionId: 'someone', sameUser: false }];
     assert.match(section(api), /Another operator is in control of the target\./);

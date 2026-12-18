@@ -59,6 +59,11 @@ internal static class OperateRpc
             // #1208/#1214: a mission's calls, through the pipeline as an invoke goes.
             Task Invoke(string service, string method, string json, CancellationToken token) => pipeline.InvokeAsync(
                 new BowireInvocation(serverUrl, protocol, service, method, [string.IsNullOrWhiteSpace(json) ? "{}" : json], null), token);
+            IAsyncEnumerable<string> Watch(ControlFeed feed, CancellationToken token) => Messages(pipeline,
+                new BowireInvocation(serverUrl, protocol, feed.Service, feed.Method,
+                    [string.IsNullOrWhiteSpace(feed.Request) ? "{}" : feed.Request], null), token);
+            // #1241: a route the person takes over from their assistant flies on here.
+            session.Calls = new RouteCalls(Watch, Invoke);
             // #1215: whether the target and the bound services are there, for take and the panel's warning.
             var services = bound;
             using var following = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -111,10 +116,7 @@ internal static class OperateRpc
                                 break;
                             // #1207: a route, following its position feed through the pipeline as a watch does.
                             case OperateClientMessage.KindOneofCase.Fly:
-                                session.Fly(message.Fly, (feed, token) => Messages(pipeline,
-                                    new BowireInvocation(serverUrl, protocol, feed.Service, feed.Method,
-                                        [string.IsNullOrWhiteSpace(feed.Request) ? "{}" : feed.Request], null), token),
-                                    Invoke);
+                                session.Fly(message.Fly, Watch, Invoke);
                                 break;
                             case OperateClientMessage.KindOneofCase.Pause:
                                 _ = session.PauseAsync();

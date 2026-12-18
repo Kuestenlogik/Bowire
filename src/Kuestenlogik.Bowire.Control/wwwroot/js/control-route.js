@@ -85,6 +85,13 @@ function bowireControlRouteCommand(command) {
 
 /** #1209 — the state bar's line on a route being flown, or '' when none is. */
 function bowireControlRouteSummary() {
+    // #1241: the assistant's route, while it flies one and this panel is not in control.
+    var element = (bowireControl.elements || []).find(function (e) { return !!bowireControlAssistantRoute(e); });
+    if (element) {
+        var theirs = bowireControlAssistantRoute(element);
+        if (theirs.state === 'flying' || theirs.state === 'paused' || theirs.state === 'autonomous')
+            return t('control.route.assistant', { route: bowireControlRouteText(theirs) });
+    }
     var routes = bowireControl.routes || {};
     var id = Object.keys(routes).find(function (k) {
         return routes[k] && (routes[k].state === 'flying' || routes[k].state === 'paused' || routes[k].state === 'autonomous');
@@ -132,8 +139,38 @@ function bowireControlRoutesEnded() {
     });
 }
 
+/**
+ * #1241: the route the user's assistant flies on this element, from Watch's
+ * operators, while this panel is not in control; null otherwise.
+ */
+function bowireControlAssistantRoute(element) {
+    var op = typeof bowireControlAssistantOperator === 'function' ? bowireControlAssistantOperator() : null;
+    var r = op && op.route;
+    if (!r || r.element !== element.id) return null;
+    return {
+        state: r.state || '', active: Number(r.active) || 0, distanceM: Number(r.distanceM) || 0, reason: r.reason || '',
+        waypoints: (op.waypoints || []).map(function (w) {
+            return { latitude: Number(w.latitude) || 0, longitude: Number(w.longitude) || 0, altitude: w.altitude };
+        }),
+    };
+}
+
 /** An instrument's view of its route: the reported progress and how it reads, why it cannot be flown, and the commands. */
 function bowireControlRouteContext(element) {
+    // #1241: the assistant's route, shown as its; Take control takes it over with the route.
+    var theirs = bowireControlAssistantRoute(element);
+    if (theirs) {
+        return {
+            state: theirs.state, active: theirs.active, distanceM: theirs.distanceM, reason: theirs.reason,
+            waypoints: theirs.waypoints.length ? theirs.waypoints : null,
+            assistant: true,
+            text: t('control.route.assistant', { route: bowireControlRouteText(theirs) }),
+            problem: t('control.route.takeFirst'),
+            mission: !!element.mission,
+            inControl: false,
+            fly: function () {}, pause: function () {}, resume: function () {}, abort: function () {},
+        };
+    }
     var reported = (bowireControl.routes || {})[element.id] || {};
     var route = { state: reported.state || '', active: reported.active || 0, distanceM: reported.distanceM || 0, reason: reported.reason || '' };
     return {

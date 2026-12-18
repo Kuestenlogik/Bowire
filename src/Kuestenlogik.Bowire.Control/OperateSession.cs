@@ -19,6 +19,14 @@ namespace Kuestenlogik.Bowire.Control;
 /// is kept and sent in order behind the one in flight, so a slow target can
 /// neither hold up the panel's heartbeats nor build a backlog of stale values.
 /// </summary>
+/// <summary>#1241: how a session's route reads its position and calls a mission.</summary>
+internal sealed record RouteCalls(
+    Func<ControlFeed, CancellationToken, IAsyncEnumerable<string>> Watch,
+    Func<string, string, string, CancellationToken, Task> Invoke);
+
+/// <summary>#1241: a route the assistant flew, handed to the person's panel at its active waypoint.</summary>
+internal sealed record RouteHandover(OperateFly Fly, int Active, bool Paused);
+
 internal sealed class OperateSession : IAsyncDisposable
 {
     private readonly IReadOnlyList<BowireControlBinding> _bindings;
@@ -68,9 +76,11 @@ internal sealed class OperateSession : IAsyncDisposable
         OperateSessions? claims = null,
         OperateOwner? owner = null,
         Action<string, string?>? audit = null,
-        bool watchHeartbeat = true)
+        bool watchHeartbeat = true,
+        bool assistant = false)
     {
         _watchHeartbeat = watchHeartbeat;
+        IsAssistant = assistant;
         _bindings = bindings;
         _claims = claims;
         Owner = owner ?? OperateOwner.Local;
@@ -79,9 +89,65 @@ internal sealed class OperateSession : IAsyncDisposable
         _openChannel = openChannel;
         _options = options;
         _time = time;
-        _emit = emit;
+        _emit = message =>
+        {
+            // #1241: what the panel shows of an assistant's session.
+            if (message.KindCase == OperateServerMessage.KindOneofCase.Route)
+            {
+                lock (_shown) _lastRoute = message.Route.Clone();
+                Shown();
+            }
+            emit(message);
+        };
     }
 
+    /// <summary>#1241: opened by the workbench assistant for the person chatting.</summary>
+    public bool IsAssistant { get; }
+
+    /// <summary>
+    /// #1241: how a route this session flies reads its position and calls a
+    /// mission, so that one handed over from the assistant flies on here.
+    /// Null where nobody set them: a handed-over route then ends.
+    /// </summary>
+    internal RouteCalls? Calls { get; set; }
+
+    /// <summary>#1241: who took control over from this session, while it is not in control.</summary>
+    public string? TakenOverBy => _inControl ? null : _takenOverBy;
+
+    private string? _takenOverBy;
+    private readonly object _shown = new();
+    private OperateRoute? _lastRoute;
+    private OperateFly? _lastFly;
+    private readonly Dictionary<string, double> _sent = new(StringComparer.Ordinal);
+    private RouteHandover? _handover;
+
+    // #1241: an assistant's route or values changed: the panels watching hear of it.
+    private void Shown()
+    {
+        if (IsAssistant && _inControl) _claims?.Touched();
+    }
+
+    /// <summary>
+    /// #1241: this session as a watch by <paramref name="watcher"/> sees it.
+    /// The assistant's route, waypoints and values go only to its own user.
+    /// </summary>
+    internal ControlOperator Describe(string watcher)
+    {
+        var op = new ControlOperator { SessionId = Id, SameUser = Owner.Subject == watcher };
+        if (!op.SameUser || !IsAssistant) return op;
+        op.Assistant = true;
+        lock (_shown)
+        {
+            if (_lastRoute is not null) op.Route = _lastRoute.Clone();
+            if (_lastFly is not null) op.Waypoints.AddRange(_lastFly.Waypoints.Select(w => w.Clone()));
+            foreach (var b in _bindings)
+            {
+                if (_sent.TryGetValue(b.Id, out var v))
+                    op.Values.Add(new ControlOperatorValue { BindingId = b.Id, Input = b.Input ?? "", Value = v });
+            }
+        }
+        return op;
+    }
     public string ServerUrl { get; }
 
     /// <summary>#1211: whose session it is.</summary>
@@ -196,6 +262,8 @@ internal sealed class OperateSession : IAsyncDisposable
             TakeControl();
             _audit?.Invoke("control.take", null);
             _emit(new OperateServerMessage { Taken = new OperateTaken() });
+            // #1241: a route the assistant was flying flies on here.
+            if (Interlocked.Exchange(ref _handover, null) is { } handover) Adopt(handover);
         }
     }
 
@@ -206,17 +274,25 @@ internal sealed class OperateSession : IAsyncDisposable
     /// </summary>
     private async Task<bool> TakeOverAsync(string busy, bool takeOver)
     {
-        if (!takeOver || !Owner.IsAdministrator || _claims is null)
+        var holders = _claims?.Holding(this) ?? [];
+        // #1241: the person's own assistant gives way to them at once.
+        var fromAssistant = !IsAssistant && holders.Count > 0
+            && holders.All(h => h.IsAssistant && h.Owner.Subject == Owner.Subject);
+        if (!fromAssistant && (!takeOver || !Owner.IsAdministrator || _claims is null))
         {
-            RefuseTake(takeOver ? "Only an administrator can take over a target another session operates." : busy, held: true);
+            RefuseTake(takeOver ? "Only an administrator can take over a target another session operates."
+                : IsAssistant && holders.Any(h => !h.IsAssistant && h.Owner.Subject == Owner.Subject)
+                    ? "The person operates this target in the control panel; they took over from you. Ask them to release control."
+                    : busy, held: true);
             return false;
         }
-        foreach (var holder in _claims.Holding(this))
+        foreach (var holder in holders)
         {
-            _audit?.Invoke("control.taken_over", $"from {holder.Owner.Name}");
+            _audit?.Invoke("control.taken_over", $"from {(holder.IsAssistant ? "the assistant of " : "")}{holder.Owner.Name}");
+            if (holder.HandOver() is { } handover) _handover ??= handover;
             await holder.NeutraliseAsync("taken_over", Owner.Name).ConfigureAwait(false);
         }
-        if (_closing) return false;
+        if (_closing || _claims is null) return false;
         if (_claims.TryClaim(this) is { } still)
         {
             RefuseTake(still, held: true);
@@ -312,7 +388,10 @@ internal sealed class OperateSession : IAsyncDisposable
     /// flown, come as OperateRoute.
     /// </summary>
     public void Fly(OperateFly fly, Func<ControlFeed, CancellationToken, IAsyncEnumerable<string>> watch,
-        Func<string, string, string, CancellationToken, Task> invoke)
+        Func<string, string, string, CancellationToken, Task> invoke) => Fly(fly, watch, invoke, start: 0);
+
+    private void Fly(OperateFly fly, Func<ControlFeed, CancellationToken, IAsyncEnumerable<string>> watch,
+        Func<string, string, string, CancellationToken, Task> invoke, int start)
     {
         ArgumentNullException.ThrowIfNull(fly);
         ArgumentNullException.ThrowIfNull(watch);
@@ -323,6 +402,7 @@ internal sealed class OperateSession : IAsyncDisposable
             return;
         }
         var waypoints = fly.Waypoints.Select(w => new BowireControlWaypoint(w.Latitude, w.Longitude, w.HasAltitude ? w.Altitude : null)).ToList();
+        lock (_shown) _lastFly = fly.Clone();
         if (fly.Mission is { } m)
         {
             var mission = new RouteMission(fly.Element, m, waypoints, invoke, _emit);
@@ -338,7 +418,9 @@ internal sealed class OperateSession : IAsyncDisposable
             if (axis is null || axis.Input.Length == 0) continue;
             axes.AddRange(_bindings.Where(b => b.Input == axis.Input).Select(b => new RouteFlight.GuidedAxis(b, axis.Invert, pick)));
         }
-        var flight = new RouteFlight(fly.Element, new RouteGuidance(waypoints, GuidanceCheck.Tuning(g)), axes,
+        var guidance = new RouteGuidance(waypoints, GuidanceCheck.Tuning(g));
+        guidance.StartAt(start);
+        var flight = new RouteFlight(fly.Element, guidance, axes,
             new RoutePosition(fly.Latitude, fly.Longitude, fly.Altitude), GuideAsync, _time, _options, _emit);
         lock (_runs) _runs.Add(flight);
         flight.Start(watch(fly.Latitude, flight.Token));
@@ -346,6 +428,7 @@ internal sealed class OperateSession : IAsyncDisposable
 
     private string? FlyProblem(OperateFly fly)
     {
+        if (!_inControl && TakenOverBy is { } by) return $"{by} took over control in the control panel; take control again first";
         if (!_inControl) return "take control first";
         if (Flight is { Holding: true }) return "a route is being flown; abort it first";
         if (fly.Waypoints.Count == 0) return "the route has no waypoints";
@@ -411,6 +494,42 @@ internal sealed class OperateSession : IAsyncDisposable
         {
             lock (_runs) return _runs.Count > 0 ? _runs[^1] : null;
         }
+    }
+
+    /// <summary>
+    /// #1241: the route this session flies, for the person's panel taking over:
+    /// it ends here without neutral or the mission's abort, and the panel flies
+    /// it on from its active waypoint. Null when nothing is flown.
+    /// </summary>
+    internal RouteHandover? HandOver()
+    {
+        OperateFly? fly;
+        lock (_shown) fly = _lastFly;
+        if (fly is null || Flight is not { Holding: true } run || run.HandOver() is not { } at) return null;
+        return new RouteHandover(fly, at.Active, at.Paused);
+    }
+
+    /// <summary>#1241: fly on a route handed over from the assistant, from its active waypoint.</summary>
+    private void Adopt(RouteHandover handover)
+    {
+        if (Calls is not { } calls)
+        {
+            _emit(new OperateServerMessage
+            {
+                Route = new OperateRoute { Element = handover.Fly.Element, State = "stopped", Active = handover.Active, Reason = "taken_over" },
+            });
+            return;
+        }
+        if (handover.Fly.Mission is { } m)
+        {
+            lock (_shown) _lastFly = handover.Fly.Clone();
+            var mission = RouteMission.Adopted(handover.Fly.Element, m, handover.Active, calls.Invoke, _emit);
+            lock (_runs) _runs.Add(mission);
+            mission.Follow(calls.Watch);
+            return;
+        }
+        Fly(handover.Fly, calls.Watch, calls.Invoke, handover.Active);
+        if (handover.Paused) Flight?.Pause();
     }
 
     /// <summary>A guided value: queued like the panel's, without the panel taking over.</summary>
@@ -516,6 +635,7 @@ internal sealed class OperateSession : IAsyncDisposable
             }
             if (cause != "release")
             {
+                _takenOverBy = cause == "taken_over" ? by : null;
                 if (_inControl) _audit?.Invoke("control.release", cause);
                 _inControl = false;
                 _watchdog?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -658,6 +778,8 @@ internal sealed class OperateSession : IAsyncDisposable
             Reject(binding.Id, BowireInvocationFailure.UpstreamError, "The channel did not accept the message; it may be closed.");
             return false;
         }
+        lock (_shown) _sent[binding.Id] = value;
+        Shown();
         _emit(new OperateServerMessage { Sent = new OperateSent { BindingId = binding.Id, Sequence = ++_sequence } });
         return true;
     }
