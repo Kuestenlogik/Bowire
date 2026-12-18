@@ -84,8 +84,27 @@ test('gRPC pre-script can set metadata + deadline', async () => {
     });
     assert.ok(r.ok, r.error);
     assert.equal(req.headers.authorization, 'Bearer t');
-    assert.equal(req.headers['grpc-timeout'], '7S');
+    // #1176 — the deadline is the call's, not a header: the host sends it as
+    // the invoke's deadline.
+    assert.equal(req.headers['grpc-timeout'], undefined);
     assert.equal(req.deadlineSeconds, 7);
+});
+
+test('gRPC pre-script reads the deadline the call has and may change it', async () => {
+    const sb = loadSandbox();
+    const req = { body: '{}', headers: {}, query: {}, deadlineSeconds: 30 };
+    const r = await sb.runPreScript({
+        source: [
+            'ctx.metadata.set("x-had", String(ctx.deadline.getSeconds()));',
+            'ctx.deadline.setSeconds(ctx.deadline.getSeconds() / 4);'
+        ].join('\n'),
+        protocolShape: 'grpc',
+        service: 'S', method: 'M',
+        request: req, env: {}, captured: {}
+    });
+    assert.ok(r.ok, r.error);
+    assert.equal(req.headers['x-had'], '30');
+    assert.equal(req.deadlineSeconds, 7.5);
 });
 
 test('MQTT pre-script can set QoS + retain on the publish struct', async () => {

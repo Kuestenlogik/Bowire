@@ -577,7 +577,7 @@ internal static class CliHandler
             Url = cli.Url,
             Method = methodName,
             Body = messages.Count > 0 ? messages[0] : "{}",
-        };
+        }.WithDeadline(Deadline(cli));
         if (metadata is not null) foreach (var (k, v) in metadata) scriptRequest.Headers[k] = v;
         if (session is not null && !string.IsNullOrWhiteSpace(scripts.PreScript))
         {
@@ -592,12 +592,17 @@ internal static class CliHandler
             metadata = scriptRequest.Headers.Count == 0 ? null : new Dictionary<string, string>(scriptRequest.Headers, StringComparer.Ordinal);
         }
 
+        // #1176 — a pre-request script's ctx.deadline.setSeconds wins over
+        // --deadline-ms; without one the flag's value goes on unchanged (the
+        // pipeline refuses one that is not positive).
+        var deadline = scriptRequest.DeadlineSeconds > 0 ? scriptRequest.Deadline : Deadline(cli);
+
         if (cli.Stream)
-            return await StreamViaProtocolAsync(cli, io, registry, protocol, serviceName, methodName, messages, metadata, ct);
+            return await StreamViaProtocolAsync(cli, io, registry, protocol, serviceName, methodName, messages, metadata, deadline, ct);
 
         var (invoked, invokeFailure) = await InvokeThroughPipelineAsync(
             registry, protocol, cli.Url, serviceName, methodName, messages, metadata, cli.Configuration,
-            Deadline(cli), ct).ConfigureAwait(false);
+            deadline, ct).ConfigureAwait(false);
         if (invoked is null)
         {
             WriteError(io, $"{protocol.Name} invocation failed: {invokeFailure!.Message}");
@@ -688,13 +693,13 @@ internal static class CliHandler
         CliCommandOptions cli, CommandIo io, BowireProtocolRegistry registry, IBowireProtocol protocol,
         string serviceName, string methodName,
         List<string> messages, Dictionary<string, string>? metadata,
-        CancellationToken ct)
+        TimeSpan? deadline, CancellationToken ct)
     {
         var frames = 0;
         try
         {
             await foreach (var frame in BowireInvocationPipeline.ForLocal(registry, cli.Configuration).StreamAsync(
-                new BowireInvocation(cli.Url, protocol.Id, serviceName, methodName, messages, metadata) { Deadline = Deadline(cli) },
+                new BowireInvocation(cli.Url, protocol.Id, serviceName, methodName, messages, metadata) { Deadline = deadline },
                 null, ct).ConfigureAwait(false))
             {
                 frames++;

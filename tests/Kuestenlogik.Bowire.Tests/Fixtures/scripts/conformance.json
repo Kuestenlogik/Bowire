@@ -53,13 +53,13 @@
       "expect": { "ok": false, "assertFail": false, "error": "no signing key" }
     },
     {
-      "name": "a gRPC script sets metadata and a deadline",
+      "name": "a gRPC script sets metadata and a deadline, which is not a header",
       "phase": "pre",
       "shape": "grpc",
       "source": "ctx.metadata.set('authorization', 'Bearer ' + ctx.env.get('token')); ctx.deadline.setSeconds(3.7); ctx.log(ctx.deadline.getSeconds());",
       "request": { "url": "http://grpc.local", "method": "", "body": "{}", "headers": {}, "query": {} },
       "env": { "token": "t1" },
-      "expect": { "ok": true, "log": ["3.7"], "request": { "headers": { "authorization": "Bearer t1", "grpc-timeout": "3S" } } }
+      "expect": { "ok": true, "log": ["3.7"], "request": { "headers": { "authorization": "Bearer t1" } } }
     },
     {
       "name": "a post-response script reads the response and passes",
