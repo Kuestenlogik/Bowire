@@ -12,7 +12,8 @@ namespace Kuestenlogik.Bowire.Control.Tools;
 /// server runs: the host at <c>Bowire:Control:Host</c>, its sessions counting
 /// with the panels', or else the control services started in this process
 /// with its plugins, on first use. A session opened by one tool call is there
-/// for the next.
+/// for the next. #1229: a host that signs users in gets the token at
+/// <c>Bowire:Control:Token</c>, or the secret it references.
 /// </summary>
 internal sealed class ControlToolConnection(IConfiguration? configuration, Func<BowireProtocolRegistry>? registry) : IAsyncDisposable
 {
@@ -27,7 +28,7 @@ internal sealed class ControlToolConnection(IConfiguration? configuration, Func<
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            _connection ??= await new ControlHosts(configuration, registry).ConnectAsync(configuration?[HostKey], ct).ConfigureAwait(false);
+            _connection ??= await new ControlHosts(configuration, registry).ConnectAsync(configuration?[HostKey], tokenReference: null, ct).ConfigureAwait(false);
             return _connection.Client;
         }
         finally

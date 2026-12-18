@@ -214,7 +214,9 @@ internal sealed class TwinHost(WebApplication app, FakeTimeProvider time) : IAsy
         await app.DisposeAsync().ConfigureAwait(false);
     }
 
-    public static async Task<TwinHost> StartAsync(IBowireProtocol plugin, Kuestenlogik.Bowire.Auth.BowireAuditLog? audit = null, Dictionary<string, string?>? settings = null)
+    /// <param name="requests">#1229: when given, every request's path and Authorization header, in order.</param>
+    public static async Task<TwinHost> StartAsync(IBowireProtocol plugin, Kuestenlogik.Bowire.Auth.BowireAuditLog? audit = null, Dictionary<string, string?>? settings = null,
+        System.Collections.Concurrent.ConcurrentQueue<(string Path, string? Authorization)>? requests = null)
     {
         _ = typeof(BowireControlServiceContribution).Assembly;
         var time = new FakeTimeProvider();
@@ -226,6 +228,15 @@ internal sealed class TwinHost(WebApplication app, FakeTimeProvider time) : IAsy
         builder.Services.AddSingleton<TimeProvider>(time);
         if (audit is not null) builder.Services.AddSingleton(audit);
         var app = builder.Build();
+        if (requests is not null)
+        {
+            app.Use((context, next) =>
+            {
+                requests.Enqueue((context.Request.Path.Value ?? "", context.Request.Headers.Authorization.Count == 0
+                    ? null : string.Join(" | ", context.Request.Headers.Authorization.ToArray())));
+                return next(context);
+            });
+        }
         app.MapBowire("/bowire");
         var registry = new BowireProtocolRegistry();
         registry.Register(plugin);

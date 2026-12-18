@@ -5,6 +5,8 @@ using System.CommandLine;
 using System.Text.Json;
 using Kuestenlogik.Bowire.Control.Cli;
 using Kuestenlogik.Bowire.Models;
+using Kuestenlogik.Bowire.Secrets;
+using Microsoft.Extensions.Configuration;
 
 namespace Kuestenlogik.Bowire.IntegrationTests.Control;
 
@@ -34,11 +36,14 @@ public sealed class ControlCliTests
     private Task<Result> Run(params string[] args) => Run(null, args);
 
     /// <summary>Runs <c>bowire control …</c>; with no host given, its in-process host serves the twin.</summary>
-    private async Task<Result> Run(IControlKeys? keys, params string[] args)
+    private Task<Result> Run(IControlKeys? keys, params string[] args) => Run(null, keys, args);
+
+    /// <summary>#1229: with <paramref name="configuration"/> as the CLI's configuration.</summary>
+    private async Task<Result> Run(IConfiguration? configuration, IControlKeys? keys, params string[] args)
     {
         var registry = new BowireProtocolRegistry();
         registry.Register(_plugin);
-        var command = new ControlCliCommand(cfg => new ControlHosts(cfg, () => registry), keys).Build(null);
+        var command = new ControlCliCommand(cfg => new ControlHosts(cfg, () => registry, () => s_secrets), keys).Build(configuration);
         using var output = new StringWriter();
         using var error = new StringWriter();
         var exit = await command.Parse(args).InvokeAsync(new InvocationConfiguration { Output = output, Error = error },
@@ -47,6 +52,78 @@ public sealed class ControlCliTests
     }
 
     private static string Host(TwinHost host) => host.App.Urls.First() + "/bowire";
+
+    /// <summary>#1229: a secret store holding the host token.</summary>
+    private sealed class Vault : IBowireSecretSource
+    {
+        public string Prefix => "vault";
+
+        public Task<BowireSecretLookup> ResolveAsync(string reference, CancellationToken ct = default)
+            => Task.FromResult(reference == "secret/bowire#token" ? BowireSecretLookup.Found("t0ken-from-vault") : BowireSecretLookup.NotFound("no such secret"));
+    }
+
+    private static readonly BowireSecretResolver s_secrets = new(new Dictionary<string, IBowireSecretSource> { ["vault"] = new Vault() });
+
+    private static IConfiguration Config(params (string Key, string Value)[] settings) => new ConfigurationBuilder()
+        .AddInMemoryCollection(settings.Select(s => new KeyValuePair<string, string?>(s.Key, s.Value))).Build();
+
+    // #1229: against a host that signs users in, every call and the Operate socket carry the token.
+    [Fact]
+    public async Task AgainstAHost_TheConfiguredToken_GoesWithEveryCall_AndTheOperateSocket()
+    {
+        var requests = new System.Collections.Concurrent.ConcurrentQueue<(string Path, string? Authorization)>();
+        await using var host = await TwinHost.StartAsync(_plugin, requests: requests);
+        var config = Config((ControlHostToken.ConfigKey, "t0ken"));
+        var on = new[] { "--host", Host(host) };
+
+        var open = await Run(config, null, ["open", .. on, "--url", "fake://twin", "--preset", "drone"]);
+        var set = await Run(config, null, ["set", "lift", "0.6", .. on, "--url", "fake://twin", "--preset", "drone"]);
+
+        Assert.True(open.Exit == 0, open.Error);
+        Assert.True(set.Exit == 0, set.Output + set.Error);
+        var calls = requests.Where(r => r.Path.StartsWith("/bowire/api/", StringComparison.Ordinal)).ToList();
+        Assert.Contains(calls, c => c.Path == "/bowire/api/v1/control/sessions");
+        Assert.Contains(calls, c => c.Path == "/bowire/api/v1/control/operate");
+        Assert.All(calls, c => Assert.Equal("Bearer t0ken", c.Authorization));
+    }
+
+    [Fact]
+    public async Task AgainstAHost_TheTokenOption_TakesAReference_AndSendsTheSecret()
+    {
+        var requests = new System.Collections.Concurrent.ConcurrentQueue<(string Path, string? Authorization)>();
+        await using var host = await TwinHost.StartAsync(_plugin, requests: requests);
+
+        var open = await Run(null, null, ["open", "--host", Host(host), "--token", "{{vault.secret/bowire#token}}", "--url", "fake://twin", "--preset", "drone"]);
+
+        Assert.True(open.Exit == 0, open.Error);
+        Assert.All(requests.Where(r => r.Path.StartsWith("/bowire/api/", StringComparison.Ordinal)),
+            c => Assert.Equal("Bearer t0ken-from-vault", c.Authorization));
+    }
+
+    [Fact]
+    public async Task TheTokenOption_WithTheTokenItself_IsRefused_AndNothingIsSent()
+    {
+        var requests = new System.Collections.Concurrent.ConcurrentQueue<(string Path, string? Authorization)>();
+        await using var host = await TwinHost.StartAsync(_plugin, requests: requests);
+
+        var open = await Run(null, null, ["open", "--host", Host(host), "--token", "t0ken", "--url", "fake://twin", "--preset", "drone"]);
+
+        Assert.Equal(1, open.Exit);
+        Assert.Contains(ControlHostToken.ConfigKey, open.Error, StringComparison.Ordinal);
+        Assert.Empty(requests);
+    }
+
+    [Fact]
+    public async Task WithoutAToken_NoAuthorizationIsSent()
+    {
+        var requests = new System.Collections.Concurrent.ConcurrentQueue<(string Path, string? Authorization)>();
+        await using var host = await TwinHost.StartAsync(_plugin, requests: requests);
+
+        var open = await Run(null, null, ["open", "--host", Host(host), "--url", "fake://twin", "--preset", "drone"]);
+
+        Assert.True(open.Exit == 0, open.Error);
+        Assert.All(requests, c => Assert.Null(c.Authorization));
+    }
 
     [Fact]
     public async Task Check_AgainstAHost_ReportsEveryRow_AndExitsZeroWhenAllIsWell()

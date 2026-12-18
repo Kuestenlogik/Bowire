@@ -146,6 +146,7 @@ public sealed class ControlCliCommand : IBowireCliCommand
         private readonly Option<string?> _workspace;
         private readonly Option<string?> _session;
         private readonly Option<bool> _json;
+        private readonly Option<string?> _token;
 
         public Options(IConfiguration? cfg)
         {
@@ -169,7 +170,9 @@ public sealed class ControlCliCommand : IBowireCliCommand
                 DefaultValueFactory = _ => cfg?["Bowire:Control:Session"],
             };
             _json = new Option<bool>("--json") { Description = BowireLocale.T("cli.control.json") };
-            Target = [_host, _json];
+            // #1229: a secret reference only; the configured Bowire:Control:Token applies without it.
+            _token = new Option<string?>("--token") { Description = BowireLocale.T("cli.control.token") };
+            Target = [_host, _token, _json];
             Source = [_url, _protocol, _cockpit, _preset, _workspace];
             SessionOnly = [_session];
         }
@@ -184,9 +187,9 @@ public sealed class ControlCliCommand : IBowireCliCommand
 
         public Values Read(ParseResult pr) => new(
             pr.GetValue(_host), pr.GetValue(_url), pr.GetValue(_protocol), pr.GetValue(_cockpit), pr.GetValue(_preset),
-            pr.GetValue(_workspace), pr.GetValue(_session), pr.GetValue(_json));
+            pr.GetValue(_workspace), pr.GetValue(_session), pr.GetValue(_json), pr.GetValue(_token));
 
         internal sealed record Values(string? Host, string? ServerUrl, string? Protocol, string? Cockpit, string? Preset,
-            string? Workspace, string? Session, bool Json);
+            string? Workspace, string? Session, bool Json, string? Token = null);
     }
 }

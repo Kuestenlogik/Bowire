@@ -4570,6 +4570,7 @@
   "cli.control.close.command": "Close the session: neutral when in control, then its channels close.",
   "cli.control.state.command": "Show the session's state: control, reachability, values, readings, route. Without --session: the target's reachability and a first reading of each feed.",
   "cli.control.host": "A running Bowire host (http or https URL). Without it, the control services run in this process with the loaded plugins.",
+  "cli.control.token": "A secret reference to the token a host that signs users in expects, such as {{vault.secret/bowire#token}}; never the token itself. Without it, Bowire:Control:Token applies.",
   "cli.control.url": "The target server, as the workbench names it (onboardapi://twin). Default: Bowire:ServerUrl.",
   "cli.control.protocol": "The protocol plugin to use. Default: the one the server URL's scheme names.",
   "cli.control.cockpit": "A saved cockpit, by name.",

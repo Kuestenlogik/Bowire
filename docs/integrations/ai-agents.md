@@ -32,7 +32,7 @@ Over stdio the protocol has the process's standard output to itself. Everything 
 - **Record and mock:** `bowire.record.start` / `stop` capture traffic, and `bowire.mock.start` serves a recording or a schema as a local API.
 - **Test:** `bowire.test.run` runs a test collection or flow, as `bowire test` does, optionally once per row of a CSV or JSON data set.
 - **Move collections:** `bowire.import` reads Insomnia, Bruno and `.http` collections; `bowire.export.http` writes `.http` files.
-- **Operate a device:** `bowire.control.check` dry-runs a cockpit; `bowire.control.open` opens a session the host holds on a cockpit or preset, and `take`, `set`, `fly`, `pause`, `resume`, `abort`, `release`, `state` and `close` work on it. "Fly to a coordinate" is `open`, `take`, then `fly` with one waypoint. The tools call the host at `Bowire:Control:Host`, or start the control services in the MCP server with its plugins; a target URL must be on the allowlist, as for `bowire.invoke`. See [Control panel](../architecture/control-panel.md).
+- **Operate a device:** `bowire.control.check` dry-runs a cockpit; `bowire.control.open` opens a session the host holds on a cockpit or preset, and `take`, `set`, `fly`, `pause`, `resume`, `abort`, `release`, `state` and `close` work on it. "Fly to a coordinate" is `open`, `take`, then `fly` with one waypoint. The tools call the host at `Bowire:Control:Host` (a host that signs users in gets the bearer token at `Bowire:Control:Token`, or the secret a reference there names), or start the control services in the MCP server with its plugins; a target URL must be on the allowlist, as for `bowire.invoke`. See [Control panel](../architecture/control-panel.md).
 
 ## Long runs: MCP tasks
 
