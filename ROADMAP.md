@@ -12,12 +12,12 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.19 — Control without the panel, steady: CLI, MCP and the assistant *(due 2027-01-14)*
 
-**8/10 done** · 2 backlog
+**10/10 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [1228](https://github.com/Kuestenlogik/Bowire/issues/1228) | Bowire | [Control: compute derived feeds (rate, ground speed, course) in server-held sessions](#issue-kuestenlogik-bowire-1228) | ⬜ Backlog |  |
-| [1229](https://github.com/Kuestenlogik/Bowire/issues/1229) | Bowire | [Control CLI: authenticate against a host that signs users in](#issue-kuestenlogik-bowire-1229) | ⬜ Backlog |  |
+| [1228](https://github.com/Kuestenlogik/Bowire/issues/1228) | Bowire | [Control: compute derived feeds (rate, ground speed, course) in server-held sessions](#issue-kuestenlogik-bowire-1228) | ✅ Done |  |
+| [1229](https://github.com/Kuestenlogik/Bowire/issues/1229) | Bowire | [Control CLI: authenticate against a host that signs users in](#issue-kuestenlogik-bowire-1229) | ✅ Done |  |
 | [1231](https://github.com/Kuestenlogik/Bowire/issues/1231) | Bowire | [bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream](#issue-kuestenlogik-bowire-1231) | ✅ Done |  |
 | [1235](https://github.com/Kuestenlogik/Bowire/issues/1235) | Bowire | [CLI: --plugin-dir after a switch without a value is taken as that switch's value](#issue-kuestenlogik-bowire-1235) | ✅ Done |  |
 | [1239](https://github.com/Kuestenlogik/Bowire/issues/1239) | Bowire | [Assistant drawer says the AI package is not installed until the page has its AI status](#issue-kuestenlogik-bowire-1239) | ✅ Done |  |
@@ -176,11 +176,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.19 — Control without the panel, steady: CLI, MCP and the assistant *(due 2027-01-14)*
 
-#### <a id="issue-kuestenlogik-bowire-1228"></a>⬜ Backlog · [#1228](https://github.com/Kuestenlogik/Bowire/issues/1228) Control: compute derived feeds (rate, ground speed, course) in server-held sessions
+#### <a id="issue-kuestenlogik-bowire-1228"></a>✅ Done · [#1228](https://github.com/Kuestenlogik/Bowire/issues/1228) Control: compute derived feeds (rate, ground speed, course) in server-held sessions
 
 Server-held control sessions (#1224) run a cockpit's feeds as Watch does and return the latest reading per feed in GetSession. A feed with `derive` (rate, ground_speed, course) is computed only in the panel (control-feeds.js), so a held session reports it as not computed, with no value. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1228)
 
-#### <a id="issue-kuestenlogik-bowire-1229"></a>⬜ Backlog · [#1229](https://github.com/Kuestenlogik/Bowire/issues/1229) Control CLI: authenticate against a host that signs users in
+#### <a id="issue-kuestenlogik-bowire-1229"></a>✅ Done · [#1229](https://github.com/Kuestenlogik/Bowire/issues/1229) Control CLI: authenticate against a host that signs users in
 
 `bowire control --host` (#1225) sends no credentials, so it works only against hosts without an auth provider (single user). A multi-user host needs the CLI to present a token or API key, so its sessions, claims and audit lines name the user. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1229)
 
