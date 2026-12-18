@@ -401,6 +401,11 @@
          carries the fragment but never shows a control. Depends on
          helpers.js (el) and prologue.js (config, render). -->
     <BowireJsFragment Include="wwwroot\js\user-chip.js" />
+    <!-- #1212 — focus mode: the stage alone, a floating rail, Esc out.
+         Before init.js, whose key handler calls it, and after
+         render-sidebar.js, whose switchRailMode the floating rail uses
+         (function declarations, so only the var state needs the order). -->
+    <BowireJsFragment Include="wwwroot\js\focus.js" />
     <!-- ai.js: #311 - lives on Kuestenlogik.Bowire.Ai and is stitched in
          at HTML-emit time. Every core reference into it is typeof-gated,
          so a host without the Ai package never downloads the 2,357
