@@ -4569,6 +4569,7 @@
   "cli.control.close.command": "Die Session schließen: neutral, wenn sie die Kontrolle hat, dann schließen ihre Kanäle.",
   "cli.control.state.command": "Den Zustand der Session zeigen: Kontrolle, Erreichbarkeit, Werte, Messwerte, Route. Ohne --session: die Erreichbarkeit des Ziels und ein erster Messwert je Feed.",
   "cli.control.host": "Ein laufender Bowire-Host (http- oder https-URL). Ohne ihn laufen die Control-Dienste in diesem Prozess mit den geladenen Plugins.",
+  "cli.control.token": "Eine Geheimnis-Referenz auf das Token, das ein Host mit Benutzeranmeldung erwartet, etwa {{vault.secret/bowire#token}}; nie das Token selbst. Ohne sie gilt Bowire:Control:Token.",
   "cli.control.url": "Der Zielserver, wie ihn die Workbench nennt (onboardapi://twin). Standard: Bowire:ServerUrl.",
   "cli.control.protocol": "Das zu verwendende Protokoll-Plugin. Standard: das, welches das Schema der Server-URL nennt.",
   "cli.control.cockpit": "Ein gespeichertes Cockpit, nach Namen.",
