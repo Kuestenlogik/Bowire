@@ -28,6 +28,13 @@ internal static class OperateSocket
     internal const string RouteSuffix = "/api/v1/control/operate";
     private const int MaxCloseReasonBytes = 123;
 
+    /// <summary>
+    /// #1191 — the largest message the panel may send. Inputs are a few dozen
+    /// bytes and a mission with hundreds of waypoints a few dozen kilobytes; a
+    /// larger message is refused before it is buffered further.
+    /// </summary>
+    internal const int MaxMessageBytes = 1024 * 1024;
+
     private static readonly JsonParser s_parser = new(JsonParser.Settings.Default.WithIgnoreUnknownFields(true));
     private static readonly JsonFormatter s_statusFormatter = new(
         JsonFormatter.Settings.Default.WithTypeRegistry(
@@ -155,6 +162,12 @@ internal static class OperateSocket
                     return;
                 }
 
+                if (message.Length + result.Count > MaxMessageBytes)
+                {
+                    inbox.TryComplete(new BowireInvocationException(BowireInvocationFailure.InvalidInput,
+                        $"An operation message is larger than {MaxMessageBytes} bytes."));
+                    return;
+                }
                 await message.WriteAsync(buffer.AsMemory(0, result.Count), CancellationToken.None).ConfigureAwait(false);
                 if (!result.EndOfMessage) continue;
                 try
