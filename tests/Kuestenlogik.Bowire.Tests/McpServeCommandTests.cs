@@ -273,11 +273,12 @@ public sealed class McpServeCommandTests
         // only gives up when neither can be had. A single wildcard listener
         // is not enough either — Windows lets a later socket bind the more
         // specific address underneath it.
+        // On a host without IPv6 there is only 127.0.0.1 to occupy.
         var port = GetFreePort();
         using var v4 = new TcpListener(IPAddress.Loopback, port);
-        using var v6 = new TcpListener(IPAddress.IPv6Loopback, port);
+        using var v6 = Socket.OSSupportsIPv6 ? new TcpListener(IPAddress.IPv6Loopback, port) : null;
         v4.Start();
-        v6.Start();
+        v6?.Start();
 
         // A deadline of its own: if the bind ever succeeds again this test
         // must fail on the return code, not hang on a server that runs.
@@ -307,7 +308,7 @@ public sealed class McpServeCommandTests
         finally
         {
             v4.Stop();
-            v6.Stop();
+            v6?.Stop();
         }
     }
 
