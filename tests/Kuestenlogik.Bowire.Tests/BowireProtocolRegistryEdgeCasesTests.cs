@@ -4,6 +4,7 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Kuestenlogik.Bowire.Auth;
 using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Plugins.Sidecar;
 using Microsoft.Extensions.Logging;
@@ -20,10 +21,9 @@ namespace Kuestenlogik.Bowire.Tests;
 /// <c>ForceLoadReferencedBowireAssemblies</c> auto-loader and the
 /// sidecar Register branch inside Discover.
 ///
-/// Tests that write into the real <c>~/.bowire/plugins/</c> directory or
-/// into the test binary's own folder are gated on the
-/// <see cref="CapturingLogger"/> capture state — they restore the
-/// filesystem at the end of each test to avoid leaking state.
+/// Tests that write into the default plugin root do so under a temp
+/// storage root (#1181); tests that write into the test binary's own
+/// folder restore it at the end of each test to avoid leaking state.
 /// </summary>
 // CwdSerialised — these tests mutate the entry-assembly directory and the
 // user plugin root, so they must NOT run in parallel with other registry
@@ -81,18 +81,58 @@ public sealed class BowireProtocolRegistryEdgeCasesTests
         Assert.IsAssignableFrom<BadImageFormatException>(warning.Exception);
     }
 
+    /// <summary>
+    /// #1181 — the default plugin root, pointed at a temp storage root for as
+    /// long as a test holds it.
+    /// </summary>
+    /// <remarks>
+    /// <c>Discover()</c> always asks <see cref="SidecarPluginDiscovery"/> for
+    /// the default root, and these tests used to drop their manifests into
+    /// the real <c>~/.bowire/plugins</c> and remove them again. That created
+    /// the directory on a CI runner and moved it under the integration
+    /// suite's storage guard, which failed whichever test was looking. The
+    /// default root follows the user store, so a scope moves it; the scope is
+    /// an <see cref="AsyncLocal{T}"/> and these tests are synchronous, so it
+    /// reaches <c>Discover()</c>.
+    /// </remarks>
+    private sealed class TempPluginRoot : IDisposable
+    {
+        private readonly string _storage = Path.Combine(
+            Path.GetTempPath(), "bowire-registry-edge-" + Guid.NewGuid().ToString("N"));
+        private readonly IDisposable _scope;
+
+        public TempPluginRoot()
+        {
+            _scope = BowireUserContext.Enter(new DefaultBowireUserStore(_storage));
+            Root = SidecarPluginDiscovery.DefaultPluginRoot;
+            // Refuse rather than write: if anything pins the plugin root
+            // process-wide, the scope does not move it.
+            Assert.False(
+                Root.StartsWith(RealStorageRootGuard.RealRoot(), StringComparison.OrdinalIgnoreCase),
+                $"The default plugin root still resolves into the real storage root: {Root}");
+            Directory.CreateDirectory(Root);
+        }
+
+        public string Root { get; }
+
+        public void Dispose()
+        {
+            _scope.Dispose();
+            try { Directory.Delete(_storage, recursive: true); }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
     [Fact]
     public void Discover_RegistersSidecarPluginsFromDefaultRoot()
     {
         // BowireProtocolRegistry.Discover always passes pluginRoot: null
-        // to SidecarPluginDiscovery, which defaults to ~/.bowire/plugins/.
-        // To exercise the sidecar Register branch (lines 165-167 of
-        // BowireProtocolRegistry) we drop a manifest into that real
-        // directory with a uniquely-named protocol id, run Discover, and
-        // clean up immediately. The CwdSerialised collection prevents
-        // races with other Discover()-calling tests.
-        var defaultRoot = SidecarPluginDiscovery.DefaultPluginRoot;
-        Directory.CreateDirectory(defaultRoot);
+        // to SidecarPluginDiscovery, which falls back to the default root.
+        // To exercise the sidecar Register branch we drop a manifest into
+        // that root, moved to a temp directory (#1181), with a
+        // uniquely-named protocol id and run Discover.
+        using var temp = new TempPluginRoot();
+        var defaultRoot = temp.Root;
         var pluginId = "bowire-sidecar-edge-" + Guid.NewGuid().ToString("N");
         var pluginDir = SafePath.Combine(defaultRoot, pluginId);
         Directory.CreateDirectory(pluginDir);
@@ -133,8 +173,8 @@ public sealed class BowireProtocolRegistryEdgeCasesTests
         // Register branch — registry must NOT carry the protocol. Guards
         // the disabled-list semantics against accidental case-mismatch
         // regressions (the disable check is OrdinalIgnoreCase).
-        var defaultRoot = SidecarPluginDiscovery.DefaultPluginRoot;
-        Directory.CreateDirectory(defaultRoot);
+        using var temp = new TempPluginRoot();
+        var defaultRoot = temp.Root;
         var pluginId = "bowire-sidecar-disabled-" + Guid.NewGuid().ToString("N");
         var pluginDir = SafePath.Combine(defaultRoot, pluginId);
         Directory.CreateDirectory(pluginDir);
