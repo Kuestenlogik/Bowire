@@ -4521,6 +4521,12 @@
         var route = cm.ctx && cm.ctx.route;
         bar.node.hidden = designing || !route || !points.length;
         if (bar.node.hidden) return;
+        // #1241: the assistant's route is shown, not commanded: Take control takes it over.
+        if (route.assistant) {
+            bar.text.textContent = route.text || '';
+            bar.fly.hidden = bar.pause.hidden = bar.resume.hidden = bar.abort.hidden = true;
+            return;
+        }
         var flying = route.state === 'flying';
         var paused = route.state === 'paused';
         // #1210: a mission the target flies on its own can only be aborted.
@@ -4552,9 +4558,10 @@
     function bowireControlMapRouteShow(node) {
         var cm = node.__bowireControlMap;
         var ctx = cm.ctx || {};
-        var points = (ctx.element && ctx.element.waypoints) || [];
         var designing = !!ctx.designing;
         var route = ctx.route || {};
+        // #1241: the waypoints the assistant flies, where it was given its own.
+        var points = (!designing && route.assistant && route.waypoints) || (ctx.element && ctx.element.waypoints) || [];
         var active = !designing && (route.state === 'flying' || route.state === 'paused') ? route.active : -1;
         bowireControlMapRouteList(node, points, designing);
         bowireControlMapRouteBar(cm, points, designing);

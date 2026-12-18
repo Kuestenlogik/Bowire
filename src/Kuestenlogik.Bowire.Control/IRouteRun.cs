@@ -26,4 +26,11 @@ internal interface IRouteRun : IAsyncDisposable
     /// Nothing when it has ended already.
     /// </summary>
     void End(string state, string reason, bool neutral);
+
+    /// <summary>
+    /// #1241: ends the run for another session to fly it on: no neutral, no
+    /// mission abort; reported stopped, taken over. The active waypoint and
+    /// whether it was paused, or null when there is nothing to hand over.
+    /// </summary>
+    (int Active, bool Paused)? HandOver();
 }

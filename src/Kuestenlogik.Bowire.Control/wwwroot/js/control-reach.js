@@ -88,13 +88,39 @@ function bowireControlOperatorsReported(report) {
 }
 
 /**
+ * #1241: the session the user's assistant operates the target through, not in
+ * this panel: its route and the values it holds are shown, and taking control
+ * takes it over at once. Null when the assistant operates nothing here.
+ */
+function bowireControlAssistantOperator() {
+    var s = bowireControl;
+    if (s.inControl) return null;
+    return (s.operators || []).find(function (o) { return o.sessionId !== s.sessionId && o.sameUser && o.assistant; }) || null;
+}
+
+/** #1241: the values the assistant's session holds, as 'left.y 0.4 · right.x -0.2'. */
+function bowireControlAssistantValues(op) {
+    return (op.values || []).map(function (v) {
+        var value = Number(v.value) || 0;
+        return (v.input || v.bindingId) + ' ' + (Math.round(value * 100) / 100);
+    }).join(' · ');
+}
+
+/**
  * #1211: a line when another session operates the target: the user's own other
  * tab by name, anyone else as another session. The panel leaves out its own.
+ * #1241: the user's assistant by name, with the values it holds.
  */
 function bowireControlOperatorsLine() {
     var s = bowireControl;
     var others = (s.operators || []).filter(function (o) { return o.sessionId !== s.sessionId; });
     if (!others.length) return null;
+    var assistant = bowireControlAssistantOperator();
+    if (assistant) {
+        var values = bowireControlAssistantValues(assistant);
+        return el('span', { className: 'bowire-control-operators bowire-control-operators-assistant', role: 'status' },
+            values ? t('control.operators.assistantValues', { values: values }) : t('control.operators.assistant'));
+    }
     var you = others.some(function (o) { return o.sameUser; });
     return el('span', { className: 'bowire-control-operators', role: 'status' },
         t(you ? 'control.operators.you' : 'control.operators.other'));

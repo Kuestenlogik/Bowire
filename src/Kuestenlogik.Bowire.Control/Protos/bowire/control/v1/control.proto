@@ -624,7 +624,8 @@ message OperateNeutralised {
   // release, dead_man, close, stream_lost, shutdown, taken_over, or (#1224)
   // idle for a session the server holds.
   string cause = 1;
-  // #1211: for taken_over, the name of the administrator who took over.
+  // #1211: for taken_over, the name of the administrator who took over;
+  // #1241: or of the person whose panel took over from their assistant.
   string by = 2;
 }
 
@@ -738,6 +739,23 @@ message ControlOperator {
   // The watching user operates it, in another tab. Nothing else about another
   // user crosses to the watcher.
   bool same_user = 2;
+  // #1241: the watching user's assistant operates it (bowire_control_*), so the
+  // panel names it as the assistant's and a take takes it at once. Only with
+  // same_user, as is everything below.
+  bool assistant = 3;
+  // #1241: the assistant's route as it was last reported, and the waypoints it flies.
+  OperateRoute route = 4;
+  repeated ControlWaypoint waypoints = 5;
+  // #1241: the value each binding of the assistant's session last sent.
+  repeated ControlOperatorValue values = 6;
+}
+
+// #1241: one value an assistant's session holds.
+message ControlOperatorValue {
+  string binding_id = 1;
+  // The binding's input, as the panel's bindings name it.
+  string input = 2;
+  double value = 3;
 }
 
 // One message of a stream, once, with every feed it serves.
@@ -879,6 +897,9 @@ message ControlSession {
   google.protobuf.Timestamp idle_close_at = 13;
   // The route flown last, as it was last reported; unset before the first.
   OperateRoute route = 14;
+  // #1241: opened by the workbench assistant for the person chatting: the
+  // person's panel takes it over at once, its route with it.
+  bool assistant = 15;
 }
 
 // One binding of a session, and the value it holds now.
