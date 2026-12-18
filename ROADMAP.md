@@ -193,7 +193,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1241](https://github.com/Kuestenlogik/Bowire/issues/1241) | Bowire | [Control rail shows the assistant's session and hands it over to the panel](#issue-kuestenlogik-bowire-1241) | ⬜ Backlog |  |
 | [1242](https://github.com/Kuestenlogik/Bowire/issues/1242) | Bowire | [Assistant drawer does not follow a window resize](#issue-kuestenlogik-bowire-1242) | ⬜ Backlog |  |
 | [1243](https://github.com/Kuestenlogik/Bowire/issues/1243) | Bowire | [Assistant drawer has no splitter to change its width](#issue-kuestenlogik-bowire-1243) | ⬜ Backlog |  |
-| [1246](https://github.com/Kuestenlogik/Bowire/issues/1246) | Bowire | [Control panel: switch a camera channel from the video element (bindings that send a text choice)](#issue-kuestenlogik-bowire-1246) | ⬜ Backlog |  |
 
 ## Details
 
@@ -716,10 +715,6 @@ Resizing the browser window leaves the assistant drawer (unified right drawer) o
 #### <a id="issue-kuestenlogik-bowire-1243"></a>⬜ Backlog · [#1243](https://github.com/Kuestenlogik/Bowire/issues/1243) Assistant drawer has no splitter to change its width
 
 The left side panel can be resized with a splitter; the assistant drawer on the right has none, so its width cannot be changed. It should get the same splitter, its width kept like the side panel's.
-
-#### <a id="issue-kuestenlogik-bowire-1246"></a>⬜ Backlog · [#1246](https://github.com/Kuestenlogik/Bowire/issues/1246) Control panel: switch a camera channel from the video element (bindings that send a text choice)
-
-A camera with several channels (for example daylight and thermal) is switched from the panel. Bindings send numbers today, while many targets select a channel, a mode or a profile by name. Extension elements also take no input, so a video element cannot offer the switch itself. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1246)
 
 ---
 
