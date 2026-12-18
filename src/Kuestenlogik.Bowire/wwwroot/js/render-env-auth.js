@@ -2302,7 +2302,84 @@
         return section;
     }
 
+    // #1243 — the right drawer's width bounds. The low end is the
+    // stylesheet's min-width; the high end leaves the main pane room.
+    var RIGHT_DRAWER_WIDTH_MIN = 280;
+    var RIGHT_DRAWER_MAIN_MIN = 320;
+
+    /**
+     * #1243 — a width for the right drawer, held inside its bounds for a
+     * window viewportWidth px wide: at least 280 px, at
+     * most 70 % of the window and never so wide that the main pane has less
+     * than 320 px.
+     */
+    function clampRightDrawerWidth(px, viewportWidth) {
+        var max = Math.max(RIGHT_DRAWER_WIDTH_MIN,
+            Math.min(Math.floor(viewportWidth * 0.7), viewportWidth - RIGHT_DRAWER_MAIN_MIN));
+        return Math.round(Math.min(max, Math.max(RIGHT_DRAWER_WIDTH_MIN, px)));
+    }
+
+    /**
+     * #1243 — the right drawer gets the left side panel's affordance: a
+     * splitter on its inner edge that changes its width, kept like the
+     * side panel's. Dragging left widens it; the arrow keys move it by 16 px;
+     * a double click goes back to the default width.
+     */
+    function withRightDrawerSplitter(drawer) {
+        if (!drawer) return drawer;
+        if (rightDrawerWidth > 0) {
+            drawer.style.width = clampRightDrawerWidth(rightDrawerWidth, window.innerWidth) + 'px';
+        }
+        function apply(next) {
+            rightDrawerWidth = clampRightDrawerWidth(next, window.innerWidth);
+            drawer.style.width = rightDrawerWidth + 'px';
+        }
+        var splitter = el('div', {
+            className: 'bowire-right-drawer-splitter',
+            role: 'separator',
+            tabindex: '0',
+            'aria-orientation': 'vertical',
+            'aria-label': t('drawer.resize'),
+            title: t('drawer.resizeTitle')
+        });
+        splitter.addEventListener('mousedown', function (e) {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            var startX = e.clientX;
+            var startWidth = drawer.getBoundingClientRect().width;
+            function onMove(ev) { apply(startWidth + (startX - ev.clientX)); }
+            function onUp() {
+                document.removeEventListener('mousemove', onMove);
+                document.removeEventListener('mouseup', onUp);
+                document.body.classList.remove('bowire-resizing-horizontal');
+                persistRightDrawerWidth();
+            }
+            document.body.classList.add('bowire-resizing-horizontal');
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('mouseup', onUp);
+        });
+        splitter.addEventListener('keydown', function (e) {
+            var step = e.key === 'ArrowLeft' ? 16 : e.key === 'ArrowRight' ? -16 : 0;
+            if (!step) return;
+            e.preventDefault();
+            apply(drawer.getBoundingClientRect().width + step);
+            persistRightDrawerWidth();
+        });
+        splitter.addEventListener('dblclick', function (e) {
+            e.preventDefault();
+            rightDrawerWidth = 0;
+            drawer.style.width = '';
+            persistRightDrawerWidth();
+        });
+        drawer.insertBefore(splitter, drawer.firstChild);
+        return drawer;
+    }
+
     function renderUnifiedRightDrawer(open) {
+        return withRightDrawerSplitter(renderUnifiedRightDrawerContent(open));
+    }
+
+    function renderUnifiedRightDrawerContent(open) {
         var tabs = [];
         if (open.assistant) {
             // Build the Assistant status dot once, reuse it as the

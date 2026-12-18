@@ -67,6 +67,8 @@ Favorites persist per-workspace in localStorage (browser mode) or in the workspa
 
 ## Drawer mode on narrow viewports
 
-Below 1400 px the right-hand drawer family (Assistant, Help, Tests, Activity) automatically becomes a `position: fixed` overlay. The left sidebar stays in the flex flow.
+Below 1400 px the right-hand drawer (Assistant, Tests, Activity) becomes an overlay on the workbench. It fills the space between the topbar and the status bar and follows the window when it changes size. The left sidebar stays in the flex flow.
+
+The right-hand drawer has a splitter on its inner edge, like the sidebar. Drag it to change the drawer's width, or focus it and use the arrow keys. A double click restores the default width of 360 px. The width is kept across reloads, and the splitter stops before the main pane gets narrower than 320 px or the drawer wider than 70 % of the window.
 
 See also: [Action bar](action-bar.md), [Request pane](request-pane.md), [Response pane](response-pane.md), [Favorites & History](../features/favorites-history.md), [Keyboard Shortcuts](../features/keyboard-shortcuts.md)
