@@ -592,6 +592,66 @@ public sealed class OperateSessionTests
         Assert.Equal([0, 0.1], rig.Values(1));
     }
 
+    // #1191: a value offered without control is dropped at once, even when the
+    // queue is still busy and control is taken again before it gets there.
+    [Fact(Timeout = 30_000)]
+    public async Task InputOfferedWithoutControl_WhileTheQueueIsBusy_IsNotSentAfterTakingControlAgain()
+    {
+        var rig = new Rig { Refuse = json => json.Contains("\"KeyAxisIndex\":1", StringComparison.Ordinal) ? new InvalidOperationException("refused") : null };
+        await using var session = rig.Session(Axis("roll", 0), Axis("pitch", 1, "stick.y"));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.TakeControl();
+        rig.Time.Advance(TimeSpan.FromMilliseconds(251));      // dead man: pitch's neutral is refused, so it stays owed
+        await session.Idle();
+        rig.Refuse = _ => null;
+        var blocker = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        rig.Send = () =>
+        {
+            sending.TrySetResult();
+            return blocker.Task;
+        };
+
+        var owed = session.ReleaseAsync();                     // the queue sends the owed neutral, and waits
+        await sending.Task.WaitAsync(TestContext.Current.CancellationToken);
+        var offered = session.InputAsync("roll", 0.8);         // without control
+        session.TakeControl();
+        blocker.SetResult();
+        await owed.WaitAsync(TestContext.Current.CancellationToken);
+        await offered.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(0.8, rig.Values(0));
+    }
+
+    // #1191: against a slow target, inputs join the drain that waits instead of
+    // queueing one continuation each; the newest value is what goes out.
+    [Fact(Timeout = 30_000)]
+    public async Task Inputs_WhileTheTargetIsSlow_JoinTheWaitingDrain_AndOnlyTheNewestIsSent()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.TakeControl();
+        var blocker = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        rig.Send = () =>
+        {
+            sending.TrySetResult();
+            return blocker.Task;
+        };
+
+        var first = session.InputAsync("roll", 0.1);           // being sent, waits for the target
+        await sending.Task.WaitAsync(TestContext.Current.CancellationToken);
+        var waiting = new List<Task>();
+        for (var i = 2; i <= 50; i++) waiting.Add(session.InputAsync("roll", i / 100.0));
+
+        _ = Assert.Single(waiting.Distinct());
+        rig.Send = null;
+        blocker.SetResult();
+        await Task.WhenAll([first, .. waiting]).WaitAsync(TestContext.Current.CancellationToken);
+        Assert.Equal([0.1, 0.5], rig.Values(0));
+    }
+
     private static List<OperateServerMessage.KindOneofCase> KindsOf(List<OperateServerMessage> emitted)
     {
         lock (emitted) return [.. emitted.Select(m => m.KindCase)];
