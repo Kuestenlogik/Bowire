@@ -28,7 +28,7 @@ Over stdio the protocol has the process's standard output to itself. Everything 
 
 ## What an agent can do
 
-- **Discover and call:** `bowire.discover` lists a service's methods with their schemas, and `bowire.invoke` / `bowire.subscribe` call them.
+- **Discover and call:** `bowire.discover` lists a service's methods with their schemas, and `bowire.invoke` / `bowire.subscribe` call them. With `follow: true`, `bowire.subscribe` keeps a stream open and `bowire.subscription.read` pages it up to the head and then follows it with a cursor, so no frame is missed between calls ([Following a stream](../protocols/mcp.md#following-a-stream)).
 - **Record and mock:** `bowire.record.start` / `stop` capture traffic, and `bowire.mock.start` serves a recording or a schema as a local API.
 - **Test:** `bowire.test.run` runs a test collection or flow, as `bowire test` does, optionally once per row of a CSV or JSON data set.
 - **Move collections:** `bowire.import` reads Insomnia, Bruno and `.http` collections; `bowire.export.http` writes `.http` files.
