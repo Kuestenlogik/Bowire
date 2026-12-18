@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Kuestenlogik.Bowire.Secrets;
 
 namespace Kuestenlogik.Bowire.Control.Cli;
 
@@ -19,8 +20,10 @@ internal sealed class ControlConnection : IAsyncDisposable
     /// <param name="baseUri">Where the host maps Bowire, ending with '/'.</param>
     /// <param name="held">A host that outlives the command (<c>--host</c>).</param>
     /// <param name="stop">Stops a host the command started; null for one it found.</param>
-    public ControlConnection(Uri baseUri, bool held, Func<ValueTask>? stop)
+    /// <param name="token">#1229: the bearer token every call presents; null for none.</param>
+    public ControlConnection(Uri baseUri, bool held, Func<ValueTask>? stop, string? token = null)
     {
+        if (token is not null) _http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
         Client = new ControlClient(_http, baseUri);
         Held = held;
         _stop = stop;
@@ -41,8 +44,12 @@ internal sealed class ControlConnection : IAsyncDisposable
 /// <summary>Where the control commands find a host.</summary>
 internal interface IControlHosts
 {
-    /// <summary>The host at <paramref name="hostUrl"/>, or one this process starts when it is empty.</summary>
-    Task<ControlConnection> ConnectAsync(string? hostUrl, CancellationToken ct);
+    /// <summary>
+    /// The host at <paramref name="hostUrl"/>, or one this process starts when it is empty.
+    /// #1229: <paramref name="tokenReference"/> (<c>--token</c>) or the configured token
+    /// signs the calls to a host at a URL in.
+    /// </summary>
+    Task<ControlConnection> ConnectAsync(string? hostUrl, string? tokenReference, CancellationToken ct);
 }
 
 /// <summary>
@@ -53,17 +60,25 @@ internal interface IControlHosts
 /// </summary>
 /// <param name="configuration">The CLI's configuration: appsettings, <c>BOWIRE_</c> variables, flags.</param>
 /// <param name="registry">The protocols for an in-process host; null: the plugins the host discovers.</param>
-internal sealed class ControlHosts(IConfiguration? configuration, Func<BowireProtocolRegistry>? registry = null) : IControlHosts
+/// <param name="secrets">#1229: reads a token's secret reference; null: the sources installed in this process.</param>
+internal sealed class ControlHosts(IConfiguration? configuration, Func<BowireProtocolRegistry>? registry = null,
+    Func<BowireSecretResolver>? secrets = null) : IControlHosts
 {
-    public async Task<ControlConnection> ConnectAsync(string? hostUrl, CancellationToken ct)
+    public async Task<ControlConnection> ConnectAsync(string? hostUrl, string? tokenReference, CancellationToken ct)
     {
         if (!string.IsNullOrWhiteSpace(hostUrl))
         {
             if (!Uri.TryCreate(hostUrl.EndsWith('/') ? hostUrl : hostUrl + "/", UriKind.Absolute, out var uri)
                 || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
                 throw new ControlCliException($"--host '{hostUrl}' is no http or https URL.");
-            return new ControlConnection(uri, held: true, stop: null);
+            var resolver = secrets?.Invoke() ?? BowireSecretResolver.ForInstalledSources();
+            var token = await ControlHostToken.ResolveAsync(tokenReference, configuration, resolver, ct).ConfigureAwait(false);
+            // #1229: a token over plain http to another machine is readable on the way.
+            if (token is not null && uri.Scheme == Uri.UriSchemeHttp && !uri.IsLoopback)
+                throw new ControlCliException($"A token is sent only over https, or over http to this machine; '{hostUrl}' is neither.");
+            return new ControlConnection(uri, held: true, stop: null, token);
         }
+        // A host this process starts signs no one in: it needs no token.
         return await StartAsync(ct).ConfigureAwait(false);
     }
 

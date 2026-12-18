@@ -19,7 +19,7 @@ internal sealed class ControlCommands(IControlHosts hosts, IConfiguration? confi
 
     public async Task<int> CheckAsync(ControlCliCommand.Options.Values v, CancellationToken ct)
     {
-        await using var host = await hosts.ConnectAsync(v.Host, ct).ConfigureAwait(false);
+        await using var host = await hosts.ConnectAsync(v.Host, v.Token, ct).ConfigureAwait(false);
         var source = await ResolveAsync(host.Client, v, ct).ConfigureAwait(false);
         var all = await ControlSources.CheckAllAsync(host.Client, source, v.ServerUrl, v.Protocol, ct).ConfigureAwait(false);
         var rows = all.Checks;
@@ -43,7 +43,7 @@ internal sealed class ControlCommands(IControlHosts hosts, IConfiguration? confi
 
     public async Task<int> OpenAsync(ControlCliCommand.Options.Values v, CancellationToken ct)
     {
-        await using var host = await hosts.ConnectAsync(v.Host, ct).ConfigureAwait(false);
+        await using var host = await hosts.ConnectAsync(v.Host, v.Token, ct).ConfigureAwait(false);
         if (!host.Held)
             throw new ControlCliException("A session lives on a host: name it with --host, or use set and fly without a session.");
         var request = await Sourced(() => ControlSources.OpenRequestAsync(host.Client, v.ServerUrl, v.Protocol, v.Cockpit, v.Preset, v.Workspace, ct)).ConfigureAwait(false);
@@ -98,7 +98,7 @@ internal sealed class ControlCommands(IControlHosts hosts, IConfiguration? confi
             }, ct).ConfigureAwait(false);
         }
 
-        await using var host = await hosts.ConnectAsync(v.Host, ct).ConfigureAwait(false);
+        await using var host = await hosts.ConnectAsync(v.Host, v.Token, ct).ConfigureAwait(false);
         var source = await ResolveAsync(host.Client, v, ct).ConfigureAwait(false);
         var binding = source.Bindings.FirstOrDefault(b => b.Id == bindingId)
             ?? throw new ControlCliException($"No binding '{bindingId}' in {source.Label}: {string.Join(", ", source.Bindings.Select(b => b.Id))}.");
@@ -143,7 +143,7 @@ internal sealed class ControlCommands(IControlHosts hosts, IConfiguration? confi
             }, ct).ConfigureAwait(false);
         }
 
-        await using var host = await hosts.ConnectAsync(v.Host, ct).ConfigureAwait(false);
+        await using var host = await hosts.ConnectAsync(v.Host, v.Token, ct).ConfigureAwait(false);
         var source = await ResolveAsync(host.Client, v, ct).ConfigureAwait(false);
         var (element, problem) = RouteFeeds.Element(source.Elements, elementId);
         if (element is null) throw new ControlCliException(problem!);
@@ -178,7 +178,7 @@ internal sealed class ControlCommands(IControlHosts hosts, IConfiguration? confi
             return await OnSessionAsync(v, async (client, id) => await ShowAsync(v, await client.GetSessionAsync(id, ct).ConfigureAwait(false)).ConfigureAwait(false), ct).ConfigureAwait(false);
 
         // Without a session: a watch, until every feed has read a value or the check's feed timeout passes.
-        await using var host = await hosts.ConnectAsync(v.Host, ct).ConfigureAwait(false);
+        await using var host = await hosts.ConnectAsync(v.Host, v.Token, ct).ConfigureAwait(false);
         var source = await ResolveAsync(host.Client, v, ct).ConfigureAwait(false);
         var watch = new WatchRequest { ServerUrl = v.ServerUrl ?? "", Protocol = v.Protocol ?? "" };
         var read = source.Feeds.Where(f => f.Derive.Length == 0).ToList();
@@ -233,7 +233,7 @@ internal sealed class ControlCommands(IControlHosts hosts, IConfiguration? confi
     /// </summary>
     public async Task<int> OperateAsync(ControlCliCommand.Options.Values v, CancellationToken ct)
     {
-        await using var host = await hosts.ConnectAsync(v.Host, ct).ConfigureAwait(false);
+        await using var host = await hosts.ConnectAsync(v.Host, v.Token, ct).ConfigureAwait(false);
         var source = await ResolveAsync(host.Client, v, ct).ConfigureAwait(false);
         if (source.Bindings.Count == 0) throw new ControlCliException($"{source.Label} has no bindings to operate.");
         var bindings = source.Bindings.Take(9).ToList();
@@ -378,7 +378,7 @@ internal sealed class ControlCommands(IControlHosts hosts, IConfiguration? confi
             throw new ControlCliException("Name the session with --session (bowire control open --host … prints it).");
         if (string.IsNullOrEmpty(v.Host))
             throw new ControlCliException("A session lives on a host: name it with --host.");
-        await using var host = await hosts.ConnectAsync(v.Host, ct).ConfigureAwait(false);
+        await using var host = await hosts.ConnectAsync(v.Host, v.Token, ct).ConfigureAwait(false);
         return await act(host.Client, v.Session).ConfigureAwait(false);
     }
 
