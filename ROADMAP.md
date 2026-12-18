@@ -49,6 +49,29 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1238](https://github.com/Kuestenlogik/Bowire/issues/1238) | Bowire | [Assistant drawer: a sent message shows only after the drawer is closed and opened again](#issue-kuestenlogik-bowire-1238) | ✅ Done |  |
 | [1240](https://github.com/Kuestenlogik/Bowire/issues/1240) | Bowire | [Assistant knows the control rail it runs next to](#issue-kuestenlogik-bowire-1240) | ✅ Done |  |
 
+### v2.19 — Control without the panel, steady: CLI, MCP and the assistant *(due 2027-01-14)*
+
+**0/7 done** · 7 backlog
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [1228](https://github.com/Kuestenlogik/Bowire/issues/1228) | Bowire | [Control: compute derived feeds (rate, ground speed, course) in server-held sessions](#issue-kuestenlogik-bowire-1228) | ⬜ Backlog |  |
+| [1229](https://github.com/Kuestenlogik/Bowire/issues/1229) | Bowire | [Control CLI: authenticate against a host that signs users in](#issue-kuestenlogik-bowire-1229) | ⬜ Backlog |  |
+| [1231](https://github.com/Kuestenlogik/Bowire/issues/1231) | Bowire | [bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream](#issue-kuestenlogik-bowire-1231) | ⬜ Backlog |  |
+| [1235](https://github.com/Kuestenlogik/Bowire/issues/1235) | Bowire | [CLI: --plugin-dir after a switch without a value is taken as that switch's value](#issue-kuestenlogik-bowire-1235) | ⬜ Backlog |  |
+| [1239](https://github.com/Kuestenlogik/Bowire/issues/1239) | Bowire | [Assistant drawer says the AI package is not installed until the page has its AI status](#issue-kuestenlogik-bowire-1239) | ⬜ Backlog |  |
+| [1242](https://github.com/Kuestenlogik/Bowire/issues/1242) | Bowire | [Assistant drawer does not follow a window resize](#issue-kuestenlogik-bowire-1242) | ⬜ Backlog |  |
+| [1243](https://github.com/Kuestenlogik/Bowire/issues/1243) | Bowire | [Assistant drawer has no splitter to change its width](#issue-kuestenlogik-bowire-1243) | ⬜ Backlog |  |
+
+### v2.20 — The assistant flies with you, and what carries over *(due 2027-02-11)*
+
+**0/2 done** · 2 backlog
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [1232](https://github.com/Kuestenlogik/Bowire/issues/1232) | Bowire | [MCP: streams an agent pages up to the head and then follows, with a cursor](#issue-kuestenlogik-bowire-1232) | ⬜ Backlog |  |
+| [1241](https://github.com/Kuestenlogik/Bowire/issues/1241) | Bowire | [Control rail shows the assistant's session and hands it over to the panel](#issue-kuestenlogik-bowire-1241) | ⬜ Backlog |  |
+
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
 **2/27 done** · 25 backlog
@@ -183,16 +206,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) | Protocol.OnboardApi | [Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"](#issue-kuestenlogik-bowire-protocol-onboardapi-27) | ⬜ Backlog |  |
 | [28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) | Protocol.OnboardApi | [Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed](#issue-kuestenlogik-bowire-protocol-onboardapi-28) | ⬜ Backlog |  |
 | [31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) | Protocol.OnboardApi | [Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky](#issue-kuestenlogik-bowire-protocol-onboardapi-31) | ⬜ Backlog |  |
-| [1228](https://github.com/Kuestenlogik/Bowire/issues/1228) | Bowire | [Control: compute derived feeds (rate, ground speed, course) in server-held sessions](#issue-kuestenlogik-bowire-1228) | ⬜ Backlog |  |
-| [1229](https://github.com/Kuestenlogik/Bowire/issues/1229) | Bowire | [Control CLI: authenticate against a host that signs users in](#issue-kuestenlogik-bowire-1229) | ⬜ Backlog |  |
-| [1231](https://github.com/Kuestenlogik/Bowire/issues/1231) | Bowire | [bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream](#issue-kuestenlogik-bowire-1231) | ⬜ Backlog |  |
-| [1232](https://github.com/Kuestenlogik/Bowire/issues/1232) | Bowire | [MCP: streams an agent pages up to the head and then follows, with a cursor](#issue-kuestenlogik-bowire-1232) | ⬜ Backlog |  |
 | [1233](https://github.com/Kuestenlogik/Bowire/issues/1233) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1233) | ⬜ Backlog |  |
-| [1235](https://github.com/Kuestenlogik/Bowire/issues/1235) | Bowire | [CLI: --plugin-dir after a switch without a value is taken as that switch's value](#issue-kuestenlogik-bowire-1235) | ⬜ Backlog |  |
-| [1239](https://github.com/Kuestenlogik/Bowire/issues/1239) | Bowire | [Assistant drawer says the AI package is not installed until the page has its AI status](#issue-kuestenlogik-bowire-1239) | ⬜ Backlog |  |
-| [1241](https://github.com/Kuestenlogik/Bowire/issues/1241) | Bowire | [Control rail shows the assistant's session and hands it over to the panel](#issue-kuestenlogik-bowire-1241) | ⬜ Backlog |  |
-| [1242](https://github.com/Kuestenlogik/Bowire/issues/1242) | Bowire | [Assistant drawer does not follow a window resize](#issue-kuestenlogik-bowire-1242) | ⬜ Backlog |  |
-| [1243](https://github.com/Kuestenlogik/Bowire/issues/1243) | Bowire | [Assistant drawer has no splitter to change its width](#issue-kuestenlogik-bowire-1243) | ⬜ Backlog |  |
 
 ## Details
 
@@ -333,6 +347,46 @@ Sending a message in the assistant drawer leaves the conversation as it was: nei
 #### <a id="issue-kuestenlogik-bowire-1240"></a>✅ Done · [#1240](https://github.com/Kuestenlogik/Bowire/issues/1240) Assistant knows the control rail it runs next to
 
 The assistant's system prompt says Bowire is an API workbench and lists URLs, services and the selected method, but nothing of the control rail. Asked to fly the drone, a small model asks where Bowire is, or opens the workspace's default cockpit instead of the one on screen. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1240)
+
+### v2.19 — Control without the panel, steady: CLI, MCP and the assistant *(due 2027-01-14)*
+
+#### <a id="issue-kuestenlogik-bowire-1228"></a>⬜ Backlog · [#1228](https://github.com/Kuestenlogik/Bowire/issues/1228) Control: compute derived feeds (rate, ground speed, course) in server-held sessions
+
+Server-held control sessions (#1224) run a cockpit's feeds as Watch does and return the latest reading per feed in GetSession. A feed with `derive` (rate, ground_speed, course) is computed only in the panel (control-feeds.js), so a held session reports it as not computed, with no value. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1228)
+
+#### <a id="issue-kuestenlogik-bowire-1229"></a>⬜ Backlog · [#1229](https://github.com/Kuestenlogik/Bowire/issues/1229) Control CLI: authenticate against a host that signs users in
+
+`bowire control --host` (#1225) sends no credentials, so it works only against hosts without an auth provider (single user). A multi-user host needs the CLI to present a token or API key, so its sessions, claims and audit lines name the user. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1229)
+
+#### <a id="issue-kuestenlogik-bowire-1231"></a>⬜ Backlog · [#1231](https://github.com/Kuestenlogik/Bowire/issues/1231) bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream
+
+Under `bowire mcp serve` (stdio), a plugin's native library that writes to the process's stdout corrupts the protocol stream: the client reads a line that is not JSON-RPC and gives up. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1231)
+
+#### <a id="issue-kuestenlogik-bowire-1235"></a>⬜ Backlog · [#1235](https://github.com/Kuestenlogik/Bowire/issues/1235) CLI: --plugin-dir after a switch without a value is taken as that switch's value
+
+`bowire mcp serve --allow-arbitrary-urls --plugin-dir C:\x` loads the plugins from the default directory: the bootstrap configuration (`BowireConfiguration.Build(args)`, read before the parser runs) takes `--plugin-dir` as the value of `--allow-arbitrary-urls`, so the plugin loader never sees the di … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1235)
+
+#### <a id="issue-kuestenlogik-bowire-1239"></a>⬜ Backlog · [#1239](https://github.com/Kuestenlogik/Bowire/issues/1239) Assistant drawer says the AI package is not installed until the page has its AI status
+
+Opening the assistant drawer right after the page loads shows "Das KI-Paket ist nicht installiert — kein Chat" (ai.statusNotInstalled), although the host has a model (/api/ai/status: hasClient true). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1239)
+
+#### <a id="issue-kuestenlogik-bowire-1242"></a>⬜ Backlog · [#1242](https://github.com/Kuestenlogik/Bowire/issues/1242) Assistant drawer does not follow a window resize
+
+Resizing the browser window leaves the assistant drawer (unified right drawer) out of place: it does not move or resize with the window as the rest of the layout does. Reported 2026-12-14 with the control rail open.
+
+#### <a id="issue-kuestenlogik-bowire-1243"></a>⬜ Backlog · [#1243](https://github.com/Kuestenlogik/Bowire/issues/1243) Assistant drawer has no splitter to change its width
+
+The left side panel can be resized with a splitter; the assistant drawer on the right has none, so its width cannot be changed. It should get the same splitter, its width kept like the side panel's.
+
+### v2.20 — The assistant flies with you, and what carries over *(due 2027-02-11)*
+
+#### <a id="issue-kuestenlogik-bowire-1232"></a>⬜ Backlog · [#1232](https://github.com/Kuestenlogik/Bowire/issues/1232) MCP: streams an agent pages up to the head and then follows, with a cursor
+
+An agent reading a device's state over Bowire's MCP server has only `bowire.subscribe`, which collects frames for a sample window and forgets them. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1232)
+
+#### <a id="issue-kuestenlogik-bowire-1241"></a>⬜ Backlog · [#1241](https://github.com/Kuestenlogik/Bowire/issues/1241) Control rail shows the assistant's session and hands it over to the panel
+
+The assistant operates through its own session on the host (bowire_control_*). The rail then says "Sie steuern dieses Ziel in einem anderen Tab" and nothing of what the assistant does. The person should see the assistant's work and carry on from it at any moment, as in an agent harness: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1241)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -676,45 +730,9 @@ With BOWIRE_ONBOARDAPI_TWIN=1, runtime 9.10.0 and the Unreal twin started 2026-1
 
 On the drone panel against the twin: - The buttons that tilt the gimbal level, 30°, 60° or straight down have no effect (the direction buttons were not reported as broken). - The gimbal stick's tilt axis is inverted: pushing up tilts down, and the other way round. - Take control turns the gimbal up … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31)
 
-#### <a id="issue-kuestenlogik-bowire-1228"></a>⬜ Backlog · [#1228](https://github.com/Kuestenlogik/Bowire/issues/1228) Control: compute derived feeds (rate, ground speed, course) in server-held sessions
-
-Server-held control sessions (#1224) run a cockpit's feeds as Watch does and return the latest reading per feed in GetSession. A feed with `derive` (rate, ground_speed, course) is computed only in the panel (control-feeds.js), so a held session reports it as not computed, with no value. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1228)
-
-#### <a id="issue-kuestenlogik-bowire-1229"></a>⬜ Backlog · [#1229](https://github.com/Kuestenlogik/Bowire/issues/1229) Control CLI: authenticate against a host that signs users in
-
-`bowire control --host` (#1225) sends no credentials, so it works only against hosts without an auth provider (single user). A multi-user host needs the CLI to present a token or API key, so its sessions, claims and audit lines name the user. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1229)
-
-#### <a id="issue-kuestenlogik-bowire-1231"></a>⬜ Backlog · [#1231](https://github.com/Kuestenlogik/Bowire/issues/1231) bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream
-
-Under `bowire mcp serve` (stdio), a plugin's native library that writes to the process's stdout corrupts the protocol stream: the client reads a line that is not JSON-RPC and gives up. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1231)
-
-#### <a id="issue-kuestenlogik-bowire-1232"></a>⬜ Backlog · [#1232](https://github.com/Kuestenlogik/Bowire/issues/1232) MCP: streams an agent pages up to the head and then follows, with a cursor
-
-An agent reading a device's state over Bowire's MCP server has only `bowire.subscribe`, which collects frames for a sample window and forgets them. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1232)
-
 #### <a id="issue-kuestenlogik-bowire-1233"></a>⬜ Backlog · [#1233](https://github.com/Kuestenlogik/Bowire/issues/1233) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/49230127811 - Workflow: `Roadmap field guard` - Commit: 9166066e15433c6e1b99aa3fb8c0e9eb5ba3d4b2 [[more]](https://github.com/Kuestenlogik/Bowire/issues/1233)
-
-#### <a id="issue-kuestenlogik-bowire-1235"></a>⬜ Backlog · [#1235](https://github.com/Kuestenlogik/Bowire/issues/1235) CLI: --plugin-dir after a switch without a value is taken as that switch's value
-
-`bowire mcp serve --allow-arbitrary-urls --plugin-dir C:\x` loads the plugins from the default directory: the bootstrap configuration (`BowireConfiguration.Build(args)`, read before the parser runs) takes `--plugin-dir` as the value of `--allow-arbitrary-urls`, so the plugin loader never sees the di … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1235)
-
-#### <a id="issue-kuestenlogik-bowire-1239"></a>⬜ Backlog · [#1239](https://github.com/Kuestenlogik/Bowire/issues/1239) Assistant drawer says the AI package is not installed until the page has its AI status
-
-Opening the assistant drawer right after the page loads shows "Das KI-Paket ist nicht installiert — kein Chat" (ai.statusNotInstalled), although the host has a model (/api/ai/status: hasClient true). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1239)
-
-#### <a id="issue-kuestenlogik-bowire-1241"></a>⬜ Backlog · [#1241](https://github.com/Kuestenlogik/Bowire/issues/1241) Control rail shows the assistant's session and hands it over to the panel
-
-The assistant operates through its own session on the host (bowire_control_*). The rail then says "Sie steuern dieses Ziel in einem anderen Tab" and nothing of what the assistant does. The person should see the assistant's work and carry on from it at any moment, as in an agent harness: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1241)
-
-#### <a id="issue-kuestenlogik-bowire-1242"></a>⬜ Backlog · [#1242](https://github.com/Kuestenlogik/Bowire/issues/1242) Assistant drawer does not follow a window resize
-
-Resizing the browser window leaves the assistant drawer (unified right drawer) out of place: it does not move or resize with the window as the rest of the layout does. Reported 2026-12-14 with the control rail open.
-
-#### <a id="issue-kuestenlogik-bowire-1243"></a>⬜ Backlog · [#1243](https://github.com/Kuestenlogik/Bowire/issues/1243) Assistant drawer has no splitter to change its width
-
-The left side panel can be resized with a splitter; the assistant drawer on the right has none, so its width cannot be changed. It should get the same splitter, its width kept like the side panel's.
 
 ---
 
