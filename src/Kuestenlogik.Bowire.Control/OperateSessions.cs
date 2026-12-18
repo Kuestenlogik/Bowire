@@ -79,7 +79,7 @@ internal sealed class OperateSessions(ControlTakePolicy policy = ControlTakePoli
                 foreach (var (other, held) in _claims)
                 {
                     if (ReferenceEquals(other, session)) continue;
-                    var shared = held.Intersect(targets, StringComparer.Ordinal).FirstOrDefault();
+                    var shared = held.FirstOrDefault(h => targets.Any(t => Overlap(h, t)));
                     if (shared is not null)
                         return $"Another session on this host operates {Describe(shared)}. Take control there, or wait until it releases.";
                 }
@@ -97,7 +97,7 @@ internal sealed class OperateSessions(ControlTakePolicy policy = ControlTakePoli
         var targets = session.Targets();
         lock (_lock)
         {
-            return [.. _claims.Where(c => !ReferenceEquals(c.Key, session) && c.Value.Intersect(targets, StringComparer.Ordinal).Any()).Select(c => c.Key)];
+            return [.. _claims.Where(c => !ReferenceEquals(c.Key, session) && c.Value.Any(h => targets.Any(t => Overlap(h, t)))).Select(c => c.Key)];
         }
     }
 
@@ -115,7 +115,7 @@ internal sealed class OperateSessions(ControlTakePolicy policy = ControlTakePoli
     {
         lock (_lock)
         {
-            return [.. targets.Where(t => _claims.Values.Any(held => held.Contains(t, StringComparer.Ordinal)))];
+            return [.. targets.Where(t => _claims.Values.Any(held => held.Any(h => Overlap(h, t))))];
         }
     }
 
@@ -123,7 +123,23 @@ internal sealed class OperateSessions(ControlTakePolicy policy = ControlTakePoli
     internal static string Describe(string target)
     {
         var parts = target.Split('\u001f');
-        return string.Join(' ', parts.Skip(1).Where(p => p.Length > 0));
+        return string.Join(' ', parts.Skip(1).Where(p => p.Length > 0 && p != OperateSession.WholeMethod));
+    }
+
+    /// <summary>
+    /// #1191: whether two targets (<see cref="OperateSession.TargetOf"/>) are
+    /// one: the same server, service and method, and the same key, or one of
+    /// them drives the whole method.
+    /// </summary>
+    internal static bool Overlap(string a, string b)
+    {
+        if (string.Equals(a, b, StringComparison.Ordinal)) return true;
+        var x = a.Split('\u001f');
+        var y = b.Split('\u001f');
+        if (x.Length != 4 || y.Length != 4) return false;
+        for (var i = 0; i < 3; i++)
+            if (!string.Equals(x[i], y[i], StringComparison.Ordinal)) return false;
+        return x[3] == OperateSession.WholeMethod || y[3] == OperateSession.WholeMethod;
     }
 
     /// <summary>Runs before the server stops: every live session sends neutral.</summary>

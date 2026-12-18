@@ -124,10 +124,29 @@ internal sealed class OperateSession : IAsyncDisposable
         return [.. _bindings.Select(b => TargetOf(ServerUrl, b)).Distinct(StringComparer.Ordinal)];
     }
 
-    /// <summary>What <paramref name="binding"/> drives on <paramref name="serverUrl"/>, as claims name it; the binding is valid.</summary>
+    /// <summary>
+    /// What <paramref name="binding"/> drives on <paramref name="serverUrl"/>, as claims name it; the binding is valid.
+    /// #1191: the server URL is compared in its canonical form (scheme and host
+    /// in lower case, the default port spelled out, no trailing slash), and a
+    /// binding without a target key drives the whole method
+    /// (<see cref="WholeMethod"/>), which <see cref="OperateSessions.Overlap"/>
+    /// treats as overlapping every key of that method.
+    /// </summary>
     internal static string TargetOf(string serverUrl, BowireControlBinding binding)
-        => string.Join('\u001f', serverUrl, binding.Service, binding.Method,
-            binding.TargetKeyPath is { } key ? ControlTemplate.Read(binding.Template, key) : "");
+        => string.Join('\u001f', CanonicalServer(serverUrl), binding.Service, binding.Method,
+            binding.TargetKeyPath is { } key ? ControlTemplate.Read(binding.Template, key) : WholeMethod);
+
+    /// <summary>#1191: the key part of a target whose binding has no target key: every target of the method.</summary>
+    internal const string WholeMethod = "\u001e";
+
+    /// <summary>#1191: <paramref name="serverUrl"/> as one spelling per server, so the busy check does not tell two spellings apart.</summary>
+    internal static string CanonicalServer(string serverUrl)
+    {
+        var trimmed = serverUrl.Trim();
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) || uri.IsFile) return trimmed;
+        var path = uri.AbsolutePath.TrimEnd('/');
+        return $"{uri.Scheme}://{uri.IdnHost}:{uri.Port}{path}{uri.Query}";
+    }
 
     /// <summary>
     /// #1215: take control once <paramref name="check"/> says the target is not

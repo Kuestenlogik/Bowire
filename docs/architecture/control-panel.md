@@ -112,7 +112,7 @@ Every cause other than `release` releases control. The session then ignores inpu
 
 ### One operator per target
 
-A session claims its targets when it takes control and frees them when control ends (any cause but `release`) or the session closes; opening a session claims nothing, so a second panel can prepare and watch freely. A target is the server URL plus service, method and the value of the template's key field: a pilot on axes 0–3 and a payload operator on axes 4–6 share one vehicle, a zoom both bind collides.
+A session claims its targets when it takes control and frees them when control ends (any cause but `release`) or the session closes; opening a session claims nothing, so a second panel can prepare and watch freely. A target is the server URL plus service, method and the value of the template's key field: a pilot on axes 0–3 and a payload operator on axes 4–6 share one vehicle, a zoom both bind collides. A binding without a target key drives every key of its method, so it collides with any binding of that method. The server URL is compared in one spelling (scheme and host in lower case, the default port spelled out, no trailing slash), and the key value as text, so `0` and `"0"` are one target (#1191).
 
 `Bowire:Control:TakePolicy` says what a take on a target another session of this host holds gets:
 
