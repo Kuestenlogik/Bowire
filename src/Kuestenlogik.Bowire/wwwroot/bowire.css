@@ -419,6 +419,9 @@ body {
    during the drag. */
 body.bowire-resizing-vertical { cursor: row-resize !important; user-select: none; }
 body.bowire-resizing-vertical * { cursor: row-resize !important; }
+/* #1243 — the same for the right drawer's splitter. */
+body.bowire-resizing-horizontal { cursor: col-resize !important; user-select: none; }
+body.bowire-resizing-horizontal * { cursor: col-resize !important; }
 
 /* ---------- Topbar (brand + command palette + env + theme) ---------- */
 .bowire-topbar {
@@ -4063,6 +4066,13 @@ formerly the AI drawer). Cross-cutting
     overflow: hidden;
 }
 
+/* #1243 — a positioning context for the right drawer's splitter, at
+   widths where the drawer sits in the row (the media query below
+   overlays it instead). */
+.bowire-drawer.bowire-right-drawer {
+    position: relative;
+}
+
 @media (max-width: 1400px) {
     .bowire-drawer {
         position: fixed;
@@ -4071,6 +4081,17 @@ formerly the AI drawer). Cross-cutting
         bottom: 0;
         z-index: 90;
         box-shadow: var(--bowire-shadow-lg);
+    }
+    /* #1242 — the right drawer overlays the app body (#bowire-app-body,
+       position: relative), not the viewport. Fixed to the viewport it
+       started at a guessed topbar height (56 px; the real topbar is
+       smaller) and ran over the status bar, so it sat out of place at
+       every window size. Anchored to the body row it fills exactly the
+       space between topbar and status bar as the window changes. */
+    .bowire-drawer.bowire-right-drawer {
+        position: absolute;
+        top: 0;
+        bottom: 0;
     }
     .bowire-with-ai-drawer .bowire-main-pane {
         margin-right: 0;
@@ -22534,6 +22555,27 @@ full accent for user-pinned
 .bowire-ai-status-dot-missing {
     background: var(--bowire-warning);
     box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.18);
+}
+/* #1243 — the right drawer's splitter, on its inner (left) edge. Its
+   width comes from the splitter, so it may grow past the generic
+   drawer's 50vw cap; clampRightDrawerWidth keeps it inside 70vw. */
+.bowire-drawer.bowire-right-drawer { max-width: 70vw; }
+.bowire-right-drawer-splitter {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -3px;
+    width: 6px;
+    cursor: col-resize;
+    z-index: 3;
+    background: transparent;
+    transition: background var(--bowire-transition);
+}
+.bowire-right-drawer-splitter:hover,
+.bowire-right-drawer-splitter:focus-visible {
+    background: var(--bowire-accent);
+    opacity: 0.6;
+    outline: none;
 }
 /* #1239 — the status call has not answered yet. */
 .bowire-ai-status-dot-loading {

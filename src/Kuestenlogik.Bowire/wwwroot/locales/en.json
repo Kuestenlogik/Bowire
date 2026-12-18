@@ -1347,6 +1347,8 @@
   "drawer.tests": "Tests",
   "drawer.testsEmpty": "Pick a method from the sidebar to see and edit its assertions. Tests run automatically after every successful response.",
   "drawer.testsNotLoaded": "Tests module not loaded.",
+  "drawer.resize": "Resize the drawer",
+  "drawer.resizeTitle": "Drag to change the drawer's width; double-click for the default",
   "drawer.aria": "Drawer",
   "drawer.renderFailed2": "Panel failed to render.",
   "drop.added": "Added to “{collection}”",
