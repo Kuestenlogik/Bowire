@@ -102,6 +102,25 @@ public sealed class BowireMcpOptions
     public int MaxSubscribeFrames { get; set; } = 200;
 
     /// <summary>
+    /// #1232 — frames a followed subscription (<c>bowire.subscribe</c> with
+    /// <c>follow: true</c>) keeps for <c>bowire.subscription.read</c>; the
+    /// oldest go first, and a read after them reports how many it missed.
+    /// </summary>
+    public int SubscriptionMaxFrames { get; set; } = 1_000;
+
+    /// <summary>#1232 — how long a followed subscription keeps a frame, in ms.</summary>
+    public int SubscriptionMaxAgeMs { get; set; } = 300_000;
+
+    /// <summary>
+    /// #1232 — a followed subscription nobody reads for this long, in ms,
+    /// ends and stops its stream.
+    /// </summary>
+    public int SubscriptionIdleTimeoutMs { get; set; } = 120_000;
+
+    /// <summary>#1232 — followed subscriptions open at once; one more is refused.</summary>
+    public int MaxSubscriptions { get; set; } = 16;
+
+    /// <summary>
     /// #802 — the folder for the durable MCP task store (results of
     /// <c>bowire.test.run</c> and other task tools). Null keeps the per-user
     /// <c>~/.bowire/mcp-tasks</c>. Read once, when <c>AddBowireMcp</c> runs.

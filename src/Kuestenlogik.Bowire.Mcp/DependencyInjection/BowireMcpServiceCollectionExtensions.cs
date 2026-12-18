@@ -102,6 +102,11 @@ public static class BowireMcpServiceCollectionExtensions
         // same session.
         services.AddSingleton<BowireMcpConfirmationStore>();
 
+        // #1232 — the streams agents follow with bowire.subscribe (follow) and
+        // bowire.subscription.read. Singleton so a subscription outlives the
+        // call that opened it; disposed with the host, which stops the streams.
+        services.TryAddSingleton<BowireMcpSubscriptions>();
+
         // Server-side recording session (#285). The MCP record.start /
         // stop / replay tools mutate this singleton; when the embedded
         // workbench host also calls AddBowire(), TryAddSingleton there

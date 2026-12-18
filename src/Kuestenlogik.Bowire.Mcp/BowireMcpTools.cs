@@ -446,7 +446,7 @@ public sealed class BowireMcpTools
     /// <summary>The <c>bowire.subscribe</c> tool: subscribes to a streaming method on an allowlisted URL and collects frames for a sample window.</summary>
     /// <returns>JSON with the frames received in the window, as raw strings.</returns>
     [McpServerTool(Name = "bowire.subscribe")]
-    [Description("Subscribe to a streaming method (server-streaming, SSE, MQTT topic, websocket) and return collected frames after the sample window elapses. Frames are returned as raw strings; the agent decodes them in follow-up reasoning.")]
+    [Description("Subscribe to a streaming method (server-streaming, SSE, MQTT topic, websocket) and return collected frames after the sample window elapses. Frames are returned as raw strings; the agent decodes them in follow-up reasoning. With follow: true it returns at once with a subscriptionId and cursor 0 instead: the subscription stays open on the server, numbers its frames, and bowire.subscription.read pages through them up to the head and then waits for the next, so no frame is missed between calls. End it with bowire.subscription.close; one nobody reads ends by itself.")]
     public async Task<string> Subscribe(
         [Description("Server URL.")] string url,
         [Description("Service name.")] string service,
@@ -455,6 +455,7 @@ public sealed class BowireMcpTools
         [Description("Optional JSON subscribe payload.")] string body = "{}",
         [Description("Optional headers / metadata.")] Dictionary<string, string>? metadata = null,
         [Description("Sample window in ms; clamped to MaxSubscribeMs (default 30000).")] int? durationMs = null,
+        [Description("Keep the subscription open and return its id and a cursor instead of sampling a window; read it with bowire.subscription.read.")] bool follow = false,
         CancellationToken ct = default)
     {
         if (!IsUrlAllowed(url)) return AllowlistDeniedMessage(url);
@@ -469,6 +470,8 @@ public sealed class BowireMcpTools
         // A transport variant (`grpcweb`) also switches the plugin's transport (#1017).
         if (!string.IsNullOrWhiteSpace(protocol))
             metadata = BowireUrlHints.Resolve(protocol.Trim()).WithTransport(metadata);
+
+        if (follow) return Follow(url, plugin.Id, service, method, body, metadata);
 
         var window = Math.Min(durationMs ?? _options.DefaultSubscribeMs, _options.MaxSubscribeMs);
         var frames = new List<string>();
@@ -496,6 +499,96 @@ public sealed class BowireMcpTools
             frames,
             durationMs = window,
             truncated = frames.Count >= _options.MaxSubscribeFrames
+        }, JsonOpts);
+    }
+
+    // #1232 — the subscriptions agents follow; the host's singleton, so one
+    // outlives the call that opened it. Tools built without a host keep their own.
+    private BowireMcpSubscriptions Subscriptions => _subscriptions ??=
+        _services?.GetService(typeof(BowireMcpSubscriptions)) as BowireMcpSubscriptions ?? new BowireMcpSubscriptions();
+    private BowireMcpSubscriptions? _subscriptions;
+
+    private string Follow(string url, string protocol, string service, string method, string body, Dictionary<string, string>? metadata)
+    {
+        var target = new SubscriptionTarget(url, protocol, service, method);
+        var id = Subscriptions.Open(
+            ct => Frames(BowireInvocationPipeline.ForLocal(_registry, _services).StreamAsync(
+                new BowireInvocation(url, protocol, service, method, [body], metadata), null, ct)),
+            new SubscriptionLimits(
+                Math.Max(1, _options.SubscriptionMaxFrames),
+                TimeSpan.FromMilliseconds(Math.Max(1, _options.SubscriptionMaxAgeMs)),
+                TimeSpan.FromMilliseconds(Math.Max(1, _options.SubscriptionIdleTimeoutMs)),
+                Math.Max(1, _options.MaxSubscriptions)),
+            target);
+        if (id is null)
+            return JsonSerializer.Serialize(new
+            {
+                error = $"{_options.MaxSubscriptions} subscriptions are open already; close one with bowire.subscription.close, or let an unread one end.",
+            }, JsonOpts);
+        return JsonSerializer.Serialize(new { subscriptionId = id, cursor = 0, protocol, service, method }, JsonOpts);
+
+        static async IAsyncEnumerable<string> Frames(IAsyncEnumerable<BowireInvocationFrame> stream)
+        {
+            await foreach (var frame in stream.ConfigureAwait(false)) yield return frame.Data;
+        }
+    }
+
+    /// <summary>The <c>bowire.subscription.read</c> tool: the frames of a followed subscription after a cursor, optionally waiting for the next one.</summary>
+    /// <returns>JSON with the frames, the new cursor and whether the stream is at its head or ended; a clear error for an unknown or ended subscription.</returns>
+    [McpServerTool(Name = "bowire.subscription.read")]
+    [Description("Read a subscription opened with bowire.subscribe follow: true. Returns the frames after cursor (oldest first, each with its seq number), at most pageSize, and the cursor to pass next. Page with the returned cursor until atHead is true, then pass waitMs to wait for the next frame as it arrives. missed counts frames the server let go of (buffer full or too old) before you read them. ended is true once the stream has stopped; after the last frames the subscription is gone.")]
+    public async Task<string> SubscriptionRead(
+        [Description("The subscriptionId bowire.subscribe returned.")] string subscriptionId,
+        [Description("The cursor from the last read; 0 for the first frame the subscription still holds.")] long cursor = 0,
+        [Description("Most frames to return (default 100, at most MaxSubscribeFrames).")] int pageSize = 100,
+        [Description("When no frame is after the cursor yet, wait this long in ms for the next one (at most MaxSubscribeMs). 0 returns at once.")] int waitMs = 0,
+        CancellationToken ct = default)
+    {
+        if (cursor < 0) return JsonSerializer.Serialize(new { subscriptionId, error = "cursor must not be negative." }, JsonOpts);
+        if (pageSize < 1) return JsonSerializer.Serialize(new { subscriptionId, error = "pageSize must be at least 1." }, JsonOpts);
+        if (waitMs < 0) return JsonSerializer.Serialize(new { subscriptionId, error = "waitMs must not be negative." }, JsonOpts);
+
+        var page = await Subscriptions.ReadAsync(subscriptionId ?? "", cursor,
+            Math.Min(pageSize, _options.MaxSubscribeFrames),
+            TimeSpan.FromMilliseconds(Math.Min(waitMs, _options.MaxSubscribeMs)), ct).ConfigureAwait(false);
+        if (page is null) return Gone(subscriptionId);
+
+        return JsonSerializer.Serialize(new
+        {
+            subscriptionId = page.Id,
+            protocol = page.Target.Protocol,
+            service = page.Target.Service,
+            method = page.Target.Method,
+            frames = page.Frames.Select(f => new { seq = f.Seq, receivedAt = f.ReceivedAt, data = f.Data }),
+            cursor = page.Cursor,
+            atHead = page.AtHead,
+            missed = page.Missed,
+            ended = page.Ended,
+            endReason = page.EndReason,
+        }, JsonOpts);
+    }
+
+    /// <summary>The <c>bowire.subscription.close</c> tool: ends a followed subscription and stops its stream.</summary>
+    /// <returns>JSON saying whether it was open.</returns>
+    [McpServerTool(Name = "bowire.subscription.close")]
+    [Description("End a subscription opened with bowire.subscribe follow: true and stop its stream.")]
+    public async Task<string> SubscriptionClose(
+        [Description("The subscriptionId bowire.subscribe returned.")] string subscriptionId)
+    {
+        return await Subscriptions.CloseAsync(subscriptionId ?? "").ConfigureAwait(false)
+            ? JsonSerializer.Serialize(new { subscriptionId, closed = true }, JsonOpts)
+            : Gone(subscriptionId);
+    }
+
+    private string Gone(string? subscriptionId)
+    {
+        var why = Subscriptions.WhyGone(subscriptionId ?? "");
+        return JsonSerializer.Serialize(new
+        {
+            subscriptionId,
+            error = why is null
+                ? $"No subscription '{subscriptionId}' is open. Open one with bowire.subscribe follow: true."
+                : $"Subscription '{subscriptionId}' is gone: {why}. Open a new one with bowire.subscribe follow: true.",
         }, JsonOpts);
     }
 
