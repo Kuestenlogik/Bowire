@@ -39,6 +39,8 @@ What the request looks like depends on its protocol:
 | MQTT | `ctx.publish.qos`, `.retain`, `.topic`, `ctx.request.body` | `ctx.publish` (read-only), `ctx.response` |
 | WebSocket, Socket.IO | `ctx.request.body` | `ctx.response` |
 
+A gRPC script's `ctx.deadline` is the call's deadline, not a header. `ctx.deadline.getSeconds()` reads the deadline the call was given (`bowire call --deadline-ms`, the MCP tool's `deadlineMs`; `0` for none), and `ctx.deadline.setSeconds(n)` replaces it: the call goes out with that deadline, and the gRPC plugin sends it as `grpc-timeout` (or `Connect-Timeout-Ms` over Connect). A value that is not a positive number is ignored. The workbench, `bowire call` and `bowire.invoke` over MCP pass it on; `bowire test` and flows call the plugin without a deadline.
+
 ```js
 // Pre-request: sign the request with a key from the environment.
 var sig = ctx.env.get('apiKey') + ':' + ctx.request.method;

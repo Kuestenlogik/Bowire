@@ -111,6 +111,18 @@
         return (Math.max(1, Math.round(n)) / 1000) + 's';
     }
 
+    /**
+     * #1176 — the deadline a pre-request script set with
+     * ctx.deadline.setSeconds (the request's deadlineSeconds) as
+     * InvokeRequest.deadline; otherwise `fallback` (the deadline the call
+     * already had, or null).
+     */
+    function bowireScriptDeadline(request, fallback) {
+        var s = request ? Number(request.deadlineSeconds) : 0;
+        if (!isFinite(s) || s <= 0) return fallback == null ? null : fallback;
+        return bowireDeadline(s * 1000);
+    }
+
     function _invokeBody(call, opts) {
         return JSON.stringify(_invokeRequest(call, opts));
     }

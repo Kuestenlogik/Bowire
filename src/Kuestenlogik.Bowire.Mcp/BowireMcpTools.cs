@@ -380,7 +380,8 @@ public sealed class BowireMcpTools
             };
         var environment = new Dictionary<string, string>(StringComparer.Ordinal);
         var log = new List<string>();
-        var request = new BowireScriptRequest { Url = url, Method = method, Body = body };
+        var request = new BowireScriptRequest { Url = url, Method = method, Body = body }
+            .WithDeadline(deadlineMs is { } given and > 0 ? TimeSpan.FromMilliseconds(given) : null);
         if (metadata is not null) foreach (var (k, v) in metadata) request.Headers[k] = v;
 
         if (session is not null && !string.IsNullOrWhiteSpace(pre))
@@ -399,7 +400,9 @@ public sealed class BowireMcpTools
                 new BowireInvocation(url, plugin.Id, service, method, [body], metadata)
                 {
                     // #1169 — the pipeline refuses one that is not positive.
-                    Deadline = deadlineMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null,
+                    // #1176 — a pre-request script's ctx.deadline.setSeconds wins.
+                    Deadline = request.DeadlineSeconds > 0 ? request.Deadline
+                        : deadlineMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null,
                 }, ct).ConfigureAwait(false)).Result;
         }
         catch (BowireInvocationException ex) when (ex.Failure != BowireInvocationFailure.Canceled)
