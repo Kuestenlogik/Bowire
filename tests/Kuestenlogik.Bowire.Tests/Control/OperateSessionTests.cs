@@ -721,6 +721,29 @@ public sealed class OperateSessionTests
         Assert.Equal([OperateServerMessage.KindOneofCase.Taken], KindsOf(emitted));
     }
 
+    // #1191: a binding without a target key drives every key of its method, so
+    // a session on one key of that method is refused while it holds the method.
+    [Fact]
+    public async Task Take_OfOneKey_WhileAnotherSessionDrivesTheWholeMethod_IsRefusedAsHeld()
+    {
+        var rig = new Rig();
+        await using var holder = rig.Session(Zoom());
+        var (second, emitted) = rig.Other(new BowireControlBinding(
+            "zoom2", "slider.2", "Camera", "ConfigZoomLevel", """{"Level":{"Level":0,"Camera":2}}""", "Level.Level",
+            0, 7, 0, DeadMan: false, TargetKeyPath: "Level.Camera"));
+        await using var _ = second;
+        await holder.OpenAsync(TestContext.Current.CancellationToken);
+        await second.OpenAsync(TestContext.Current.CancellationToken);
+        await holder.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        await second.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        List<OperateTakeRefused> refused;
+        lock (emitted) refused = [.. emitted.Where(m => m.KindCase == OperateServerMessage.KindOneofCase.TakeRefused).Select(m => m.TakeRefused)];
+        var refusal = Assert.Single(refused);
+        Assert.True(refusal.Held);
+    }
+
     [Fact]
     public async Task Take_UnderTheSharedPolicy_TheSameAxisIsTakenByBoth()
     {
