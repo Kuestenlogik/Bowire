@@ -68,6 +68,16 @@ var bootstrapConfig = BowireConfiguration.Build(args);
 Kuestenlogik.Bowire.Net.BowireNetworkPolicy.UseConfiguration(bootstrapConfig);
 Kuestenlogik.Bowire.Net.BowireNetworkPolicy.InstallAsProcessDefault();
 
+// #1231 — `mcp serve` on stdio: the protocol keeps the original standard
+// output to itself, and the process's standard output — the OS handle, not
+// just Console.Out — goes to stderr. Before the plugin loader on purpose: a
+// plugin's native library that prints to stdout would otherwise write into
+// the JSON-RPC stream and the client would give up on it.
+if (StdioProtocolChannel.AppliesTo(args))
+{
+    StdioProtocolChannel.Claim();
+}
+
 // The composition root for plugin management. Everything downstream —
 // the browser UI, `bowire mock`, the plugin verbs — receives this one
 // loader rather than reaching for process-global state, so "which
