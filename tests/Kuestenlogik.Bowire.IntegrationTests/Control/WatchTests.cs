@@ -246,11 +246,44 @@ public sealed class WatchTests : IAsyncLifetime
         return request;
     }
 
+    // #1211: who is in control of the watched target, now and at each change.
+    [Fact]
+    public async Task Watch_WithOperators_ReportsTheSessionsInControl_AndEachChange()
+    {
+        var sessions = new OperateSessions();
+        var events = Channel.CreateUnbounded<WatchEvent>();
+        using var leave = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var run = WatchRpc.RunAsync(new WatchRequest { ServerUrl = "fake://twin", Operators = true },
+            e => events.Writer.WriteAsync(e).AsTask(), Pipeline(), null, new WatchOperators(sessions, "bob"), leave.Token);
+        async Task<List<(string, bool)>> Next()
+        {
+            var e = await events.Reader.ReadAsync(TestContext.Current.CancellationToken);
+            return [.. e.Operators.Operators.Select(o => (o.SessionId, o.SameUser))];
+        }
+        OperateSession Session(string subject) => new(
+            [new BowireControlBinding("zoom", "zoom", "Camera", "ConfigZoomLevel", """{"Level":0}""", "Level", 0, 7, 0, DeadMan: false, TargetKeyPath: null)],
+            "fake://twin", (_, _, _) => throw new NotSupportedException(), new ControlOptions(), TimeProvider.System, _ => { }, sessions,
+            new OperateOwner(subject, subject, null, false));
+        await using var bobs = Session("bob");
+        await using var alices = Session("alice");
+
+        Assert.Empty(await Next());
+        await bobs.TakeAsync(() => Task.FromResult(BowireReachability.Unknown([])));
+        Assert.Equal([(bobs.Id, true)], await Next());
+        await bobs.NeutraliseAsync("dead_man");
+        Assert.Empty(await Next());
+        await alices.TakeAsync(() => Task.FromResult(BowireReachability.Unknown([])));
+        Assert.Equal([(alices.Id, false)], await Next());
+
+        await leave.CancelAsync();
+        await run.WaitAsync(TestContext.Current.CancellationToken);
+    }
+
     [Fact]
     public async Task Watch_TheClientLeavesBeforeAnyMessage_EndsQuietly()
     {
         using var leave = new CancellationTokenSource();
-        var run = WatchRpc.RunAsync(Request("Silent"), _ => Task.CompletedTask, Pipeline(), null, leave.Token);
+        var run = WatchRpc.RunAsync(Request("Silent"), _ => Task.CompletedTask, Pipeline(), null, null, leave.Token);
         while (_plugin.Opened.IsEmpty) await Task.Yield();
 
         await leave.CancelAsync();
@@ -268,7 +301,7 @@ public sealed class WatchTests : IAsyncLifetime
             throw new InvalidOperationException("Can't write the message because the request is complete.");
         }
 
-        await WatchRpc.RunAsync(Request("Endless"), Write, Pipeline(), null, leave.Token)
+        await WatchRpc.RunAsync(Request("Endless"), Write, Pipeline(), null, null, leave.Token)
             .WaitAsync(TestContext.Current.CancellationToken);
     }
 }

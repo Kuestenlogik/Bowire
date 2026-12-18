@@ -61,35 +61,81 @@ public sealed partial class BowireInvocationPipeline
         }
 
         using var activity = StartReachability(plugin, url);
-        await using var changes = reachability.WatchReachabilityAsync(url, services, ct).GetAsyncEnumerator(ct);
-        while (true)
+        IAsyncEnumerator<BowireReachability>? changes = null;
+        string? failure = null;
+        // #1217: a plugin can throw creating its enumerator as well as moving it.
+        try
         {
-            BowireReachability? next = null;
-            string? failure = null;
-            try
-            {
-                if (await changes.MoveNextAsync().ConfigureAwait(false)) next = changes.Current;
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            // Plugin capability: third-party transports, failure surface unbounded.
+            changes = reachability.WatchReachabilityAsync(url, services, ct).GetAsyncEnumerator(ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        // Plugin capability: third-party transports, failure surface unbounded.
 #pragma warning disable CA1031 // Do not catch general exception types
-            catch (Exception ex)
+        catch (Exception ex)
 #pragma warning restore CA1031
-            {
-                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-                failure = ex.Message;
-            }
+        {
+            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+            failure = ex.Message;
+        }
+        if (changes is null)
+        {
+            yield return BowireReachability.Unknown(services, failure ?? "");
+            yield break;
+        }
 
-            if (failure is not null)
+        try
+        {
+            while (true)
             {
-                yield return BowireReachability.Unknown(services, failure);
-                yield break;
+                BowireReachability? next = null;
+                try
+                {
+                    if (await changes.MoveNextAsync().ConfigureAwait(false)) next = changes.Current;
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                // Plugin capability: third-party transports, failure surface unbounded.
+#pragma warning disable CA1031 // Do not catch general exception types
+                catch (Exception ex)
+#pragma warning restore CA1031
+                {
+                    activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                    failure = ex.Message;
+                }
+
+                if (failure is not null)
+                {
+                    yield return BowireReachability.Unknown(services, failure);
+                    yield break;
+                }
+                if (next is null) yield break;
+                yield return next;
             }
-            if (next is null) yield break;
-            yield return next;
+        }
+        finally
+        {
+            await DisposeQuietlyAsync(changes, activity).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>#1217: a plugin enumerator that fails to dispose ends the watch all the same.</summary>
+    private static async ValueTask DisposeQuietlyAsync(IAsyncEnumerator<BowireReachability> changes, Activity? activity)
+    {
+        try
+        {
+            await changes.DisposeAsync().ConfigureAwait(false);
+        }
+        // Plugin capability: third-party transports, failure surface unbounded.
+#pragma warning disable CA1031 // Do not catch general exception types
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
         }
     }
 

@@ -152,6 +152,15 @@ function bowireControlFieldCell(binding, index, field, kind, table) {
         attrs.value = String(binding[field] ?? 0);
         attrs.className = 'bowire-settings-input bowire-control-number';
         attrs.onChange = function (ev) { binding[field] = Number(ev.target.value); };
+    } else if (kind === 'list') {
+        // #1246: a list of texts, one after the other with a comma: "Daylight, Infrared".
+        attrs.type = 'text';
+        attrs.value = (binding[field] || []).join(', ');
+        attrs.className = 'bowire-settings-input bowire-control-text bowire-control-text-' + field;
+        attrs.onChange = function (ev) {
+            binding[field] = ev.target.value.split(',').map(function (v) { return v.trim(); }).filter(function (v) { return v; });
+            render();
+        };
     } else {
         attrs.type = 'text';
         attrs.value = binding[field] || '';
@@ -314,7 +323,7 @@ function bowireControlRenderElements() {
 function bowireControlRenderBindings() {
     var s = bowireControl;
     var inputs = bowireControlInputChoices().map(function (i) { return { value: i, label: i }; });
-    var head = el('tr', {}, ['binding', 'input', 'service', 'method', 'template', 'valuePath', 'min', 'max', 'neutral',
+    var head = el('tr', {}, ['binding', 'input', 'service', 'method', 'template', 'valuePath', 'choices', 'min', 'max', 'neutral',
         'deadZone', 'invert', 'deadMan', 'sent', 'refusal', 'remove']
         .map(function (k) { return el('th', {}, k === 'remove' ? '' : t('control.col.' + k)); }));
     var rows = s.bindings.map(function (b, i) {
@@ -329,6 +338,7 @@ function bowireControlRenderBindings() {
             bowireControlFieldCell(b, i, 'template', 'text'),
             bowireControlSuggestCell(b, i, 'valuePath', bowireControlPathChoices(b).map(function (c) { return c.path; }),
                 function (v) { bowireControlPickValuePath(b, v); }),
+            bowireControlFieldCell(b, i, 'choices', 'list'),
             bowireControlFieldCell(b, i, 'min', 'number'),
             bowireControlFieldCell(b, i, 'max', 'number'),
             bowireControlFieldCell(b, i, 'neutral', 'number'),

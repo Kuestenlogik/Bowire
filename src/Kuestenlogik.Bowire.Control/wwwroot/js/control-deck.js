@@ -23,7 +23,11 @@ function bowireControlSprings(element) {
 
 /** The inputs an element offers to bindings. */
 function bowireControlElementInputs(element) {
-    if (bowireControlIsInstrument(element.kind)) return [];
+    // #1246: an extension's element takes input when its registration says so.
+    if (bowireControlIsInstrument(element.kind)) {
+        var def = bowireControlExtensionKind(element.kind);
+        return def && def.takesInput ? [element.id] : [];
+    }
     if (typeof bowireControlIsDisplay === 'function' && bowireControlIsDisplay(element.kind)) return [];
     return bowireControlIsStick(element.kind) ? [element.id + '.x', element.id + '.y'] : [element.id];
 }
@@ -53,7 +57,8 @@ function bowireControlPadValue(rect, clientX, clientY) {
  */
 function bowireControlValueFor(binding, raw, kind, element) {
     if (kind === 'toggle' || kind === 'button') return raw ? binding.max : binding.min;
-    if (kind === 'stepper') return Math.max(binding.min, Math.min(binding.max, Math.round(raw)));
+    // #1246: an extension's element sends whole steps, as a stepper: with choices, the index of one.
+    if (kind === 'stepper' || bowireControlIsInstrument(kind)) return Math.max(binding.min, Math.min(binding.max, Math.round(raw)));
     if (kind === 'lever' && !(element && element.centered)) {
         return bowireControlScaleUnit(binding.invert ? 1 - raw : raw, binding.min, binding.max);
     }
@@ -62,8 +67,13 @@ function bowireControlValueFor(binding, raw, kind, element) {
     return bowireControlScale(v, binding.min, binding.max);
 }
 
-/** Send a raw value on every binding of an input; nothing without control. */
-function bowireControlInput(input, raw) {
+/**
+ * Send a raw value on every binding of an input; nothing without control.
+ * #1215: nothing to a service without a connection; #1217: a release
+ * (`release`) is sent all the same, so a button let go after
+ * its service went away is not left pressed at the target.
+ */
+function bowireControlInput(input, raw, release) {
     var s = bowireControl;
     if (!s.inControl || !s.operation) return;
     var element = bowireControlElementOf(input);
@@ -71,7 +81,7 @@ function bowireControlInput(input, raw) {
     for (var i = 0; i < s.bindings.length; i++) {
         var b = s.bindings[i];
         // #1215: nothing to a service without a connection.
-        if (b.input === input && !bowireControlServiceAvailable(b.service)) continue;
+        if (b.input === input && !release && !bowireControlServiceAvailable(b.service)) continue;
         if (b.input === input) s.operation.input(b.id, bowireControlValueFor(b, raw, element.kind, element));
     }
 }
@@ -100,7 +110,7 @@ function bowireControlLetGo(element) {
     var s = bowireControl;
     delete s.held[element.id];
     if (element.kind === 'button') {
-        bowireControlInput(element.id, false);
+        bowireControlInput(element.id, false, true);
         return;
     }
     if (!bowireControlSprings(element)) return;
@@ -275,6 +285,8 @@ function bowireControlStep(element, delta) {
     var range = bowireControlStepRange(element);
     var now = bowireControl.values[element.id];
     if (typeof now !== 'number') now = range.start;
+    // #1217: a greyed stepper sends nothing, so it does not move on screen either.
+    if (bowireControlElementUnavailable(element)) return now;
     var next = Math.max(range.min, Math.min(range.max, now + delta));
     bowireControl.values[element.id] = next;
     bowireControlInput(element.id, next);
@@ -307,11 +319,18 @@ function bowireControlRenderToggle(element) {
         type: 'button', className: 'bowire-control-toggle' + (on ? ' bowire-control-toggle-on' : ''),
         'aria-pressed': on ? 'true' : 'false',
         onClick: function () {
-            bowireControl.values[element.id] = !on;
-            bowireControlInput(element.id, !on);
+            bowireControlFlip(element);
             render();
         },
     }, element.label || element.id);
+}
+
+/** Flip a toggle and send its new state; #1217: a greyed toggle keeps its state. */
+function bowireControlFlip(element) {
+    if (bowireControlElementUnavailable(element)) return;
+    var on = !bowireControl.values[element.id];
+    bowireControl.values[element.id] = on;
+    bowireControlInput(element.id, on);
 }
 
 function bowireControlRenderButton(element) {
@@ -393,9 +412,19 @@ function bowireControlInstrumentContext(element, def) {
     // #1206 — designing: whether the panel is being set up, so an element
     // can take edits (a route's waypoints); changed: the element was edited,
     // draw the panel again.
+    // #1246 — an element that takes input: its bindings, whether the panel is in
+    // control, and input(raw), which sends as a stepper's step does.
+    var takes = !!def.takesInput && !element.preview;
     return { element: element, values: values, feeds: feeds, error: reading.error || '', ended: !!reading.ended, at: reading.at, preview: !!element.preview,
         designing: !!s.designing, changed: function () { render(); },
-        route: typeof bowireControlRouteContext === 'function' ? bowireControlRouteContext(element) : null };
+        route: typeof bowireControlRouteContext === 'function' ? bowireControlRouteContext(element) : null,
+        bindings: takes ? bowireControlBindingsOf(element) : [],
+        inControl: takes && !!s.inControl && !bowireControlElementUnavailable(element),
+        input: function (raw) {
+            if (!takes || bowireControlElementUnavailable(element)) return;
+            s.values[element.id] = raw;
+            bowireControlInput(element.id, raw);
+        } };
 }
 
 function bowireControlRenderInstrument(element) {
@@ -421,6 +450,9 @@ function bowireControlShowInstrument(element) {
 
 function bowireControlRenderElement(element) {
     var body;
+    // #1245: what shows a reading stays clear while the controls are dimmed out of control.
+    var reading = bowireControlIsInstrument(element.kind)
+        || (typeof bowireControlIsDisplay === 'function' && bowireControlIsDisplay(element.kind));
     if (bowireControlIsInstrument(element.kind)) body = bowireControlRenderInstrument(element);
     else if (typeof bowireControlIsDisplay === 'function' && bowireControlIsDisplay(element.kind)) body = bowireControlRenderDisplay(element);
     else if (bowireControlIsStick(element.kind)) body = bowireControlRenderPad(element);
@@ -434,13 +466,17 @@ function bowireControlRenderElement(element) {
         : el('span', { className: 'bowire-control-caption' }, element.label || element.id);
     // #1215: greyed with why when a service it needs has no connection.
     var gone = bowireControlElementUnavailable(element);
+    // #1223: while designing, outlined with why when the last check found a problem with it.
+    var problem = bowireControl.designing && typeof bowireControlCheckProblem === 'function' ? bowireControlCheckProblem(element.id) : null;
     return el('div', {
         className: 'bowire-control-element bowire-control-element-' + element.kind.replace(/\./g, '-')
             + (element.orientation === 'vertical' ? ' bowire-control-element-vertical' : '')
-            + (gone ? ' bowire-control-unavailable' : ''),
+            + (reading ? ' bowire-control-reading' : '')
+            + (gone ? ' bowire-control-unavailable' : '')
+            + (problem ? ' bowire-control-check-problem' : ''),
         'data-element': element.id,
         'aria-disabled': gone ? 'true' : undefined,
-        title: gone ? t('control.reach.noConnection', { service: gone }) : undefined,
+        title: problem || (gone ? t('control.reach.noConnection', { service: gone }) : undefined),
     }, [body, caption]);
 }
 

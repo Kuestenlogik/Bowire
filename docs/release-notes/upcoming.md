@@ -1,7 +1,7 @@
 ---
 # The release's `#` heading: a sentence about this delivery, not the version.
 title: <what this delivery is about — under 60 chars; v1.6.1 style>
-version: 2.18.0
+version: 2.19.0
 ---
 
 <One-sentence summary of what the release is about. Sets the frame

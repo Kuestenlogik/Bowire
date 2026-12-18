@@ -180,7 +180,16 @@ async function probeStream(baseUrl, service, method, serverUrl) {
       body: JSON.stringify(callBody(service, method, serverUrl)),
       signal: ctrl.signal,
     });
-    return { httpStatus: res.status };
+    if (res.status < 400) return { httpStatus: res.status };
+    // bowire.invoke.v1 answers a stream the target refused with that refusal
+    // (reason UPSTREAM_ERROR). Called with an empty payload, a handler that
+    // rejects a missing argument behaves correctly, as for unary calls; only
+    // "not there" (an HTTP 404/405/5xx from the target) is a defect.
+    let error = null;
+    try { error = JSON.parse(await res.text()); } catch { /* not json */ }
+    const upstream = error?.details?.some(d => d?.reason === 'UPSTREAM_ERROR') ?? false;
+    const notServed = /\b(40[45]|5\d\d)\b/.test(String(error?.message ?? ''));
+    return { httpStatus: res.status, refusedByTarget: upstream && !notServed, message: error?.message };
   } catch (err) {
     // Abort is the expected end of a healthy stream probe.
     if (err?.name === 'AbortError') return { httpStatus: 200, aborted: true };
@@ -282,8 +291,8 @@ async function smokeOne(sample) {
         try {
           if (streaming) {
             const r = await probeStream(baseUrl, s.name, m.name, s.__serverUrl);
-            if (r.httpStatus >= 400) {
-              failures.push(`${sample.name}: stream ${s.name}/${m.name} → HTTP ${r.httpStatus}`);
+            if (r.httpStatus >= 400 && !r.refusedByTarget) {
+              failures.push(`${sample.name}: stream ${s.name}/${m.name} → HTTP ${r.httpStatus}${r.message ? ` — ${r.message}` : ''}`);
             }
           } else {
             const r = await invokeUnary(baseUrl, s.name, m.name, s.__serverUrl);

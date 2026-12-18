@@ -389,7 +389,7 @@ internal sealed class GrpcDescriptorSetSource(
             foreach (var svc in fd.Service)
             {
                 var fullName = string.IsNullOrEmpty(fd.Package) ? svc.Name : $"{fd.Package}.{svc.Name}";
-                if (!_showInternalServices && GrpcReflectionClient.InternalServices.Contains(fullName))
+                if (!_showInternalServices && GrpcReflectionClient.IsInternalService(fullName))
                     continue;
 
                 var info = GrpcReflectionClient.BuildServiceInfo(fullName, all);

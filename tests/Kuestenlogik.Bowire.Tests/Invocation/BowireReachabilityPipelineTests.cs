@@ -63,6 +63,62 @@ public sealed class BowireReachabilityPipelineTests
         }
     }
 
+    /// <summary>A watch that fails where an async iterator never does: creating or disposing its enumerator.</summary>
+    private sealed class BrokenWatchProtocol(string id, bool onCreate) : PlainProtocol(id), IBowireReachability
+    {
+        public Task<BowireReachability> GetReachabilityAsync(string serverUrl, IReadOnlyList<string> services, CancellationToken ct)
+            => Task.FromResult(BowireReachability.Unknown(services));
+
+        public IAsyncEnumerable<BowireReachability> WatchReachabilityAsync(string serverUrl, IReadOnlyList<string> services, CancellationToken ct)
+            => new Broken(onCreate);
+
+        private sealed class Broken(bool onCreate) : IAsyncEnumerable<BowireReachability>, IAsyncEnumerator<BowireReachability>
+        {
+            private bool _done;
+            public BowireReachability Current { get; } = new(BowireReachabilityState.Reachable, "", []);
+
+            public IAsyncEnumerator<BowireReachability> GetAsyncEnumerator(CancellationToken ct = default)
+                => onCreate ? throw new InvalidOperationException("the session is gone") : this;
+
+            public ValueTask<bool> MoveNextAsync()
+            {
+                var first = !_done;
+                _done = true;
+                return ValueTask.FromResult(first);
+            }
+
+            public ValueTask DisposeAsync() => throw new InvalidOperationException("dispose failed");
+        }
+    }
+
+    // #1217: a plugin's watch that throws on creating or disposing its
+    // enumerator ends as unknown or quietly; no fault escapes to a caller
+    // that runs the watch fire-and-forget.
+    [Fact]
+    public async Task WatchReachability_ThePluginThrowsCreatingTheEnumerator_YieldsUnknownWithTheReason()
+    {
+        var pipeline = Pipeline(null, new BrokenWatchProtocol("broken", onCreate: true));
+
+        var seen = new List<BowireReachability>();
+        await foreach (var r in pipeline.WatchReachabilityAsync("http://twin", "broken", ["HidJoystick"], TestContext.Current.CancellationToken))
+            seen.Add(r);
+
+        var only = Assert.Single(seen);
+        Assert.Equal((BowireReachabilityState.Unknown, "the session is gone"), (only.Target, only.Reason));
+    }
+
+    [Fact]
+    public async Task WatchReachability_ThePluginThrowsDisposingTheEnumerator_EndsQuietly()
+    {
+        var pipeline = Pipeline(null, new BrokenWatchProtocol("broken", onCreate: false));
+
+        var seen = new List<BowireReachability>();
+        await foreach (var r in pipeline.WatchReachabilityAsync("http://twin", "broken", ["HidJoystick"], TestContext.Current.CancellationToken))
+            seen.Add(r);
+
+        Assert.Equal(BowireReachabilityState.Reachable, Assert.Single(seen).Target);
+    }
+
     private static BowireInvocationPipeline Pipeline(BowireTargetPolicy? policy, IBowireProtocol protocol)
     {
         var registry = new BowireProtocolRegistry();

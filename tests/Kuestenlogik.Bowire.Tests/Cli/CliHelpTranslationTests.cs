@@ -18,6 +18,7 @@ public sealed partial class CliHelpTranslationTests
     private static readonly string[] s_sources =
     [
         "src/Kuestenlogik.Bowire.Tool",
+        "src/Kuestenlogik.Bowire.Control/Cli",
         "src/Kuestenlogik.Bowire.Monitoring/Cli",
         "src/Kuestenlogik.Bowire.Oast/Cli",
         "src/Kuestenlogik.Bowire.Security.Scanner/Cli",

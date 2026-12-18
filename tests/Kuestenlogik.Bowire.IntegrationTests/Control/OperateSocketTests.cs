@@ -162,7 +162,9 @@ public sealed class OperateSocketTests
         public ValueTask DisposeAsync() => app.DisposeAsync();
     }
 
-    private static async Task<Host> StartAsync(IBowireProtocol plugin, params IBowireProtocol[] others)
+    private static Task<Host> StartAsync(IBowireProtocol plugin, params IBowireProtocol[] others) => StartAsync(null, plugin, others);
+
+    private static async Task<Host> StartAsync(Kuestenlogik.Bowire.Auth.BowireAuditLog? audit, IBowireProtocol plugin, params IBowireProtocol[] others)
     {
         _ = typeof(BowireControlServiceContribution).Assembly;
         var time = new FakeTimeProvider();
@@ -171,6 +173,7 @@ public sealed class OperateSocketTests
         builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, 0));
         builder.Services.AddBowire();
         builder.Services.AddSingleton<TimeProvider>(time);
+        if (audit is not null) builder.Services.AddSingleton(audit);
         var app = builder.Build();
         app.MapBowire("/bowire");
         var registry = new BowireProtocolRegistry();
@@ -493,22 +496,76 @@ public sealed class OperateSocketTests
     }
 
     [Fact]
-    public async Task Operate_ASecondSessionOnTheSameTarget_IsRefusedAsBusy_AndTheFirstKeepsDriving()
+    public async Task Operate_ASecondSessionOnTheSameTarget_OpensToWatch_ItsTakeIsRefused_AndTheFirstKeepsDriving()
     {
         var recorder = new Recorder();
         await using var host = await StartAsync(new RecordingPlugin(recorder));
         using var first = await Flying(host, 0.5);
 
+        // #1211: opening claims nothing; the take is what another session's control refuses.
         using var second = await Connect(host);
         await Send(second, Open);
-        var (status, _) = await Next(second);
-        var (_, close) = await Next(second);
+        await Until(second, "opened");
+        await Send(second, """{"take":{}}""");
+        var refused = await Until(second, "takeRefused");
 
-        Assert.Equal(4009, close);
-        Assert.Contains("CONTROL_TARGET_BUSY", status!.Value.GetRawText(), StringComparison.Ordinal);
+        Assert.Contains("Another session", refused.GetProperty("reason").GetString(), StringComparison.Ordinal);
         await Send(first, """{"input":{"bindingId":"lift","value":0.25}}""");
         await Until(first, "sent");
         Assert.Equal([0.5, 0.25], recorder.Values());
+    }
+
+    // #1211: on a single-user install the caller administers it, so a takeover is allowed.
+    [Fact]
+    public async Task Operate_ATakeover_NeutralisesTheHolder_WhoLandsInWatch_AndTheNewSessionDrives()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+        using var first = await Flying(host, 0.5);
+        using var second = await Connect(host);
+        await Send(second, Open);
+        await Until(second, "opened");
+
+        await Send(second, """{"take":{"takeOver":true}}""");
+
+        var neutralised = await Until(first, "neutralised");
+        Assert.Equal("taken_over", neutralised.GetProperty("cause").GetString());
+        Assert.False(string.IsNullOrEmpty(neutralised.GetProperty("by").GetString()));
+        await Until(second, "taken");
+        await Send(second, """{"input":{"bindingId":"lift","value":0.25}}""");
+        await Until(second, "sent");
+        Assert.Equal([0.5, 0, 0.25], recorder.Values());
+    }
+
+    // #1211: where the host keeps an audit log, taking control and its end are recorded, with the cockpit.
+    [Fact]
+    public async Task Operate_TakeAndClose_GoToTheHostsAuditLog()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "bowire-audit-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var audit = new Kuestenlogik.Bowire.Auth.BowireAuditLog(dir);
+            var recorder = new Recorder();
+            await using (var host = await StartAsync(audit, new RecordingPlugin(recorder)))
+            {
+                using var socket = await Connect(host);
+                await Send(socket, Open.Replace("\"bindings\"", "\"cockpit\":\"Drone\",\"bindings\"", StringComparison.Ordinal));
+                await Until(socket, "opened");
+                await Send(socket, """{"take":{}}""");
+                await Until(socket, "taken");
+                await Send(socket, """{"close":{}}""");
+                await Until(socket, "done");
+            }
+
+            var lines = (await File.ReadAllLinesAsync(audit.File, TestContext.Current.CancellationToken)).Select(l => JsonDocument.Parse(l).RootElement).ToList();
+            Assert.Equal(["control.take", "control.release"], lines.Select(l => l.GetProperty("action").GetString()));
+            Assert.All(lines, l => Assert.Contains("Drone", l.GetProperty("detail").GetString(), StringComparison.Ordinal));
+            Assert.Contains("close", lines[1].GetProperty("detail").GetString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        }
     }
 
     [Fact]

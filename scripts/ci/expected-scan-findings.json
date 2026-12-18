@@ -12,15 +12,15 @@
     "Changing this file is the interesting moment. Adding an entry should mean a",
     "new probe started firing; removing one should mean the sample was fixed. If",
     "you find yourself editing it to make a red build green without knowing which",
-    "of the two happened, that is the bug."
+    "of the two happened, that is the bug.",
+    "",
+    "BWR-BUILTIN-TLS-001 left the list with #1147, neither a regression nor a fix",
+    "of the sample: plaintext on loopback never crosses a network, so the probe",
+    "now reports it at info, below this scan's --severity medium. Off loopback it",
+    "is still high, which the scanner's own tests hold."
   ],
   "target": "http://localhost:5181",
   "expected": [
-    {
-      "ruleId": "BWR-BUILTIN-TLS-001",
-      "level": "error",
-      "why": "The sample binds plain http:// on localhost (samples/…/Program.cs: UseUrls). True of any dev server and not a property of Bowire — but if it ever STOPS firing, the built-in TLS check has regressed."
-    },
     {
       "ruleId": "BWR-OWASP-API4-RATELIMIT",
       "level": "warning",

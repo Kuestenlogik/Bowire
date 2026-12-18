@@ -8,11 +8,11 @@
 
 /**
  * Open an operation. handlers: onOpened(opened), onSent({bindingId, sequence}),
- * onRejected({bindingId, code, reason, message}), onNeutralised(cause),
+ * onRejected({bindingId, code, reason, message}), onNeutralised(cause, by),
  * onRoute({element, state, active, distanceM, reason}) (#1207), onTaken(),
- * onTakeRefused({reason}), onReachability({target, reason, services}) (#1215), onDone(),
- * onError(BowireCallError), onLost(). opts: { protocol }.
- * Returns { input(bindingId, value), take(), release(), fly(route), pause(),
+ * onTakeRefused({reason, held}), onReachability({target, reason, services}) (#1215), onDone(),
+ * onError(BowireCallError), onLost(). opts: { protocol, cockpit }.
+ * Returns { input(bindingId, value), take({ takeOver }), release(), fly(route), pause(),
  * resume(), abort(mission), close() }. abort's mission ({element, mission})
  * names a mission the device flies on its own (#1214); without it, abort stops
  * the route the operation flies.
@@ -24,6 +24,8 @@ function bowireOpenOperate(serverUrl, bindings, handlers, opts) {
     var socket = new WebSocket(scheme + location.host + config.prefix + '/api/v1/control/operate');
     var open = { serverUrl: serverUrl, bindings: bindings };
     if (opts.protocol) open.protocol = opts.protocol;
+    // #1211: the cockpit flown, for the audit log.
+    if (opts.cockpit) open.cockpit = opts.cockpit;
     var queue = [{ open: open }];
     var isOpen = false;
     var ended = false;
@@ -98,13 +100,13 @@ function bowireOpenOperate(serverUrl, bindings, handlers, opts) {
             if (handlers.onRejected) handlers.onRejected({ bindingId: r.bindingId, code: r.code, reason: r.reason || r.code, message: r.message || '' });
         } else if (obj.neutralised) {
             forget();
-            if (handlers.onNeutralised) handlers.onNeutralised(obj.neutralised.cause);
+            if (handlers.onNeutralised) handlers.onNeutralised(obj.neutralised.cause, obj.neutralised.by || '');
         } else if (obj.route) {
             if (handlers.onRoute) handlers.onRoute(obj.route);
         } else if (obj.taken) {
             if (handlers.onTaken) handlers.onTaken();
         } else if (obj.takeRefused) {
-            if (handlers.onTakeRefused) handlers.onTakeRefused({ reason: obj.takeRefused.reason || '' });
+            if (handlers.onTakeRefused) handlers.onTakeRefused({ reason: obj.takeRefused.reason || '', held: !!obj.takeRefused.held });
         } else if (obj.reachability) {
             if (handlers.onReachability) handlers.onReachability(obj.reachability);
         } else if (obj.done) {
@@ -139,7 +141,8 @@ function bowireOpenOperate(serverUrl, bindings, handlers, opts) {
                 }, intervalMs);
             }
         },
-        take: function () { post({ take: {} }); },
+        // #1211: { takeOver: true } takes the target from the sessions holding it (administrators only).
+        take: function (o) { post({ take: o && o.takeOver ? { takeOver: true } : {} }); },
         // A release neutralises the dead-man bindings only: what another binding
         // still holds back is sent first, or the target would never get it.
         release: function () {

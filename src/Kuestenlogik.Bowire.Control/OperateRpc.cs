@@ -27,6 +27,8 @@ internal static class OperateRpc
         OperateSessions sessions,
         ControlOptions options,
         TimeProvider time,
+        OperateOwner owner,
+        Kuestenlogik.Bowire.Auth.BowireAuditLog? auditLog,
         CancellationToken ct)
     {
         var messages = input.GetAsyncEnumerator(ct);
@@ -46,35 +48,38 @@ internal static class OperateRpc
             var outbox = Channel.CreateUnbounded<OperateServerMessage>(new UnboundedChannelOptions { SingleReader = true });
             var writer = Pump(outbox.Reader, write);
 
+            // #1211: whose session, and its lines in the host's audit log.
+            string[] bound = [.. open.Bindings.Select(b => b.Service).Where(s => s.Length > 0).Distinct(StringComparer.Ordinal)];
+            var audit = new OperateAudit(auditLog, owner, serverUrl, bound, open.Cockpit);
             var session = new OperateSession(
                 [.. open.Bindings.Select(ControlRpc.FromMessage)], serverUrl,
                 async (service, method, token) => new OpenedChannel(await pipeline.OpenChannelAsync(
                     new BowireInvocation(serverUrl, protocol, service, method, [], null), token).ConfigureAwait(false)),
-                options, time, m => outbox.Writer.TryWrite(m));
+                options, time, m => outbox.Writer.TryWrite(m), sessions, owner, audit.Record);
             // #1208/#1214: a mission's calls, through the pipeline as an invoke goes.
             Task Invoke(string service, string method, string json, CancellationToken token) => pipeline.InvokeAsync(
                 new BowireInvocation(serverUrl, protocol, service, method, [string.IsNullOrWhiteSpace(json) ? "{}" : json], null), token);
             // #1215: whether the target and the bound services are there, for take and the panel's warning.
-            string[] services = [.. open.Bindings.Select(b => b.Service).Where(s => s.Length > 0).Distinct(StringComparer.Ordinal)];
+            var services = bound;
             using var following = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            var claimed = false;
+            var joined = false;
             var finished = false;
             try
             {
                 session.Validate();
                 if (sessions.Stopping)
                     throw ControlStatus.Error(Code.Unavailable, "CONTROL_SHUTTING_DOWN", "Bowire is stopping; no operation starts now.");
-                if (sessions.TryClaim(session) is { } busy)
-                {
-                    throw ControlStatus.Error(Code.FailedPrecondition, "CONTROL_TARGET_BUSY",
-                        "Another control panel is driving this target. Close it first.",
-                        ("target", busy.Replace('\u001f', ' ')));
-                }
-                claimed = true;
+                // #1211: opening claims nothing; the targets are claimed with control, at take.
+                sessions.Join(session);
+                joined = true;
                 await session.OpenAsync(ct).ConfigureAwait(false);
                 outbox.Writer.TryWrite(new OperateServerMessage
                 {
-                    Opened = new OperateOpened { DeadManMs = options.DeadManMs, HeartbeatMs = options.HeartbeatMs, SendIntervalMs = options.SendIntervalMs },
+                    Opened = new OperateOpened
+                    {
+                        DeadManMs = options.DeadManMs, HeartbeatMs = options.HeartbeatMs, SendIntervalMs = options.SendIntervalMs,
+                        SessionId = session.Id,
+                    },
                 });
                 _ = session.FollowReachabilityAsync(
                     pipeline.WatchReachabilityAsync(serverUrl, protocol, services, following.Token), following.Token);
@@ -95,7 +100,8 @@ internal static class OperateRpc
                                 session.Heartbeat();
                                 break;
                             case OperateClientMessage.KindOneofCase.Take:
-                                _ = session.TakeAsync(token => pipeline.GetReachabilityAsync(serverUrl, protocol, services, following.Token));
+                                _ = session.TakeAsync(() => pipeline.GetReachabilityAsync(serverUrl, protocol, services, following.Token),
+                                    message.Take.TakeOver);
                                 break;
                             case OperateClientMessage.KindOneofCase.Release:
                                 _ = session.ReleaseAsync();
@@ -142,7 +148,7 @@ internal static class OperateRpc
                 finally
                 {
                     // Whatever closing did, the targets are free and the writer ends.
-                    if (claimed) sessions.Release(session);
+                    if (joined) sessions.Leave(session);
                     // Done only for a session that ended as asked; a failure ends with its status instead.
                     if (finished) outbox.Writer.TryWrite(new OperateServerMessage { Done = new OperateDone() });
                     outbox.Writer.TryComplete();
@@ -171,7 +177,7 @@ internal static class OperateRpc
     }
 
     /// <summary>The messages a streaming call reports; a frame that carries an error instead is skipped.</summary>
-    private static async IAsyncEnumerable<string> Messages(BowireInvocationPipeline pipeline, BowireInvocation call,
+    internal static async IAsyncEnumerable<string> Messages(BowireInvocationPipeline pipeline, BowireInvocation call,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     {
         await foreach (var frame in pipeline.StreamAsync(call, null, ct).ConfigureAwait(false))
@@ -198,7 +204,7 @@ internal static class OperateRpc
     }
 
     /// <summary>A pipeline-opened channel; disposing it releases the pipeline's deadline too.</summary>
-    private sealed class OpenedChannel(BowireOpenedChannel opened) : IBowireChannel
+    internal sealed class OpenedChannel(BowireOpenedChannel opened) : IBowireChannel
     {
         public string Id => opened.Channel.Id;
         public bool IsClientStreaming => opened.Channel.IsClientStreaming;

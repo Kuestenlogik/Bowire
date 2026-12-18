@@ -44,6 +44,7 @@
     <ProjectReference Include="..\Kuestenlogik.Bowire.Control\Kuestenlogik.Bowire.Control.csproj" />
     <!-- #1194 — flight instruments for the control panel, an extension of their own. -->
     <ProjectReference Include="..\Kuestenlogik.Bowire.Control.Instruments\Kuestenlogik.Bowire.Control.Instruments.csproj" />
+    <ProjectReference Include="..\Kuestenlogik.Bowire.Control.Video\Kuestenlogik.Bowire.Control.Video.csproj" />
     <ProjectReference Include="..\Kuestenlogik.Bowire.Recordings\Kuestenlogik.Bowire.Recordings.csproj" />
     <!-- #311 — Mocks rail descriptor + mocks.js fragment ship inside
          Kuestenlogik.Bowire.Mock (see below). The provisional

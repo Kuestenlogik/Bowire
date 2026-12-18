@@ -79,6 +79,34 @@ test('the first message opens the operation with the bindings, on the operation 
     assert.deepEqual(socket.sent[0], { open: { serverUrl: 'http://twin', bindings, protocol: 'onboardapi' } });
 });
 
+// #1211: the audit names the cockpit an operation flies.
+test('the open names the cockpit when the panel gives one', () => {
+    const r = rig();
+    r.api.open('http://twin', bindings, {}, { protocol: 'onboardapi', cockpit: 'Drone, gimbal and zoom' });
+    r.sockets[0].serverOpen();
+    assert.equal(r.sockets[0].sent[0].open.cockpit, 'Drone, gimbal and zoom');
+});
+
+// #1211: an administrator's take over, and who took a session over.
+test('take can ask to take over, and a neutral names who took over', () => {
+    const r = rig();
+    const seen = [];
+    const { operation, socket } = opened(r, { onNeutralised: (cause, by) => seen.push([cause, by]) });
+    operation.take({ takeOver: true });
+    socket.serverSays({ neutralised: { cause: 'taken_over', by: 'Alice' } });
+    assert.deepEqual(socket.sent.find(m => m.take), { take: { takeOver: true } });
+    assert.deepEqual(seen, [['taken_over', 'Alice']]);
+});
+
+test('a refusal says whether another session holds the target (#1211)', () => {
+    const r = rig();
+    const seen = [];
+    const { socket } = opened(r, { onTakeRefused: (m) => seen.push(m) });
+    socket.serverSays({ takeRefused: { reason: 'held', held: true } });
+    socket.serverSays({ takeRefused: { reason: 'gone' } });
+    assert.deepEqual(seen, [{ reason: 'held', held: true }, { reason: 'gone', held: false }]);
+});
+
 test('heartbeats run at the heartbeat the server named', () => {
     const r = rig();
     const { socket } = opened(r);
