@@ -194,7 +194,7 @@ internal static class OperateRpc
             {
                 await write(message).ConfigureAwait(false);
             }
-#pragma warning disable CA1031 // Do not catch general exception types — the client is gone; the rest of the outbox has nobody to reach.
+#pragma warning disable CA1031 // Do not catch general exception types — the client is gone; the rest of the outbox has nobody to reach. See docs/architecture/control-panel.md#operating.
             catch (Exception)
 #pragma warning restore CA1031
             {

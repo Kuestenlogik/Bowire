@@ -529,7 +529,7 @@ internal sealed class OperateSession : IAsyncDisposable
             {
                 await channel.CloseAsync(CancellationToken.None).ConfigureAwait(false);
             }
-#pragma warning disable CA1031 // Do not catch general exception types — a plugin transport that is already gone must not keep the other channels open.
+#pragma warning disable CA1031 // Do not catch general exception types — a plugin transport that is already gone must not keep the other channels open. See docs/architecture/control-panel.md#the-dead-man.
             catch (Exception)
 #pragma warning restore CA1031
             {
@@ -538,7 +538,7 @@ internal sealed class OperateSession : IAsyncDisposable
             {
                 await channel.DisposeAsync().ConfigureAwait(false);
             }
-#pragma warning disable CA1031 // Do not catch general exception types — one transport failing to dispose must not keep the others open, nor the session's targets claimed.
+#pragma warning disable CA1031 // Do not catch general exception types — one transport failing to dispose must not keep the others open, nor the session's targets claimed. See docs/architecture/control-panel.md#one-operator-per-target.
             catch (Exception)
 #pragma warning restore CA1031
             {
@@ -622,7 +622,7 @@ internal sealed class OperateSession : IAsyncDisposable
             Reject(binding.Id, BowireInvocationFailure.InvalidInput, ex.Message);
             return false;
         }
-#pragma warning disable CA1031 // Do not catch general exception types — a failed transport is reported on the binding; the dead man must still reach the others.
+#pragma warning disable CA1031 // Do not catch general exception types — a failed transport is reported on the binding; the dead man must still reach the others. See docs/architecture/control-panel.md#the-dead-man.
         catch (Exception ex)
 #pragma warning restore CA1031
         {
