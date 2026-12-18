@@ -160,11 +160,42 @@ public static class BowireUserContext
     /// with no scope of its own gets — and is a start-up move. It does not
     /// disturb a scope already open elsewhere.
     /// </para>
+    /// <para>
+    /// #1181 — a store assigned here is the host's choice and
+    /// <see cref="Projects.BowireStorageRoot.Apply"/> (which <c>AddBowire()</c>
+    /// calls) leaves it alone: a host or test that sets its own store before
+    /// building the Bowire host keeps it.
+    /// </para>
     /// </remarks>
     public static IBowireUserStore Current
     {
         get => s_scoped.Value ?? _default;
-        set => _default = value ?? throw new ArgumentNullException(nameof(value));
+        set
+        {
+            _default = value ?? throw new ArgumentNullException(nameof(value));
+            IsExplicit = true;
+        }
+    }
+
+    /// <summary>
+    /// #1181 — whether the host's store was assigned through
+    /// <see cref="Current"/> rather than resolved by
+    /// <see cref="Projects.BowireStorageRoot.Apply"/>.
+    /// </summary>
+    public static bool IsExplicit { get; private set; }
+
+    /// <summary>Tests only: <paramref name="store"/> as the host's store, as if no one had chosen one.</summary>
+    internal static void ResetForTests(IBowireUserStore store)
+    {
+        SetResolved(store);
+        IsExplicit = false;
+    }
+
+    /// <summary>The store <see cref="Projects.BowireStorageRoot.Apply"/> resolved; not an explicit choice.</summary>
+    internal static void SetResolved(IBowireUserStore store)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        _default = store;
     }
 
     /// <summary>
