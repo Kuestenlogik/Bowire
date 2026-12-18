@@ -33,11 +33,14 @@ function bowireControlProtocolOf(url) {
 /**
  * A value out of a message by a dotted path; undefined when it is not there.
  * A list entry is picked by position, [0], or by a field of it, [AxisId=Yaw],
- * since a report need not keep its entries in one order.
+ * since a report need not keep its entries in one order. A dot inside a pick
+ * belongs to its value: [Name=WhepUri.Daylight].
+ * #1245 — a pick's value may name another value of the element in braces,
+ * [Name=WhepUri.{channel}]: `values` fills it; one not known yet matches any text.
  */
-function bowireControlReadPath(obj, path) {
+function bowireControlReadPath(obj, path, values) {
     var current = obj;
-    var parts = String(path || '').split('.');
+    var parts = bowireControlPathParts(path);
     for (var i = 0; i < parts.length; i++) {
         var m = /^([^[\]]*)((?:\[[^\]]+\])*)$/.exec(parts[i]);
         if (!m) return undefined;
@@ -48,20 +51,64 @@ function bowireControlReadPath(obj, path) {
         var picks = m[2] ? m[2].slice(1, -1).split('][') : [];
         for (var j = 0; j < picks.length; j++) {
             if (!Array.isArray(current)) return undefined;
-            current = bowireControlPickEntry(current, picks[j]);
+            current = bowireControlPickEntry(current, picks[j], values);
             if (current === undefined) return undefined;
         }
     }
     return current;
 }
 
-function bowireControlPickEntry(list, pick) {
+/** #1245 — a path's parts: split at its dots, but not at a dot inside a pick. */
+function bowireControlPathParts(path) {
+    var text = String(path || '');
+    var parts = [];
+    var current = '';
+    var depth = 0;
+    for (var i = 0; i < text.length; i++) {
+        var c = text.charAt(i);
+        if (c === '[') depth++;
+        else if (c === ']') depth = Math.max(0, depth - 1);
+        if (c === '.' && depth === 0) { parts.push(current); current = ''; } else current += c;
+    }
+    parts.push(current);
+    return parts;
+}
+
+/** #1245 — the names of the values a path's placeholders refer to. */
+function bowireControlPlaceholders(path) {
+    var names = [];
+    String(path || '').replace(/\{([A-Za-z0-9_-]+)\}/g, function (all, name) {
+        if (names.indexOf(name) < 0) names.push(name);
+        return all;
+    });
+    return names;
+}
+
+function bowireControlPickEntry(list, pick, values) {
     if (/^\d+$/.test(pick)) return Number(pick) < list.length ? list[Number(pick)] : undefined;
     var eq = pick.indexOf('=');
     if (eq <= 0) return undefined;
     var field = pick.slice(0, eq);
-    var wanted = pick.slice(eq + 1);
-    return list.find(function (entry) { return String(bowireControlReadPath(entry, field)) === wanted; });
+    var wanted = bowireControlWanted(pick.slice(eq + 1), values);
+    return list.find(function (entry) { return wanted(String(bowireControlReadPath(entry, field, values))); });
+}
+
+/** #1245 — what a pick's value accepts: the text itself, or with its placeholders filled; an unknown one matches anything. */
+function bowireControlWanted(wanted, values) {
+    if (wanted.indexOf('{') < 0) return function (text) { return text === wanted; };
+    var escape = function (part) { return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    var pattern = '';
+    var last = 0;
+    var re = /\{([A-Za-z0-9_-]+)\}/g;
+    var m;
+    while ((m = re.exec(wanted))) {
+        pattern += escape(wanted.slice(last, m.index));
+        var known = values ? values[m[1]] : undefined;
+        pattern += known === undefined || known === null ? '[\\s\\S]*' : escape(String(known));
+        last = re.lastIndex;
+    }
+    var rx = new RegExp('^' + pattern + escape(wanted.slice(last)) + '$');
+    return function (text) { return rx.test(text); };
 }
 
 /** Whether a message is one a feed reads: its filter 'KeyId=Drone_1', or every message without one. */
@@ -129,32 +176,57 @@ function bowireControlReading(feed, frame) {
             try { message = JSON.parse(data); } catch (e) { message = null; }
         }
         if (!bowireControlMatches(feed, message)) return;
-        var sample = bowireControlSample(feed, message, frame.receivedAt);
-        if (!sample) {
-            s.readings[feed.element] = Object.assign({}, s.readings[feed.element], { missing: true });
-        } else {
-            // #1200 — a replayed or out-of-order message never moves an instrument back.
-            s.sampleAt = s.sampleAt || {};
-            if (sample.at < s.sampleAt[feed.id]) return;
-            s.sampleAt[feed.id] = sample.at;
-            s.derived = s.derived || {};
-            var out = bowireControlDerive(feed.derive || '', s.derived[feed.id] || null, sample);
-            s.derived[feed.id] = out.state;
-            var prior = s.readings[feed.element] || {};
-            var next = { value: prior.value, values: Object.assign({}, prior.values), at: sample.at };
-            // #1227: first is the value becoming known. A derived value may stay
-            // unknown for long (no course while hovering); counting each of
-            // those messages as the first redrew the workbench on every one.
-            var had = feed.value ? prior.values !== undefined && prior.values[feed.value] !== undefined : prior.value !== undefined;
-            var first = !had && out.value !== undefined;
-            if (feed.value) next.values[feed.value] = out.value;
-            else next.value = out.value;
-            s.readings[feed.element] = next;
-            // #1209 — preparing, the checklist counts the feeds that deliver: their first value redraws it.
-            if (first && typeof bowireControlStage === 'function' && bowireControlStage() === 'prepare') render();
+        // #1245 — a path that names another value of the element is read again when that value changes.
+        if (bowireControlPlaceholders(feed.valuePath).length) {
+            s.placeheld = s.placeheld || {};
+            s.placeheld[feed.id] = { message: message, receivedAt: frame.receivedAt };
         }
+        if (!bowireControlTakeSample(feed, message, frame.receivedAt)) return;
     }
     bowireControlShowReading(feed.element);
+}
+
+/**
+ * Fold one message into the reading of a feed's element; false when it is
+ * older than the last one the feed used and so changes nothing.
+ */
+function bowireControlTakeSample(feed, message, receivedAt) {
+    var s = bowireControl;
+    var known = (s.readings[feed.element] || {}).values;
+    var sample = bowireControlSample(feed, message, receivedAt, known);
+    if (!sample) {
+        s.readings[feed.element] = Object.assign({}, s.readings[feed.element], { missing: true });
+        return true;
+    }
+    // #1200 — a replayed or out-of-order message never moves an instrument back.
+    s.sampleAt = s.sampleAt || {};
+    if (sample.at < s.sampleAt[feed.id]) return false;
+    s.sampleAt[feed.id] = sample.at;
+    s.derived = s.derived || {};
+    var out = bowireControlDerive(feed.derive || '', s.derived[feed.id] || null, sample);
+    s.derived[feed.id] = out.state;
+    var prior = s.readings[feed.element] || {};
+    var next = { value: prior.value, values: Object.assign({}, prior.values), at: sample.at };
+    // #1227: first is the value becoming known. A derived value may stay
+    // unknown for long (no course while hovering); counting each of
+    // those messages as the first redrew the workbench on every one.
+    var had = feed.value ? prior.values !== undefined && prior.values[feed.value] !== undefined : prior.value !== undefined;
+    var first = !had && out.value !== undefined;
+    var changed = feed.value && (!prior.values || prior.values[feed.value] !== out.value);
+    if (feed.value) next.values[feed.value] = out.value;
+    else next.value = out.value;
+    s.readings[feed.element] = next;
+    // #1245 — the element's other feeds whose path names this value read their last message again.
+    if (changed && s.placeheld) {
+        s.feeds.forEach(function (other) {
+            var held = s.placeheld[other.id];
+            if (other === feed || other.element !== feed.element || !held) return;
+            if (bowireControlPlaceholders(other.valuePath).indexOf(feed.value) >= 0) bowireControlTakeSample(other, held.message, held.receivedAt);
+        });
+    }
+    // #1209 — preparing, the checklist counts the feeds that deliver: their first value redraws it.
+    if (first && typeof bowireControlStage === 'function' && bowireControlStage() === 'prepare') render();
+    return true;
 }
 
 /**
@@ -178,9 +250,10 @@ function bowireControlTakenAt(value) {
  * What a feed reads out of a message: its value, or for a ground speed or a
  * course the latitude and the longitude; null when the message lacks it.
  * Its time is when the message says it was taken, where the feed names a
- * time path, else when the host received it.
+ * time path, else when the host received it. #1245: `values`, the element's
+ * values so far, fill the placeholders of the value path.
  */
-function bowireControlSample(feed, message, receivedAt) {
+function bowireControlSample(feed, message, receivedAt, values) {
     var parsed = feed.timePath ? bowireControlTakenAt(bowireControlReadPath(message, feed.timePath)) : NaN;
     if (isNaN(parsed)) parsed = receivedAt ? Date.parse(receivedAt) : NaN;
     var at = isNaN(parsed) ? Date.now() : parsed;
@@ -189,7 +262,7 @@ function bowireControlSample(feed, message, receivedAt) {
         var lon = bowireControlReadPath(message, feed.longitudePath);
         return lat === undefined || lon === undefined ? null : { at: at, lat: lat, lon: lon };
     }
-    var value = bowireControlReadPath(message, feed.valuePath);
+    var value = bowireControlReadPath(message, feed.valuePath, values);
     return value === undefined ? null : { at: at, value: value };
 }
 
@@ -307,6 +380,7 @@ function bowireControlStartFeeds() {
         s.readings = {};
         s.derived = {};
         s.sampleAt = {};
+        s.placeheld = {};
     }
     s.readingsKey = readingsKey;
     var feeds = s.feeds.filter(function (f) { return f.service && f.method; });

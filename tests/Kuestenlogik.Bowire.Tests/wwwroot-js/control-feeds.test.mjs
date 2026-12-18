@@ -554,3 +554,60 @@ test('an instrument learns when its stream ended, so it can show its off flag', 
     await tick(); await tick();
     assert.equal(kind.updated[kind.updated.length - 1].ctx.ended, true);
 });
+
+// #1245 — a value path that names another value of its element: a camera's
+// address for the channel the target reports as active.
+
+test('a dot inside a pick belongs to the value it picks', () => {
+    const { api } = rig();
+    const msg = { Info: [{ Name: 'WhepUri.Daylight', StrValue: 'http://cam/day/whep' }, { Name: 'WhepUri.Infrared', StrValue: 'http://cam/ir/whep' }] };
+    assert.equal(api.readPath(msg, 'Info[Name=WhepUri.Infrared].StrValue'), 'http://cam/ir/whep');
+});
+
+test('a placeholder in a pick takes the element\'s value, and matches any text while that is unknown', () => {
+    const { api } = rig();
+    const msg = { Info: [{ Name: 'WhepUri.Daylight', StrValue: 'day' }, { Name: 'HlsUri.Infrared', StrValue: 'hls-ir' }, { Name: 'WhepUri.Infrared', StrValue: 'ir' }] };
+    assert.equal(api.readPath(msg, 'Info[Name=WhepUri.{channel}].StrValue', { channel: 'Infrared' }), 'ir');
+    assert.equal(api.readPath(msg, 'Info[Name=WhepUri.{channel}].StrValue', {}), 'day', 'unknown: the first entry that fits the rest');
+    assert.equal(api.readPath(msg, 'Info[Name=WhepUri.{channel}].StrValue', { channel: 'Night' }), undefined);
+    assert.equal(api.readPath(msg, 'Info[Name=WhepUri.{channel}].StrValue', { channel: 'In.*' }), undefined, 'a value is text, not a pattern');
+});
+
+const camera = (id, value, method, path) => ({ id, element: 'cam', service: 'VideoManager', method, request: '{}',
+    valuePath: path, value, min: 0, max: 0 });
+
+test('a feed whose path names a value reads its last message again when that value changes', async () => {
+    const kind = { kind: 'test.video', label: 'Video', values: ['whep', 'channel'], updated: [],
+        render(ctx) { return { tag: 'video', ctx }; }, update(node, ctx) { kind.updated.push(ctx); } };
+    const { api, watches, nodes } = rig([kind]);
+    const s = api.state();
+    s.loaded = true;
+    s.serverUrl = 'onboardapi://twin';
+    s.elements = [{ id: 'cam', kind: 'test.video', label: 'Camera' }];
+    s.feeds = [camera('addr', 'whep', 'ReportVideoSettings', 'Settings.AdditionalInfo[Name=WhepUri.{channel}].StrValue'),
+        camera('chan', 'channel', 'ReportVideoStatus', 'Status.VideoChannel.VideoChannelName')];
+    api.renderMain();
+    nodes[api.elementKey(s.elements[0], 'instrument')] = { firstChild: { drawn: true } };
+    const settings = { Settings: { AdditionalInfo: [{ Name: 'WhepUri.Daylight', StrValue: 'http://cam/day/whep' },
+        { Name: 'WhepUri.Infrared', StrValue: 'http://cam/ir/whep' }] } };
+    watches[0].push(message(['addr'], settings));
+    await tick(); await tick();
+    assert.equal(s.readings.cam.values.whep, 'http://cam/day/whep', 'no channel yet: the first address');
+    watches[0].push(message(['chan'], { Status: { VideoChannel: { VideoChannelName: 'Infrared' } } }));
+    await tick(); await tick();
+    assert.equal(s.readings.cam.values.channel, 'Infrared');
+    assert.equal(s.readings.cam.values.whep, 'http://cam/ir/whep', 'the active channel\'s address, without a new settings message');
+    assert.equal(kind.updated[kind.updated.length - 1].values.whep, 'http://cam/ir/whep');
+});
+
+test('out of control the controls are dimmed, but what shows a reading is marked to stay clear (#1245)', () => {
+    const kind = attitudeKind();
+    const { api } = rig([kind]);
+    const s = cockpit(api);
+    s.elements.push({ id: 'att', kind: 'test.attitude', label: 'Attitude' });
+    const deck = api.renderDeck();
+    const classOf = (id) => String(findNode(deck, (n) => n.attrs && n.attrs['data-element'] === id).attrs.className);
+    assert.ok(!classOf('left').includes('bowire-control-reading'), 'a stick is a control');
+    assert.ok(classOf('alt').includes('bowire-control-reading'), 'a gauge shows a reading');
+    assert.ok(classOf('att').includes('bowire-control-reading'), 'so does an extension\'s instrument');
+});

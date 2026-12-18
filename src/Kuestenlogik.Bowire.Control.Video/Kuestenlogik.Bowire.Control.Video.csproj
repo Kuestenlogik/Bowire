@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Bowire UI extension — a video element for the control panel: plays a camera stream whose browser address (WebRTC WHEP or HLS) any protocol's streams report, and shows its active channel.</Description>
+    <PackageId>Kuestenlogik.Bowire.Control.Video</PackageId>
+    <PackageTags>bowire;bowire-extension;control-panel;video;webrtc;whep;hls;developer-tools</PackageTags>
+    <IsPackable>true</IsPackable>
+    <PackageType>BowireExtension</PackageType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kuestenlogik.Bowire\Kuestenlogik.Bowire.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Served by the core /api/ui/extensions/kuestenlogik.video/{name}
+         endpoint via EmbeddedExtensionAsset.OpenRead against this assembly.
+         An extension assembly is never spliced into the workbench bundle
+         (#1048). The browser's own WebRTC and media element play the
+         stream: no vendor library. -->
+    <EmbeddedResource Include="wwwroot\js\video.js"
+                      LogicalName="Kuestenlogik.Bowire.Control.Video.wwwroot.js.video.js" />
+    <EmbeddedResource Include="wwwroot\css\video.css"
+                      LogicalName="Kuestenlogik.Bowire.Control.Video.wwwroot.css.video.css" />
+  </ItemGroup>
+</Project>

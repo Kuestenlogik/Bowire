@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using Kuestenlogik.Bowire.Control;
 using Kuestenlogik.Bowire.Control.Instruments;
+using Kuestenlogik.Bowire.Control.Video;
 using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Plugins;
 using Kuestenlogik.Bowire.Semantics.Extensions;
@@ -27,6 +28,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
         _ = typeof(BowireControlServiceContribution).Assembly;
         _ = typeof(FlightInstrumentsExtension).Assembly;
         _ = typeof(MapLibreExtension).Assembly;
+        _ = typeof(VideoExtension).Assembly;
         _root = Path.Combine(Path.GetTempPath(), $"control-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
         _host = await InvokeServiceTests.StartAsync(_plugin);
@@ -592,6 +594,38 @@ public sealed class ControlRpcTests : IAsyncLifetime
         var feeds = (await Cockpit("Drone")).GetProperty("feeds").EnumerateArray().ToList();
         Assert.Equal(["latitude", "longitude", "heading"], feeds.Select(f => f.GetProperty("value").GetString()));
         Assert.Equal("course", feeds[2].GetProperty("derive").GetString());
+    }
+
+    [Fact]
+    public async Task TheVideo_IsAnExtension_WhoseBundleTheHostServes()
+    {
+        // #1245: a camera stream from the Video package's own extension.
+        var catalogue = await GetJson("/api/ui/extensions");
+
+        var ext = catalogue.GetProperty("extensions").EnumerateArray()
+            .Single(e => e.GetProperty("id").GetString() == "kuestenlogik.video");
+        var kind = Assert.Single(ext.GetProperty("controlElements").EnumerateArray());
+        Assert.Equal(VideoExtension.Video, kind.GetProperty("kind").GetString());
+        Assert.Equal(["whep", "hls", "channel"], kind.GetProperty("values").EnumerateArray().Select(v => v.GetString()));
+        using var bundle = await Send(HttpMethod.Get, new Uri(ext.GetProperty("bundleUrl").GetString()!, UriKind.Relative).ToString()["/bowire".Length..]);
+        Assert.Equal(HttpStatusCode.OK, bundle.StatusCode);
+        Assert.Contains("registerControlElement", await bundle.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveCockpit_KeepsAVideoWhoseAddressFollowsTheActiveChannel()
+    {
+        var address = new
+        {
+            id = "addr", element = "cam", service = "VideoManager", method = "ReportVideoSettings", request = "{}",
+            valuePath = "Settings.AdditionalInfo[Name=WhepUri.{channel}].StrValue", min = 0.0, max = 0.0, value = "whep",
+        };
+        using (var saved = await Save(Document(0, elements: [.. RightStick, new { id = "cam", kind = VideoExtension.Video, label = "Camera" }],
+            feeds: [address])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var feed = Assert.Single((await Cockpit("Drone")).GetProperty("feeds").EnumerateArray());
+        Assert.Equal("Settings.AdditionalInfo[Name=WhepUri.{channel}].StrValue", feed.GetProperty("valuePath").GetString());
     }
 
     [Fact]

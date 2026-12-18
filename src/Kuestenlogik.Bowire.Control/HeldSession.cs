@@ -38,6 +38,8 @@ internal sealed class HeldSession : IAsyncDisposable
     private readonly Dictionary<string, (int Version, OperateRejected? Rejected)> _outcomes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, OperateRejected> _rejected = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ControlSessionReading> _readings = new(StringComparer.Ordinal);
+    // #1245: the last message of a feed whose path names another value of its element, read again when that value changes.
+    private readonly Dictionary<string, (JsonNode? Root, Timestamp At)> _placeheld = new(StringComparer.Ordinal);
     private (bool Taken, string Reason, bool Held) _lastTake;
     private OperateNeutralised? _neutralised;
     private OperateRoute? _route;
@@ -406,9 +408,8 @@ internal sealed class HeldSession : IAsyncDisposable
                     foreach (var feed in feeds)
                     {
                         if (!FeedPath.Matches(root, feed.Match)) continue;
-                        _readings[feed.Id] = FeedPath.TryRead(root, feed.ValuePath, out var value)
-                            ? Reading(feed, at, value)
-                            : Reading(feed, at, error: $"'{feed.ValuePath}' finds no value in the message.");
+                        if (FeedPath.Placeholders(feed.ValuePath).Count > 0) _placeheld[feed.Id] = (root, at);
+                        Read(feed, root, at);
                     }
                 }
             }
@@ -429,6 +430,51 @@ internal sealed class HeldSession : IAsyncDisposable
                 var last = _readings.TryGetValue(feed.Id, out var r) ? r : Reading(feed, null);
                 _readings[feed.Id] = new ControlSessionReading(last) { Error = ended };
             }
+        }
+    }
+
+    /// <summary>
+    /// A feed's value out of a message, under the lock. #1245: a value that changes
+    /// reads again the feeds of its element whose path names it.
+    /// </summary>
+    private void Read(ControlFeed feed, JsonNode? root, Timestamp at)
+    {
+        var before = _readings.TryGetValue(feed.Id, out var prior) && prior.Error.Length == 0 ? Text(prior) : null;
+        _readings[feed.Id] = FeedPath.TryRead(root, feed.ValuePath, ValuesOf(feed.Element), out var value)
+            ? Reading(feed, at, value)
+            : Reading(feed, at, error: $"'{feed.ValuePath}' finds no value in the message.");
+        if (feed.Value.Length == 0 || Text(_readings[feed.Id]) == before) return;
+        foreach (var other in _feeds)
+        {
+            if (other.Id == feed.Id || other.Element != feed.Element || !_placeheld.TryGetValue(other.Id, out var held)) continue;
+            if (FeedPath.Placeholders(other.ValuePath).Contains(feed.Value)) Read(other, held.Root, held.At);
+        }
+    }
+
+    /// <summary>#1245: the element's values known so far, as text, for the placeholders of its feeds' paths.</summary>
+    private Dictionary<string, string> ValuesOf(string element)
+    {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var reading in _readings.Values)
+        {
+            if (reading.Element == element && reading.ValueName.Length > 0 && reading.Error.Length == 0 && Text(reading) is { } text)
+                values[reading.ValueName] = text;
+        }
+        return values;
+    }
+
+    /// <summary>A reading's value as the browser's <c>String(value)</c> writes it; null when it has none.</summary>
+    private static string? Text(ControlSessionReading reading)
+    {
+        if (reading.HasValue) return reading.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (reading.Json.Length == 0) return null;
+        try
+        {
+            return JsonNode.Parse(reading.Json) is { } node ? FeedPath.Text(node) : null;
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 

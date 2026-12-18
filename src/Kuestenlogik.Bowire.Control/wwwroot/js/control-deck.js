@@ -435,6 +435,9 @@ function bowireControlShowInstrument(element) {
 
 function bowireControlRenderElement(element) {
     var body;
+    // #1245: what shows a reading stays clear while the controls are dimmed out of control.
+    var reading = bowireControlIsInstrument(element.kind)
+        || (typeof bowireControlIsDisplay === 'function' && bowireControlIsDisplay(element.kind));
     if (bowireControlIsInstrument(element.kind)) body = bowireControlRenderInstrument(element);
     else if (typeof bowireControlIsDisplay === 'function' && bowireControlIsDisplay(element.kind)) body = bowireControlRenderDisplay(element);
     else if (bowireControlIsStick(element.kind)) body = bowireControlRenderPad(element);
@@ -453,6 +456,7 @@ function bowireControlRenderElement(element) {
     return el('div', {
         className: 'bowire-control-element bowire-control-element-' + element.kind.replace(/\./g, '-')
             + (element.orientation === 'vertical' ? ' bowire-control-element-vertical' : '')
+            + (reading ? ' bowire-control-reading' : '')
             + (gone ? ' bowire-control-unavailable' : '')
             + (problem ? ' bowire-control-check-problem' : ''),
         'data-element': element.id,
