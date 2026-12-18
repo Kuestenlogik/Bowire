@@ -29,11 +29,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.20 — The assistant flies with you, and what carries over *(due 2027-02-11)*
 
-**1/2 done** · 1 backlog
+**2/2 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [1232](https://github.com/Kuestenlogik/Bowire/issues/1232) | Bowire | [MCP: streams an agent pages up to the head and then follows, with a cursor](#issue-kuestenlogik-bowire-1232) | ⬜ Backlog |  |
+| [1232](https://github.com/Kuestenlogik/Bowire/issues/1232) | Bowire | [MCP: streams an agent pages up to the head and then follows, with a cursor](#issue-kuestenlogik-bowire-1232) | ✅ Done |  |
 | [1241](https://github.com/Kuestenlogik/Bowire/issues/1241) | Bowire | [Control rail shows the assistant's session and hands it over to the panel](#issue-kuestenlogik-bowire-1241) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
@@ -218,7 +218,7 @@ The video element (#1245) only plays tracks that arrive with a MediaStream (`ont
 
 ### v2.20 — The assistant flies with you, and what carries over *(due 2027-02-11)*
 
-#### <a id="issue-kuestenlogik-bowire-1232"></a>⬜ Backlog · [#1232](https://github.com/Kuestenlogik/Bowire/issues/1232) MCP: streams an agent pages up to the head and then follows, with a cursor
+#### <a id="issue-kuestenlogik-bowire-1232"></a>✅ Done · [#1232](https://github.com/Kuestenlogik/Bowire/issues/1232) MCP: streams an agent pages up to the head and then follows, with a cursor
 
 An agent reading a device's state over Bowire's MCP server has only `bowire.subscribe`, which collects frames for a sample window and forgets them. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1232)
 
