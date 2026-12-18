@@ -71,6 +71,58 @@ public sealed class BowireConfigurationTests : IDisposable
         Assert.Equal("/etc/ssl/corp.pem", config["Bowire:Network:CaBundle"]);
     }
 
+    [Theory]
+    // #1235 - a switch the bootstrap pass does not know, without a value, used
+    // to take the next flag as its value; the order of the flags decided.
+    [InlineData("mcp serve --allow-arbitrary-urls --plugin-dir /tmp/p1235")]
+    [InlineData("mcp serve --plugin-dir /tmp/p1235 --allow-arbitrary-urls")]
+    [InlineData("mcp serve --no-confirm --allow-invoke --plugin-dir /tmp/p1235")]
+    [InlineData("mcp serve --bind stdio --allow-arbitrary-urls --plugin-dir /tmp/p1235 --no-confirm")]
+    [InlineData("--plugin-dir /tmp/p1235 mcp serve --allow-arbitrary-urls")]
+    public void PluginDir_Is_Read_Whatever_The_Order_Of_The_Flags(string commandLine)
+    {
+        var config = BowireConfiguration.Build(commandLine.Split(' '));
+        Assert.Equal(Path.GetFullPath("/tmp/p1235"), BowireConfiguration.PluginDir(config));
+    }
+
+    [Fact]
+    public void Network_Flags_Are_Read_After_A_Switch_Without_A_Value()
+    {
+        var config = BowireConfiguration.Build(
+            ["mcp", "serve", "--allow-arbitrary-urls", "--proxy-url", "http://proxy.corp:3128",
+             "--no-confirm", "--ca-bundle", "/etc/ssl/corp.pem"]);
+        Assert.Equal("http://proxy.corp:3128", config["Bowire:Network:ProxyUrl"]);
+        Assert.Equal("/etc/ssl/corp.pem", config["Bowire:Network:CaBundle"]);
+    }
+
+    [Fact]
+    public void A_Switch_With_A_Value_Keeps_It_And_A_Negative_Number_Is_A_Value()
+    {
+        // An unknown switch followed by a value is a pair; a negative number
+        // after a switch is its value, not a switch of its own.
+        var config = BowireConfiguration.Build(
+            ["mock", "--recording", "r.json", "--loop-interval-ms", "-1", "--plugin-dir", "/tmp/p1235"]);
+        Assert.Equal("r.json", config["recording"]);
+        Assert.Equal("-1", config["Bowire:_LoopIntervalMs"]);
+        Assert.Equal(Path.GetFullPath("/tmp/p1235"), BowireConfiguration.PluginDir(config));
+    }
+
+    [Fact]
+    public void ExpandKnownBooleanFlags_Gives_Every_Bare_Switch_An_Explicit_Value()
+    {
+        string[] args = ["--allow-arbitrary-urls", "--catalogue-provider", "local", "--no-browser"];
+        Assert.Equal(
+            ["--allow-arbitrary-urls", "true", "--catalogue-provider", "local", "--no-browser", "true"],
+            BowireConfiguration.ExpandKnownBooleanFlags(args));
+    }
+
+    [Fact]
+    public void ExpandKnownBooleanFlags_Leaves_A_Line_Without_Bare_Switches_As_It_Is()
+    {
+        string[] args = ["--plugin-dir", "/x", "list", "http://localhost"];
+        Assert.Same(args, BowireConfiguration.ExpandKnownBooleanFlags(args));
+    }
+
     [Fact]
     public void CliFlag_EqualsForm_Works()
     {
