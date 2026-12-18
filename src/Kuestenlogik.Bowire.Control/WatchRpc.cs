@@ -33,12 +33,14 @@ internal static class WatchRpc
         var operators = request.Operators && sessions is not null;
         if (calls.Count == 0 && services.Length == 0 && !operators) return;
 
+        // #1191: the streams stop with the watch, also when a write fails before the call ends.
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var outbox = Channel.CreateUnbounded<WatchEvent>(new UnboundedChannelOptions { SingleReader = true });
         var streams = calls.Select(group => RunOneAsync(pipeline,
             new BowireInvocation(serverUrl, protocol, group.Key.Service, group.Key.Method, [group.Key.Request], null),
-            [.. group.Select(f => f.Id)], outbox.Writer, ct)).ToList();
-        if (services.Length > 0) streams.Add(RunReachabilityAsync(pipeline, serverUrl, protocol, services, outbox.Writer, ct));
-        if (operators) streams.Add(RunOperatorsAsync(sessions!, serverUrl, outbox.Writer, ct));
+            [.. group.Select(f => f.Id)], outbox.Writer, stop.Token)).ToList();
+        if (services.Length > 0) streams.Add(RunReachabilityAsync(pipeline, serverUrl, protocol, services, outbox.Writer, stop.Token));
+        if (operators) streams.Add(RunOperatorsAsync(sessions!, serverUrl, outbox.Writer, stop.Token));
         _ = Task.WhenAll(streams).ContinueWith(_ => outbox.Writer.TryComplete(), CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
 
@@ -51,6 +53,10 @@ internal static class WatchRpc
         // moment, the read is cancelled or the transport refuses the write ("request is complete").
         catch (Exception ex) when (ct.IsCancellationRequested && ex is OperationCanceledException or InvalidOperationException)
         {
+        }
+        finally
+        {
+            await stop.CancelAsync().ConfigureAwait(false);
         }
     }
 
@@ -123,6 +129,14 @@ internal static class WatchRpc
             return;
         }
         catch (BowireInvocationException ex)
+        {
+            ended.Message = ex.Message;
+        }
+        // #1191: whatever else ends the stream (a plugin that fails while it is
+        // disposed, the core itself) still ends its feeds, with the reason.
+#pragma warning disable CA1031 // Do not catch general exception types — every way a stream ends must reach its feeds as Ended. See docs/architecture/control-panel.md#instruments.
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+#pragma warning restore CA1031
         {
             ended.Message = ex.Message;
         }

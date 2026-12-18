@@ -170,7 +170,7 @@ While the panel has control and the tab is visible, the workbench reads the cont
 
 ## Instruments
 
-`Watch` opens every feed's streaming method through the invocation pipeline and carries their messages over one stream, each message once with the ids of the feeds it serves; feeds on the same call share one stream. A stream that ends or fails ends only its own feeds. One stream for all instruments because a browser keeps six HTTP/1.1 connections per host, and a stream per instrument left the third waiting.
+`Watch` opens every feed's streaming method through the invocation pipeline and carries their messages over one stream, each message once with the ids of the feeds it serves; feeds on the same call share one stream. A stream that ends or fails ends only its own feeds, with the reason, whatever failed: the plugin or the host itself (#1191). When writing to the client fails, every stream of the watch stops at once. One stream for all instruments because a browser keeps six HTTP/1.1 connections per host, and a stream per instrument left the third waiting.
 
 The watch runs while the control rail is shown, in control or not. Leaving the rail ends it and releases control. It opens again only when a feed's call changes; the value path, filter, range and unit are read as each message arrives.
 
