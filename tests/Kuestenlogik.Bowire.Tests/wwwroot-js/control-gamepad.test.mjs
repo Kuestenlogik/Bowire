@@ -73,7 +73,7 @@ function rig() {
         pending.forEach((fn) => fn(0));
         return pending.length;
     };
-    const emit = (type) => (listeners[type] || []).forEach((fn) => fn({}));
+    const emit = (type, ev = {}) => (listeners[type] || []).forEach((fn) => fn(ev));
     return { api, pads, frames, frame, emit, document, calls };
 }
 
@@ -408,3 +408,53 @@ test('a controller that goes away lets go of a button whose binding has no dead 
     assert.deepEqual(sentTo(r.calls, 'shoot'), [1, 0]);
 });
 
+
+// #1191 — two controller buttons on one push-button element: the element is
+// down while either is, and goes up only when both are let go.
+test('two buttons mapped to one push-button: letting go of one keeps it held while the other is down', () => {
+    const r = rig();
+    const s = controlled(r);
+    s.gamepad.push({ input: 'shoot', source: 'button', index: 1 });
+    r.frame();                                          // the new mapping at rest
+    press(r.pads[0], 0);
+    r.frame();
+    press(r.pads[0], 1);
+    r.frame();
+    press(r.pads[0], 0, 0);
+    r.frame();
+    assert.equal(s.held.shoot, true);
+    assert.deepEqual(sentTo(r.calls, 'shoot'), [1]);
+    press(r.pads[0], 1, 0);
+    r.frame();
+    assert.equal(s.held.shoot, undefined);
+    assert.deepEqual(sentTo(r.calls, 'shoot'), [1, 0]);
+});
+
+// #1191 — only the controller that drives the panel lets go when it disconnects.
+test('a second controller that is not in use disconnecting lets go of nothing', () => {
+    const r = rig();
+    const spare = { ...controller(), index: 1, id: 'Spare pad' };
+    r.pads.push(spare);
+    const s = controlled(r);
+    press(r.pads[0], 0);
+    r.frame();
+    assert.equal(s.held.shoot, true);
+    r.pads.splice(1, 1);
+    r.emit('gamepaddisconnected', { gamepad: spare });
+    r.frame();
+    assert.equal(s.held.shoot, true);
+    assert.equal(r.calls.releases, 0);
+    assert.deepEqual(sentTo(r.calls, 'shoot'), [1]);
+});
+
+test('the controller in use disconnecting lets go at once, before the next frame', () => {
+    const r = rig();
+    const s = controlled(r);
+    const pad = r.pads[0];
+    press(pad, 0);
+    r.frame();
+    r.pads.splice(0, 1);
+    r.emit('gamepaddisconnected', { gamepad: pad });
+    assert.equal(s.held.shoot, undefined);
+    assert.deepEqual(sentTo(r.calls, 'shoot'), [1, 0]);
+});

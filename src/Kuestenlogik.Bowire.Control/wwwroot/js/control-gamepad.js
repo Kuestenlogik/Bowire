@@ -6,8 +6,9 @@
 // them, and moves one element input the way the on-screen element would, so
 // dead zone, scaling, rate limit and dead man apply alike. The controller is
 // read once an animation frame, only while the panel has control and the tab is
-// visible. A springing element at rest lets go; a controller that
-// disconnects, a hidden tab or releasing control lets go of everything it held.
+// visible. A springing element at rest lets go; the controller in use
+// disconnecting, a hidden tab or releasing control lets go of everything it held.
+// #1191: a push-button mapped from several controls is down while any is.
 // Where each control stands when polling starts is its rest (a trigger
 // reported as an axis rests at -1): taking control never sends a control that has
 // not moved.
@@ -178,6 +179,23 @@ function bowireControlPadPress(group, pad, first) {
     var p = s.pad;
     var e = group.element;
     var redraw = false;
+    if (e.kind === 'button') {
+        // #1191 — a push-button is down while any control mapped onto it is.
+        var any = group.maps.some(function (m) { return Math.abs(bowireControlPadRaw(pad, m)) > BOWIRE_CONTROL_PAD_PRESS; });
+        var anyKey = e.id + '#any';
+        var wasAny = p.down[anyKey];
+        p.down[anyKey] = any;
+        if (first) return false;
+        if (any && !wasAny) {
+            p.held[e.id] = true;
+            s.held[e.id] = true;
+            bowireControlInput(e.id, true);
+        } else if (!any && wasAny && p.held[e.id]) {
+            delete p.held[e.id];
+            bowireControlLetGo(e);
+        }
+        return false;
+    }
     group.maps.forEach(function (m, i) {
         var raw = bowireControlPadRaw(pad, m);
         var down = Math.abs(raw) > BOWIRE_CONTROL_PAD_PRESS;
@@ -185,17 +203,6 @@ function bowireControlPadPress(group, pad, first) {
         var was = p.down[key];
         p.down[key] = down;
         if (first) return;
-        if (e.kind === 'button') {
-            if (down && !was) {
-                p.held[e.id] = true;
-                s.held[e.id] = true;
-                bowireControlInput(e.id, true);
-            } else if (!down && was && p.held[e.id]) {
-                delete p.held[e.id];
-                bowireControlLetGo(e);
-            }
-            return;
-        }
         if (!down || was) return;
         if (e.kind === 'stepper') bowireControlStep(e, m.step || (raw < 0 ? -1 : 1));
         else if (e.kind === 'toggle') bowireControlFlip(e);
@@ -275,8 +282,21 @@ function bowireControlPadTick() {
     if (s.inControl && !p.hadControl) bowireControlPadGate();
     p.hadControl = s.inControl;
     var pad = bowireControlPadInUse();
+    p.using = pad ? pad.index : null;
     if (pad) bowireControlPadApply(pad);
     else bowireControlPadLetGoAll();
+}
+
+/**
+ * #1191 — a controller went away: let go at once when it is the one that
+ * drives the panel; a spare one that leaves changes nothing but the list.
+ */
+function bowireControlPadDisconnected(ev) {
+    var p = bowireControl.pad;
+    var gone = ev && ev.gamepad;
+    var spare = gone && typeof gone.index === 'number' && p.using !== undefined && p.using !== null && gone.index !== p.using;
+    if (!spare) bowireControlPadLetGoAll();
+    render();
 }
 
 /** Start reading the controller when the panel has control and something is mapped. */
@@ -385,5 +405,5 @@ if (typeof document !== 'undefined' && document.addEventListener) {
 if (typeof window !== 'undefined' && window.addEventListener) {
     // The list of controllers changes; the next frame finds a lost one gone and lets go.
     window.addEventListener('gamepadconnected', function () { render(); });
-    window.addEventListener('gamepaddisconnected', function () { bowireControlPadLetGoAll(); render(); });
+    window.addEventListener('gamepaddisconnected', bowireControlPadDisconnected);
 }
