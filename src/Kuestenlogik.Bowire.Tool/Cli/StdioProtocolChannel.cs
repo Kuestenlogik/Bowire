@@ -1,6 +1,7 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32.SafeHandles;
@@ -97,6 +98,19 @@ internal static partial class StdioProtocolChannel
     }
 
     /// <summary>
+    /// Forget the claim and close the protocol stream. Only for tests that
+    /// claimed with pipes in place of the standard handles and put them back.
+    /// </summary>
+    internal static void Release()
+    {
+        lock (Gate)
+        {
+            s_output?.Dispose();
+            s_output = null;
+        }
+    }
+
+    /// <summary>
     /// The move itself, without the process-wide bookkeeping, so tests can
     /// run it against pipes they put in place of the standard handles.
     /// </summary>
@@ -170,6 +184,10 @@ internal static partial class StdioProtocolChannel
     private const int StdErrorHandle = -12;
     private const uint DuplicateSameAccess = 0x2;
 
+    // Excluded from coverage: these calls can only execute on Windows, and the
+    // coverage run is on Linux, so the lines are unreachable there. The Unix
+    // move beside it is tested against pipes (StdioProtocolChannelDivertTests).
+    [ExcludeFromCodeCoverage]
     [SupportedOSPlatform("windows")]
     private static FileStream? DivertWindows()
     {

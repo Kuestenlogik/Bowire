@@ -95,6 +95,66 @@ public sealed class StdioProtocolChannelDivertTests
         Assert.Contains("native noise", toLog, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Claim_Once_And_The_Stdio_Server_Writes_To_The_Kept_Output()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Descriptor-level test; Windows moves handles, not descriptors.");
+
+        using var client = new AnonymousPipeServerStream(PipeDirection.In, HandleInheritability.None);
+        using var log = new AnonymousPipeServerStream(PipeDirection.In, HandleInheritability.None);
+        var clientEnd = (int)client.ClientSafePipeHandle.DangerousGetHandle();
+        var logEnd = (int)log.ClientSafePipeHandle.DangerousGetHandle();
+
+        // Touch both writers first: .NET duplicates the descriptor on first
+        // use, and a copy taken while the pipes are swapped in would keep
+        // them open past the end of the test.
+        var consoleOut = Console.Out;
+        var consoleErr = Console.Error;
+        var savedOut = dup(1);
+        var savedErr = dup(2);
+        Assert.True(savedOut >= 0 && savedErr >= 0);
+        try
+        {
+            Assert.True(dup2(clientEnd, 1) >= 0);
+            Assert.True(dup2(logEnd, 2) >= 0);
+
+            Assert.Null(StdioProtocolChannel.Output);
+            var first = StdioProtocolChannel.Claim();
+            Assert.NotNull(first);
+            Assert.Same(first, StdioProtocolChannel.Claim());
+            Assert.Same(first, StdioProtocolChannel.Output);
+
+            // Managed writes to standard output now go where stderr goes.
+            Assert.Same(consoleErr, Console.Out);
+
+            // The stdio server takes the kept output; a pre-cancelled token
+            // builds the host and returns at once.
+            using var cancelled = new CancellationTokenSource();
+            await cancelled.CancelAsync();
+            var rc = await Kuestenlogik.Bowire.App.McpServeCommand.RunAsync(
+                bind: "stdio", port: null, allowArbitraryUrls: false, noEnvAllowlist: true,
+                stdout: TextWriter.Null, stderr: TextWriter.Null, ct: cancelled.Token);
+            Assert.Equal(0, rc);
+
+            await first!.WriteAsync("{\"id\":7}\n"u8.ToArray(), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            StdioProtocolChannel.Release();
+            Assert.True(dup2(savedOut, 1) >= 0);
+            Assert.True(dup2(savedErr, 2) >= 0);
+            Assert.Equal(0, close(savedOut));
+            Assert.Equal(0, close(savedErr));
+            Console.SetOut(consoleOut);
+            client.DisposeLocalCopyOfClientHandle();
+            log.DisposeLocalCopyOfClientHandle();
+        }
+
+        var toClient = await ReadAllAsync(client);
+        Assert.Equal("{\"id\":7}\n", toClient);
+        Assert.Null(StdioProtocolChannel.Output);
+    }
+
     private static async Task<string> ReadAllAsync(Stream stream)
     {
         using var reader = new StreamReader(stream, Encoding.UTF8);
