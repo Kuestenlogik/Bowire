@@ -38,6 +38,8 @@ internal sealed class OperateSession : IAsyncDisposable
     private readonly Dictionary<string, double> _pending = new(StringComparer.Ordinal);
     private readonly object _queue = new();
     private Task _tail = Task.CompletedTask;
+    // #1191: the drain queued and not started yet, which every new value joins.
+    private Task? _drainWaiting;
     private bool _inControl;
     // After the shutdown neutral nothing takes control again.
     private bool _stopped;
@@ -278,7 +280,8 @@ internal sealed class OperateSession : IAsyncDisposable
     /// <summary>
     /// Queue <paramref name="value"/> for a binding and return at once; a refused value is
     /// reported right away. The returned task completes when the queue has reached it.
-    /// Ignored without control.
+    /// Ignored without control: #1191, a value offered then is dropped, not
+    /// kept for a later take of control.
     /// </summary>
     public Task InputAsync(string bindingId, double value)
     {
@@ -294,10 +297,11 @@ internal sealed class OperateSession : IAsyncDisposable
         }
         var clamped = Math.Clamp(value, binding.Min, binding.Max);
         // #1207: the panel moving a guided binding takes over from a flown route.
+        if (!_inControl) return Task.CompletedTask;
         if (clamped != binding.Neutral && Flight is { } flight && flight.Holds(binding.Id))
             flight.End("stopped", "taken_over", neutral: true);
         lock (_queue) _pending[binding.Id] = clamped;
-        return Enqueue(DrainAsync);
+        return EnqueueDrain();
     }
 
     /// <summary>
@@ -414,7 +418,7 @@ internal sealed class OperateSession : IAsyncDisposable
     {
         var binding = _byId[bindingId];
         lock (_queue) _pending[binding.Id] = Math.Clamp(value, binding.Min, binding.Max);
-        return Enqueue(DrainAsync);
+        return EnqueueDrain();
     }
 
     private Task Tail()
@@ -431,6 +435,26 @@ internal sealed class OperateSession : IAsyncDisposable
         {
             _tail = _tail.ContinueWith(_ => work(), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
             return _tail;
+        }
+    }
+
+    /// <summary>
+    /// #1191: queue a drain, or join the one queued and not started yet: it
+    /// sends the newest values anyway, so a slow target costs one waiting
+    /// drain, not one continuation per input.
+    /// </summary>
+    private Task EnqueueDrain()
+    {
+        lock (_queue)
+        {
+            // Only while it is the last thing queued: a value offered after a
+            // queued release goes after the release, as before.
+            if (_drainWaiting is { } waiting && ReferenceEquals(waiting, _tail)) return waiting;
+            return _drainWaiting = _tail = _tail.ContinueWith(_ =>
+            {
+                lock (_queue) _drainWaiting = null;
+                return DrainAsync();
+            }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
         }
     }
 

@@ -76,7 +76,7 @@ The panel opens one `Operate` session. The server opens the bound methods' chann
 The work is split:
 
 - **The client** applies the dead zone, the scaling and the rate limit (`SendIntervalMs` per input).
-- **The server** clamps, rejects values that are not numbers, fills the template and sends. It sends the newest value per binding, one after another; reading the panel's stream never waits for the target, so a slow target cannot starve the heartbeat.
+- **The server** clamps, rejects values that are not numbers, fills the template and sends. It sends the newest value per binding, one after another; reading the panel's stream never waits for the target, so a slow target cannot starve the heartbeat. Against a slow target, values that arrive while one send is under way join the one send that waits after it, so the queue does not grow with every input; a value offered without control is dropped, never kept for a later take (#1191).
 
 Nothing is sent until control is taken.
 
