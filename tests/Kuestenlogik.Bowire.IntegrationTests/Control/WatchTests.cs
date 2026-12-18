@@ -231,12 +231,19 @@ public sealed class WatchTests : IAsyncLifetime
         await _plugin.Cancelled.Task.WaitAsync(TestContext.Current.CancellationToken);
     }
 
-    private BowireInvocationPipeline Pipeline()
+    private BowireInvocationPipeline Pipeline(IServiceProvider? services = null)
     {
         var registry = new BowireProtocolRegistry();
         registry.Register(_plugin);
         return new BowireInvocationPipeline(registry, new BowireOptions(), BowireTargetPolicy.Unrestricted,
-            new ServiceCollection().BuildServiceProvider());
+            services ?? new ServiceCollection().BuildServiceProvider());
+    }
+
+    /// <summary>#1191: a frame prober that fails — a failure in the core, after the plugin delivered the frame.</summary>
+    private sealed class FailingProber : Kuestenlogik.Bowire.Semantics.Detectors.IFrameProber
+    {
+        public void ObserveFrame(in Kuestenlogik.Bowire.Semantics.Detectors.DetectionContext ctx)
+            => throw new InvalidOperationException("the frame prober broke");
     }
 
     private static WatchRequest Request(string method)
@@ -289,6 +296,36 @@ public sealed class WatchTests : IAsyncLifetime
         await leave.CancelAsync();
 
         await run.WaitAsync(TestContext.Current.CancellationToken);
+    }
+
+    // #1191: an exception from the core, not the plugin, still ends the stream's feeds.
+    [Fact]
+    public async Task Watch_AnExceptionFromTheCore_StillEndsItsFeeds_WithTheReason()
+    {
+        var events = new List<WatchEvent>();
+        var services = new ServiceCollection()
+            .AddSingleton<Kuestenlogik.Bowire.Semantics.Detectors.IFrameProber, FailingProber>()
+            .BuildServiceProvider();
+
+        await WatchRpc.RunAsync(Request("Positions"), e => { lock (events) events.Add(e); return Task.CompletedTask; },
+            Pipeline(services), null, null, TestContext.Current.CancellationToken).WaitAsync(TestContext.Current.CancellationToken);
+
+        WatchEvent ended;
+        lock (events) ended = Assert.Single(events, e => e.KindCase == WatchEvent.KindOneofCase.Ended);
+        Assert.Equal(["alt"], ended.Ended.FeedIds);
+        Assert.Contains("the frame prober broke", ended.Ended.Message, StringComparison.Ordinal);
+    }
+
+    // #1191: a write that fails while the client is still there stops the plugin streams at once.
+    [Fact]
+    public async Task Watch_AFailedWrite_StopsThePluginStreams()
+    {
+        static Task Write(WatchEvent e) => throw new IOException("the response stream broke");
+
+        await Assert.ThrowsAsync<IOException>(() => WatchRpc.RunAsync(Request("Endless"), Write, Pipeline(), null, null,
+            TestContext.Current.CancellationToken));
+
+        await _plugin.Cancelled.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
     }
 
     [Fact]
