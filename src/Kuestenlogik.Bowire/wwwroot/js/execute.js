@@ -153,6 +153,8 @@
         // template substitution reads from the same place.
         window.__bowire_captured = window.__bowire_captured || {};
         var capturedBag = window.__bowire_captured;
+        // #1176 — a gRPC script's ctx.deadline.setSeconds, as the call's deadline.
+        var deadline = null;
         if (scripts.preScript && scripts.preScript.trim()) {
             // #1062 — the sandbox loads once; #1111 — each run is awaited, as
             // the script may await a ctx.sendRequest.
@@ -199,6 +201,7 @@
             // Apply mutations back to the in-flight request.
             messages[0] = requestRef.body;
             metadata = requestRef.headers;
+            deadline = bowireScriptDeadline(requestRef, null);
             // Snapshot for the post-response script's reading of
             // ctx.request / ctx.metadata. Stashed on window so the
             // separate runPostResponseScript() call can pick it up.
@@ -219,9 +222,9 @@
         const isServerStreaming = selectedMethod.serverStreaming;
 
         if (isServerStreaming) {
-            invokeStreaming(selectedService.name, selectedMethod.name, messages, metadata);
+            invokeStreaming(selectedService.name, selectedMethod.name, messages, metadata, deadline);
         } else {
-            invokeUnary(selectedService.name, selectedMethod.name, messages, metadata);
+            invokeUnary(selectedService.name, selectedMethod.name, messages, metadata, deadline);
         }
     }
 

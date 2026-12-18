@@ -20,6 +20,7 @@ const _load = compileFragment(
         bowireCallProblem: bowireCallProblem,
         bowireInvokeOrProblem: bowireInvokeOrProblem,
         bowireDeadline: bowireDeadline,
+        bowireScriptDeadline: bowireScriptDeadline,
         BowireCallError: BowireCallError
     };
 `);
@@ -100,6 +101,26 @@ test('bowireDeadline: no positive number of milliseconds is no deadline', () => 
     const api = load(() => response(200, '{}'));
 
     for (const ms of [0, -1, NaN, null, undefined, '']) assert.equal(api.bowireDeadline(ms), null, String(ms));
+});
+
+// #1176 — a pre-request script's ctx.deadline.setSeconds is the call's
+// deadline; without one the call keeps the deadline it had.
+test('bowireScriptDeadline: the script\'s seconds as the invoke deadline', () => {
+    const api = load(() => response(200, '{}'));
+
+    assert.equal(api.bowireScriptDeadline({ deadlineSeconds: 7 }, null), '7s');
+    assert.equal(api.bowireScriptDeadline({ deadlineSeconds: 0.25 }, '30s'), '0.25s');
+    assert.equal(api.bowireScriptDeadline({ deadlineSeconds: 2 }, '30s'), '2s');
+});
+
+test('bowireScriptDeadline: without a script deadline the call keeps its own', () => {
+    const api = load(() => response(200, '{}'));
+
+    for (const s of [undefined, 0, -1, NaN, 'x']) {
+        assert.equal(api.bowireScriptDeadline({ deadlineSeconds: s }, '30s'), '30s', String(s));
+        assert.equal(api.bowireScriptDeadline({ deadlineSeconds: s }, null), null, String(s));
+    }
+    assert.equal(api.bowireScriptDeadline(null, undefined), null);
 });
 
 test('invoke sends the deadline in the request body', async () => {

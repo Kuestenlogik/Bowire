@@ -818,7 +818,7 @@
         } catch { return metadata; }
     }
 
-    async function invokeUnary(service, method, messages, metadata) {
+    async function invokeUnary(service, method, messages, metadata, deadline) {
         var S = activeState();
         metadata = _mergeUrlHeaders(selectedService, metadata);
         // #253 — snapshot the resolved (substituted) invocation URL AT FIRE
@@ -872,7 +872,9 @@
                     service: service, method: method, messages: messages,
                     metadata: metadata || undefined,
                     protocol: (selectedService && selectedService.source) || selectedProtocol || undefined,
-                    transcodedMethod: transcodedMethod
+                    transcodedMethod: transcodedMethod,
+                    // #1176 — a pre-request script's ctx.deadline.setSeconds.
+                    deadline: deadline || undefined
                 });
             } catch (callError) {
                 if (!(callError instanceof BowireCallError)) throw callError;
@@ -1132,7 +1134,7 @@
         });
     }
 
-    function invokeStreaming(service, method, messages, metadata) {
+    function invokeStreaming(service, method, messages, metadata, deadline) {
         var S = activeState();
         metadata = _mergeUrlHeaders(selectedService, metadata);
         // #253 — snapshot the invocation URL at fire time; a server-stream's
@@ -1166,7 +1168,9 @@
             serverUrl: serverUrlForService(selectedService, selectedMethod),
             protocol: protocolForStream || undefined,
             service: service, method: method, messages: messages,
-            metadata: metadata && Object.keys(metadata).length > 0 ? metadata : undefined
+            metadata: metadata && Object.keys(metadata).length > 0 ? metadata : undefined,
+            // #1176 — a pre-request script's ctx.deadline.setSeconds.
+            deadline: deadline || undefined
         };
 
         var fullName = service + '/' + method;

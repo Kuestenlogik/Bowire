@@ -143,6 +143,49 @@ test('a script awaits ctx.sendRequest, and its scopes carry and are stored', asy
     expect(cspViolations).toEqual([]);
 });
 
+// #1176 — a gRPC item's ctx.deadline.setSeconds is the call's deadline: the
+// invoke carries it as InvokeRequest.deadline, and no grpc-timeout header.
+// Nothing listens at the target; only the request that goes out is checked.
+test('a gRPC script\'s ctx.deadline.setSeconds goes out as the call\'s deadline', async ({ page }) => {
+    await bootFresh(page);
+    await page.locator('#bowire-welcome-create-btn').click();
+    await createWorkspaceViaDialog(page, 'Scripts deadline', 'empty');
+    await expect(page.locator('.bowire-ws-create-dialog')).toHaveCount(0);
+    const wsId = await readActiveWorkspaceId(page);
+    expect(wsId).toBeTruthy();
+
+    const put = await page.request.put(`/api/collections?workspaceId=${encodeURIComponent(wsId!)}`, {
+        data: {
+            collections: [{
+                id: 'col_deadline', name: 'Deadline check', items: [{
+                    id: 'ci_deadline', name: 'sets a deadline', protocol: 'grpc', service: 'pkg.Svc', method: 'Do', methodType: 'Unary',
+                    serverUrl: 'http://127.0.0.1:9', urlMode: 'inline', messages: ['{}'], body: '{}', metadata: {}, kind: 'request-builder',
+                    preScript: "ctx.metadata.set('x-script', 'ran'); ctx.deadline.setSeconds(4.5);",
+                    postScript: '',
+                }],
+            }],
+        },
+    });
+    expect(put.ok()).toBeTruthy();
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#bowire-app.bowire-app-ready');
+
+    const invokes: Record<string, unknown>[] = [];
+    page.on('request', (req) => {
+        if (new URL(req.url()).pathname.endsWith('/api/v1/invoke')) invokes.push(JSON.parse(req.postData() || '{}'));
+    });
+
+    await openRail(page, 'workspaces');
+    await page.getByText('Deadline check', { exact: true }).first().click();
+    await page.getByRole('button', { name: 'Run All' }).click();
+
+    await expect.poll(() => invokes.length, { timeout: 15_000 }).toBe(1);
+    const sent = invokes[0];
+    expect(sent.deadline).toBe('4.5s');
+    expect(sent.metadata).toEqual({ 'x-script': 'ran' });
+});
+
 // #1111 — the same in a flow: the step's pre-request script awaits its own
 // request, the request scope reaches the step's post-response script, and
 // ctx.vars.collection is stored with the flow.

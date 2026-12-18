@@ -324,10 +324,12 @@
                 keys: function () { return Object.keys(requestRef.headers); }
             },
             deadline: {
+                // #1176 — the call's deadline, not a header: the host sends
+                // it as the invoke's deadline, and the gRPC plugin puts it
+                // on the call (grpc-timeout, or Connect-Timeout-Ms).
                 setSeconds: function (s) {
                     var n = Number(s);
                     if (!isFinite(n) || n <= 0) return;
-                    requestRef.headers['grpc-timeout'] = Math.floor(n) + 'S';
                     requestRef.deadlineSeconds = n;
                 },
                 getSeconds: function () { return requestRef.deadlineSeconds || 0; }

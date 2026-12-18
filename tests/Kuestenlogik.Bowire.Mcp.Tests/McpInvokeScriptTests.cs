@@ -24,6 +24,7 @@ public sealed class McpInvokeScriptTests : IAsyncDisposable
     private readonly string? _previous;
     private readonly BowireMockHandleRegistry _mocks = new();
     private readonly EchoProtocol _echo = new();
+    private readonly EchoProtocol _grpc = new("grpc");
 
     public McpInvokeScriptTests()
     {
@@ -55,6 +56,7 @@ public sealed class McpInvokeScriptTests : IAsyncDisposable
     {
         var registry = new BowireProtocolRegistry();
         registry.Register(_echo);
+        registry.Register(_grpc);
         return new BowireMcpTools(registry, _mocks, new BowireMcpConfirmationStore(),
             new Kuestenlogik.Bowire.Recording.BowireRecordingSession(),
             Options.Create(new BowireMcpOptions { AllowArbitraryUrls = true, LoadAllowlistFromEnvironments = false, RequireConfirmationForMutations = false }),
@@ -73,6 +75,51 @@ public sealed class McpInvokeScriptTests : IAsyncDisposable
         Assert.Equal("""{"id":7}""", _echo.LastBody);
         Assert.Equal("abc", _echo.LastHeaders!["x-trace"]);
         Assert.Null(JsonDocument.Parse(json).RootElement.GetProperty("scriptError").GetString());
+    }
+
+    // ---- #1176: ctx.deadline.setSeconds is the call's deadline ----
+
+    [Fact]
+    public async Task A_Grpc_Pre_Script_Deadline_Is_The_Calls_Deadline()
+    {
+        WriteScripts("ctx.deadline.setSeconds(42);", "");
+
+        var before = DateTime.UtcNow;
+        await Tools().Invoke(Url, "Orders", "Get", protocol: "grpc", workspaceId: "ws1",
+            deadlineMs: 600_000, ct: TestContext.Current.CancellationToken);
+
+        // The script's 42 s, not the tool's 600 s; and no header named after it.
+        var deadline = BowireMetadataKeys.ReadDeadline(_grpc.LastHeaders);
+        Assert.NotNull(deadline);
+        Assert.InRange(deadline.Value, before.AddSeconds(41), DateTime.UtcNow.AddSeconds(42));
+        Assert.False(_grpc.LastHeaders!.ContainsKey("grpc-timeout"));
+    }
+
+    [Fact]
+    public async Task A_Grpc_Pre_Script_Reads_The_Deadline_The_Call_Was_Given()
+    {
+        WriteScripts("ctx.metadata.set('x-had', String(ctx.deadline.getSeconds()));", "");
+
+        var before = DateTime.UtcNow;
+        await Tools().Invoke(Url, "Orders", "Get", protocol: "grpc", workspaceId: "ws1",
+            deadlineMs: 60_000, ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal("60", _grpc.LastHeaders!["x-had"]);
+        // A script that does not set one leaves the given deadline as it was.
+        Assert.InRange(BowireMetadataKeys.ReadDeadline(_grpc.LastHeaders)!.Value,
+            before.AddSeconds(59), DateTime.UtcNow.AddSeconds(60));
+    }
+
+    [Fact]
+    public async Task Without_A_Deadline_A_Grpc_Pre_Script_Gets_None_And_Sends_None()
+    {
+        WriteScripts("ctx.metadata.set('x-had', String(ctx.deadline.getSeconds()));", "");
+
+        await Tools().Invoke(Url, "Orders", "Get", protocol: "grpc", workspaceId: "ws1",
+            ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal("0", _grpc.LastHeaders!["x-had"]);
+        Assert.Null(BowireMetadataKeys.ReadDeadline(_grpc.LastHeaders));
     }
 
     [Fact]
@@ -130,11 +177,11 @@ public sealed class McpInvokeScriptTests : IAsyncDisposable
     }
 
     // Answers every call with OK and keeps what it was sent.
-    private sealed class EchoProtocol : IBowireProtocol
+    private sealed class EchoProtocol(string id = "echo") : IBowireProtocol
     {
         public string? LastBody { get; private set; }
         public Dictionary<string, string>? LastHeaders { get; private set; }
-        public string Id => "echo";
+        public string Id => id;
         public string Name => "Echo";
         public string IconSvg => "<svg/>";
 

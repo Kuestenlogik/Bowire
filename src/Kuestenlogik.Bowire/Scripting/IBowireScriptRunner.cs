@@ -203,8 +203,32 @@ public sealed class BowireScriptRequest
     /// <summary>Query parameters, name to value. A script's version replaces the whole set.</summary>
     public IDictionary<string, string> Query { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    /// <summary>gRPC: the deadline a script set with <c>ctx.deadline.setSeconds</c>, or 0.</summary>
+    /// <summary>
+    /// gRPC: the call's deadline in seconds, or 0 for none. The host sets it
+    /// to the deadline the call was given, so <c>ctx.deadline.getSeconds</c>
+    /// reads it; a script sets it with <c>ctx.deadline.setSeconds</c>.
+    /// </summary>
     public double DeadlineSeconds { get; set; }
+
+    /// <summary>
+    /// #1176 — <paramref name="deadline"/> as <see cref="DeadlineSeconds"/>,
+    /// for the script to read before it runs.
+    /// </summary>
+    public BowireScriptRequest WithDeadline(TimeSpan? deadline)
+    {
+        DeadlineSeconds = deadline is { } d && d > TimeSpan.Zero ? d.TotalSeconds : 0;
+        return this;
+    }
+
+    /// <summary>
+    /// #1176 — the call's deadline after the script ran: what it set with
+    /// <c>ctx.deadline.setSeconds</c>, or what the call was given; null for
+    /// none.
+    /// </summary>
+    public TimeSpan? Deadline
+        => DeadlineSeconds > 0 && double.IsFinite(DeadlineSeconds)
+            ? TimeSpan.FromSeconds(DeadlineSeconds)
+            : null;
 }
 
 /// <summary>The response a post-response script reads.</summary>
