@@ -628,6 +628,10 @@
         // here; the English attribute in the HTML stays as the no-script
         // fallback.
         app.setAttribute('aria-label', t('app.ariaLabel'));
+        // #1212 — focus mode: the stage alone. The root keeps its own
+        // attributes across morphdom (childrenOnly), so the class goes here.
+        var _focused = typeof focusMode !== 'undefined' && focusMode && !popoutMode;
+        app.classList.toggle('bowire-focus-mode', _focused);
 
         // Force-home rule retired. Pinning the operator to Home
         // whenever workspaces.length === 0 trapped rail clicks: any
@@ -743,7 +747,7 @@
 
         // Mobile backdrop when sidebar is open — lives inside the body so
         // it only covers the content area, not the topbar.
-        if (isMobile() && !sidebarCollapsed) {
+        if (isMobile() && !sidebarCollapsed && !_focused) {
             var backdrop = el('div', {
                 className: 'bowire-sidebar-backdrop',
                 onClick: function () { sidebarCollapsed = true; render(); }
@@ -754,7 +758,9 @@
         // #133 — activity rail. Sits at the very leftmost edge of the
         // workbench body, before the mode sidebar.
         // #753 — a pop-out is one tab: no rail, no sidebar.
-        if (!popoutMode) body.appendChild(renderActivityRail());
+        if (!popoutMode && !_focused) body.appendChild(renderActivityRail());
+        // #1212 — in focus mode a floating rail stands in for the strip.
+        if (_focused) body.appendChild(renderFocusRail());
 
         // #137 — sidebar visibility driven by the rail-mode
         // catalogue. Modes that declare sidebar.kind === 'none' skip
@@ -762,8 +768,8 @@
         // edge to edge. Home / Benchmarks / Parallel today; new
         // modes only need to set sidebar: { kind: 'none' } to
         // opt out.
-        var modeHasSidebar = !popoutMode && currentRailSidebarSpec().kind !== 'none';
-        if (!modeHasSidebar && !isMobile()) {
+        var modeHasSidebar = !popoutMode && !_focused && currentRailSidebarSpec().kind !== 'none';
+        if (!modeHasSidebar && !isMobile() && !_focused) {
             // Rails that opt out of the sidebar (Home / Compose /
             // sometimes Benchmarks) used to start the main pane
             // immediately after the activity rail — so flipping
@@ -859,7 +865,7 @@
         var testsUsable = (typeof testsDrawerOpen !== 'undefined') && testsDrawerOpen;
         var activityUsable = (typeof activityDrawerOpen !== 'undefined') && activityDrawerOpen;
         var shelfUsable = (typeof shelfDrawerOpen !== 'undefined') && shelfDrawerOpen;
-        if (aiDrawerOpen || testsUsable || activityUsable || shelfUsable) {
+        if (!_focused && (aiDrawerOpen || testsUsable || activityUsable || shelfUsable)) {
             body.classList.add('bowire-with-ai-drawer');
             body.appendChild(renderUnifiedRightDrawer({
                 assistant: aiDrawerOpen,
@@ -890,7 +896,7 @@
         // included). Resizable height via a top-edge splitter.
         var middle = el('div', { className: 'bowire-app-middle' });
         middle.appendChild(body);
-        if (typeof consoleOpen !== 'undefined' && consoleOpen
+        if (!_focused && typeof consoleOpen !== 'undefined' && consoleOpen
             && typeof renderConsoleBottomDrawer === 'function') {
             middle.appendChild(renderConsoleBottomDrawer());
         }
@@ -4675,6 +4681,8 @@
                 // where there is nobody to identify; the fragment owns the
                 // whole affordance so this stays one call.
                 (typeof renderUserChip === 'function') ? renderUserChip() : null,
+                // #1212 — ⛶ enters focus mode.
+                (typeof renderFocusModeButton === 'function') ? renderFocusModeButton() : null,
                 helpBtn,
                 aboutBtn
             ),

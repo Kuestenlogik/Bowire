@@ -2621,6 +2621,7 @@
             { keys: ['Ctrl/Cmd', 'Shift', 'A'], action: 'shortcuts.action.assistant' },  // i18n-exempt: key names on the keyboard
             { keys: ['Ctrl/Cmd', 'Alt', '\\'], action: 'shortcuts.action.splitDirection' },  // i18n-exempt: key names on the keyboard
             { keys: ['Ctrl/Cmd', '\\'], action: 'shortcuts.action.splitRight' },
+            { keys: ['Ctrl/Cmd', 'Shift', 'F'], action: 'shortcuts.action.focusMode' },  // i18n-exempt: key names on the keyboard
         ]},
         { group: 'shortcuts.group.system', binds: [
             { keys: ['Ctrl/Cmd', '/'], action: 'shortcuts.action.sheet' },
@@ -4445,6 +4446,9 @@ var railName = opts.railLabel || t('prereq.thisRail');
     function svgIcon(name) {
         const icons = {
             search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>',
+            // #1212 — focus mode: corners out to enter, corners in to leave.
+            focus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M20 15v5h-5M4 15v5h5"/></svg>',
+            focusExit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/></svg>',
             chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>',
             sidebar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>',
             play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
