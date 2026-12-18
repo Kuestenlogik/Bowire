@@ -154,13 +154,18 @@ public sealed class JintScriptRunner : IBowireScriptRunner
 
             while (true)
             {
+                // The total is checked after every slice, the last one too
+                // (#1175): the engine's own limit restarts with each slice,
+                // so without this a script could use close to twice its
+                // budget (one slice just under it before a send, one after)
+                // and still succeed.
+                if (limited && used >= limits.Timeout) throw new TimeoutException();
                 if (engine.GetValue("__bowireDone") is { } done && done.IsString())
                 {
                     resultJson = done.AsString();
                     break;
                 }
                 if (pending.Count == 0) return Stopped("the script waited for something that never came and was stopped");
-                if (limited && used >= limits.Timeout) throw new TimeoutException();
 
                 var batch = pending.ToList();
                 pending.Clear();
