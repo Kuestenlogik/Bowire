@@ -70,6 +70,32 @@ public sealed class TimingDosProbeTests
     }
 
     [Fact]
+    public async Task SseSlowConsume_SlowFirstEvent_DoesNotEatTheBudget()
+    {
+        // #1180 — under load the connect and first event took longer than the
+        // 1 s budget, and the probe reported Skipped. The budget starts with
+        // the first event: a first event later than the whole budget still
+        // leaves the full second of slow reading.
+        var fake = new SseFake { Infinite = true, FirstEventDelay = TimeSpan.FromMilliseconds(1500) };
+        var f = Assert.Single(await new SseSlowConsumptionProbe().RunAsync("https://x/events", fake, s_auth, Dur(1), Ct));
+        Assert.Equal(ScanFindingStatus.Vulnerable, f.Status);
+        Assert.Equal("BWR-OWASP-API4-SSE-SLOWCONSUME", f.Template.Recording.Vulnerability?.Id);
+    }
+
+    [Fact]
+    public async Task SseSlowConsume_NoFirstEventWithinTheCeiling_Skips()
+    {
+        // A stream that connects but never sends is no stream, once the first
+        // event's ceiling has passed.
+        var fake = new SseFake { Silent = true };
+        var started = DateTime.UtcNow;
+        var f = Assert.Single(await new SseSlowConsumptionProbe().RunAsync("https://x/events", fake, s_auth, Dur(1), Ct));
+        Assert.Equal(ScanFindingStatus.Skipped, f.Status);
+        Assert.Contains("SLOWCONSUME-NO-STREAM", f.Template.Recording.Id, StringComparison.Ordinal);
+        Assert.True(DateTime.UtcNow - started >= SseSlowConsumptionProbe.FirstEventCeiling - TimeSpan.FromMilliseconds(100));
+    }
+
+    [Fact]
     public async Task SseSlowConsume_ServerEndsStream_ReportsDropped()
     {
         var fake = new SseFake { EventCount = 1 };
@@ -142,6 +168,10 @@ public sealed class TimingDosProbeTests
         public bool Infinite { get; init; }
         public int EventCount { get; init; }
         public bool Throw { get; init; }
+        /// <summary>Connects, then sends nothing until cancelled.</summary>
+        public bool Silent { get; init; }
+        /// <summary>How long connect and the first event take.</summary>
+        public TimeSpan FirstEventDelay { get; init; }
         public string Id => "sse";
         public string Name => "sse";
         public string IconSvg => "";
@@ -152,6 +182,8 @@ public sealed class TimingDosProbeTests
         {
             await Task.Yield();
             if (Throw) throw new HttpRequestException("connection refused");
+            if (Silent) await Task.Delay(Timeout.Infinite, ct);
+            if (FirstEventDelay > TimeSpan.Zero) await Task.Delay(FirstEventDelay, ct);
             if (Infinite)
             {
                 while (true)
