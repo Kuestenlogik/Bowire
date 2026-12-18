@@ -25,6 +25,11 @@
     <Content Include="Fixtures\scripts\conformance.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!-- #1228 - the feed derivation cases, run by Control/FeedDerivationTests.cs
+         and wwwroot-js/control-derive.test.mjs / control-feeds.test.mjs. -->
+    <Content Include="Fixtures\control\derive-cases.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
