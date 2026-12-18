@@ -12,17 +12,17 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.19 — Control without the panel, steady: CLI, MCP and the assistant *(due 2027-01-14)*
 
-**6/10 done** · 4 backlog
+**8/10 done** · 2 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1228](https://github.com/Kuestenlogik/Bowire/issues/1228) | Bowire | [Control: compute derived feeds (rate, ground speed, course) in server-held sessions](#issue-kuestenlogik-bowire-1228) | ⬜ Backlog |  |
 | [1229](https://github.com/Kuestenlogik/Bowire/issues/1229) | Bowire | [Control CLI: authenticate against a host that signs users in](#issue-kuestenlogik-bowire-1229) | ⬜ Backlog |  |
-| [1242](https://github.com/Kuestenlogik/Bowire/issues/1242) | Bowire | [Assistant drawer does not follow a window resize](#issue-kuestenlogik-bowire-1242) | ⬜ Backlog |  |
-| [1243](https://github.com/Kuestenlogik/Bowire/issues/1243) | Bowire | [Assistant drawer has no splitter to change its width](#issue-kuestenlogik-bowire-1243) | ⬜ Backlog |  |
 | [1231](https://github.com/Kuestenlogik/Bowire/issues/1231) | Bowire | [bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream](#issue-kuestenlogik-bowire-1231) | ✅ Done |  |
 | [1235](https://github.com/Kuestenlogik/Bowire/issues/1235) | Bowire | [CLI: --plugin-dir after a switch without a value is taken as that switch's value](#issue-kuestenlogik-bowire-1235) | ✅ Done |  |
 | [1239](https://github.com/Kuestenlogik/Bowire/issues/1239) | Bowire | [Assistant drawer says the AI package is not installed until the page has its AI status](#issue-kuestenlogik-bowire-1239) | ✅ Done |  |
+| [1242](https://github.com/Kuestenlogik/Bowire/issues/1242) | Bowire | [Assistant drawer does not follow a window resize](#issue-kuestenlogik-bowire-1242) | ✅ Done |  |
+| [1243](https://github.com/Kuestenlogik/Bowire/issues/1243) | Bowire | [Assistant drawer has no splitter to change its width](#issue-kuestenlogik-bowire-1243) | ✅ Done |  |
 | [1245](https://github.com/Kuestenlogik/Bowire/issues/1245) | Bowire | [Control panel: a video element that plays a camera stream](#issue-kuestenlogik-bowire-1245) | ✅ Done |  |
 | [1246](https://github.com/Kuestenlogik/Bowire/issues/1246) | Bowire | [Control panel: switch a camera channel from the video element (bindings that send a text choice)](#issue-kuestenlogik-bowire-1246) | ✅ Done |  |
 | [1247](https://github.com/Kuestenlogik/Bowire/issues/1247) | Bowire | [Control panel video: no picture when the WHEP answer names no stream for its tracks](#issue-kuestenlogik-bowire-1247) | ✅ Done |  |
@@ -184,14 +184,6 @@ Server-held control sessions (#1224) run a cockpit's feeds as Watch does and ret
 
 `bowire control --host` (#1225) sends no credentials, so it works only against hosts without an auth provider (single user). A multi-user host needs the CLI to present a token or API key, so its sessions, claims and audit lines name the user. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1229)
 
-#### <a id="issue-kuestenlogik-bowire-1242"></a>⬜ Backlog · [#1242](https://github.com/Kuestenlogik/Bowire/issues/1242) Assistant drawer does not follow a window resize
-
-Resizing the browser window leaves the assistant drawer (unified right drawer) out of place: it does not move or resize with the window as the rest of the layout does. Reported 2026-12-14 with the control rail open.
-
-#### <a id="issue-kuestenlogik-bowire-1243"></a>⬜ Backlog · [#1243](https://github.com/Kuestenlogik/Bowire/issues/1243) Assistant drawer has no splitter to change its width
-
-The left side panel can be resized with a splitter; the assistant drawer on the right has none, so its width cannot be changed. It should get the same splitter, its width kept like the side panel's.
-
 #### <a id="issue-kuestenlogik-bowire-1231"></a>✅ Done · [#1231](https://github.com/Kuestenlogik/Bowire/issues/1231) bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream
 
 Under `bowire mcp serve` (stdio), a plugin's native library that writes to the process's stdout corrupts the protocol stream: the client reads a line that is not JSON-RPC and gives up. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1231)
@@ -203,6 +195,14 @@ Under `bowire mcp serve` (stdio), a plugin's native library that writes to the p
 #### <a id="issue-kuestenlogik-bowire-1239"></a>✅ Done · [#1239](https://github.com/Kuestenlogik/Bowire/issues/1239) Assistant drawer says the AI package is not installed until the page has its AI status
 
 Opening the assistant drawer right after the page loads shows "Das KI-Paket ist nicht installiert — kein Chat" (ai.statusNotInstalled), although the host has a model (/api/ai/status: hasClient true). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1239)
+
+#### <a id="issue-kuestenlogik-bowire-1242"></a>✅ Done · [#1242](https://github.com/Kuestenlogik/Bowire/issues/1242) Assistant drawer does not follow a window resize
+
+Resizing the browser window leaves the assistant drawer (unified right drawer) out of place: it does not move or resize with the window as the rest of the layout does. Reported 2026-12-14 with the control rail open.
+
+#### <a id="issue-kuestenlogik-bowire-1243"></a>✅ Done · [#1243](https://github.com/Kuestenlogik/Bowire/issues/1243) Assistant drawer has no splitter to change its width
+
+The left side panel can be resized with a splitter; the assistant drawer on the right has none, so its width cannot be changed. It should get the same splitter, its width kept like the side panel's.
 
 #### <a id="issue-kuestenlogik-bowire-1245"></a>✅ Done · [#1245](https://github.com/Kuestenlogik/Bowire/issues/1245) Control panel: a video element that plays a camera stream
 
