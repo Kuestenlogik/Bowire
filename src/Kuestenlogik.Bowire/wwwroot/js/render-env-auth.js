@@ -2375,6 +2375,38 @@
         return drawer;
     }
 
+    // #1239 — the pending status call the drawer waits for, or null.
+    var assistantStatusWait = null;
+
+    /**
+     * #1239 — the Assistant tab's status dot, from what the AI package
+     * knows: 'loading' until its first status call settled, then
+     * 'connected', 'idle' (no model) or 'missing' (no package).
+     *
+     * @param {object|null} ai window.__bowireAi, or null when the package's
+     *        script is not on the page.
+     * @returns {{state: string, title: string}}
+     */
+    function assistantStatusIndicator(ai) {
+        if (!ai || typeof ai.getStatus !== 'function') {
+            return { state: 'missing', title: t('ai.statusNotInstalled') };
+        }
+        var known = typeof ai.isStatusKnown === 'function' ? ai.isStatusKnown() : true;
+        if (!known) return { state: 'loading', title: t('ai.statusLoading') };
+        var st = ai.getStatus();
+        if (st && st.hasClient) {
+            return {
+                state: 'connected',
+                title: t('ai.statusConnected', {
+                    provider: st.providerId || t('settings.versionUnknown'),
+                    model: st.model || t('settings.ai.defaultModel')
+                })
+            };
+        }
+        if (st === null || st === undefined) return { state: 'missing', title: t('ai.statusNotInstalled') };
+        return { state: 'idle', title: t('ai.statusNoModel') };
+    }
+
     function renderUnifiedRightDrawer(open) {
         return withRightDrawerSplitter(renderUnifiedRightDrawerContent(open));
     }
@@ -2385,22 +2417,20 @@
             // Build the Assistant status dot once, reuse it as the
             // tab's status accessory. Same three states as the
             // legacy single-drawer header.
-            var aiSt = (typeof window.__bowireAi === 'object' && window.__bowireAi)
-                ? window.__bowireAi.getStatus()
+            var aiApi = (typeof window.__bowireAi === 'object' && window.__bowireAi)
+                ? window.__bowireAi
                 : null;
-            var statusClass, statusTitle;
-            if (aiSt && aiSt.hasClient) {
-                statusClass = 'bowire-ai-status-dot bowire-ai-status-dot-connected';
-                statusTitle = t('ai.statusConnected', {
-                    provider: aiSt.providerId || t('settings.versionUnknown'),
-                    model: aiSt.model || t('settings.ai.defaultModel')
-                });
-            } else if (aiSt === null) {
-                statusClass = 'bowire-ai-status-dot bowire-ai-status-dot-missing';
-                statusTitle = t('ai.statusNotInstalled');
-            } else {
-                statusClass = 'bowire-ai-status-dot bowire-ai-status-dot-idle';
-                statusTitle = t('ai.statusNoModel');
+            var indicator = assistantStatusIndicator(aiApi);
+            var statusClass = 'bowire-ai-status-dot bowire-ai-status-dot-' + indicator.state;
+            var statusTitle = indicator.title;
+            // #1239 — the status is not known yet: ask, and draw the drawer
+            // again once the answer is in. One wait at a time, so the renders
+            // in between do not each queue another.
+            if (indicator.state === 'loading' && !assistantStatusWait
+                    && typeof aiApi.refreshStatus === 'function') {
+                assistantStatusWait = Promise.resolve(aiApi.refreshStatus())
+                    .catch(function () { /* the status call records its own failure */ })
+                    .then(function () { assistantStatusWait = null; render(); });
             }
             tabs.push({
                 id: 'assistant',

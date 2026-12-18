@@ -176,7 +176,7 @@ internal static class BowireConfiguration
 
         // AddCommandLine treats `--no-browser` (no value) ambiguously; an
         // explicit `true` behind the bare flag makes the binding obvious.
-        var expandedArgs = ExpandBooleanFlags(cliArgs, booleanFlags);
+        var expandedArgs = ExpandBooleanFlags(cliArgs, booleanFlags, switchMappings);
 
         var environment =
             Environment.GetEnvironmentVariable(EnvironmentVarName)
@@ -429,40 +429,72 @@ internal static class BowireConfiguration
     /// <c>--catalogue-provider</c> and the flag did nothing.
     /// </summary>
     internal static string[] ExpandKnownBooleanFlags(string[] args)
-        => ExpandBooleanFlags(args, s_booleanFlags);
+        => ExpandBooleanFlags(args, s_booleanFlags, s_switchMappings);
 
-    private static string[] ExpandBooleanFlags(string[] args, HashSet<string> booleanFlags)
+    /// <summary>
+    /// Give every bare switch an explicit <c>true</c>, so
+    /// <c>AddCommandLine</c> never reads the next switch as its value.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A switch counts as bare when nothing but another switch (or the end
+    /// of the line) follows it. That covers the known toggles in
+    /// <paramref name="booleanFlags"/> and, since #1235, every switch this
+    /// pass does not know: the command line is the whole invocation, so it
+    /// carries the subcommands' own toggles too. <c>mcp serve
+    /// --allow-arbitrary-urls --plugin-dir C:\x</c> read <c>--plugin-dir</c>
+    /// as the value of <c>--allow-arbitrary-urls</c>, the plugin directory was
+    /// never set, and the plugins loaded from the default one. Only the order
+    /// of the flags decided it.
+    /// </para>
+    /// <para>
+    /// A switch in <paramref name="valueSwitches"/> that is not a toggle takes
+    /// a value and is left alone, as is a switch followed by a value: when
+    /// the next token is not switch-shaped, the pair means what it says. A
+    /// negative number is a value, not a switch.
+    /// </para>
+    /// </remarks>
+    private static string[] ExpandBooleanFlags(
+        string[] args, HashSet<string> booleanFlags, IDictionary<string, string> valueSwitches)
     {
-        // Hot path: if none of the known boolean flags appear as a bare
-        // token, return the original array without allocating.
-        var needsExpansion = false;
+        List<string>? expanded = null;
         for (var i = 0; i < args.Length; i++)
         {
-            // Only expand when the flag is truly bare — if the next arg
-            // already looks like a value (not starting with '-'), the
-            // user's intent is ambiguous, so leave the pair alone and
-            // let AddCommandLine interpret it.
-            if (booleanFlags.Contains(args[i]) &&
-                (i + 1 >= args.Length || args[i + 1].StartsWith('-')))
+            var arg = args[i];
+            if (arg == "--")
             {
-                needsExpansion = true;
+                // Everything after it is positional; nothing there is a switch.
+                if (expanded is not null) expanded.AddRange(args.AsSpan(i).ToArray());
                 break;
             }
-        }
-        if (!needsExpansion) return args;
 
-        var expanded = new List<string>(args.Length + 4);
-        for (var i = 0; i < args.Length; i++)
-        {
-            expanded.Add(args[i]);
-            if (booleanFlags.Contains(args[i]) &&
-                (i + 1 >= args.Length || args[i + 1].StartsWith('-')))
+            var bare = IsSwitch(arg)
+                && (booleanFlags.Contains(arg) || !valueSwitches.ContainsKey(arg))
+                && (i + 1 >= args.Length || IsSwitch(args[i + 1]) || args[i + 1] == "--");
+
+            if (bare && expanded is null)
             {
-                expanded.Add("true");
+                // First bare switch: copy what came before it.
+                expanded = new List<string>(args.Length + 4);
+                expanded.AddRange(args.AsSpan(0, i).ToArray());
             }
+            expanded?.Add(arg);
+            if (bare) expanded!.Add("true");
         }
-        return expanded.ToArray();
+        return expanded?.ToArray() ?? args;
     }
+
+    /// <summary>
+    /// A token that names a switch: starts with a dash, carries no
+    /// <c>=</c> value of its own, and is not a negative number.
+    /// </summary>
+    private static bool IsSwitch(string token)
+        => token.Length > 1
+            && token[0] == '-'
+            && token != "--"
+            && !token.Contains('=', StringComparison.Ordinal)
+            && !double.TryParse(token, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out _);
 
     /// <summary>Resolve the active plugin directory.</summary>
     /// <remarks>

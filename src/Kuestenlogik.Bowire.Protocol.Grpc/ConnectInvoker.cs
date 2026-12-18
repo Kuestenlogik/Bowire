@@ -56,6 +56,10 @@ internal sealed class ConnectInvoker : IDisposable
     private readonly MtlsHandlerOwner? _mtlsOwner;
 
     private const string ProtocolVersionHeader = "Connect-Protocol-Version";
+    internal const string TimeoutHeader = "Connect-Timeout-Ms";
+
+    // The Connect spec caps the timeout at ten digits.
+    private const long MaxTimeoutMs = 9_999_999_999;
     private const string ProtocolVersionValue = "1";
     private const string ProtobufContentType = "application/proto";
     private const string StreamingProtobufContentType = "application/connect+proto";
@@ -123,18 +127,7 @@ internal sealed class ConnectInvoker : IDisposable
         content.Headers.ContentType = new MediaTypeHeaderValue(ProtobufContentType);
 
         using var req = new HttpRequestMessage(HttpMethod.Post, target) { Content = content };
-        req.Headers.TryAddWithoutValidation(ProtocolVersionHeader, ProtocolVersionValue);
-
-        // User-supplied metadata flows as HTTP headers. Connect doesn't
-        // distinguish "trailers" the way gRPC does, so this is a straight
-        // header pass-through.
-        if (metadata is not null)
-        {
-            foreach (var (k, v) in BowireMetadataKeys.WireHeaders(metadata))
-            {
-                req.Headers.TryAddWithoutValidation(k, v);
-            }
-        }
+        AddRequestHeaders(req, metadata);
 
         var sw = Stopwatch.StartNew();
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseContentRead, ct)
@@ -233,6 +226,46 @@ internal sealed class ConnectInvoker : IDisposable
         return ($"http:{(int)resp.StatusCode}", fallback);
     }
 
+    /// <summary>
+    /// The headers every Connect request carries: the protocol version, the
+    /// user's metadata as plain HTTP headers (Connect has no separate
+    /// trailers on the request), and #1177 the call's deadline from the
+    /// pipeline (<see cref="BowireMetadataKeys.Deadline"/>) as
+    /// <c>Connect-Timeout-Ms</c>, so the server learns of it the way a gRPC
+    /// server learns of <c>grpc-timeout</c>.
+    /// </summary>
+    internal static void AddRequestHeaders(
+        HttpRequestMessage req, Dictionary<string, string>? metadata, DateTime? nowUtc = null)
+    {
+        req.Headers.TryAddWithoutValidation(ProtocolVersionHeader, ProtocolVersionValue);
+        if (metadata is null) return;
+
+        foreach (var (k, v) in BowireMetadataKeys.WireHeaders(metadata))
+            req.Headers.TryAddWithoutValidation(k, v);
+
+        if (BowireMetadataKeys.ReadDeadline(metadata) is { } deadline)
+        {
+            req.Headers.Remove(TimeoutHeader);
+            req.Headers.TryAddWithoutValidation(TimeoutHeader,
+                TimeoutMilliseconds(deadline, nowUtc ?? DateTime.UtcNow)
+                    .ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
+
+    /// <summary>
+    /// The time left until <paramref name="deadlineUtc"/> in whole
+    /// milliseconds, rounded up so a server never sees a shorter budget than
+    /// the call has, at least 1 (the header must be positive; an expired
+    /// deadline cancels the call locally anyway) and at most ten digits.
+    /// </summary>
+    internal static long TimeoutMilliseconds(DateTime deadlineUtc, DateTime nowUtc)
+    {
+        var left = (deadlineUtc - nowUtc).TotalMilliseconds;
+        if (left <= 1) return 1;
+        return left >= MaxTimeoutMs ? MaxTimeoutMs : (long)Math.Ceiling(left);
+    }
+
+
     private static Dictionary<string, string> ExtractResponseHeaders(HttpResponseMessage resp)
     {
         var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -278,12 +311,7 @@ internal sealed class ConnectInvoker : IDisposable
         content.Headers.ContentType = new MediaTypeHeaderValue(StreamingProtobufContentType);
 
         using var req = new HttpRequestMessage(HttpMethod.Post, target) { Content = content };
-        req.Headers.TryAddWithoutValidation(ProtocolVersionHeader, ProtocolVersionValue);
-        if (metadata is not null)
-        {
-            foreach (var (k, v) in BowireMetadataKeys.WireHeaders(metadata))
-                req.Headers.TryAddWithoutValidation(k, v);
-        }
+        AddRequestHeaders(req, metadata);
 
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct)
             .ConfigureAwait(false);
@@ -371,12 +399,7 @@ internal sealed class ConnectInvoker : IDisposable
         using var req = new HttpRequestMessage(HttpMethod.Post, target) { Content = content };
         req.Version = HttpVersion.Version20;
         req.VersionPolicy = HttpVersionPolicy.RequestVersionOrHigher;
-        req.Headers.TryAddWithoutValidation(ProtocolVersionHeader, ProtocolVersionValue);
-        if (metadata is not null)
-        {
-            foreach (var (k, v) in BowireMetadataKeys.WireHeaders(metadata))
-                req.Headers.TryAddWithoutValidation(k, v);
-        }
+        AddRequestHeaders(req, metadata);
 
         var sw = Stopwatch.StartNew();
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct)
@@ -472,12 +495,7 @@ internal sealed class ConnectInvoker : IDisposable
         // can interleave both halves.
         req.Version = HttpVersion.Version20;
         req.VersionPolicy = HttpVersionPolicy.RequestVersionExact;
-        req.Headers.TryAddWithoutValidation(ProtocolVersionHeader, ProtocolVersionValue);
-        if (metadata is not null)
-        {
-            foreach (var (k, v) in BowireMetadataKeys.WireHeaders(metadata))
-                req.Headers.TryAddWithoutValidation(k, v);
-        }
+        AddRequestHeaders(req, metadata);
 
         // Spin up the producer that feeds the pipe with our request
         // frames. Runs concurrently with the SendAsync below so the

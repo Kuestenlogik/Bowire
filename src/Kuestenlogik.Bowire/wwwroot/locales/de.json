@@ -4167,6 +4167,7 @@
   "trash.kindWorkspace": "Arbeitsbereich",
   "ai.statusConnected": "Verbunden · {provider} · {model}",
   "ai.statusNotInstalled": "Das KI-Paket ist nicht installiert — kein Chat. Die Hinweise funktionieren weiterhin.",
+  "ai.statusLoading": "Das Modell des Assistenten wird geprüft …",
   "ai.statusNoModel": "Kein Modell eingestellt — öffnen Sie Einstellungen → Assistent, um eines zu verbinden.",
   "hint.dontShowAgain": "Nicht mehr zeigen",
 

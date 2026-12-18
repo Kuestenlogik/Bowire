@@ -32,6 +32,26 @@ namespace Kuestenlogik.Bowire.IntegrationTests;
 /// </remarks>
 internal static class TestAssemblyInit
 {
+    /// <summary>
+    /// #1181 — keep the suite out of the developer's real plugin directory,
+    /// as the unit suite does (<c>TestPluginIsolation</c>, #543): anything
+    /// that reaches the plugin loader or the plugin manager without an
+    /// explicit directory resolves <c>BOWIRE_PLUGIN_DIR</c> and then
+    /// <c>~/.bowire/plugins</c>. A full run in the 2.14 release gate created
+    /// and removed an entry there. An explicitly set variable is left alone.
+    /// </summary>
+    [ModuleInitializer]
+    public static void RedirectPluginDirectory()
+    {
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("BOWIRE_PLUGIN_DIR"))) return;
+
+        // Process-scoped, so parallel test processes and a leftover directory
+        // from a killed run cannot see each other's plugins.
+        var isolated = Path.Combine(Path.GetTempPath(), $"bowire-integration-plugins-{Environment.ProcessId}");
+        Directory.CreateDirectory(isolated);
+        Environment.SetEnvironmentVariable("BOWIRE_PLUGIN_DIR", isolated);
+    }
+
     [ModuleInitializer]
     public static void LoadAllBowirePluginAssemblies()
     {

@@ -376,18 +376,23 @@ internal static class BrowserUiHost
     {
         foreach (var address in new[] { System.Net.IPAddress.Loopback, System.Net.IPAddress.IPv6Loopback })
         {
-            using var client = new System.Net.Sockets.TcpClient(address.AddressFamily);
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
             budget.CancelAfter(TimeSpan.FromMilliseconds(600));
             try
             {
+                // Inside the try: on a host without IPv6 (a container started
+                // with it disabled) creating the [::1] socket throws, and that
+                // ended `bowire` before it started. Nothing can listen on an
+                // address family the host does not have.
+                using var client = new System.Net.Sockets.TcpClient(address.AddressFamily);
                 await client.ConnectAsync(address, port, budget.Token).ConfigureAwait(false);
                 return true;
             }
             catch (Exception ex) when (ex is System.Net.Sockets.SocketException or OperationCanceledException)
             {
-                // Refused, unreachable, or no answer in the budget. Try the
-                // other loopback address, then let the caller start.
+                // Refused, unreachable, no answer in the budget, or no such
+                // address family here. Try the other loopback address, then
+                // let the caller start.
             }
         }
         return false;
