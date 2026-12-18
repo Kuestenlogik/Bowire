@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Kuestenlogik.Bowire.Control.Tools;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 
 namespace Kuestenlogik.Bowire.App;
@@ -211,6 +213,8 @@ internal static class McpServeCommand
                 .WithStdioServerTransport()
                 .WithTools<BowireMcpTools>()
                 .WithTools<Kuestenlogik.Bowire.Mcp.Tasks.BowireMcpTestTools>()
+                // #1226: bowire.control.*, held to the allowlist bowire.invoke is.
+                .WithBowireControlTools(sp => BowireMcpAllowlist.RefuseUrl(sp.GetRequiredService<IOptions<BowireMcpOptions>>().Value))
                 .WithResources<BowireMcpResources>()
                 .WithPrompts<BowireMcpPrompts>()
                 // #811 - after the tools: their [McpAppUi] become _meta.ui here.
@@ -271,6 +275,8 @@ internal static class McpServeCommand
                 .WithHttpTransport(o => o.Stateless = true)
                 .WithTools<BowireMcpTools>()
                 .WithTools<Kuestenlogik.Bowire.Mcp.Tasks.BowireMcpTestTools>()
+                // #1226: bowire.control.*, held to the allowlist bowire.invoke is.
+                .WithBowireControlTools(sp => BowireMcpAllowlist.RefuseUrl(sp.GetRequiredService<IOptions<BowireMcpOptions>>().Value))
                 .WithResources<BowireMcpResources>()
                 .WithPrompts<BowireMcpPrompts>()
                 // #811 - after the tools: their [McpAppUi] become _meta.ui here.

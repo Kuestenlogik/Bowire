@@ -15,8 +15,8 @@ const js = (name) => readFileSync(resolve(here, '../../../src/Kuestenlogik.Bowir
 
 const load = compileFragment(
     '../../../src/Kuestenlogik.Bowire.Control/wwwroot/js/control-rail.js',
-    ['el', 'render', 'fetch', 'config', 'bowireOpenOperate', 'workspaceParam', 'document', 'window', 'serverUrls', 'sessionStorage', 'navigator'],
-    js('control-deck.js') + '\n' + js('control-reach.js') + '\n' + js('control-arrange.js') + '\n' + js('control-route.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + `
+    ['el', 'render', 'fetch', 'config', 'bowireOpenOperate', 'workspaceParam', 'document', 'window', 'serverUrls', 'sessionStorage', 'navigator', 'bowireCanAdminister'],
+    js('control-deck.js') + '\n' + js('control-reach.js') + '\n' + js('control-arrange.js') + '\n' + js('control-route.js') + '\n' + js('control-config.js') + '\n' + js('control-schema.js') + '\n' + js('control-feeds.js') + '\n' + js('control-derive.js') + '\n' + js('control-check.js') + `
     function bowireControlDeadZone(v, z) { return Math.abs(v) <= z ? 0 : (v < 0 ? -1 : 1) * (Math.abs(v) - z) / (1 - z); }
     function bowireControlScale(v, min, max) { return min + (v + 1) / 2 * (max - min); }
     function bowireControlScaleUnit(v, min, max) { return min + v * (max - min); }
@@ -50,6 +50,8 @@ const load = compileFragment(
         instrumentContext: bowireControlInstrumentContext,
         reading: bowireControlReading,
         reachReported: bowireControlReachReported,
+        operatorsReported: bowireControlOperatorsReported,
+        check: bowireControlCheck,
         reachCheck: bowireControlReachCheck,
     };
 `);
@@ -577,7 +579,7 @@ test('designing shows the configuration beside the deck, one tab at a time (#120
     assert.ok(panel, 'a side panel');
     const tabs = [];
     find(panel, n => { if (n.attrs && n.attrs.role === 'tab') tabs.push(n); return false; });
-    assert.deepEqual(tabs.map(t => t.attrs.id), ['bowire-control-tab-elements', 'bowire-control-tab-bindings', 'bowire-control-tab-feeds', 'bowire-control-tab-gamepad', 'bowire-control-tab-route']);
+    assert.deepEqual(tabs.map(t => t.attrs.id), ['bowire-control-tab-elements', 'bowire-control-tab-bindings', 'bowire-control-tab-feeds', 'bowire-control-tab-gamepad', 'bowire-control-tab-route', 'bowire-control-tab-check']);
     assert.equal(tabs[0].attrs['aria-selected'], 'true');
     assert.ok(find(panel, byId('bowire-control-add-element')));
     assert.equal(find(panel, byId('bowire-control-add-binding')), null);
@@ -746,8 +748,8 @@ function operations(doc, extra) {
         config: { prefix: '/bowire' },
         bowireOpenOperate: (url, bindings, handlers) => {
             // The server answers take at once unless a test answers it itself (#1215).
-            const d = { handlers, closed: false, inputs: [], commands: [], takes: 0,
-                take() { d.takes++; if (!(extra && extra.answerTake === false) && d.handlers.onTaken) d.handlers.onTaken(); }, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {},
+            const d = { handlers, closed: false, inputs: [], commands: [], takes: 0, takeOptions: [],
+                take(o) { d.takes++; d.takeOptions.push(o || {}); if (!(extra && extra.answerTake === false) && d.handlers.onTaken) d.handlers.onTaken(); }, close() { d.closed = true; }, input(id, v) { d.inputs.push([id, v]); }, release() {},
                 fly(m) { d.commands.push(['fly', m]); }, pause() { d.commands.push(['pause']); }, resume() { d.commands.push(['resume']); }, abort(m) { d.commands.push(m ? ['abort', m] : ['abort']); } };
             opened.push(d);
             return d;
@@ -758,6 +760,7 @@ function operations(doc, extra) {
         serverUrls: ['http://twin'],
         sessionStorage: (extra && extra.sessionStorage) || undefined,
         navigator: (extra && extra.navigator) || undefined,
+        bowireCanAdminister: extra && extra.admin !== undefined ? () => extra.admin : undefined,
     });
     const s = api.state();
     s.serverUrl = 'http://twin';
@@ -1312,7 +1315,89 @@ test('an element whose service has no connection is greyed with why, and sends n
     assert.deepEqual(ops[0].inputs.map(i => i[0]), ['roll']);
 });
 
-test('an instrument whose feed has no connection is greyed too', () => {
+// #1217: a greyed element changes nothing, on screen either.
+test('a greyed toggle or stepper keeps its state', () => {
+    const { api, calls, operation } = rig();
+    const light = element('light', 'toggle');
+    const zoom = element('zoom', 'stepper');
+    const s = controlled(api, operation, [light, zoom], [
+        bind('lamp', 'light', { service: 'Camera', min: 0, max: 1, deadMan: false }),
+        bind('level', 'zoom', { service: 'Camera', min: 0, max: 2, neutral: 1, deadMan: false }),
+    ]);
+    api.reachReported(reach('reachable', '', [['Camera', 'unreachable', 'no service']]));
+
+    find(api.renderElement(light), n => n.tag === 'button').attrs.onClick();
+    assert.equal(api.step(zoom, 1), 1);
+
+    assert.equal(!!s.values.light, false);
+    assert.equal(s.values.zoom, undefined);
+    assert.deepEqual(calls.inputs, []);
+});
+
+test('a button let go after its service went away still sends its release', () => {
+    const { api, calls, operation } = rig();
+    const fire = element('fire', 'button');
+    controlled(api, operation, [fire], [bind('trigger', 'fire', { service: 'Camera', min: 0, max: 1 })]);
+    const button = find(api.renderElement(fire), n => n.tag === 'button');
+    button.attrs.onPointerdown({});
+    api.reachReported(reach('reachable', '', [['Camera', 'unreachable', 'no service']]));
+
+    button.attrs.onPointerup({});
+
+    assert.deepEqual(calls.inputs, [['trigger', 1], ['trigger', 0]]);
+});
+
+// #1211: Watch says when another session of this host operates the target; a panel leaves out its own.
+test('another session in control shows in prepare and the bar; the panel leaves out its own', () => {
+    const { api, opened: ops } = operations();
+    api.renderMain();
+    api.operatorsReported({ operators: [{ sessionId: 'theirs' }] });
+    assert.match(textOf(api.renderMain()), new RegExp(t('control.operators.other')));
+
+    api.take();
+    ops[0].handlers.onOpened({ sessionId: 'mine' });
+    api.operatorsReported({ operators: [{ sessionId: 'mine' }] });
+    assert.doesNotMatch(textOf(barIn(api.renderMain())), new RegExp(t('control.operators.other')));
+
+    api.operatorsReported({ operators: [{ sessionId: 'mine' }, { sessionId: 'tab2', sameUser: true }] });
+    assert.match(textOf(barIn(api.renderMain())), new RegExp(t('control.operators.you')));
+});
+
+// #1211: a take refused because another session holds the target offers an administrator the takeover.
+test('a held target offers an administrator Take over, which takes over; others get no offer', () => {
+    const { api, s, opened: ops } = operations(undefined, { answerTake: false, admin: true });
+    s.loaded = true;
+    api.take();
+    ops[0].handlers.onOpened({});
+    ops[0].handlers.onTakeRefused({ reason: 'Another session on this host operates HidJoystick ReportAxis 0.', held: true });
+    const over = find(api.renderMain(), byId('bowire-control-take-over'));
+    assert.ok(over, 'Take over is offered');
+
+    over.attrs.onClick();
+    ops[1].handlers.onOpened({});
+    assert.deepEqual(ops[1].takeOptions, [{ takeOver: true }]);
+
+    const plain = operations(undefined, { answerTake: false, admin: false });
+    plain.s.loaded = true;
+    plain.api.take();
+    plain.opened[0].handlers.onOpened({});
+    plain.opened[0].handlers.onTakeRefused({ reason: 'held', held: true });
+    assert.equal(find(plain.api.renderMain(), byId('bowire-control-take-over')), null);
+});
+
+test('a session taken over lands in Watch, saying by whom', () => {
+    const { api, s, opened: ops } = operations();
+    api.take();
+    ops[0].handlers.onOpened({});
+
+    ops[0].handlers.onNeutralised('taken_over', 'Alice');
+
+    assert.equal(s.inControl, false);
+    assert.equal(s.note, t('control.neutralised.takenOver', { name: 'Alice' }));
+    assert.match(s.note, /Alice/);
+});
+
+test("an instrument whose feed has no connection is greyed too", () => {
     const { api, s } = operations();
     s.elements.push(element('alt', 'display'));
     s.feeds = [{ id: 'f', element: 'alt', service: 'CoordinateFrame', method: 'ReportPosition', request: '{}', valuePath: 'Alt', min: 0, max: 100, unit: 'm' }];
@@ -1377,3 +1462,89 @@ test('a reachability report keeps what it does not name', () => {
     assert.equal(s.reach.services.CoordinateFrame.state, 'unreachable');
     assert.equal(s.reach.services.HidJoystick.state, 'reachable');
 });
+
+// #1223: Check in Design, a dry run on the server of what Take control would find.
+function designingWithCheck(routes) {
+    const r = rig(routes);
+    const s = r.api.state();
+    s.loaded = true;
+    s.designing = true;
+    s.serverUrl = 'onboardapi://twin';
+    s.elements = [element('left', 'stick_spring'), element('alt', 'gauge')];
+    s.bindings = [bind('roll', 'left.x')];
+    s.feeds = [{ id: 'alt', element: 'alt', service: 'Frame', method: 'Positions', request: '{}', valuePath: 'Altitude' }];
+    return Object.assign(r, { s });
+}
+
+const checkRows = {
+    first: { checks: [
+        { kind: 'target', subject: 'onboardapi://twin', state: 'ok', reason: 'The target is there.', elements: [] },
+        { kind: 'binding', subject: 'roll', state: 'problem', reason: "Binding 'roll': min (1) must not be above max (-1).", elements: ['left'] },
+    ], nextPageToken: 'p2' },
+    second: { checks: [
+        { kind: 'feed', subject: 'alt', state: 'problem', reason: 'No message from Frame/Positions within 3000 ms.', elements: ['alt'] },
+    ] },
+};
+
+test('Check sends the cockpit and lists every row, following the pages (#1223)', async () => {
+    const bodies = [];
+    const { api, s, calls } = designingWithCheck(async (method, path) => {
+        if (path !== ':check') return undefined;
+        bodies.push(JSON.parse(calls.fetches[calls.fetches.length - 1].init.body));
+        return bodies.length === 1 ? checkRows.first : checkRows.second;
+    });
+    const button = find(api.renderMain(), byId('bowire-control-check'));
+    assert.ok(button, 'Design offers Check');
+
+    await api.check();
+
+    assert.equal(bodies.length, 2);
+    assert.equal(bodies[0].serverUrl, 'onboardapi://twin');
+    assert.deepEqual(bodies[0].bindings.map(b => b.id), ['roll']);
+    assert.deepEqual(bodies[0].feeds.map(f => f.id), ['alt']);
+    assert.equal(bodies[1].pageToken, 'p2');
+    assert.deepEqual(s.check.rows.map(r => r.subject), ['onboardapi://twin', 'roll', 'alt']);
+    assert.equal(s.designTab, 'check');
+    const text = textOf(api.renderMain());
+    assert.match(text, /min \(1\) must not be above max/);
+    assert.match(text, /within 3000 ms/);
+});
+
+test('an element with a problem is outlined in Design, with the reason; outside Design it is not', async () => {
+    const { api, s } = designingWithCheck(async (method, path) => (path === ':check' ? checkRows.second : undefined));
+    await api.check();
+
+    const gauge = api.renderElement(s.elements[1]);
+    assert.match(gauge.attrs.className, /bowire-control-check-problem/);
+    assert.match(gauge.attrs.title, /within 3000 ms/);
+    assert.doesNotMatch(api.renderElement(s.elements[0]).attrs.className, /bowire-control-check-problem/);
+
+    s.designing = false;
+    assert.doesNotMatch(api.renderElement(s.elements[1]).attrs.className, /bowire-control-check-problem/);
+});
+
+test('a check row opens the tab where its subject is set up', async () => {
+    const { api, s } = designingWithCheck(async (method, path) => (path === ':check' ? { checks: [...checkRows.first.checks, ...checkRows.second.checks] } : undefined));
+    await api.check();
+
+    find(api.renderMain(), byId('bowire-control-check-row-1')).attrs.onClick();
+    assert.equal(s.designTab, 'bindings');
+    s.designTab = 'check';
+    find(api.renderMain(), byId('bowire-control-check-row-2')).attrs.onClick();
+    assert.equal(s.designTab, 'feeds');
+});
+
+test('a check that fails says why, and keeps nothing stale', async () => {
+    const { api, s } = designingWithCheck(async (method, path) => {
+        if (path === ':check') throw new Error('Target not allowed');
+        return undefined;
+    });
+    s.check = { rows: [{ kind: 'binding', subject: 'old', state: 'ok', reason: '', elements: [] }] };
+
+    await api.check();
+
+    assert.deepEqual(s.check.rows, []);
+    assert.match(s.check.error, /Target not allowed/);
+    assert.match(textOf(api.renderMain()), /Target not allowed/);
+});
+

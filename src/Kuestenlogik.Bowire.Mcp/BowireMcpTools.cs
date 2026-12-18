@@ -1722,41 +1722,9 @@ public sealed class BowireMcpTools
         return true;
     }
 
-    private bool IsUrlAllowed(string? url)
-    {
-        if (_options.AllowArbitraryUrls) return true;
-        if (string.IsNullOrWhiteSpace(url)) return false;
-        foreach (var allowed in _options.AllowedServerUrls)
-        {
-            if (string.Equals(allowed, url, StringComparison.OrdinalIgnoreCase)) return true;
-            // Allow path-prefixed siblings of allowlisted base URLs so an
-            // env entry "https://api.example/v1" also covers
-            // ".../v1/users" without double-listing.
-            if (!string.IsNullOrEmpty(allowed) &&
-                url.StartsWith(allowed, StringComparison.OrdinalIgnoreCase) &&
-                EndsAtBoundary(allowed, url))
-                return true;
-        }
-        return false;
-    }
+    private bool IsUrlAllowed(string? url) => BowireMcpAllowlist.Allows(_options, url);
 
-    /// <summary>
-    /// Whether the allowlisted <paramref name="allowed"/> prefix of
-    /// <paramref name="url"/> ends where a URL component ends.
-    /// </summary>
-    /// <remarks>
-    /// #877 — a bare text prefix let "https://api.example.com" cover
-    /// "https://api.example.com.evil.io/" and "…com@evil.io/", and
-    /// "http://localhost:5000" cover port 50001: other hosts and ports
-    /// entirely. The prefix only covers what lies below it — a path, a
-    /// query or a fragment — so the character after it must start one,
-    /// unless the entry itself already ends in a slash.
-    /// </remarks>
-    private static bool EndsAtBoundary(string allowed, string url)
-        => allowed.EndsWith('/') || url[allowed.Length] is '/' or '?' or '#';
-
-    private static string AllowlistDeniedMessage(string url) =>
-        $"URL \"{url}\" is not on the allowlist. Allowed URLs come from ~/.bowire/environments.json or BowireMcpOptions.AllowedServerUrls. Pass --allow-arbitrary-urls to the CLI (or set BowireMcpOptions.AllowArbitraryUrls = true) to drop this check; only do that in sandboxed contexts.";
+    private static string AllowlistDeniedMessage(string url) => BowireMcpAllowlist.Denied(url);
 
     /// <summary>
     /// Widen the allowlist to every server URL the user has configured.
@@ -1782,7 +1750,7 @@ public sealed class BowireMcpTools
     /// CLI flag — widens the allowlist to "anywhere the user has actually
     /// pointed Bowire" without dropping the gate entirely.
     /// </summary>
-    private static void SeedAllowlistFromTypedUrls(BowireMcpOptions options)
+    internal static void SeedAllowlistFromTypedUrls(BowireMcpOptions options)
     {
         var seen = new HashSet<string>(options.AllowedServerUrls, StringComparer.OrdinalIgnoreCase);
         foreach (var url in BowireMcpTypedUrlStore.LoadAll())

@@ -80,7 +80,9 @@ internal static class OperateSocket
             {
                 await OperateRpc.RunAsync(inbox.Reader.ReadAllAsync(CancellationToken.None), Write, pipeline, defaultServerUrl,
                     services.GetRequiredService<OperateSessions>(), services.GetRequiredService<ControlOptions>(),
-                    services.GetService<TimeProvider>() ?? TimeProvider.System, CancellationToken.None).ConfigureAwait(false);
+                    services.GetService<TimeProvider>() ?? TimeProvider.System,
+                    OperateOwner.From(context), services.GetService<Kuestenlogik.Bowire.Auth.BowireAuditLog>(),
+                    CancellationToken.None).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is BowireInvocationException or RpcException)
             {

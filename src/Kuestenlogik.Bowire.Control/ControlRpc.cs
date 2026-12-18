@@ -97,9 +97,9 @@ public static class ControlRpc
         ArgumentNullException.ThrowIfNull(extensionKinds);
         var cockpit = request.Cockpit ?? new Cockpit();
         ValidateElements(cockpit.Elements, extensionKinds);
-        ValidateGuidance(cockpit.Elements);
+        ValidateGuidance(cockpit.Elements, extensionKinds);
         ValidateFeeds(cockpit.Feeds, cockpit.Elements, extensionKinds);
-        ValidateGamepad(cockpit.Gamepad, cockpit.Elements);
+        ValidateGamepad(cockpit.Gamepad, cockpit.Elements, extensionKinds);
         return ControlCockpitStore.Save(request.WorkspaceId, request.StorageRoot, cockpit, request.ExpectedRevision);
     }
 
@@ -152,9 +152,10 @@ public static class ControlRpc
     }
 
     /// <summary>#1207: an element's guidance moves inputs the panel has, with an answer and limits above 0; #1208: its mission can be built.</summary>
-    private static void ValidateGuidance(IReadOnlyCollection<ControlElement> elements)
+    private static void ValidateGuidance(IReadOnlyCollection<ControlElement> elements,
+        IReadOnlyDictionary<string, BowireControlElementKind> extensionKinds)
     {
-        var inputs = elements.SelectMany(InputsOf).ToHashSet(StringComparer.Ordinal);
+        var inputs = elements.SelectMany(e => InputsOf(e, extensionKinds)).ToHashSet(StringComparer.Ordinal);
         foreach (var e in elements)
         {
             if (e.Guidance is { } g && GuidanceCheck.Problem(g, inputs) is { } problem)
@@ -222,9 +223,10 @@ public static class ControlRpc
     }
 
     /// <summary>Every mapping moves an input the panel has, from an axis or a button it can name.</summary>
-    private static void ValidateGamepad(IEnumerable<GamepadMapping> mappings, IEnumerable<ControlElement> elements)
+    private static void ValidateGamepad(IEnumerable<GamepadMapping> mappings, IEnumerable<ControlElement> elements,
+        IReadOnlyDictionary<string, BowireControlElementKind> extensionKinds)
     {
-        var inputs = new HashSet<string>(elements.SelectMany(InputsOf), StringComparer.Ordinal);
+        var inputs = new HashSet<string>(elements.SelectMany(e => InputsOf(e, extensionKinds)), StringComparer.Ordinal);
         foreach (var m in mappings)
         {
             if (!inputs.Contains(m.Input))
@@ -240,9 +242,13 @@ public static class ControlRpc
         }
     }
 
-    /// <summary>What an element offers: a stick its x and y, a display or an extension's instrument nothing, anything else itself.</summary>
-    private static IEnumerable<string> InputsOf(ControlElement e)
+    /// <summary>
+    /// What an element offers: a stick its x and y, a display nothing, an extension's instrument
+    /// itself when its kind takes input (#1246) and else nothing, anything else itself.
+    /// </summary>
+    private static IEnumerable<string> InputsOf(ControlElement e, IReadOnlyDictionary<string, BowireControlElementKind> extensionKinds)
     {
+        if (extensionKinds.TryGetValue(e.Kind, out var extension)) return extension.TakesInput ? [e.Id] : [];
         if (BowireControlElementKinds.Displays.Contains(e.Kind, StringComparer.Ordinal) || e.Kind.Contains('.', StringComparison.Ordinal)) return [];
         return e.Kind is BowireControlElementKinds.StickSpring or BowireControlElementKinds.StickHold ? [e.Id + ".x", e.Id + ".y"] : [e.Id];
     }
@@ -302,11 +308,15 @@ public static class ControlRpc
         Id = b.Id, Input = b.Input, Service = b.Service, Method = b.Method, Template = b.Template,
         ValuePath = b.ValuePath, Min = b.Min, Max = b.Max, Neutral = b.Neutral, DeadMan = b.DeadMan,
         TargetKeyPath = b.TargetKeyPath ?? "",
+        Choices = { b.Choices ?? [] },
     };
 
     internal static BowireControlBinding FromMessage(ControlBinding b) => new(
         b.Id, b.Input, b.Service, b.Method, b.Template, b.ValuePath, b.Min, b.Max, b.Neutral, b.DeadMan,
-        string.IsNullOrEmpty(b.TargetKeyPath) ? null : b.TargetKeyPath);
+        string.IsNullOrEmpty(b.TargetKeyPath) ? null : b.TargetKeyPath)
+    {
+        Choices = b.Choices.Count > 0 ? [.. b.Choices] : null,
+    };
 
     private static int Compare(string pluginId, string id, (string PluginId, string Id) key)
     {
@@ -336,11 +346,8 @@ public static class ControlRpc
 /// <summary>The gRPC face of <see cref="ControlRpc"/>; the Operate stream is added by the operation session.</summary>
 internal sealed partial class ControlGrpcService(IServiceProvider services) : V1.Control.ControlBase
 {
-    private IEnumerable<IBowireProtocol> Protocols
-        => (services.GetService<BowireHostRegistry>()?.Registry ?? BowireEndpointHelpers.GetRegistry()).Protocols;
-
     public override Task<ListPresetsResponse> ListPresets(ListPresetsRequest request, ServerCallContext context)
-        => Task.FromResult(ControlRpc.ListPresets(Protocols, request));
+        => Task.FromResult(Calls(context).ListPresets(request));
 
     public override Task<ListCockpitsResponse> ListCockpits(ListCockpitsRequest request, ServerCallContext context)
         => Task.FromResult(ControlRpc.ListCockpits(request));
@@ -359,6 +366,9 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
 
     public override Task<ControlDefault> SetDefault(SetDefaultRequest request, ServerCallContext context)
         => Task.FromResult(ControlRpc.SetDefault(request));
+
+    public override Task<CheckCockpitResponse> CheckCockpit(CheckCockpitRequest request, ServerCallContext context)
+        => Calls(context).CheckCockpitAsync(request, context.CancellationToken);
 
     public override async Task<ControlReachability> GetReachability(GetReachabilityRequest request, ServerCallContext context)
     {
@@ -380,7 +390,9 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
         var http = context.GetHttpContext();
         var options = services.GetService<BowireHostRegistry>()?.Options ?? new BowireOptions();
         await WatchRpc.RunAsync(request, m => responseStream.WriteAsync(m), BowireInvocationPipeline.ForRequest(options, http),
-            BowireEndpointHelpers.ResolveServerUrl(options, http.Request), context.CancellationToken).ConfigureAwait(false);
+            BowireEndpointHelpers.ResolveServerUrl(options, http.Request),
+            services.GetService<OperateSessions>() is { } sessions ? new WatchOperators(sessions, Kuestenlogik.Bowire.Auth.BowireTenancy.CurrentSubject ?? "") : null,
+            context.CancellationToken).ConfigureAwait(false);
     }
 
     public override async Task Operate(IAsyncStreamReader<OperateClientMessage> requestStream,
@@ -394,13 +406,54 @@ internal sealed partial class ControlGrpcService(IServiceProvider services) : V1
                 m => responseStream.WriteAsync(m), BowireInvocationPipeline.ForRequest(options, http),
                 BowireEndpointHelpers.ResolveServerUrl(options, http.Request),
                 services.GetRequiredService<OperateSessions>(), services.GetRequiredService<ControlOptions>(),
-                services.GetService<TimeProvider>() ?? TimeProvider.System, context.CancellationToken).ConfigureAwait(false);
+                services.GetService<TimeProvider>() ?? TimeProvider.System,
+                OperateOwner.From(http), http.RequestServices.GetService<Kuestenlogik.Bowire.Auth.BowireAuditLog>(),
+                context.CancellationToken).ConfigureAwait(false);
         }
         catch (BowireInvocationException ex)
         {
             throw InvokeStatus.ToRpcException(ex);
         }
     }
+
+    // #1224: sessions the server holds.
+
+    public override Task<ControlSession> OpenSession(OpenSessionRequest request, ServerCallContext context)
+        => Calls(context).OpenSessionAsync(request, context.CancellationToken);
+
+    public override Task<ListSessionsResponse> ListSessions(ListSessionsRequest request, ServerCallContext context)
+        => Task.FromResult(SessionRpc.List(request, SessionContext(context)));
+
+    public override Task<ControlSession> GetSession(GetSessionRequest request, ServerCallContext context)
+        => Task.FromResult(SessionRpc.Get(request, SessionContext(context)));
+
+    public override Task<TakeSessionResponse> TakeSession(TakeSessionRequest request, ServerCallContext context)
+        => SessionRpc.TakeAsync(request, SessionContext(context), context.CancellationToken);
+
+    public override Task<SetSessionResponse> SetSession(SetSessionRequest request, ServerCallContext context)
+        => SessionRpc.SetAsync(request, SessionContext(context));
+
+    public override Task<ControlSession> ReleaseSession(ReleaseSessionRequest request, ServerCallContext context)
+        => SessionRpc.ReleaseAsync(request, SessionContext(context));
+
+    public override Task<CloseSessionResponse> CloseSession(CloseSessionRequest request, ServerCallContext context)
+        => SessionRpc.CloseAsync(request, SessionContext(context));
+
+    public override Task<ControlSession> FlySession(FlySessionRequest request, ServerCallContext context)
+        => Task.FromResult(SessionRpc.Fly(request, SessionContext(context)));
+
+    public override Task<ControlSession> PauseSession(PauseSessionRequest request, ServerCallContext context)
+        => SessionRpc.PauseAsync(request, SessionContext(context));
+
+    public override Task<ControlSession> ResumeSession(ResumeSessionRequest request, ServerCallContext context)
+        => Task.FromResult(SessionRpc.Resume(request, SessionContext(context)));
+
+    public override Task<ControlSession> AbortSession(AbortSessionRequest request, ServerCallContext context)
+        => SessionRpc.AbortAsync(request, SessionContext(context));
+
+    private ControlLocalCalls Calls(ServerCallContext context) => new(services, context.GetHttpContext());
+
+    private SessionRpc.Context SessionContext(ServerCallContext context) => Calls(context).SessionContext();
 }
 
 /// <summary>Registers gRPC with JSON transcoding for the Control service.</summary>
@@ -411,11 +464,21 @@ public sealed class BowireControlServiceContribution : IBowireServiceContributio
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddGrpc().AddJsonTranscoding();
-        services.TryAddSingleton(sp => (sp.GetService<IConfiguration>()?.GetSection(ControlOptions.Section).Get<ControlOptions>()
-            ?? new ControlOptions()).Validate());
-        services.TryAddSingleton<OperateSessions>();
+        services.TryAddSingleton(sp =>
+        {
+            var section = sp.GetService<IConfiguration>()?.GetSection(ControlOptions.Section);
+            // #1211: read by name first, so an unknown policy is refused naming the key and the values.
+            var policy = ControlOptions.ParseTakePolicy(section?["TakePolicy"]);
+            return ((section?.Get<ControlOptions>() ?? new ControlOptions()) with { TakePolicy = policy }).Validate();
+        });
+        services.TryAddSingleton(sp => new OperateSessions(sp.GetRequiredService<ControlOptions>().TakePolicy));
         services.AddHostedService(sp => sp.GetRequiredService<OperateSessions>());
+        // #1224: registered after OperateSessions, so its shutdown neutral goes out before these close.
+        services.TryAddSingleton(sp => new HeldSessions(sp));
+        services.AddHostedService(sp => sp.GetRequiredService<HeldSessions>());
         services.AddTransient<IStartupFilter, OperateWebSocketsStartupFilter>();
+        // #1226: the assistant's control tools, behind its AI-invokes switch.
+        Tools.ControlAssistantTools.Register(services);
     }
 }
 

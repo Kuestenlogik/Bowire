@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.18 — One operator per target, every call through the pipeline
 
-**1/22 done** · 21 backlog
+**13/32 done** · 19 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -34,10 +34,20 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1184](https://github.com/Kuestenlogik/Bowire/issues/1184) | Bowire | [release.yml: wait for Kuestenlogik.Bowire.Tool on nuget.org too before the sibling cascade](#issue-kuestenlogik-bowire-1184) | ⬜ Backlog |  |
 | [1191](https://github.com/Kuestenlogik/Bowire/issues/1191) | Bowire | [Control panel: smaller findings from the 2.15 review](#issue-kuestenlogik-bowire-1191) | ⬜ Backlog |  |
 | [1199](https://github.com/Kuestenlogik/Bowire/issues/1199) | Bowire | [IntegrationTests process crashes with a segmentation fault right after 'Starting'](#issue-kuestenlogik-bowire-1199) | ⬜ Backlog |  |
-| [1211](https://github.com/Kuestenlogik/Bowire/issues/1211) | Bowire | [Control panel: one operator per target on a host](#issue-kuestenlogik-bowire-1211) | ⬜ Backlog |  |
 | [1212](https://github.com/Kuestenlogik/Bowire/issues/1212) | Bowire | [Workbench: focus mode](#issue-kuestenlogik-bowire-1212) | ⬜ Backlog |  |
-| [1217](https://github.com/Kuestenlogik/Bowire/issues/1217) | Bowire | [Control panel: smaller findings from the #1215 review](#issue-kuestenlogik-bowire-1217) | ⬜ Backlog |  |
+| [1211](https://github.com/Kuestenlogik/Bowire/issues/1211) | Bowire | [Control panel: one operator per target on a host](#issue-kuestenlogik-bowire-1211) | ✅ Done |  |
 | [1215](https://github.com/Kuestenlogik/Bowire/issues/1215) | Bowire | [Control panel: refuse Take control when the target is unreachable, and show the connection status](#issue-kuestenlogik-bowire-1215) | ✅ Done |  |
+| [1217](https://github.com/Kuestenlogik/Bowire/issues/1217) | Bowire | [Control panel: smaller findings from the #1215 review](#issue-kuestenlogik-bowire-1217) | ✅ Done |  |
+| [1223](https://github.com/Kuestenlogik/Bowire/issues/1223) | Bowire | [Control panel: a Check button in the designer, a dry run of everything Take control would find](#issue-kuestenlogik-bowire-1223) | ✅ Done |  |
+| [1224](https://github.com/Kuestenlogik/Bowire/issues/1224) | Bowire | [Control: sessions the server holds, for clients that cannot keep a stream](#issue-kuestenlogik-bowire-1224) | ✅ Done |  |
+| [1225](https://github.com/Kuestenlogik/Bowire/issues/1225) | Bowire | [Control from the command line: bowire control](#issue-kuestenlogik-bowire-1225) | ✅ Done |  |
+| [1226](https://github.com/Kuestenlogik/Bowire/issues/1226) | Bowire | [Control over MCP and in the assistant](#issue-kuestenlogik-bowire-1226) | ✅ Done |  |
+| [1227](https://github.com/Kuestenlogik/Bowire/issues/1227) | Bowire | [Control panel: Design with the onboardapi drone preset freezes the page](#issue-kuestenlogik-bowire-1227) | ✅ Done |  |
+| [1230](https://github.com/Kuestenlogik/Bowire/issues/1230) | Bowire | [bowire mcp serve: the first tool call fails with a circular dependency on the protocol registry](#issue-kuestenlogik-bowire-1230) | ✅ Done |  |
+| [1236](https://github.com/Kuestenlogik/Bowire/issues/1236) | Bowire | [SSE: a sibling of the endpoint named as server URL streams from a doubled path](#issue-kuestenlogik-bowire-1236) | ✅ Done |  |
+| [1237](https://github.com/Kuestenlogik/Bowire/issues/1237) | Bowire | [gRPC: Bowire's own services listed by an embedding host's reflection answer Unimplemented](#issue-kuestenlogik-bowire-1237) | ✅ Done |  |
+| [1238](https://github.com/Kuestenlogik/Bowire/issues/1238) | Bowire | [Assistant drawer: a sent message shows only after the drawer is closed and opened again](#issue-kuestenlogik-bowire-1238) | ✅ Done |  |
+| [1240](https://github.com/Kuestenlogik/Bowire/issues/1240) | Bowire | [Assistant knows the control rail it runs next to](#issue-kuestenlogik-bowire-1240) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -114,7 +124,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.OnboardApi v0.1 — See a domain, send to it, record and replay
 
-**3/14 done** · 11 backlog
+**4/14 done** · 10 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -128,19 +138,19 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) | Protocol.OnboardApi | [Control panel: a new subscriber's replayed old position shows on the instruments](#issue-kuestenlogik-bowire-protocol-onboardapi-19) | ⬜ Backlog |  |
 | [21](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21) | Protocol.OnboardApi | [Drone preset: groups and rows on the deck](#issue-kuestenlogik-bowire-protocol-onboardapi-21) | ⬜ Backlog |  |
 | [22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) | Protocol.OnboardApi | [Drone sample preset: guidance for the map's route (needs Bowire 2.17)](#issue-kuestenlogik-bowire-protocol-onboardapi-22) | ⬜ Backlog |  |
-| [23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) | Protocol.OnboardApi | [Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)](#issue-kuestenlogik-bowire-protocol-onboardapi-23) | ⬜ Backlog |  |
 | [2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) | Protocol.OnboardApi | [Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time](#issue-kuestenlogik-bowire-protocol-onboardapi-2) | ✅ Done |  |
 | [4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) | Protocol.OnboardApi | [Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams](#issue-kuestenlogik-bowire-protocol-onboardapi-4) | ✅ Done |  |
+| [23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) | Protocol.OnboardApi | [Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)](#issue-kuestenlogik-bowire-protocol-onboardapi-23) | ✅ Done |  |
 | [24](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/24) | Protocol.OnboardApi | [Reachability: tell Bowire whether the twin and its interfaces are there (Bowire#1215)](#issue-kuestenlogik-bowire-protocol-onboardapi-24) | ✅ Done |  |
 
 ### Protocol.OnboardApi v0.2 — Without hardware: decoys and an agent at the controls
 
-**0/2 done** · 2 backlog
+**1/2 done** · 1 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [7](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7) | Protocol.OnboardApi | [Decoys: camera and gimbal played by Bowire's mock server over DDS](#issue-kuestenlogik-bowire-protocol-onboardapi-7) | ⬜ Backlog |  |
-| [8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) | Protocol.OnboardApi | [An AI agent flies the drone over Bowire's MCP sidecar](#issue-kuestenlogik-bowire-protocol-onboardapi-8) | ⬜ Backlog |  |
+| [8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) | Protocol.OnboardApi | [An AI agent flies the drone over Bowire's MCP sidecar](#issue-kuestenlogik-bowire-protocol-onboardapi-8) | ✅ Done |  |
 
 ### Protocol.Surgewave v0.2 — Typed produce through the Schema Registry
 
@@ -164,6 +174,25 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [24](https://github.com/Kuestenlogik/Bowire.Templates/issues/24) | Templates | [Warning suppressions: NU5128 on the template pack, CS1591 in the plugin template](#issue-kuestenlogik-bowire-templates-24) | 🟡 In progress | `area:plugin-sdk` |
 | [23](https://github.com/Kuestenlogik/Bowire.Templates/issues/23) | Templates | [Scaffolded plugins start without a known advisory: SignalR.Client and TestHost pins to 10.0.13](#issue-kuestenlogik-bowire-templates-23) | ✅ Done | `area:plugin-sdk` |
 | [25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) | Templates | [No suppression without a reason in the template package](#issue-kuestenlogik-bowire-templates-25) | ✅ Done |  |
+
+### Backlog (not yet scheduled)
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) | Protocol.OnboardApi | [Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream](#issue-kuestenlogik-bowire-protocol-onboardapi-25) | ⬜ Backlog |  |
+| [27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) | Protocol.OnboardApi | [Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"](#issue-kuestenlogik-bowire-protocol-onboardapi-27) | ⬜ Backlog |  |
+| [28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) | Protocol.OnboardApi | [Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed](#issue-kuestenlogik-bowire-protocol-onboardapi-28) | ⬜ Backlog |  |
+| [31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) | Protocol.OnboardApi | [Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky](#issue-kuestenlogik-bowire-protocol-onboardapi-31) | ⬜ Backlog |  |
+| [1228](https://github.com/Kuestenlogik/Bowire/issues/1228) | Bowire | [Control: compute derived feeds (rate, ground speed, course) in server-held sessions](#issue-kuestenlogik-bowire-1228) | ⬜ Backlog |  |
+| [1229](https://github.com/Kuestenlogik/Bowire/issues/1229) | Bowire | [Control CLI: authenticate against a host that signs users in](#issue-kuestenlogik-bowire-1229) | ⬜ Backlog |  |
+| [1231](https://github.com/Kuestenlogik/Bowire/issues/1231) | Bowire | [bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream](#issue-kuestenlogik-bowire-1231) | ⬜ Backlog |  |
+| [1232](https://github.com/Kuestenlogik/Bowire/issues/1232) | Bowire | [MCP: streams an agent pages up to the head and then follows, with a cursor](#issue-kuestenlogik-bowire-1232) | ⬜ Backlog |  |
+| [1233](https://github.com/Kuestenlogik/Bowire/issues/1233) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1233) | ⬜ Backlog |  |
+| [1235](https://github.com/Kuestenlogik/Bowire/issues/1235) | Bowire | [CLI: --plugin-dir after a switch without a value is taken as that switch's value](#issue-kuestenlogik-bowire-1235) | ⬜ Backlog |  |
+| [1239](https://github.com/Kuestenlogik/Bowire/issues/1239) | Bowire | [Assistant drawer says the AI package is not installed until the page has its AI status](#issue-kuestenlogik-bowire-1239) | ⬜ Backlog |  |
+| [1241](https://github.com/Kuestenlogik/Bowire/issues/1241) | Bowire | [Control rail shows the assistant's session and hands it over to the panel](#issue-kuestenlogik-bowire-1241) | ⬜ Backlog |  |
+| [1242](https://github.com/Kuestenlogik/Bowire/issues/1242) | Bowire | [Assistant drawer does not follow a window resize](#issue-kuestenlogik-bowire-1242) | ⬜ Backlog |  |
+| [1243](https://github.com/Kuestenlogik/Bowire/issues/1243) | Bowire | [Assistant drawer has no splitter to change its width](#issue-kuestenlogik-bowire-1243) | ⬜ Backlog |  |
 
 ## Details
 
@@ -249,21 +278,61 @@ Findings from the whole-branch review of the control panel (#1185–#1189) that 
 
 Seen on 2026-12-12 in the push gate for #1197 (clean clone, Release, Windows 11, .NET 10.0.16, xunit v3 in-process runner 4.0.4). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1199)
 
-#### <a id="issue-kuestenlogik-bowire-1211"></a>⬜ Backlog · [#1211](https://github.com/Kuestenlogik/Bowire/issues/1211) Control panel: one operator per target on a host
-
-Watch invites a second person to look on from another browser, and nothing stops them arming too: two drive sessions would then steer one target. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md` (follow-ups). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1211)
-
 #### <a id="issue-kuestenlogik-bowire-1212"></a>⬜ Backlog · [#1212](https://github.com/Kuestenlogik/Bowire/issues/1212) Workbench: focus mode
 
 Give the active rail's stage the whole window, as Terracle's focus mode does. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md`. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1212)
 
-#### <a id="issue-kuestenlogik-bowire-1217"></a>⬜ Backlog · [#1217](https://github.com/Kuestenlogik/Bowire/issues/1217) Control panel: smaller findings from the #1215 review
+#### <a id="issue-kuestenlogik-bowire-1211"></a>✅ Done · [#1211](https://github.com/Kuestenlogik/Bowire/issues/1211) Control panel: one operator per target on a host
 
-Deferred from the final review of the target reachability work (#1215). None blocks the release; each is small. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1217)
+Watch invites a second person to look on from another browser, and nothing stops them arming too: two drive sessions would then steer one target. Design: `docs/superpowers/specs/2026-12-12-control-prepare-watch-operate-design.md` (follow-ups). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1211)
 
 #### <a id="issue-kuestenlogik-bowire-1215"></a>✅ Done · [#1215](https://github.com/Kuestenlogik/Bowire/issues/1215) Control panel: refuse Take control when the target is unreachable, and show the connection status
 
 Owner (2026-12-13), found while testing #1213 with the twin down: **Take control** succeeds against a target nobody can reach. Nothing is buffered either: the first input comes back as a rejected binding and is dropped, so the panel shows *In control* while it controls nothing. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1215)
+
+#### <a id="issue-kuestenlogik-bowire-1217"></a>✅ Done · [#1217](https://github.com/Kuestenlogik/Bowire/issues/1217) Control panel: smaller findings from the #1215 review
+
+Deferred from the final review of the target reachability work (#1215). None blocks the release; each is small. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1217)
+
+#### <a id="issue-kuestenlogik-bowire-1223"></a>✅ Done · [#1223](https://github.com/Kuestenlogik/Bowire/issues/1223) Control panel: a Check button in the designer, a dry run of everything Take control would find
+
+Today a cockpit's problems show only at Take control: the bindings are checked when the operate session opens, reachability right before the take. While designing or editing, nothing tells whether the cockpit would pass. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1223)
+
+#### <a id="issue-kuestenlogik-bowire-1224"></a>✅ Done · [#1224](https://github.com/Kuestenlogik/Bowire/issues/1224) Control: sessions the server holds, for clients that cannot keep a stream
+
+Follows #1223. Design: `docs/superpowers/specs/2026-12-13-control-without-the-panel-design.md` (section 2). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1224)
+
+#### <a id="issue-kuestenlogik-bowire-1225"></a>✅ Done · [#1225](https://github.com/Kuestenlogik/Bowire/issues/1225) Control from the command line: bowire control
+
+Follows #1224. Design: `docs/superpowers/specs/2026-12-13-control-without-the-panel-design.md` (section 3). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1225)
+
+#### <a id="issue-kuestenlogik-bowire-1226"></a>✅ Done · [#1226](https://github.com/Kuestenlogik/Bowire/issues/1226) Control over MCP and in the assistant
+
+Follows #1224. Design: `docs/superpowers/specs/2026-12-13-control-without-the-panel-design.md` (section 4). [[more]](https://github.com/Kuestenlogik/Bowire/issues/1226)
+
+#### <a id="issue-kuestenlogik-bowire-1227"></a>✅ Done · [#1227](https://github.com/Kuestenlogik/Bowire/issues/1227) Control panel: Design with the onboardapi drone preset freezes the page
+
+Opening **Design** while the preset "Drone, gimbal and zoom (onboardapi)" is loaded freezes the workbench page: the click on Design completes, then the page answers nothing more (no script evaluation, no further clicks). The renderer shows little CPU, so it may be a wait rather than a busy loop. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1227)
+
+#### <a id="issue-kuestenlogik-bowire-1230"></a>✅ Done · [#1230](https://github.com/Kuestenlogik/Bowire/issues/1230) bowire mcp serve: the first tool call fails with a circular dependency on the protocol registry
+
+`bowire mcp serve` fails its first tool call that needs the protocol registry (`bowire.discover`, `bowire.invoke`, `bowire.subscribe`), even with no extra plugin loaded: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1230)
+
+#### <a id="issue-kuestenlogik-bowire-1236"></a>✅ Done · [#1236](https://github.com/Kuestenlogik/Bowire/issues/1236) SSE: a sibling of the endpoint named as server URL streams from a doubled path
+
+A catalogue entry names one SSE endpoint as the server URL (`http://host/events`); discovery there finds its siblings too, with paths from the host's root (`/events/report`). Streaming a sibling appended its path to the endpoint's: `http://host/events/events/report`, 404. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1236)
+
+#### <a id="issue-kuestenlogik-bowire-1237"></a>✅ Done · [#1237](https://github.com/Kuestenlogik/Bowire/issues/1237) gRPC: Bowire's own services listed by an embedding host's reflection answer Unimplemented
+
+A host that embeds Bowire lists Bowire's own services (`bowire.invoke.v1.Invoke`, `bowire.control.v1.Control`, …) in its gRPC reflection, but maps them under Bowire's path (`/bowire`). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1237)
+
+#### <a id="issue-kuestenlogik-bowire-1238"></a>✅ Done · [#1238](https://github.com/Kuestenlogik/Bowire/issues/1238) Assistant drawer: a sent message shows only after the drawer is closed and opened again
+
+Sending a message in the assistant drawer leaves the conversation as it was: neither the message nor "KI: denkt nach…" appears. Closing and opening the drawer shows both. Seen with the unified right drawer, Ollama provider, 2026-12-14.
+
+#### <a id="issue-kuestenlogik-bowire-1240"></a>✅ Done · [#1240](https://github.com/Kuestenlogik/Bowire/issues/1240) Assistant knows the control rail it runs next to
+
+The assistant's system prompt says Bowire is an API workbench and lists URLs, services and the selected method, but nothing of the control rail. Asked to fly the drone, a small model asks where Bowire is, or opens the workspace's default cockpit instead of the one on screen. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1240)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -517,10 +586,6 @@ Bowire 2.17 lets an element name a group (a framed, titled section) and its row 
 
 Bowire 2.17 flies a map's route on stick input (Kuestenlogik/Bowire#1207): `BowireControlElement.Guidance` names the sticks guidance moves and how the vehicle answers them. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-23"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)
-
-Bowire 2.17 hands a map's route to the target as a mission where the element names one (Kuestenlogik/Bowire#1208): store, perform and abort calls, the waypoint list's place in the store template, a waypoint template with coordinate paths, and a status feed with the active waypoint and the target's state. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-2"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time
 
 Part of #1. Settle before code lands. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2)
@@ -528,6 +593,10 @@ Part of #1. Settle before code lands. [[more]](https://github.com/Kuestenlogik/B
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-4"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams
 
 Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-23"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)
+
+Bowire 2.17 hands a map's route to the target as a mission where the element names one (Kuestenlogik/Bowire#1208): store, perform and abort calls, the waypoint list's place in the store template, a waypoint template with coordinate paths, and a status feed with the active waypoint and the target's state. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-24"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#24](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/24) Reachability: tell Bowire whether the twin and its interfaces are there (Bowire#1215)
 
@@ -539,7 +608,7 @@ Bowire 2.17 lets a plugin say whether a target application and its services are 
 
 Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-8"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) An AI agent flies the drone over Bowire's MCP sidecar
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-8"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) An AI agent flies the drone over Bowire's MCP sidecar
 
 Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8)
 
@@ -589,6 +658,64 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
 
+### Backlog (not yet scheduled)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-25"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream
+
+With the plugin loaded, `bowire mcp serve` over stdio gets a line on stdout that is no JSON-RPC message: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-27"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"
+
+With BOWIRE_ONBOARDAPI_TWIN=1 and the runtime 9.10.0 against the Unreal twin, TwinCatalogueTests.Runtime_ListsTheTwinsMessage(service: "HidJoystick", message: "ReportAxis") fails on every run: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-28"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed
+
+With BOWIRE_ONBOARDAPI_TWIN=1, runtime 9.10.0 and the Unreal twin started 2026-12-14 12:32, TwinMissionTests.Twin_FliesTheMapsRouteAsAMission_AndAbortsOne fails on d2e007e and on 2f717fc alike: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-31"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky
+
+On the drone panel against the twin: - The buttons that tilt the gimbal level, 30°, 60° or straight down have no effect (the direction buttons were not reported as broken). - The gimbal stick's tilt axis is inverted: pushing up tilts down, and the other way round. - Take control turns the gimbal up … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31)
+
+#### <a id="issue-kuestenlogik-bowire-1228"></a>⬜ Backlog · [#1228](https://github.com/Kuestenlogik/Bowire/issues/1228) Control: compute derived feeds (rate, ground speed, course) in server-held sessions
+
+Server-held control sessions (#1224) run a cockpit's feeds as Watch does and return the latest reading per feed in GetSession. A feed with `derive` (rate, ground_speed, course) is computed only in the panel (control-feeds.js), so a held session reports it as not computed, with no value. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1228)
+
+#### <a id="issue-kuestenlogik-bowire-1229"></a>⬜ Backlog · [#1229](https://github.com/Kuestenlogik/Bowire/issues/1229) Control CLI: authenticate against a host that signs users in
+
+`bowire control --host` (#1225) sends no credentials, so it works only against hosts without an auth provider (single user). A multi-user host needs the CLI to present a token or API key, so its sessions, claims and audit lines name the user. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1229)
+
+#### <a id="issue-kuestenlogik-bowire-1231"></a>⬜ Backlog · [#1231](https://github.com/Kuestenlogik/Bowire/issues/1231) bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream
+
+Under `bowire mcp serve` (stdio), a plugin's native library that writes to the process's stdout corrupts the protocol stream: the client reads a line that is not JSON-RPC and gives up. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1231)
+
+#### <a id="issue-kuestenlogik-bowire-1232"></a>⬜ Backlog · [#1232](https://github.com/Kuestenlogik/Bowire/issues/1232) MCP: streams an agent pages up to the head and then follows, with a cursor
+
+An agent reading a device's state over Bowire's MCP server has only `bowire.subscribe`, which collects frames for a sample window and forgets them. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1232)
+
+#### <a id="issue-kuestenlogik-bowire-1233"></a>⬜ Backlog · [#1233](https://github.com/Kuestenlogik/Bowire/issues/1233) roadmap-release-field publish is failing
+
+<!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/49230127811 - Workflow: `Roadmap field guard` - Commit: 9166066e15433c6e1b99aa3fb8c0e9eb5ba3d4b2 [[more]](https://github.com/Kuestenlogik/Bowire/issues/1233)
+
+#### <a id="issue-kuestenlogik-bowire-1235"></a>⬜ Backlog · [#1235](https://github.com/Kuestenlogik/Bowire/issues/1235) CLI: --plugin-dir after a switch without a value is taken as that switch's value
+
+`bowire mcp serve --allow-arbitrary-urls --plugin-dir C:\x` loads the plugins from the default directory: the bootstrap configuration (`BowireConfiguration.Build(args)`, read before the parser runs) takes `--plugin-dir` as the value of `--allow-arbitrary-urls`, so the plugin loader never sees the di … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1235)
+
+#### <a id="issue-kuestenlogik-bowire-1239"></a>⬜ Backlog · [#1239](https://github.com/Kuestenlogik/Bowire/issues/1239) Assistant drawer says the AI package is not installed until the page has its AI status
+
+Opening the assistant drawer right after the page loads shows "Das KI-Paket ist nicht installiert — kein Chat" (ai.statusNotInstalled), although the host has a model (/api/ai/status: hasClient true). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1239)
+
+#### <a id="issue-kuestenlogik-bowire-1241"></a>⬜ Backlog · [#1241](https://github.com/Kuestenlogik/Bowire/issues/1241) Control rail shows the assistant's session and hands it over to the panel
+
+The assistant operates through its own session on the host (bowire_control_*). The rail then says "Sie steuern dieses Ziel in einem anderen Tab" and nothing of what the assistant does. The person should see the assistant's work and carry on from it at any moment, as in an agent harness: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1241)
+
+#### <a id="issue-kuestenlogik-bowire-1242"></a>⬜ Backlog · [#1242](https://github.com/Kuestenlogik/Bowire/issues/1242) Assistant drawer does not follow a window resize
+
+Resizing the browser window leaves the assistant drawer (unified right drawer) out of place: it does not move or resize with the window as the rest of the layout does. Reported 2026-12-14 with the control rail open.
+
+#### <a id="issue-kuestenlogik-bowire-1243"></a>⬜ Backlog · [#1243](https://github.com/Kuestenlogik/Bowire/issues/1243) Assistant drawer has no splitter to change its width
+
+The left side panel can be resized with a splitter; the assistant drawer on the right has none, so its width cannot be changed. It should get the same splitter, its width kept like the side panel's.
+
 ---
 
-*Generated 2026-12-13 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-18 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*

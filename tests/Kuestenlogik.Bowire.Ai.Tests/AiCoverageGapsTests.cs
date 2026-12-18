@@ -1360,6 +1360,35 @@ public sealed class AiCoverageGapsTests : IDisposable
         Assert.Contains("bowire_invoke", stub.LastOptions!.Tools!.Select(t => t.Name));
     }
 
+    // #1226: a module's write-side tools (Control's bowire_control_*) ride on the
+    // same switch as bowire_invoke.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Chat_AModulesWriteSideTools_AreOfferedOnlyWithAllowInvoke(bool allowInvoke)
+    {
+        using var stub = new RecordingChatClient("ok");
+        using var host = BuildHost(register: s =>
+        {
+            s.AddSingleton(new BowireAiOptions());
+            s.AddSingleton<IChatClient>(stub);
+            s.AddBowireAi(new ConfigurationBuilder().Build());
+            s.AddKeyedSingleton<AITool>(BowireAssistantTools.WriteSideKey, AIFunctionFactory.Create(() => "flown", "module_fly"));
+        });
+        using var client = host.GetTestClient();
+
+        await client.PostAsJsonAsync(
+            "/api/ai/chat",
+            new
+            {
+                messages = new[] { new { role = "user", content = "fly" } },
+                context = new { services = new[] { new { name = "svc", protocol = "rest" } }, allowInvoke },
+            },
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(allowInvoke, stub.LastOptions!.Tools!.Any(t => t.Name == "module_fly"));
+    }
+
     [Fact]
     public async Task Chat_WithoutContext_NoTools_Forwarded()
     {

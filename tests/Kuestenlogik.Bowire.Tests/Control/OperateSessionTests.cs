@@ -32,7 +32,8 @@ public sealed class OperateSessionTests
         0, 7, 0, DeadMan: false, TargetKeyPath: null);
 
     /// <summary>One plugin channel; records what it receives, in order, into the shared log.</summary>
-    private sealed class FakeChannel(string method, ConcurrentQueue<string> log, Func<string, Exception?> refuse, bool throwOnDispose = false) : IBowireChannel
+    private sealed class FakeChannel(string method, ConcurrentQueue<string> log, Func<string, Exception?> refuse, bool throwOnDispose = false,
+        Func<Task?>? send = null) : IBowireChannel
     {
         private int _sent;
         public string Id => method;
@@ -42,12 +43,13 @@ public sealed class OperateSessionTests
         public bool IsClosed { get; private set; }
         public long ElapsedMs => 0;
 
-        public Task<bool> SendAsync(string jsonMessage, CancellationToken ct = default)
+        public async Task<bool> SendAsync(string jsonMessage, CancellationToken ct = default)
         {
             if (refuse(jsonMessage) is { } ex) throw ex;
+            if (send?.Invoke() is { } wait) await wait;
             Interlocked.Increment(ref _sent);
             log.Enqueue($"{method} {jsonMessage}");
-            return Task.FromResult(true);
+            return true;
         }
 
         public Task CloseAsync(CancellationToken ct = default)
@@ -79,15 +81,37 @@ public sealed class OperateSessionTests
         public Func<string, Exception?> Refuse { get; set; } = _ => null;
         public int Opened { get; private set; }
         public string? ThrowOnDispose { get; set; }
+        /// <summary>When set, each send waits for the task it returns.</summary>
+        public Func<Task>? Send { get; set; }
+
+        /// <summary>#1211: the host's claims, shared by every session of this rig.</summary>
+        public OperateSessions Claims { get; init; } = new();
+
+        /// <summary>#1211: what the rig's main session reported to the audit, in order.</summary>
+        public List<(string Action, string? Reason)> Audit { get; } = [];
 
         public OperateSession Session(params BowireControlBinding[] bindings) => new(
             bindings, "http://twin",
             (service, method, _) =>
             {
                 Opened++;
-                return Task.FromResult<IBowireChannel>(new FakeChannel(method, Log, json => Refuse(json), method == ThrowOnDispose));
+                return Task.FromResult<IBowireChannel>(new FakeChannel(method, Log, json => Refuse(json), method == ThrowOnDispose, () => Send?.Invoke()));
             },
-            s_options, Time, m => { lock (Emitted) Emitted.Add(m); });
+            s_options, Time, m => { lock (Emitted) Emitted.Add(m); }, Claims,
+            audit: (action, reason) => { lock (Audit) Audit.Add((action, reason)); });
+
+        /// <summary>A session whose messages go to their own list, sharing this rig's claims and log.</summary>
+        public (OperateSession Session, List<OperateServerMessage> Emitted) Other(params BowireControlBinding[] bindings)
+            => Other(null, bindings);
+
+        public (OperateSession Session, List<OperateServerMessage> Emitted) Other(OperateOwner? owner, params BowireControlBinding[] bindings)
+        {
+            var emitted = new List<OperateServerMessage>();
+            var session = new OperateSession(bindings, "http://twin",
+                (service, method, _) => Task.FromResult<IBowireChannel>(new FakeChannel(method, Log, json => Refuse(json))),
+                s_options, Time, m => { lock (emitted) emitted.Add(m); }, Claims, owner);
+            return (session, emitted);
+        }
 
         /// <summary>The values sent to one axis, in order.</summary>
         public List<double> Values(int index) => [.. Log
@@ -125,8 +149,8 @@ public sealed class OperateSessionTests
         Assert.Equal([0.5], rig.Values(0));
     }
 
-    private static Func<CancellationToken, Task<BowireReachability>> Says(BowireReachabilityState state, string reason = "")
-        => _ => Task.FromResult(new BowireReachability(state, reason, []));
+    private static Func<Task<BowireReachability>> Says(BowireReachabilityState state, string reason = "")
+        => () => Task.FromResult(new BowireReachability(state, reason, []));
 
     private static List<OperateServerMessage.KindOneofCase> Kinds(Rig rig)
     {
@@ -164,6 +188,53 @@ public sealed class OperateSessionTests
 
         Assert.Contains(OperateServerMessage.KindOneofCase.TakeRefused, Kinds(rig));
         Assert.DoesNotContain(OperateServerMessage.KindOneofCase.Taken, Kinds(rig));
+    }
+
+    // #1217: a second take while the first is checked joins it: one check, one answer.
+    [Fact]
+    public async Task Take_ASecondTakeWhileTheFirstIsChecked_JoinsIt()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        var answer = new TaskCompletionSource<BowireReachability>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var checks = 0;
+
+        var first = session.TakeAsync(() => { checks++; return answer.Task; });
+        var second = session.TakeAsync(Says(BowireReachabilityState.Unreachable, "would refuse"));
+        answer.SetResult(new BowireReachability(BowireReachabilityState.Reachable, "", []));
+        await Task.WhenAll(first, second);
+
+        Assert.Equal(1, checks);
+        Assert.Equal([OperateServerMessage.KindOneofCase.Taken], Kinds(rig));
+    }
+
+    // #1217: a check that comes back while the session closes takes nothing
+    // (no watchdog on a closed session) and answers nothing.
+    [Fact]
+    public async Task Take_ACheckThatReturnsWhileTheSessionCloses_TakesNothing()
+    {
+        var rig = new Rig();
+        var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.TakeControl();
+        var sending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        rig.Send = () => { sending.TrySetResult(); return sent.Task; };
+        var input = session.InputAsync("roll", 0.5);
+        await sending.Task;                                        // a value is in flight: closing waits for it
+        var answer = new TaskCompletionSource<BowireReachability>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var take = session.TakeAsync(() => answer.Task);
+
+        var dispose = session.DisposeAsync().AsTask();
+        answer.SetResult(new BowireReachability(BowireReachabilityState.Reachable, "", []));
+        await take;
+        rig.Send = null;
+        sent.SetResult();
+        await Task.WhenAll(input, dispose);
+
+        Assert.DoesNotContain(OperateServerMessage.KindOneofCase.Taken, Kinds(rig));
+        Assert.DoesNotContain(OperateServerMessage.KindOneofCase.TakeRefused, Kinds(rig));
     }
 
     [Theory]
@@ -521,10 +592,257 @@ public sealed class OperateSessionTests
         Assert.Equal([0, 0.1], rig.Values(1));
     }
 
+    private static List<OperateServerMessage.KindOneofCase> KindsOf(List<OperateServerMessage> emitted)
+    {
+        lock (emitted) return [.. emitted.Select(m => m.KindCase)];
+    }
+
+    // #1211: one operator per target on a host. The claim comes with control, not with opening.
+    [Fact]
+    public async Task Take_AnAxisAnotherSessionOperates_IsRefused_UntilTheDeadManFreesIt()
+    {
+        var rig = new Rig();
+        await using var first = rig.Session(Axis("roll", 0));
+        var (second, emitted) = rig.Other(Axis("roll", 0));
+        await using var _ = second;
+        await first.OpenAsync(TestContext.Current.CancellationToken);
+        await second.OpenAsync(TestContext.Current.CancellationToken);
+
+        await first.TakeAsync(Says(BowireReachabilityState.Reachable));
+        await second.TakeAsync(Says(BowireReachabilityState.Reachable));
+        OperateServerMessage refused;
+        lock (emitted) refused = Assert.Single(emitted, m => m.KindCase == OperateServerMessage.KindOneofCase.TakeRefused);
+        Assert.Contains("Another session", refused.TakeRefused.Reason, StringComparison.Ordinal);
+
+        rig.Time.Advance(TimeSpan.FromMilliseconds(251));        // the first panel went quiet
+        await first.Idle();
+        await second.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        Assert.Contains(OperateServerMessage.KindOneofCase.Taken, KindsOf(emitted));
+    }
+
+    // #1211: an administrator may take over; the holder gets neutral as with the dead man.
+    [Fact]
+    public async Task TakeOver_ByAnAdministrator_NeutralisesTheHolder_AndTakes()
+    {
+        var rig = new Rig();
+        await using var holder = rig.Session(Axis("roll", 0));
+        var (admin, emitted) = rig.Other(new OperateOwner("alice", "Alice", null, IsAdministrator: true), Axis("roll", 0));
+        await using var _ = admin;
+        await holder.OpenAsync(TestContext.Current.CancellationToken);
+        await admin.OpenAsync(TestContext.Current.CancellationToken);
+        await holder.TakeAsync(Says(BowireReachabilityState.Reachable));
+        await holder.InputAsync("roll", 0.5);
+
+        await admin.TakeAsync(Says(BowireReachabilityState.Reachable), takeOver: true);
+
+        OperateServerMessage neutralised;
+        lock (rig.Emitted) neutralised = Assert.Single(rig.Emitted, m => m.KindCase == OperateServerMessage.KindOneofCase.Neutralised);
+        Assert.Equal(("taken_over", "Alice"), (neutralised.Neutralised.Cause, neutralised.Neutralised.By));
+        Assert.Equal([0.5, 0], rig.Values(0));
+        Assert.Equal([OperateServerMessage.KindOneofCase.Taken], KindsOf(emitted));
+        Assert.Contains(("control.release", "taken_over"), rig.Audit);
+    }
+
+    [Fact]
+    public async Task TakeOver_ByAnotherUser_IsRefused_AndTheHolderKeepsControl()
+    {
+        var rig = new Rig();
+        await using var holder = rig.Session(Axis("roll", 0));
+        var (other, emitted) = rig.Other(new OperateOwner("carol", "Carol", null, IsAdministrator: false), Axis("roll", 0));
+        await using var _ = other;
+        await holder.OpenAsync(TestContext.Current.CancellationToken);
+        await other.OpenAsync(TestContext.Current.CancellationToken);
+        await holder.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        await other.TakeAsync(Says(BowireReachabilityState.Reachable), takeOver: true);
+        await holder.InputAsync("roll", 0.25);
+
+        Assert.Equal([OperateServerMessage.KindOneofCase.TakeRefused], KindsOf(emitted));
+        Assert.DoesNotContain(OperateServerMessage.KindOneofCase.Neutralised, Kinds(rig));
+        Assert.Equal([0.25], rig.Values(0));
+    }
+
+    [Fact]
+    public async Task Take_RefusedForAHeldTarget_SaysItIsHeld_SoAnAdministratorCanBeOfferedATakeover()
+    {
+        var rig = new Rig();
+        await using var holder = rig.Session(Axis("roll", 0));
+        var (second, emitted) = rig.Other(Axis("roll", 0));
+        await using var _ = second;
+        await holder.OpenAsync(TestContext.Current.CancellationToken);
+        await second.OpenAsync(TestContext.Current.CancellationToken);
+        await holder.TakeAsync(Says(BowireReachabilityState.Reachable));
+        await second.TakeAsync(Says(BowireReachabilityState.Unreachable, "gone"));
+        await holder.NeutraliseAsync("dead_man");
+        await holder.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        await second.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        List<bool> held;
+        lock (emitted) held = [.. emitted.Where(m => m.KindCase == OperateServerMessage.KindOneofCase.TakeRefused).Select(m => m.TakeRefused.Held)];
+        Assert.Equal([false, true], held);
+    }
+
+    [Fact]
+    public async Task Take_AfterTheOperatingSessionClosed_IsTaken()
+    {
+        var rig = new Rig();
+        var first = rig.Session(Axis("roll", 0));
+        var (second, emitted) = rig.Other(Axis("roll", 0));
+        await using var _ = second;
+        await first.OpenAsync(TestContext.Current.CancellationToken);
+        await second.OpenAsync(TestContext.Current.CancellationToken);
+        await first.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        await first.DisposeAsync();
+        await second.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        Assert.Equal([OperateServerMessage.KindOneofCase.Taken], KindsOf(emitted));
+    }
+
+    [Fact]
+    public async Task Opening_ClaimsNothing_AndDisjointAxesAreTakenSideBySide()
+    {
+        var rig = new Rig();
+        await using var pilot = rig.Session(Axis("roll", 0));
+        var (payload, emitted) = rig.Other(Axis("pan", 4));
+        await using var _ = payload;
+        var (watcher, _) = rig.Other(Axis("roll", 0));
+        await using var __ = watcher;
+        await watcher.OpenAsync(TestContext.Current.CancellationToken);  // opened, never taken: no claim
+        await pilot.OpenAsync(TestContext.Current.CancellationToken);
+        await payload.OpenAsync(TestContext.Current.CancellationToken);
+
+        await pilot.TakeAsync(Says(BowireReachabilityState.Reachable));
+        await payload.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        Assert.Contains(OperateServerMessage.KindOneofCase.Taken, Kinds(rig));
+        Assert.Equal([OperateServerMessage.KindOneofCase.Taken], KindsOf(emitted));
+    }
+
+    [Fact]
+    public async Task Take_UnderTheSharedPolicy_TheSameAxisIsTakenByBoth()
+    {
+        var rig = new Rig { Claims = new OperateSessions(ControlTakePolicy.Shared) };
+        await using var first = rig.Session(Axis("roll", 0));
+        var (second, emitted) = rig.Other(Axis("roll", 0));
+        await using var _ = second;
+        await first.OpenAsync(TestContext.Current.CancellationToken);
+        await second.OpenAsync(TestContext.Current.CancellationToken);
+
+        await first.TakeAsync(Says(BowireReachabilityState.Reachable));
+        await second.TakeAsync(Says(BowireReachabilityState.Reachable));
+
+        Assert.Equal([OperateServerMessage.KindOneofCase.Taken], KindsOf(emitted));
+    }
+
+    // #1211: take, refusal and the end of control go to the audit, with the reason.
+    [Fact]
+    public async Task Audit_TakeRefusalAndTheEndOfControl_AreReported()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Axis("roll", 0));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+
+        await session.TakeAsync(Says(BowireReachabilityState.Unreachable, "twin not on DDS domain 2"));
+        await session.TakeAsync(Says(BowireReachabilityState.Reachable));
+        await session.ReleaseAsync();                            // neutral, control kept: not the end
+        rig.Time.Advance(TimeSpan.FromMilliseconds(251));
+        await session.Idle();
+
+        Assert.Equal(
+            [("control.take_refused", "twin not on DDS domain 2"), ("control.take", null), ("control.release", "dead_man")],
+            rig.Audit);
+    }
+
+    [Fact]
+    public void Audit_ALine_NamesBothIdentities_TheTarget_TheCockpit_AndTheReason()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "bowire-audit-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var log = new Kuestenlogik.Bowire.Auth.BowireAuditLog(dir);
+            var audit = new OperateAudit(log, new OperateOwner("bob", "Bob", Actor: "alice", IsAdministrator: true),
+                "onboardapi://twin", ["HidJoystick", "Camera"], "Drone, gimbal and zoom");
+
+            audit.Record("control.take_refused", "twin not on DDS domain 2");
+
+            var line = System.Text.Json.JsonDocument.Parse(File.ReadAllLines(log.File).Single()).RootElement;
+            Assert.Equal("control.take_refused", line.GetProperty("action").GetString());
+            Assert.Equal("alice", line.GetProperty("actor").GetString());
+            Assert.Equal("bob", line.GetProperty("actingAs").GetString());
+            var detail = line.GetProperty("detail").GetString()!;
+            Assert.Contains("onboardapi://twin", detail, StringComparison.Ordinal);
+            Assert.Contains("HidJoystick, Camera", detail, StringComparison.Ordinal);
+            Assert.Contains("Drone, gimbal and zoom", detail, StringComparison.Ordinal);
+            Assert.Contains("twin not on DDS domain 2", detail, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("OnePerTarget", ControlTakePolicy.OnePerTarget)]
+    [InlineData("shared", ControlTakePolicy.Shared)]
+    [InlineData(null, ControlTakePolicy.OnePerTarget)]
+    public void Options_TakePolicy_IsReadByName(string? value, ControlTakePolicy expected)
+        => Assert.Equal(expected, ControlOptions.ParseTakePolicy(value));
+
+    [Theory]
+    [InlineData("Exclusive")]
+    [InlineData("1")]
+    public void Options_AnUnknownTakePolicy_IsRefusedNamingTheKeyAndTheValues(string value)
+    {
+        var ex = Assert.Throws<ArgumentException>(() => ControlOptions.ParseTakePolicy(value));
+        Assert.Contains("Bowire:Control:TakePolicy", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("OnePerTarget", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("Shared", ex.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Options_AHeartbeatNotBelowTheDeadMan_IsRejected()
     {
         Assert.Throws<ArgumentException>(() => new ControlOptions(DeadManMs: 250, HeartbeatMs: 250, SendIntervalMs: 50).Validate());
         new ControlOptions(250, 80, 50).Validate();
+    }
+
+    // #1246: a binding with choices sends the text its whole index names,
+    // such as the video channel a camera is told to show.
+    private static BowireControlBinding Channel(double max = 1) => new(
+        "channel", "video.1", "VideoManager", "ConfigVideoChannel", """{"VideoChannelName":""}""", "VideoChannelName",
+        0, max, 0, DeadMan: false, TargetKeyPath: null) { Choices = ["Daylight", "Infrared"] };
+
+    [Fact]
+    public async Task ABindingWithChoices_SendsTheChoiceTheIndexNames()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Channel());
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.TakeControl();
+
+        await session.InputAsync("channel", 1);
+        await session.InputAsync("channel", 0.2);
+
+        Assert.Equal(
+            ["""ConfigVideoChannel {"VideoChannelName":"Infrared"}""", """ConfigVideoChannel {"VideoChannelName":"Daylight"}"""],
+            rig.Log.Where(l => l.StartsWith("ConfigVideoChannel {", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(0.5)]
+    public async Task Open_ABindingWhoseRangeIsNotWholeIndicesIntoItsChoices_IsInvalidInputNamingTheBinding(double max)
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Channel(max));
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(() => session.OpenAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal(BowireInvocationFailure.InvalidInput, ex.Failure);
+        Assert.Contains("channel", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("choices", ex.Message, StringComparison.Ordinal);
     }
 }

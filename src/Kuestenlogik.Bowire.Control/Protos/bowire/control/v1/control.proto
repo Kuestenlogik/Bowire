@@ -87,6 +87,17 @@ service Control {
     };
   }
 
+  // A dry run of what Take control would find (#1223): the bindings, the
+  // methods, the target and its services, the feeds and the claims, one row
+  // each in a stable order, paged. Channels are opened and closed and feeds
+  // read, through the invocation pipeline; nothing is sent to the target.
+  rpc CheckCockpit(CheckCockpitRequest) returns (CheckCockpitResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/control:check"
+      body: "*"
+    };
+  }
+
   // What a panel's instruments show (#1188): the streaming method of every
   // feed, opened through the invocation pipeline (same rights, audit and
   // errors as any call), their messages over this one stream. Feeds on the
@@ -105,6 +116,103 @@ service Control {
   // values, and done last. HTTP form: a WebSocket at /api/v1/control/operate
   // carrying these messages as JSON.
   rpc Operate(stream OperateClientMessage) returns (stream OperateServerMessage);
+
+  // #1224: an operation session the server holds, for a client that cannot keep
+  // the Operate stream alive (a shell script, an LLM). Same claims, take policy,
+  // takeover, audit and reachability as the panel's session. In place of the
+  // heartbeat: a value set is held for a bounded time and then neutral, and a
+  // session without a call for Bowire:Control:SessionIdleMs closes, sending
+  // neutral. A session belongs to the user who opened it.
+  rpc OpenSession(OpenSessionRequest) returns (ControlSession) {
+    option (google.api.http) = {
+      post: "/api/v1/control/sessions"
+      body: "*"
+    };
+  }
+
+  // The caller's sessions, ordered by id. AIP-158 paging; the token names the
+  // last id seen.
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/control/sessions"
+    };
+  }
+
+  // A session's state: control, reachability, operators, the latest reading
+  // of every feed, the values held.
+  rpc GetSession(GetSessionRequest) returns (ControlSession) {
+    option (google.api.http) = {
+      get: "/api/v1/control/sessions/{session_id}"
+    };
+  }
+
+  // Take control: answered taken or refused, as the panel's take.
+  rpc TakeSession(TakeSessionRequest) returns (TakeSessionResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/control/sessions/{session_id}:take"
+      body: "*"
+    };
+  }
+
+  // Send a value on a binding. A dead-man binding holds it for hold_ms (at most
+  // Bowire:Control:MaxHoldMs; 0 is that maximum), then goes neutral; a second
+  // set restarts the hold. A binding without the dead man keeps its value.
+  rpc SetSession(SetSessionRequest) returns (SetSessionResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/control/sessions/{session_id}:set"
+      body: "*"
+    };
+  }
+
+  // Neutral on the dead-man bindings; control is kept, as the panel's release.
+  rpc ReleaseSession(ReleaseSessionRequest) returns (ControlSession) {
+    option (google.api.http) = {
+      post: "/api/v1/control/sessions/{session_id}:release"
+      body: "*"
+    };
+  }
+
+  // Close the session: neutral when in control, then the channels close.
+  rpc CloseSession(CloseSessionRequest) returns (CloseSessionResponse) {
+    option (google.api.http) = {
+      delete: "/api/v1/control/sessions/{session_id}"
+    };
+  }
+
+  // Fly an element's route (#1207), or hand it to the target as its mission
+  // (#1208), with the guidance, mission and position feeds the session's
+  // elements and feeds give. Refused routes come back as route.state "refused".
+  rpc FlySession(FlySessionRequest) returns (ControlSession) {
+    option (google.api.http) = {
+      post: "/api/v1/control/sessions/{session_id}:fly"
+      body: "*"
+    };
+  }
+
+  // Hold the route: neutral on the guidance's inputs, the active waypoint kept.
+  rpc PauseSession(PauseSessionRequest) returns (ControlSession) {
+    option (google.api.http) = {
+      post: "/api/v1/control/sessions/{session_id}:pause"
+      body: "*"
+    };
+  }
+
+  // Fly on from the active waypoint.
+  rpc ResumeSession(ResumeSessionRequest) returns (ControlSession) {
+    option (google.api.http) = {
+      post: "/api/v1/control/sessions/{session_id}:resume"
+      body: "*"
+    };
+  }
+
+  // Stop the route; with none flown, element names a mission the device flies
+  // on its own, and its abort is called (#1214).
+  rpc AbortSession(AbortSessionRequest) returns (ControlSession) {
+    option (google.api.http) = {
+      post: "/api/v1/control/sessions/{session_id}:abort"
+      body: "*"
+    };
+  }
 }
 
 // One input bound to one method call.
@@ -128,6 +236,10 @@ message ControlBinding {
   // The panel's own: a stick's dead zone (0..1) and whether the input is inverted. The server ignores both.
   double dead_zone = 12;
   bool invert = 13;
+  // Texts to send instead of the number (#1246): the input's value is an index
+  // into them, and the chosen text goes to value_path. min, max and neutral are
+  // whole indices within the list. Empty: the number is sent.
+  repeated string choices = 14;
 }
 
 // A control on the panel; bindings name it as their input.
@@ -401,6 +513,8 @@ message OperateOpen {
   repeated ControlBinding bindings = 2;
   // The protocol plugin to send through; empty to let the server pick, as an invoke does.
   string protocol = 3;
+  // #1211: the cockpit or preset the panel flies, for the audit log.
+  string cockpit = 4;
 }
 
 message OperateInput {
@@ -412,7 +526,11 @@ message OperateInput {
 message OperateHeartbeat {}
 
 // Start sending; also needed again after the dead man has fired.
-message OperateTake {}
+message OperateTake {
+  // #1211: take the target from the sessions that hold it. Honoured for an
+  // administrator only; they get neutral, cause taken_over.
+  bool take_over = 1;
+}
 
 // The user let go: neutral on every dead-man binding.
 message OperateRelease {}
@@ -476,12 +594,17 @@ message OperateTaken {}
 // The target is not there; the operation stays open and not in control.
 message OperateTakeRefused {
   string reason = 1;
+  // #1211: refused because another session of this host holds the target, so
+  // an administrator may be offered a take over.
+  bool held = 2;
 }
 
 message OperateOpened {
   int32 dead_man_ms = 1;
   int32 heartbeat_ms = 2;
   int32 send_interval_ms = 3;
+  // #1211: this session, as Watch's operators name it.
+  string session_id = 4;
 }
 
 message OperateSent {
@@ -498,8 +621,11 @@ message OperateRejected {
 }
 
 message OperateNeutralised {
-  // release, dead_man, close, stream_lost or shutdown.
+  // release, dead_man, close, stream_lost, shutdown, taken_over, or (#1224)
+  // idle for a session the server holds.
   string cause = 1;
+  // #1211: for taken_over, the name of the administrator who took over.
+  string by = 2;
 }
 
 message OperateDone {}
@@ -520,6 +646,40 @@ message OperateRoute {
   // "autonomous" hands a mission the device flies on to its own status feed;
   // the reason is what ended the operation's part.
   string reason = 5;
+}
+
+message CheckCockpitRequest {
+  // Empty: the host's default server. Its scheme names the protocol unless protocol does.
+  string server_url = 1;
+  string protocol = 2;
+  repeated ControlBinding bindings = 3;
+  repeated ControlFeed feeds = 4;
+  // At most this many rows; 0 for the server's choice (100), capped at 500.
+  int32 page_size = 5;
+  // next_page_token of the page before; empty for the first. Only the rows
+  // after it are checked.
+  string page_token = 6;
+}
+
+message CheckCockpitResponse {
+  repeated ControlCheck checks = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+// One subject of a check (#1223), in the order: target, bindings, methods,
+// services, feeds, claims.
+message ControlCheck {
+  // target, binding, method, service, feed or claims.
+  string kind = 1;
+  // The server URL, a binding or feed id, "Service/Method", a service name,
+  // or "claims".
+  string subject = 2;
+  // ok, problem or unknown (the plugin cannot tell).
+  string state = 3;
+  string reason = 4;
+  // The panel elements the row concerns.
+  repeated string elements = 5;
 }
 
 message GetReachabilityRequest {
@@ -553,6 +713,9 @@ message WatchRequest {
   // #1215: report whether the target and these services are there, now and at
   // each change. A watch with services and no feeds runs for them alone.
   repeated string services = 4;
+  // #1211: report the sessions of this host in control of the target, now and
+  // at each change. The watch then runs until the client leaves.
+  bool operators = 5;
 }
 
 message WatchEvent {
@@ -560,7 +723,21 @@ message WatchEvent {
     FeedMessage message = 1;
     FeedEnded ended = 2;
     ControlReachability reachability = 3;
+    ControlOperators operators = 4;
   }
+}
+
+// #1211: every session of this host in control of the watched target, now.
+message ControlOperators {
+  repeated ControlOperator operators = 1;
+}
+
+message ControlOperator {
+  // The session, as OperateOpened names it: a panel leaves out its own.
+  string session_id = 1;
+  // The watching user operates it, in another tab. Nothing else about another
+  // user crosses to the watcher.
+  bool same_user = 2;
 }
 
 // One message of a stream, once, with every feed it serves.
@@ -579,4 +756,157 @@ message FeedMessage {
 message FeedEnded {
   repeated string feed_ids = 1;
   string message = 2;
+}
+
+// #1224: what a server-held session drives. A saved cockpit (by name, in a
+// workspace), a plugin's preset, or bindings and feeds given here; exactly one.
+message OpenSessionRequest {
+  string server_url = 1;
+  string protocol = 2;
+  // A saved cockpit of the workspace, by name.
+  string cockpit = 3;
+  string workspace_id = 4;
+  string storage_root = 5;
+  // A plugin's preset: its plugin id and preset id.
+  string preset_plugin_id = 6;
+  string preset_id = 7;
+  repeated ControlBinding bindings = 8;
+  repeated ControlFeed feeds = 9;
+  repeated ControlElement elements = 10;
+}
+
+message ListSessionsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListSessionsResponse {
+  repeated ControlSession sessions = 1;
+  string next_page_token = 2;
+}
+
+message GetSessionRequest {
+  string session_id = 1;
+}
+
+message TakeSessionRequest {
+  string session_id = 1;
+  // An administrator takes a target another session holds: that session gets neutral.
+  bool take_over = 2;
+}
+
+message TakeSessionResponse {
+  bool taken = 1;
+  // Why the take was refused.
+  string reason = 2;
+  // Refused because another session holds the target.
+  bool held = 3;
+  ControlSession session = 4;
+}
+
+message SetSessionRequest {
+  string session_id = 1;
+  string binding_id = 2;
+  double value = 3;
+  int32 hold_ms = 4;
+}
+
+message SetSessionResponse {
+  // The target took the value.
+  bool sent = 1;
+  // The value sent: clamped to the binding's range.
+  double value = 2;
+  // How long it is held before neutral; 0 for a binding without the dead man.
+  int32 hold_ms = 3;
+  // Why the value was not sent.
+  string reason = 4;
+}
+
+message ReleaseSessionRequest {
+  string session_id = 1;
+}
+
+message CloseSessionRequest {
+  string session_id = 1;
+}
+
+message CloseSessionResponse {}
+
+message FlySessionRequest {
+  string session_id = 1;
+  // An element of the session with a route: guidance, or a mission. Empty:
+  // the session's one such element.
+  string element = 2;
+  // The route; empty flies the element's own waypoints.
+  repeated ControlWaypoint waypoints = 3;
+  // In place of the element's guidance; unset keeps it.
+  ControlGuidance guidance = 4;
+}
+
+message PauseSessionRequest {
+  string session_id = 1;
+}
+
+message ResumeSessionRequest {
+  string session_id = 1;
+}
+
+message AbortSessionRequest {
+  string session_id = 1;
+  // With no route flown here: the element whose mission the device flies on its own.
+  string element = 2;
+}
+
+// #1224: a server-held session, as a client without a stream sees it.
+message ControlSession {
+  string session_id = 1;
+  string server_url = 2;
+  string protocol = 3;
+  // The saved cockpit or preset it was opened with; empty for bindings given directly.
+  string cockpit = 4;
+  string owner = 5;
+  bool in_control = 6;
+  ControlReachability reachability = 7;
+  // Every session of this host in control of the target.
+  ControlOperators operators = 8;
+  repeated ControlSessionBinding bindings = 9;
+  repeated ControlSessionReading readings = 10;
+  // How control ended last, or the last release: dead_man is never one here.
+  OperateNeutralised neutralised = 11;
+  // The last value a target refused, per binding.
+  repeated OperateRejected rejected = 12;
+  // When the session closes unless a call comes first.
+  google.protobuf.Timestamp idle_close_at = 13;
+  // The route flown last, as it was last reported; unset before the first.
+  OperateRoute route = 14;
+}
+
+// One binding of a session, and the value it holds now.
+message ControlSessionBinding {
+  string id = 1;
+  string input = 2;
+  double min = 3;
+  double max = 4;
+  double neutral = 5;
+  bool dead_man = 6;
+  // The value last set; absent before the first set and after neutral.
+  optional double value = 7;
+  // When a held value goes neutral.
+  google.protobuf.Timestamp held_until = 8;
+}
+
+// The latest message a feed read: its value at the feed's path, as the panel
+// reads it before any derivation (rate, course).
+message ControlSessionReading {
+  string feed_id = 1;
+  string element = 2;
+  // Which value of the element the feed fills (an attitude's roll), if it names one.
+  string value_name = 3;
+  // The number read; absent when the value is not a number or none came yet.
+  optional double value = 4;
+  // The value as JSON, for one that is not a number.
+  string json = 5;
+  google.protobuf.Timestamp received_at = 6;
+  // The message did not carry the value, or the stream failed or ended: why.
+  string error = 7;
 }

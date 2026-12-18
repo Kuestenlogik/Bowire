@@ -332,6 +332,11 @@ internal static class BowireCli
         try { _ = Activator.CreateInstance<Kuestenlogik.Bowire.Oast.Cli.OastCliCommand>(); }
         catch { /* discovery loop below surfaces the real error */ }
 
+        // #1225 — force-load the Control assembly so `bowire control` is visible
+        // to the scan (same reason as the Scanner force-load above).
+        try { _ = Activator.CreateInstance<Kuestenlogik.Bowire.Control.Cli.ControlCliCommand>(); }
+        catch { /* discovery loop below surfaces the real error */ }
+
         var disabledCli = PreparseRepeatableArg(originalArgs, "--disable-cli-command");
         foreach (var cmd in BowireCliCommandRegistry.Discover(disabledCli).Commands)
         {

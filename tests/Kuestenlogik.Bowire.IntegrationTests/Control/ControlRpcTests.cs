@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using Kuestenlogik.Bowire.Control;
 using Kuestenlogik.Bowire.Control.Instruments;
+using Kuestenlogik.Bowire.Control.Video;
 using Kuestenlogik.Bowire.Models;
 using Kuestenlogik.Bowire.Plugins;
 using Kuestenlogik.Bowire.Semantics.Extensions;
@@ -27,6 +28,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
         _ = typeof(BowireControlServiceContribution).Assembly;
         _ = typeof(FlightInstrumentsExtension).Assembly;
         _ = typeof(MapLibreExtension).Assembly;
+        _ = typeof(VideoExtension).Assembly;
         _root = Path.Combine(Path.GetTempPath(), $"control-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
         _host = await InvokeServiceTests.StartAsync(_plugin);
@@ -155,7 +157,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
     private static readonly object[] RightStick = [new { id = "right", kind = "stick_spring", label = "Right stick" }];
 
     private string Document(long expected, string presetId = "fake/drone", object[]? elements = null, string name = "Drone", object[]? feeds = null,
-        object[]? gamepad = null) => JsonSerializer.Serialize(new
+        object[]? gamepad = null, object[]? bindings = null) => JsonSerializer.Serialize(new
     {
         workspaceId = "ws-1",
         storageRoot = _root,
@@ -167,12 +169,12 @@ public sealed class ControlRpcTests : IAsyncLifetime
             elements = elements ?? RightStick,
             feeds = feeds ?? [],
             gamepad = gamepad ?? [],
-            bindings = new[]
+            bindings = new object[]
             {
                 new { id = "roll", input = "right.x", service = "HidJoystick", method = "ReportAxis",
                       template = """{"Axis":{"KeyAxisIndex":0,"Value":0}}""", valuePath = "Axis.Value",
                       min = -1.0, max = 1.0, neutral = 0.0, deadMan = true, targetKeyPath = "Axis.KeyAxisIndex" },
-            },
+            }.Concat(bindings ?? []).ToArray(),
         },
     });
 
@@ -592,6 +594,59 @@ public sealed class ControlRpcTests : IAsyncLifetime
         var feeds = (await Cockpit("Drone")).GetProperty("feeds").EnumerateArray().ToList();
         Assert.Equal(["latitude", "longitude", "heading"], feeds.Select(f => f.GetProperty("value").GetString()));
         Assert.Equal("course", feeds[2].GetProperty("derive").GetString());
+    }
+
+    [Fact]
+    public async Task TheVideo_IsAnExtension_WhoseBundleTheHostServes()
+    {
+        // #1245: a camera stream from the Video package's own extension.
+        var catalogue = await GetJson("/api/ui/extensions");
+
+        var ext = catalogue.GetProperty("extensions").EnumerateArray()
+            .Single(e => e.GetProperty("id").GetString() == "kuestenlogik.video");
+        var kind = Assert.Single(ext.GetProperty("controlElements").EnumerateArray());
+        Assert.Equal(VideoExtension.Video, kind.GetProperty("kind").GetString());
+        Assert.Equal(["whep", "hls", "channel"], kind.GetProperty("values").EnumerateArray().Select(v => v.GetString()));
+        Assert.True(kind.GetProperty("takesInput").GetBoolean()); // #1246: it switches the channel
+        using var bundle = await Send(HttpMethod.Get, new Uri(ext.GetProperty("bundleUrl").GetString()!, UriKind.Relative).ToString()["/bowire".Length..]);
+        Assert.Equal(HttpStatusCode.OK, bundle.StatusCode);
+        Assert.Contains("registerControlElement", await bundle.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveCockpit_KeepsAVideoWhoseAddressFollowsTheActiveChannel()
+    {
+        var address = new
+        {
+            id = "addr", element = "cam", service = "VideoManager", method = "ReportVideoSettings", request = "{}",
+            valuePath = "Settings.AdditionalInfo[Name=WhepUri.{channel}].StrValue", min = 0.0, max = 0.0, value = "whep",
+        };
+        using (var saved = await Save(Document(0, elements: [.. RightStick, new { id = "cam", kind = VideoExtension.Video, label = "Camera" }],
+            feeds: [address])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var feed = Assert.Single((await Cockpit("Drone")).GetProperty("feeds").EnumerateArray());
+        Assert.Equal("Settings.AdditionalInfo[Name=WhepUri.{channel}].StrValue", feed.GetProperty("valuePath").GetString());
+    }
+
+    // #1246: the video switches its camera's channel, a binding whose
+    // choices name the channels, and a controller button may switch it too.
+    [Fact]
+    public async Task SaveCockpit_KeepsAVideoThatSwitchesTheChannelByItsChoices()
+    {
+        var channel = new
+        {
+            id = "channel", input = "cam", service = "VideoManager", method = "ConfigVideoChannel",
+            template = """{"VideoChannelName":""}""", valuePath = "VideoChannelName",
+            min = 0.0, max = 1.0, neutral = 0.0, deadMan = false, choices = new[] { "Daylight", "Infrared" },
+        };
+        using (var saved = await Save(Document(0, elements: [.. RightStick, new { id = "cam", kind = VideoExtension.Video, label = "Camera" }],
+            gamepad: [new { input = "cam", source = "button", index = 3, step = 1 }], bindings: [channel])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var binding = (await Cockpit("Drone")).GetProperty("bindings").EnumerateArray()
+            .Single(b => b.GetProperty("id").GetString() == "channel");
+        Assert.Equal(["Daylight", "Infrared"], binding.GetProperty("choices").EnumerateArray().Select(c => c.GetString()));
     }
 
     [Fact]

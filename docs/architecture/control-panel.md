@@ -11,24 +11,39 @@ The rail is in one of three states, each showing only what it needs (#1209):
 | State | Shows | Way on |
 |---|---|---|
 | **Prepare** | The target, the choice of what is open, **Design**, and a checklist: the target, the bindings, how many feeds deliver, whether a position has arrived, whether the controller the cockpit maps is connected. No deck. | **Watch**, **Take control** |
-| **Watch** | The deck with live readings under a slim bar. The controls show where they and the controller stand, as a check before taking control, but nothing is sent. | **Take control**, **Back to preparation** |
+| **Watch** | The deck with live readings under a slim bar. The controls show where they and the controller stand, as a check before taking control, but nothing is sent; they are dimmed, while instruments, the map and a video stay clear (#1245). | **Take control**, **Back to preparation** |
 | **Operate** | The same deck, in control, under a red bar with **Release control**, what has to be centred, and the route being flown. | **Release control** |
 
 Taking control puts every stick and lever at the neutral of its bindings, latching ones too; steppers and toggles mirror the target and keep their state. A latching stick or lever that the controller moves and that stands away from its neutral when control is taken is held until it has passed through neutral once, so a throttle left half open does not jump the vehicle; the bar names it. **Esc** releases control wherever the focus is, and Space still lets go of a focused stick. Every way out of Operate (Release control, the dead man, a lost or ended operation) lands in Watch with the reason, so the vehicle stays in view. While operating, the screen is kept awake where the browser allows. A page reloaded while watching or operating opens that cockpit in Watch, never in control.
 
 ## Designing
 
-**Design**, offered in Prepare, adds a side panel beside the deck, with saving (name, Save, rename, delete, Default) and the configuration in tabs: Elements, Bindings, Feeds, Controller and Route. The panel scrolls on its own, so the deck stays in view while it is set up. Nothing can be armed while designing.
+**Design**, offered in Prepare, adds a side panel beside the deck, with saving (name, Save, rename, delete, Default) and the configuration in tabs: Elements, Bindings, Feeds, Controller, Route and Check. The panel scrolls on its own, so the deck stays in view while it is set up. Nothing can be armed while designing.
 
 Controls that belong together sit together: an element may name a **group**, drawn as a framed section titled by its name, in the order groups first appear (elements without a group form an unframed one). Inside a group, an element may name its **row** and its **column** in that row, both counting from 1: placed rows come first in row order, each ordered by column, and elements without a row follow in list order. The Elements tab edits all three. While designing, each element on the deck also carries a grip in its corner: drag it onto another element to sit before that one, onto the end of a row to join it, or onto a group to start a row of its own; focused, the grip moves the element with the arrow keys, within its row or to the row above or below. The element itself stays usable, so a map takes waypoints while designing. Where it lands is written to its group, row and column, as if edited in the table.
+
+### Check
+
+**Check**, beside Save, is a dry run of what Take control would find, so a cockpit's problems show while it is set up rather than at the take. `CheckCockpit` answers one row per subject, in this order:
+
+| Row | Checked |
+|---|---|
+| target | the target's reachability, as the plugin reports it |
+| binding | everything the operate session checks when it opens: id, range, neutral, the template filled at the value path, the target key read. Every failure, not only the first |
+| method | a channel opened on each bound method and closed again; nothing is sent |
+| service | each bound and fed service's reachability |
+| feed | the first message the feed reads (its filter holds) within `CheckFeedTimeoutMs`, and its value path finds a value in it, read as the panel reads it |
+| claims | whether another session of this host holds axes of this cockpit, and what `TakePolicy` would answer |
+
+Each row says ok, problem or unknown, with the reason. The Check tab lists them, and a row opens the tab where its subject is set up (Bindings, Feeds). While designing, the elements a problem names are outlined, with the reason as their tooltip. The check sends nothing to the target and writes no audit line; on onboardapi, opening a channel creates a DDS writer, which announces itself but sends no sample. The rows are paged with a cursor over their order, and a page checks only its own rows.
 
 ## What a cockpit holds
 
 | Part | What it is |
 |---|---|
 | **Elements** | The named controls on the deck: `stick_spring`, `stick_hold`, `lever` (one way, or both ways from the centre; optionally springing back), `stepper`, `toggle`, `button`, and the instruments `readout`, `gauge`, `dial`, `lamp` — plus the kinds a loaded UI extension adds, named with a dot (`kuestenlogik.attitude`). Each has a layout (horizontal or vertical). **Add control** opens a gallery of every kind, each with a preview as the deck draws it. |
-| **Bindings** | What an input sends. A stick offers `<id>.x` and `<id>.y`, every other control its id. A binding names a method, a JSON template, the value path the value goes into (dotted, with `[n]` for a list entry: `AxisRotations[0].Angle[0]`), the range (min equal to max sends that one value, for a button with a fixed command), a neutral value, a dead zone, whether it inverts, and whether the dead man covers it. `TargetKeyPath` names the template field that tells targets apart (`Axis.KeyAxisIndex`). |
-| **Feeds** | What an instrument shows: a server-streaming method, its request, the value path read from each message (`PositionList[0].Altitude`, or a list entry picked by a field: `AxisRotations[AxisId=YawAbsolute].Angle[0]`), an optional filter (`IsRemoved=false`) and the range and unit. An instrument that shows several values (an attitude indicator's `roll` and `pitch`) takes each from a feed of its own, which names the `value` it fills. A feed can show what it reads (the default) or derive from it — see [Derived values](#derived-values). |
+| **Bindings** | What an input sends. A stick offers `<id>.x` and `<id>.y`, every other control its id. A binding names a method, a JSON template, the value path the value goes into (dotted, with `[n]` for a list entry: `AxisRotations[0].Angle[0]`), the range (min equal to max sends that one value, for a button with a fixed command), a neutral value, a dead zone, whether it inverts, and whether the dead man covers it. With `Choices` (#1246) the binding sends text: the value is a whole index into the list, min, max and neutral are whole indices within it, and the choice it names goes to the value path (`Daylight`, `Infrared` for a camera channel). `TargetKeyPath` names the template field that tells targets apart (`Axis.KeyAxisIndex`). |
+| **Feeds** | What an instrument shows: a server-streaming method, its request, the value path read from each message (`PositionList[0].Altitude`, or a list entry picked by a field: `AxisRotations[AxisId=YawAbsolute].Angle[0]`), an optional filter (`IsRemoved=false`) and the range and unit. A dot inside a pick belongs to its value (`[Name=WhepUri.Daylight]`), and a pick may name another value of the same element in braces: `[Name=WhepUri.{channel}]` reads the entry of the element's current `channel`; see [A camera's video](#a-cameras-video). An instrument that shows several values (an attitude indicator's `roll` and `pitch`) takes each from a feed of its own, which names the `value` it fills. A feed can show what it reads (the default) or derive from it — see [Derived values](#derived-values). |
 | **Controller mappings** | Which axis or button of a game controller moves which input, numbered as the browser's Gamepad API numbers them. |
 
 Several cockpits can be saved per workspace, by name, and one of them — or a plugin preset — is the default the rail opens with. What the user picks while the default still loads stays open; when the panel changes, the feeds of the one before stop and every derivation starts over. They live under the workspace: `control/cockpits/cockpit-<name>.json` and `control/default.json`. A save carries the revision it read and is refused with `REVISION_CONFLICT` when another save came first.
@@ -45,10 +60,14 @@ Everything goes through `bowire.control.v1`, transcoded to REST where transcodin
 | `ListCockpits`, `GetCockpit`, `SaveCockpit`, `DeleteCockpit` | `GET/PUT/DELETE /api/v1/control/cockpits[/{name}]` |
 | `GetDefault`, `SetDefault` | `GET/PUT /api/v1/control/default` |
 | `GetReachability` | `POST /api/v1/control:reachability` |
+| `CheckCockpit` | `POST /api/v1/control:check` |
 | `Watch` (server streaming) | `POST /api/v1/control:watch` |
 | `Operate` (bidirectional) | WebSocket `/api/v1/control/operate` |
+| `OpenSession`, `ListSessions`, `GetSession`, `CloseSession` | `POST/GET/DELETE /api/v1/control/sessions[/{session_id}]` |
+| `TakeSession`, `SetSession`, `ReleaseSession` | `POST /api/v1/control/sessions/{session_id}:take`, `:set`, `:release` |
+| `FlySession`, `PauseSession`, `ResumeSession`, `AbortSession` | `POST /api/v1/control/sessions/{session_id}:fly`, `:pause`, `:resume`, `:abort` |
 
-Lists are paged with a cursor on the name.
+Lists are paged with a cursor on the name; sessions with a cursor on their id.
 
 ## Operating
 
@@ -82,13 +101,66 @@ The server sends the neutral value of every binding marked `deadMan` when:
 | `dead_man` | No heartbeat for `DeadManMs` — a frozen tab, a tab sent to the background, a lost network. |
 | `close` | The panel releases control or closes the session. |
 | `stream_lost` | The session's stream ends without a close. |
+| `idle` | A session the server holds has had no call for `SessionIdleMs`. |
 | `shutdown` | Bowire stops. |
 
 A neutral the target did not take stays owed and is sent again by the next cause, in control or not. After `shutdown` nothing takes control again and no new operation starts.
 
 Every cause other than `release` releases control. The session then ignores input until the panel takes control again, so a tab that comes back from the background does not resume flying on its own. A binding without `deadMan` keeps its last value: a zoom does not reset because a tab was lost.
 
-One target is driven by one session. A target is the server URL plus service, method and the value of the template's key field; a second session that binds a target already driven is refused with `FAILED_PRECONDITION`, reason `CONTROL_TARGET_BUSY`.
+### One operator per target
+
+A session claims its targets when it takes control and frees them when control ends (any cause but `release`) or the session closes; opening a session claims nothing, so a second panel can prepare and watch freely. A target is the server URL plus service, method and the value of the template's key field: a pilot on axes 0–3 and a payload operator on axes 4–6 share one vehicle, a zoom both bind collides.
+
+`Bowire:Control:TakePolicy` says what a take on a target another session of this host holds gets:
+
+| Value | A take on a held target |
+|---|---|
+| `OnePerTarget` (default) | Refused with `take_refused`, naming the target. Other targets stay free. |
+| `Shared` | Taken: any number of sessions steer the same target. |
+
+An unknown value is refused at start, naming the key and the allowed values.
+
+Watch shows who else is in control: a watch with `operators` set reports the sessions of this host in control of its server URL, now and at each change (`ControlOperators`), and then runs until the client leaves. `OperateOpened.session_id` names a panel's own session, which it leaves out. The notice names the user only for their own other tab (`same_user`); anyone else reads as another session, so nothing about another user crosses to the watcher.
+
+An operate session belongs to the signed-in user; two tabs of one user are two sessions, and the policy holds across all users of the host. Where the host keeps an audit log (a multi-user install), each session records `control.take`, `control.take_refused` and `control.release` (the end of control, with its cause: dead man, close, lost stream, shutdown) with the user, the target (server URL and the bound services), the cockpit (`OperateOpen.cockpit`) and the reason. Under impersonation the line names the administrator as actor and the user as acting-as.
+
+An administrator can take over a held target: `OperateTake.take_over` neutralises every session holding a target the take claims, as the dead man would, with cause `taken_over` and `OperateNeutralised.by` naming the administrator, and then takes. The holder's panel lands in Watch and says who took over; the audit log records `control.taken_over` for the taker and `control.release` with cause `taken_over` for the holder. A take over from anyone else is refused. A take refused because the target is held says so (`OperateTakeRefused.held`), so the panel offers Take over to an administrator (`/api/me` `canAdminister`). Without an auth provider the single user administers the install and may take over their own other tab.
+
+This is no lock at the target: a pub/sub target takes inputs from anyone allowed to publish. It keeps the sessions of one Bowire host from steering a target against each other; a lock at the target would be a plugin capability (a control lease).
+
+### Sessions the server holds
+
+A client that cannot keep the Operate stream and its heartbeat alive — a shell script, the CLI, an LLM over MCP — operates through a session the server holds. `OpenSession` opens it on a saved cockpit, a plugin's preset or the bindings, feeds and elements given (exactly one of them) and returns its id; the calls on it are unary and work as the stream's messages do. It is an `OperateSession` like the panel's, so claims, `TakePolicy`, take over, reachability and the audit log are the same: `TakeSession` answers taken, or refused with the reason and `held`.
+
+In place of the heartbeat:
+
+- **A held value.** `SetSession` sends a value and, on a binding with a dead man, holds it for `hold_ms` (none or 0: `MaxHoldMs`; more is capped at it), then sends neutral. A second set restarts the hold. A binding without a dead man keeps its value, as in the panel. The answer says whether the target took the value, the value clamped and the hold in effect; without control the set is refused.
+- **An idle close.** A session without a call for `SessionIdleMs` closes, sending neutral; each call starts the window again. A route in flight keeps it open until the route ends.
+
+`GetSession` returns the state an LLM needs without streaming: in control, reachability, the other operators, each binding's value and how long it is held, the latest reading of every feed (the session runs the feeds as Watch does; a derived feed reads as not computed, with no value), the last neutral and the rejected values, the route and when the session closes when idle. `FlySession` flies an element's route — its own waypoints or those given — with the element's guidance and the position feeds the panel's route tab would pick; an element with a mission hands it to the target. Pause, resume and abort work as on the map.
+
+A session belongs to the user who opened it: another user's call is refused, and only the opener sees it in `ListSessions`. `ReleaseSession` and `CloseSession` are the panel's release and close. When Bowire stops, every session sends neutral and closes.
+
+### From the command line
+
+`bowire control` calls the same rpcs, through their HTTP forms (REST, the Watch stream as newline-delimited JSON, the Operate WebSocket), so rights, audit and errors are those of any call. `--host URL` talks to a running host, its sessions counting with the panels'; without it the command starts the control services in its own process with the plugins it loaded (`--plugin-dir`) and its configuration. A command names what to fly with `--cockpit` or `--preset PLUGIN/ID` (default: the workspace's default) and the target with `--url`.
+
+| Command | Does |
+|---|---|
+| `check` | The Check above, one row per subject; exit code 2 when a row has a problem. |
+| `open` | Opens a session the host holds (`--host` required) and prints its id. |
+| `take`, `release`, `close`, `pause`, `resume`, `abort` | That call on the session named with `--session`. |
+| `set BINDING VALUE [--hold MS]` | With `--session`: `SetSession`. Without: takes control over the Operate stream, sends, keeps the value for the hold while its heartbeat holds the dead man, and closes, sending neutral. |
+| `fly --to LAT,LON[,ALT] [--element ID]` | With `--session`: `FlySession`. Without: takes control, flies the route and reports it until it ends; Ctrl+C aborts. `--to` repeats for a route. |
+| `state` | With `--session`: `GetSession`. Without: the target's reachability and a first reading of each feed (within `CheckFeedTimeoutMs`). |
+| `operate` | Interactive over the Operate stream: 1–9 pick a binding, Up/Down move it a tenth of its range (a terminal reports no key let go, so nothing springs back), 0 neutral, Space release, `t` take again, `q` closes. |
+
+Exit codes: 0 done, 1 a call failed or was invalid, 2 the answer is no (take refused, a check problem, a route that did not get there, a value not sent). `--json` prints the rpc's answer. `--host` and `--session` default to `Bowire:Control:Host` and `Bowire:Control:Session`, so a script sets them once.
+
+### From an agent
+
+MCP tools `bowire.control.check`, `.open`, `.take`, `.set`, `.fly`, `.pause`, `.resume`, `.abort`, `.release`, `.state` and `.close` are the same calls as the commands above, one rpc each, on the host at `Bowire:Control:Host` or on control services the MCP server starts with its plugins; a session opened by one call is there for the next. A target URL is held to the MCP allowlist. The workbench assistant has the same tools as `bowire_control_*`, offered only while AI invokes are switched on in its drawer; there they run in the host as the person chatting. With a cockpit on screen, the rail adds a section to the assistant's workbench context (#1240): the cockpit or preset and its target, whether the tab is in control, the other operators, the latest readings and the routes, and which url and cockpit or preset the tools take. Each answers the rpc's JSON, or `{"error": "…"}` with the rpc's reason.
 
 ### A game controller
 
@@ -131,7 +203,7 @@ BowireExtensions.registerControlElement({
 
 `ctx` holds the `element`, its `values` by name (`undefined` until one arrives), the `feeds` behind them (for their unit and range), `error` and `ended` when the stream failed or ended, and `preview` when the gallery draws a card, where an element may show a sketch instead of loading what it needs. `update` runs on every message; without it the panel draws the element again.
 
-The host takes a cockpit element of such a kind only while an extension declares it: a save with an unknown kind is refused. A stored cockpit whose extension is gone still loads; its element shows that the extension is missing and keeps its feeds. Extension elements take no input, so no binding or controller mapping goes to them.
+The host takes a cockpit element of such a kind only while an extension declares it: a save with an unknown kind is refused. A stored cockpit whose extension is gone still loads; its element shows that the extension is missing and keeps its feeds. An extension element takes no input unless its kind says so (`TakesInput`, `takesInput` in the bundle's registration, #1246): then its id is an input, like a control's, that bindings and controller mappings may name, and the bundle sends values through the context's `input`, only while the panel is in control.
 
 ### Flight instruments
 
@@ -146,6 +218,26 @@ The host takes a cockpit element of such a kind only while an extension declares
 | `kuestenlogik.vertical-speed` — vertical speed indicator | `climb` (m/s) | `m/s` or `ft/min`; the feed's max ends the scale |
 
 Values arrive in SI units; the feed's unit picks what the instrument shows. An instrument without a value, or whose stream ended or failed, shows its off flag rather than a needle at rest. Positions alone feed the altimeter, the vertical speed indicator (a `rate`), the heading indicator (a `course`) and the speed indicator (a `ground_speed`).
+
+### A camera's video
+
+`Kuestenlogik.Bowire.Control.Video` adds `kuestenlogik.video` (#1245): the stream of a camera, played in the panel. The target or a media server beside it offers the stream to browsers; the element's feeds bring its addresses:
+
+| Value | What the feed reads | Played |
+|---|---|---|
+| `whep` | a WebRTC WHEP endpoint (`http(s)://…/whep`) | first, with the browser's own WebRTC: a receive-only session whose offer is posted as SDP; the session ends at the server when the element stops |
+| `hls` | an HLS playlist (`http(s)://…/index.m3u8`) | when WHEP is missing or fails, where the browser plays HLS itself |
+| `channel` | the active channel's name | shown on the frame |
+
+An RTSP address is no browser address and is not played. No vendor library is loaded.
+
+A target that reports its addresses per channel and its active channel apart, as a property list (`Name`, `StrValue`) and a status, is read with a placeholder: the `whep` feed's value path `Settings.AdditionalInfo[Name=WhepUri.{channel}].StrValue` takes the element's current `channel`. Until the channel is known, the placeholder matches any text, so the first channel's address plays. When the channel changes, the panel reads the feed's last message again, so the new channel's address plays without waiting for the target to report its settings once more. A value is text, never a pattern. The check, a session the server holds and `bowire control state` read placeholders the same way; the check and the CLI, which read each feed on its own, take the first entry that fits.
+
+- The panel drawing again keeps the stream; a changed address starts it again; an element that leaves the page ends it.
+- Without an address the element says so. A stream that is refused, fails or is lost says why, with **Try again**.
+- A browser keeps a moved video paused; the element resumes it when it is back on the page.
+
+The video takes input (#1246): a binding on its id with `Choices` switches the camera's channel, one button per choice on the frame. The active channel's button is pressed; the buttons work only while the panel is in control, and a button sends the index of its choice, so the binding sends that channel's name (`ConfigVideoChannel` with `VideoChannelName`). The new channel's address plays once the target reports the channel. Without such a binding the element shows the channel's name only.
 
 ### The vehicle on a map
 
@@ -195,5 +287,8 @@ The operation stores the route, performs it and reports the status as `OperateRo
 | `SendIntervalMs` | `50` | The shortest gap between two values the panel sends for one input. |
 | `RouteFixTimeoutMs` | `1000` | How long a flown route waits for a position before it stops as lost. |
 | `RouteProgressMs` | `250` | How often a flown route reports its progress while its state and active waypoint stay the same. |
+| `CheckFeedTimeoutMs` | `3000` | How long Check waits for a feed's first message that it reads. |
+| `MaxHoldMs` | `5000` | The longest a server-held session holds a value set on a dead-man binding before it sends neutral. |
+| `SessionIdleMs` | `60000` | How long a server-held session waits for a call before it closes, sending neutral. |
 
 Presets come from plugins. A plugin reads its presets from its own configuration; none are fixed in code.

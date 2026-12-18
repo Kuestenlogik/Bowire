@@ -14,8 +14,11 @@ The workbench carries an assistant in the right-hand drawer. <kbd>Ctrl</kbd>/<kb
 | `bowire_recent_history` | The last calls and their outcome |
 | `bowire_open_method` | Opens a method in the workbench |
 | `bowire_invoke` | Calls a method — only after you switch off *observe-only* in the drawer's warning bar; that holds for the session and every call is audited |
+| `bowire_control_*` | Operates a cockpit, as `bowire control` does: `check`, `open`, `take`, `set`, `fly`, `pause`, `resume`, `abort`, `release`, `state`, `close`. Behind the same switch as `bowire_invoke`; they run as you, with your rights, and the host audits them |
 
 Ask it what a method does, what a request body should look like, or why the last call failed.
+
+With a cockpit open in the control rail, the assistant also knows which cockpit and target it is, whether you are in control, where the vehicle is and how a route goes, so "fly 500 m north" needs no URL or cockpit from you. Its control session is its own: while your tab is in control it asks you to release first.
 
 Without a model the drawer is not empty: rule-based hints still point out an empty gRPC response, fields the schema does not declare, or a call you keep repeating.
 
