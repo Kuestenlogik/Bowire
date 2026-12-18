@@ -101,7 +101,8 @@ public static class BowireMetadataKeys
     /// cancels the call's token at the same instant, so every plugin honours
     /// the deadline by honouring its token. A plugin whose transport carries a
     /// deadline of its own (gRPC sets it on the call, which sends
-    /// <c>grpc-timeout</c>) reads it here: <c>InvokeAsync</c> has no deadline
+    /// <c>grpc-timeout</c>; its Connect transport sends
+    /// <c>Connect-Timeout-Ms</c>) reads it here: <c>InvokeAsync</c> has no deadline
     /// parameter. An instant rather than a duration, so the time a plugin
     /// spends before it dials does not extend the call.
     /// </remarks>

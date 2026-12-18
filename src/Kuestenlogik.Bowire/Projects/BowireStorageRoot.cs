@@ -95,11 +95,23 @@ public static class BowireStorageRoot
     /// Point <see cref="BowireUserContext.Current"/> at whatever
     /// <see cref="Resolve"/> decides. Called once at host start-up.
     /// </summary>
-    /// <returns>The root that was applied, for logging.</returns>
+    /// <remarks>
+    /// #1181 — a store the host assigned to <see cref="BowireUserContext.Current"/>
+    /// itself (<see cref="BowireUserContext.IsExplicit"/>) is left alone:
+    /// <c>AddBowire()</c> calls this, and silently replacing a store a host or
+    /// test set before it sent their data to the real <c>~/.bowire</c>.
+    /// </remarks>
+    /// <returns>The root in force afterwards, for logging; for an explicit store without a root of its own, what <see cref="Resolve"/> would have chosen.</returns>
     public static string Apply(string? startDirectory = null)
     {
+        if (BowireUserContext.IsExplicit)
+        {
+            return BowireUserContext.Current is IBowireStorageRootProvider explicitRoot
+                ? explicitRoot.StorageRoot
+                : Resolve(startDirectory);
+        }
         var root = Resolve(startDirectory);
-        BowireUserContext.Current = new DefaultBowireUserStore(root);
+        BowireUserContext.SetResolved(new DefaultBowireUserStore(root));
         return root;
     }
 }

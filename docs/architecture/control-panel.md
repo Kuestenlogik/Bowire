@@ -80,6 +80,8 @@ The work is split:
 
 Nothing is sent until control is taken.
 
+A message on the Operate WebSocket may be at most 1 MiB; a larger one ends the operation with `INVALID_ARGUMENT` (close code 4003), as a message that is not valid JSON does.
+
 ### Reachability
 
 Whether the target is there is asked of the target's plugin, through the invocation pipeline (target policy and protocol pick as for a call), on two levels:

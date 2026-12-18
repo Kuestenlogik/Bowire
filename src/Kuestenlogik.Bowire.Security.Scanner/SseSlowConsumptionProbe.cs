@@ -16,6 +16,12 @@ namespace Kuestenlogik.Bowire.Security.Scanner;
 /// observed within Ns" (the finding names N). True unbounded buffering isn't
 /// directly observable from the client, so the verdict is drop-vs-no-drop.</para>
 ///
+/// <para>The budget starts with the first event (#1180): connecting and the
+/// stream's first event are the network's time, not the slow read's, so a
+/// slow connect does not eat the window. The first event is waited for at
+/// least <see cref="FirstEventCeiling"/>; a stream that sends none by then is
+/// skipped as no stream.</para>
+///
 /// <para>Slow + aggressive, so <c>--active</c>-gated.</para>
 /// </summary>
 internal sealed class SseSlowConsumptionProbe : IActiveProtocolProbe
@@ -25,6 +31,8 @@ internal sealed class SseSlowConsumptionProbe : IActiveProtocolProbe
     public string ProtocolId => "sse";
 
     private const int MaxObserveSeconds = 120;
+    // How long the first event may take at least, connect included.
+    internal static readonly TimeSpan FirstEventCeiling = TimeSpan.FromSeconds(10);
     // Per-event pause that makes us a deliberately-slow consumer.
     private static readonly TimeSpan s_slowReadDelay = TimeSpan.FromMilliseconds(500);
 
@@ -50,14 +58,19 @@ internal sealed class SseSlowConsumptionProbe : IActiveProtocolProbe
         try
         {
             using var window = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            window.CancelAfter(budget);
-            var startTicks = Environment.TickCount64;
+            window.CancelAfter(budget > FirstEventCeiling ? budget : FirstEventCeiling);
+            var startTicks = 0L;
             try
             {
                 await foreach (var _ in protocol.InvokeStreamAsync(
                     origin, service: "", method: path, [], showInternalServices: false, meta, window.Token).ConfigureAwait(false))
                 {
-                    events++;
+                    if (events++ == 0)
+                    {
+                        // The handshake is done: the slow-read budget starts now.
+                        startTicks = Environment.TickCount64;
+                        window.CancelAfter(budget);
+                    }
                     // Read slowly — a well-behaved server drops / backpressures us.
                     await Task.Delay(s_slowReadDelay, window.Token).ConfigureAwait(false);
                     if (Environment.TickCount64 - startTicks >= budget.TotalMilliseconds)
@@ -69,8 +82,9 @@ internal sealed class SseSlowConsumptionProbe : IActiveProtocolProbe
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
-                // Window elapsed while the server was still feeding us → held.
-                heldToEnd = true;
+                // Window elapsed while the server was still feeding us → held;
+                // before the first event it is no stream (below).
+                heldToEnd = events > 0;
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

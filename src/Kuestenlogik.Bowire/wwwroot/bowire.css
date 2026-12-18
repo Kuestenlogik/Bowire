@@ -22535,6 +22535,18 @@ full accent for user-pinned
     background: var(--bowire-warning);
     box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.18);
 }
+/* #1239 — the status call has not answered yet. */
+.bowire-ai-status-dot-loading {
+    background: var(--bowire-text-tertiary);
+    animation: bowire-ai-status-dot-pulse 1.2s ease-in-out infinite;
+}
+@keyframes bowire-ai-status-dot-pulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bowire-ai-status-dot-loading { animation: none; opacity: 0.6; }
+}
 /* Generic empty-state copy for panes and the AI hint list — was
    .bowire-ai-empty back when the class was AI-specific (#115). */
 .bowire-pane-empty {

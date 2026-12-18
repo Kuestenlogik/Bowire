@@ -130,6 +130,7 @@ public static string DefaultDirectory => BowirePaths.Resolve(BowireStorageScope.
 Two things are worth knowing:
 
 - **Prefer a property over a static field.** `BowireStorageRoot.Apply()` runs when the host is built, which can be *after* a type is first touched. A field captured before that pins the pre-`Apply` path and silently ignores a project that opted into `.bowire/` storage.
+- **A host that sets the user store keeps it.** Assigning `BowireUserContext.Current` before `AddBowire()` marks the store as explicit, and `BowireStorageRoot.Apply()` then leaves it in place instead of replacing it with a `DefaultBowireUserStore` for the resolved root. Paths come from the host's store when it implements `IBowireStorageRootProvider`; otherwise the root is still resolved from the working directory.
 - **Do not add a guard for a missing home directory.** The resolver returns a usable absolute root when the platform reports no user profile — a locked-down service account, a scratch container. Call sites used to carry their own guards, and they disagreed: two fell back to a temp directory and one returned an empty string, which turned into a store that never persisted anything and never said so.
 
 ## Related

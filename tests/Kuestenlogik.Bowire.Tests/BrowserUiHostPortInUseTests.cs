@@ -128,13 +128,14 @@ public sealed class BrowserUiHostPortInUseTests
     /// <summary>
     /// A port bound on both loopback addresses without listening: nothing
     /// else can take it while it is held, and a connect to it is refused.
+    /// On a host without IPv6 only the IPv4 address exists to hold.
     /// </summary>
     private sealed class HeldPort : IDisposable
     {
         private readonly System.Net.Sockets.Socket _v4;
-        private readonly System.Net.Sockets.Socket _v6;
+        private readonly System.Net.Sockets.Socket? _v6;
 
-        private HeldPort(System.Net.Sockets.Socket v4, System.Net.Sockets.Socket v6)
+        private HeldPort(System.Net.Sockets.Socket v4, System.Net.Sockets.Socket? v6)
         {
             _v4 = v4;
             _v6 = v6;
@@ -150,6 +151,7 @@ public sealed class BrowserUiHostPortInUseTests
             {
                 var v4 = Bound(System.Net.IPAddress.Loopback, 0);
                 var port = ((System.Net.IPEndPoint)v4.LocalEndPoint!).Port;
+                if (!System.Net.Sockets.Socket.OSSupportsIPv6) return new HeldPort(v4, null);
                 try
                 {
                     return new HeldPort(v4, Bound(System.Net.IPAddress.IPv6Loopback, port));
@@ -181,7 +183,7 @@ public sealed class BrowserUiHostPortInUseTests
 
         public void Dispose()
         {
-            _v6.Dispose();
+            _v6?.Dispose();
             _v4.Dispose();
         }
     }
