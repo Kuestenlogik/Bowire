@@ -82,7 +82,8 @@ internal sealed class TempUserRoot : IDisposable
 internal static class RealStorageSnapshot
 {
     /// <summary>
-    /// Every file under the real storage root with its length and write time.
+    /// Every file and directory under the real storage root (the root itself
+    /// included) with its length (-1 for a directory) and write time.
     /// An absent root is an empty snapshot, which is the right baseline: a
     /// file appearing under it is then a failure like any other.
     /// </summary>
@@ -98,6 +99,14 @@ internal static class RealStorageSnapshot
             {
                 var info = new FileInfo(path);
                 found[path] = (info.Length, info.LastWriteTimeUtc);
+            }
+            // #1181 — directories too, the root and plugins/ included: an entry
+            // created and removed again leaves no file behind, only the
+            // directory's write time moved.
+            found[root + Path.DirectorySeparatorChar] = (-1, Directory.GetLastWriteTimeUtc(root));
+            foreach (var path in Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories))
+            {
+                found[path + Path.DirectorySeparatorChar] = (-1, Directory.GetLastWriteTimeUtc(path));
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
