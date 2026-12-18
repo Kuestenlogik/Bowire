@@ -691,6 +691,10 @@
     // Cached so a repaint doesn't re-fetch on every keystroke. Refreshed
     // on demand via window.__bowireAi.refreshStatus().
     var aiStatus = null;        // { hasClient, providerId, endpoint, model, autoDetectLocal } | null
+    // #1239 — whether aiStatus is an answer yet. Before the first
+    // /api/ai/status call settles, null means "not asked", not "no package";
+    // the drawer read it as the latter and said the package was missing.
+    var aiStatusKnown = false;
     var aiProbe = null;         // { ollama: { endpoint, provider, models[] }|null, lmstudio: {...}|null } | null
     var aiInflightStatus = null;
     var aiInflightProbe = null;
@@ -991,8 +995,8 @@
         catch { /* prologue not loaded yet — skip */ }
         aiInflightStatus = fetch(aiPrefix() + '/api/ai/status' + statusWsParam)
             .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (data) { aiStatus = data; return data; })
-            .catch(function () { aiStatus = null; return null; })
+            .then(function (data) { aiStatus = data; aiStatusKnown = true; return data; })
+            .catch(function () { aiStatus = null; aiStatusKnown = true; return null; })
             .finally(function () { aiInflightStatus = null; });
         return aiInflightStatus;
     }
@@ -1610,6 +1614,14 @@
         var footer = el('div', { className: 'bowire-ai-footer' });
         function rerenderFooter() {
             footer.replaceChildren();
+            if (!aiStatusKnown) {
+                // #1239 — asked, no answer yet: say so, not "no provider".
+                footer.appendChild(el('span', {
+                    className: 'bowire-ai-status bowire-ai-status-idle',
+                    textContent: t('ai.statusLoading')
+                }));
+                return;
+            }
             if (aiStatus && aiStatus.hasClient) {
                 // Connection state now lives as a status dot in the
                 // Assistant tab accessory (renderUnifiedRightDrawer in
@@ -2212,6 +2224,9 @@
         // Phase 2 surface. Lets render layers (and tests) read or reset
         // the status / probe / chat cache without touching internals.
         getStatus: function () { return aiStatus; },
+        // #1239 — false until the first status call settled; getStatus()'s
+        // null means "not installed" only once this is true.
+        isStatusKnown: function () { return aiStatusKnown; },
         getProbe: function () { return aiProbe; },
         refreshStatus: refreshAiStatus,
         refreshProbe: refreshAiProbe,
@@ -2220,7 +2235,7 @@
         // to seed the panel with deterministic demo data without needing
         // a real IChatClient on the marketing CI runner. Prefix `_` so
         // they're clearly out of the supported API surface.
-        _seedStatus: function (st) { aiStatus = st; },
+        _seedStatus: function (st) { aiStatus = st; aiStatusKnown = true; },
         _seedProbe: function (pr) { aiProbe = pr; },
         _seedChat: function (history) {
             chatHistory.length = 0;
