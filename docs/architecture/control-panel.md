@@ -166,7 +166,7 @@ MCP tools `bowire.control.check`, `.open`, `.take`, `.set`, `.fly`, `.pause`, `.
 
 ### A game controller
 
-While the panel has control and the tab is visible, the workbench reads the controller once an animation frame and moves the mapped elements as the on-screen ones would move, so dead zone, scaling, rate limit and dead man apply alike. A springing element back at rest lets go. A controller that disconnects, a hidden tab or releasing control lets go of everything the controller held. Where each control stands when reading starts is its rest — a trigger reported as an axis rests at −1: taking control never sends a control that has not moved.
+While the panel has control and the tab is visible, the workbench reads the controller once an animation frame and moves the mapped elements as the on-screen ones would move, so dead zone, scaling, rate limit and dead man apply alike. A springing element back at rest lets go. A push-button that several controls map is down while any of them is. The controller in use disconnecting, a hidden tab or releasing control lets go of everything the controller held; a second controller that is not in use disconnecting changes nothing (#1191). Where each control stands when reading starts is its rest — a trigger reported as an axis rests at −1: taking control never sends a control that has not moved.
 
 ## Instruments
 
