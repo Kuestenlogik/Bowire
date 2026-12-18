@@ -1503,6 +1503,9 @@
             body.messages = substituted;
             body.metadata = scriptRequest.headers;
             sentUrl = _withQuery(scriptRequest.url, scriptRequest.query);
+            // #1176 — a gRPC script's ctx.deadline.setSeconds, as the call's deadline.
+            var scriptDeadline = bowireScriptDeadline(scriptRequest, body.deadline);
+            if (scriptDeadline) body.deadline = scriptDeadline;
         }
 
         body.serverUrl = sentUrl || '';
