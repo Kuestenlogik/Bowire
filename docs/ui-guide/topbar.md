@@ -46,6 +46,7 @@ The right cluster carries the per-session toggles. (Connection state and schema 
 | **Environment selector** | Switch active environment; click to manage variables. |
 | **Theme toggle** | Cycle auto → dark → light → auto. Keyboard shortcut: `t`. |
 | **AI drawer** | Open / close the right-side AI assistant. Badge shows live hint-engine count. Keyboard shortcut: `Ctrl/Cmd+Shift+A`. |
+| **Focus mode** (⛶) | Gives the active rail's stage the whole window — see [Focus mode](#focus-mode). Keyboard shortcut: `Ctrl/Cmd+Shift+F`. |
 | **About** | Standalone dialog with version, open-source notices, and Küstenlogik credit. |
 | **Settings** | Settings dialog (General / Shortcuts / Data / AI / Plugins). |
 
@@ -86,6 +87,14 @@ Hover the pill to open a popover that lists every URL with:
 - The discovery error message, when failed.
 
 Embedded mode hides the pill — the host owns the URL and there's no operator-facing knob to turn.
+
+## Focus mode
+
+⛶ in the topbar or `Ctrl/Cmd+Shift+F` gives the active rail's stage the whole window: the topbar, the rail strip, the sidebar, the right and bottom drawers, the breadcrumb and the statusbar step aside. A small floating rail on the left edge keeps the navigation: every rail the strip shows, the command palette (🔍), and ⛶ to leave. It is faint until the pointer or the keyboard reaches it.
+
+**Esc** leaves focus mode, after anything Esc closes first (the palette, a dialog, a maximised viewer). In an armed control panel Esc disarms first: safety wins, and the next Esc leaves focus mode. In the Control rail, the stage is the deck and its slim bar, and **Release control** stays on that bar. The same chord, or ⛶ on the floating rail, leaves as well.
+
+Focus mode survives a reload, the way the open rail does. A pop-out window ignores it.
 
 ## Behavior in different modes
 

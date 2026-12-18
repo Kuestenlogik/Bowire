@@ -123,6 +123,13 @@
                 return;
             }
 
+            // #1212 — Ctrl/Cmd+Shift+F enters and leaves focus mode.
+            if (typeof focusModeIsChord === 'function' && focusModeIsChord(e)) {
+                e.preventDefault();
+                focusModeToggle();
+                return;
+            }
+
             // #154 Phase 3 — F1 opens the Help drawer at the topic
             // most relevant to the current rail mode. Esc closes it
             // when it's open and nothing else is competing for Esc.
@@ -574,6 +581,20 @@
                             + '<polyline points="4 15 4 20 9 20"/>'
                             + '</svg>';
                         maxBtn.title = t('init.maximizeWidget');
+                    }
+                    return;
+                }
+                // #1212 — Esc leaves focus mode, before it would stop a
+                // stream, unless a surface holds the key: an armed control
+                // panel disarms first (its own listener), and the next Esc
+                // leaves. An Esc a field already used (the palette input
+                // closing itself, a stick re-centring) is spent, too.
+                var focusEsc = typeof focusEscAction === 'function'
+                    ? focusEscAction(focusMode, e.defaultPrevented || focusEscHeld()) : 'none';
+                if (focusEsc !== 'none') {
+                    if (focusEsc === 'leave') {
+                        e.preventDefault();
+                        focusModeSet(false);
                     }
                     return;
                 }

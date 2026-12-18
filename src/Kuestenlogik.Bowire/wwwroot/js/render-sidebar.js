@@ -1589,6 +1589,35 @@
         render();
     }
 
+    // #1212 — one way to switch rails, so the activity rail and the focus
+    // mode's floating rail cannot drift apart.
+    function switchRailMode(id) {
+        if (railMode === id) return;
+        railMode = id;
+        try { localStorage.setItem('bowire_rail_mode', id); } catch { /* ignore */ }
+        // #182 — leaving the rail (or re-entering Discover via
+        // its button) closes the compare surface, so it never
+        // lingers behind another rail.
+        if (typeof serviceCompareOpen !== 'undefined') serviceCompareOpen = false;
+        // Modes that piggyback on the legacy
+        // sidebarView state (Environments, Flows, Proxy,
+        // Discover) also flip sidebarView so the existing
+        // main-pane routing picks up the right editor.
+        // Leaving it untouched would keep the request/
+        // response layout while the rail shows the
+        // mode-specific surface active.
+        if (id === 'environments') {
+            sidebarView = 'environments';
+        } else if (id === 'flows') {
+            sidebarView = 'flows';
+        } else if (id === 'intercept') {
+            sidebarView = 'intercept';
+        } else if (id === 'discover') {
+            sidebarView = 'services';
+        }
+        render();
+    }
+
     function renderActivityRail() {
         // Modes marked hideFromRail (Collections, Environments) stay in
         // the catalogue so railMode='…' routing keeps working when the
@@ -1700,30 +1729,7 @@
                     : (m.label + (hasCount ? ', ' + count + ' items' : '')),
                 onClick: function () {
                     if (isDisabled) return; // pattern A — disabled rails do nothing on click.
-                    if (railMode === m.id) return;
-                    railMode = m.id;
-                    try { localStorage.setItem('bowire_rail_mode', m.id); } catch { /* ignore */ }
-                    // #182 — leaving the rail (or re-entering Discover via
-                    // its button) closes the compare surface, so it never
-                    // lingers behind another rail.
-                    if (typeof serviceCompareOpen !== 'undefined') serviceCompareOpen = false;
-                    // Modes that piggyback on the legacy
-                    // sidebarView state (Environments, Flows, Proxy,
-                    // Discover) also flip sidebarView so the existing
-                    // main-pane routing picks up the right editor.
-                    // Leaving it untouched would keep the request/
-                    // response layout while the rail shows the
-                    // mode-specific surface active.
-                    if (m.id === 'environments') {
-                        sidebarView = 'environments';
-                    } else if (m.id === 'flows') {
-                        sidebarView = 'flows';
-                    } else if (m.id === 'intercept') {
-                        sidebarView = 'intercept';
-                    } else if (m.id === 'discover') {
-                        sidebarView = 'services';
-                    }
-                    render();
+                    switchRailMode(m.id);
                 },
                 onDblClick: function () {
                     // Pattern B fires only when the user double-clicks

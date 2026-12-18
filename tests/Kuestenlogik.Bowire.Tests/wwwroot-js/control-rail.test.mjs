@@ -56,6 +56,7 @@ const load = compileFragment(
         routeSummary: bowireControlRouteSummary,
         check: bowireControlCheck,
         reachCheck: bowireControlReachCheck,
+        holdsEscape: bowireControlHoldsEscape,
     };
 `);
 
@@ -1047,6 +1048,22 @@ test('Esc releases control wherever the focus is; released, it does nothing (#12
     assert.equal(ev.prevented, true);
     assert.equal(s.mode, 'watch');
     assert.equal((listeners.keydown || []).length, 1, 'one listener, however often the rail is drawn');
+});
+
+test('in control the panel holds Esc, so focus mode waits; released, it lets go of the key (#1212)', () => {
+    const listeners = {};
+    const { api, s, opened: drv } = operations({ addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); } });
+    s.loaded = true;
+    api.renderMain();
+    assert.equal(api.holdsEscape(), false, 'watching: Esc is free for focus mode');
+    api.take();
+    assert.equal(api.holdsEscape(), true, 'taking: the panel holds Esc already');
+    drv[0].handlers.onOpened({});
+    assert.equal(api.holdsEscape(), true, 'in control');
+    const ev = { key: 'Escape', preventDefault() {} };
+    (listeners.keydown || []).forEach((fn) => fn(ev));
+    assert.equal(s.inControl, false, 'the first Esc disarms');
+    assert.equal(api.holdsEscape(), false, 'the second Esc is focus mode\'s');
 });
 
 test('a reload of a page that watched a cockpit opens that cockpit in watch, never in control (#1209)', async () => {
