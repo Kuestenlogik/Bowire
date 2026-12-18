@@ -602,6 +602,64 @@ public sealed class OperateSocketTests
         Assert.Empty(recorder.Log);
     }
 
+    // #1191 — a message larger than the bound is refused, not buffered.
+    // Without the bound the server buffers on and never answers: the timeout
+    // turns that into a failure.
+    [Fact(Timeout = 60_000)]
+    public async Task Operate_AMessageOverTheSizeBound_ClosesWithInvalidArgument()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+        using var socket = await Connect(host);
+        await Send(socket, Open);
+        await Until(socket, "opened");
+
+        // Sent in frames of one message, so the server sees it grow past the bound.
+        var chunk = new byte[64 * 1024];
+        Array.Fill(chunk, (byte)' ');
+        for (var sent = 0; sent <= OperateSocket.MaxMessageBytes; sent += chunk.Length)
+        {
+            try
+            {
+                await socket.SendAsync(chunk, WebSocketMessageType.Text, endOfMessage: false, TestContext.Current.CancellationToken);
+            }
+            catch (WebSocketException)
+            {
+                break; // the server closed while we were still sending
+            }
+        }
+
+        string? status = null;
+        int? close = null;
+        while (close is null)
+        {
+            var (message, closed) = await Next(socket);
+            if (message is { } m && m.TryGetProperty("message", out var text)) status = text.GetString();
+            close = closed;
+        }
+
+        Assert.Equal(4003, close);
+        Assert.Contains($"larger than {OperateSocket.MaxMessageBytes} bytes", status, StringComparison.Ordinal);
+        Assert.DoesNotContain(recorder.Log, l => l.StartsWith('{'));
+    }
+
+    [Fact]
+    public async Task Operate_AMessageJustUnderTheSizeBound_IsRead()
+    {
+        var recorder = new Recorder();
+        await using var host = await StartAsync(new RecordingPlugin(recorder));
+        using var socket = await Connect(host);
+        await Send(socket, Open);
+        await Until(socket, "opened");
+
+        // A close message padded with whitespace to just under the bound.
+        const string close = """{"close":{}}""";
+        var padded = new string(' ', OperateSocket.MaxMessageBytes - close.Length) + close;
+        await Send(socket, padded);
+
+        await Until(socket, "done");
+    }
+
     [Fact]
     public async Task Operate_FromAForeignOrigin_IsRefused()
     {
