@@ -427,7 +427,8 @@ Both transports expose the same toolset. Top-level tools include:
 |------|---------|
 | `bowire.discover` | List services + methods at a target URL via the appropriate protocol plugin. |
 | `bowire.invoke` | Call a unary method with a JSON payload; with `workspaceId` it runs the method's [scripts](../features/scripts.md#in-bowire-call-and-over-mcp) from that workspace. `deadlineMs` sets the call's deadline; when it expires the answer's `reason` is `DEADLINE_EXCEEDED`. |
-| `bowire.subscribe` | Sample a streaming method for a bounded window and return collected frames. |
+| `bowire.subscribe` | Sample a streaming method for a bounded window and return collected frames. With `follow: true` it keeps the subscription open instead and returns its id and a cursor; see [Following a stream](#following-a-stream). |
+| `bowire.subscription.read` / `bowire.subscription.close` | Page a followed subscription's frames after a cursor, up to the head and then waiting for the next one; end it. |
 | `bowire.env.list` / `bowire.env.get` | Read environments stored under `~/.bowire/environments.json`. |
 | `bowire.network.get` | The network settings in force — proxy mode and URL, bypass list, CA bundle, which layer set each value, problems, and which protocols follow the proxy. Passwords appear only as their reference. See [Proxy and certificates](../setup/proxy-and-certificates.md). |
 | `bowire.cookies.list` / `bowire.cookies.clear` | The cookie jars per environment (values masked), and clearing one jar or one domain in it (two-step). See [Authentication](../features/authentication.md#cookie-jar). |
@@ -445,6 +446,36 @@ Both transports expose the same toolset. Top-level tools include:
 | `bowire.test.run` | Run a test collection or flow, as `bowire test` does, with an optional CSV or JSON data set (`data`, one iteration per row; `failFast`). Runs as an MCP task for clients that declare the tasks extension (see below). Only on `bowire mcp serve`, which carries the test runner. |
 
 The full tool list is generated from the discovered `BowireMcpTools` class via the ModelContextProtocol C# SDK — call `tools/list` on the running server to see the current schemas.
+
+### Following a stream
+
+`bowire.subscribe` samples a stream for a window and forgets it, so a frame
+that arrives between two calls is lost. An agent that must not miss one, such
+as the frame that ends a mission, follows the stream instead:
+
+1. `bowire.subscribe` with `follow: true` opens the subscription and returns at
+   once with `{ subscriptionId, cursor: 0 }`. It stays open on the server and
+   numbers its frames 1, 2, 3, … in the order they arrived.
+2. `bowire.subscription.read` with the id and the cursor returns the frames
+   after it (`seq`, `receivedAt`, `data`), at most `pageSize`, and the cursor
+   for the next read. Page with the returned cursor until `atHead` is true.
+3. At the head, pass `waitMs`: the read returns as soon as the next frame
+   arrives, or an empty page with the same cursor when the wait passes.
+4. `bowire.subscription.close` ends it and stops the stream.
+
+No frame is returned twice or skipped across reads. The server keeps
+`SubscriptionMaxFrames` frames (default 1000) for `SubscriptionMaxAgeMs`
+(default 5 minutes); when it lets older ones go before they were read, the
+read says how many in `missed` and moves the cursor past them. A subscription
+nobody reads for `SubscriptionIdleTimeoutMs` (default 2 minutes) ends by
+itself, and at most `MaxSubscriptions` (default 16) are open at once. When the
+stream stops, reads return what is left with `ended: true` and the reason in
+`endReason`; after that, and after an idle end or a close, a read answers that
+the subscription is gone and why. `pageSize` is capped at `MaxSubscribeFrames`
+and `waitMs` at `MaxSubscribeMs`.
+
+Following goes through the same allowlist, protocol pick, trace stamp and
+invocation pipeline as a sampled `bowire.subscribe`.
 
 ### Long-running tools as MCP tasks
 
