@@ -471,30 +471,41 @@ jobs:
       # indexing catches up. So block here until the just-published version
       # is actually resolvable on nuget before fanning the cascade out —
       # fixes the race once, at the source, for every current + future
-      # sibling. (The contract package Kuestenlogik.Bowire is what siblings
-      # reference and what NU1102'd; the sibling NuGets push together and
-      # index alongside it, so gating on the contract package is enough.)
+      # sibling. The contract package Kuestenlogik.Bowire is what siblings
+      # reference and what NU1102'd. The SDK siblings' e2e also install the
+      # host (`dotnet tool install --global Kuestenlogik.Bowire.Tool`), and
+      # the 26 MB tool package indexes much later than the contract: at
+      # v2.14.0 it stayed unresolvable for well over 25 minutes, so the SDK
+      # repos installed the previous host and their e2e 404'd (#1184). Gate
+      # on both; one shared ceiling, so the worst case does not double.
       - name: Wait for nuget.org to index the release
         if: ${{ github.ref_type == 'tag' && env.NUGET_USER != '' }}
         env:
           NEW_V: ${{ steps.version.outputs.VERSION }}
+          NUGET_FLAT: https://api.nuget.org/v3-flatcontainer
+          NUGET_WAIT_IDS: kuestenlogik.bowire kuestenlogik.bowire.tool
         run: |
-          url="https://api.nuget.org/v3-flatcontainer/kuestenlogik.bowire/index.json"
-          deadline=$(( SECONDS + 2400 ))   # 40-minute ceiling
-          attempt=0
-          # Cache-bust each poll so a CDN edge doesn't keep serving a
-          # pre-publish copy of the version list.
-          until curl -fsSL -H 'Cache-Control: no-cache' "${url}?t=${SECONDS}" \
-                | tr ',' '\n' | grep -q "\"${NEW_V}\""; do
-            if [ "$SECONDS" -ge "$deadline" ]; then
-              echo "::warning::Kuestenlogik.Bowire $NEW_V still not indexed after 40 min — dispatching anyway."
-              break
-            fi
-            attempt=$((attempt + 1))
-            echo "  not indexed yet (attempt $attempt) — waiting 20s for nuget to resolve $NEW_V…"
-            sleep 20
+          deadline=$(( SECONDS + ${NUGET_WAIT_CEILING:-2400} ))   # 40-minute ceiling, shared by all ids
+          for id in $NUGET_WAIT_IDS; do
+            url="${NUGET_FLAT}/${id}/index.json"
+            attempt=0
+            indexed=1
+            # Cache-bust each poll so a CDN edge doesn't keep serving a
+            # pre-publish copy of the version list.
+            until curl -fsSL -H 'Cache-Control: no-cache' "${url}?t=${SECONDS}" \
+                  | tr ',' '\n' | grep -q "\"${NEW_V}\""; do
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "::warning::${id} ${NEW_V} still not indexed after the ceiling — dispatching anyway."
+                indexed=0
+                break
+              fi
+              attempt=$((attempt + 1))
+              echo "  ${id} not indexed yet (attempt $attempt) — waiting ${NUGET_WAIT_POLL:-20}s for nuget to resolve $NEW_V…"
+              sleep "${NUGET_WAIT_POLL:-20}"
+            done
+            [ "$indexed" = 1 ] && echo "nuget.org resolves ${id} ${NEW_V}."
           done
-          echo "nuget.org resolves Kuestenlogik.Bowire $NEW_V — safe to dispatch the cascade."
+          echo "Safe to dispatch the cascade."
 
       # The cascade must bump exactly the ids THIS release published --
       # not every id matching a `Kuestenlogik.Bowire*` prefix. Siblings
