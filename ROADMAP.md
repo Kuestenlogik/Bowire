@@ -182,6 +182,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) | Protocol.OnboardApi | [Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream](#issue-kuestenlogik-bowire-protocol-onboardapi-25) | ⬜ Backlog |  |
 | [27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) | Protocol.OnboardApi | [Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"](#issue-kuestenlogik-bowire-protocol-onboardapi-27) | ⬜ Backlog |  |
 | [28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) | Protocol.OnboardApi | [Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed](#issue-kuestenlogik-bowire-protocol-onboardapi-28) | ⬜ Backlog |  |
+| [31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) | Protocol.OnboardApi | [Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky](#issue-kuestenlogik-bowire-protocol-onboardapi-31) | ⬜ Backlog |  |
 | [1228](https://github.com/Kuestenlogik/Bowire/issues/1228) | Bowire | [Control: compute derived feeds (rate, ground speed, course) in server-held sessions](#issue-kuestenlogik-bowire-1228) | ⬜ Backlog |  |
 | [1229](https://github.com/Kuestenlogik/Bowire/issues/1229) | Bowire | [Control CLI: authenticate against a host that signs users in](#issue-kuestenlogik-bowire-1229) | ⬜ Backlog |  |
 | [1231](https://github.com/Kuestenlogik/Bowire/issues/1231) | Bowire | [bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream](#issue-kuestenlogik-bowire-1231) | ⬜ Backlog |  |
@@ -192,6 +193,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1241](https://github.com/Kuestenlogik/Bowire/issues/1241) | Bowire | [Control rail shows the assistant's session and hands it over to the panel](#issue-kuestenlogik-bowire-1241) | ⬜ Backlog |  |
 | [1242](https://github.com/Kuestenlogik/Bowire/issues/1242) | Bowire | [Assistant drawer does not follow a window resize](#issue-kuestenlogik-bowire-1242) | ⬜ Backlog |  |
 | [1243](https://github.com/Kuestenlogik/Bowire/issues/1243) | Bowire | [Assistant drawer has no splitter to change its width](#issue-kuestenlogik-bowire-1243) | ⬜ Backlog |  |
+| [1245](https://github.com/Kuestenlogik/Bowire/issues/1245) | Bowire | [Control panel: a video element that plays a camera stream](#issue-kuestenlogik-bowire-1245) | ⬜ Backlog |  |
+| [1246](https://github.com/Kuestenlogik/Bowire/issues/1246) | Bowire | [Control panel: switch a camera channel from the video element (bindings that send a text choice)](#issue-kuestenlogik-bowire-1246) | ⬜ Backlog |  |
 
 ## Details
 
@@ -671,6 +674,10 @@ With BOWIRE_ONBOARDAPI_TWIN=1 and the runtime 9.10.0 against the Unreal twin, Tw
 
 With BOWIRE_ONBOARDAPI_TWIN=1, runtime 9.10.0 and the Unreal twin started 2026-12-14 12:32, TwinMissionTests.Twin_FliesTheMapsRouteAsAMission_AndAbortsOne fails on d2e007e and on 2f717fc alike: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-31"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky
+
+On the drone panel against the twin: - The buttons that tilt the gimbal level, 30°, 60° or straight down have no effect (the direction buttons were not reported as broken). - The gimbal stick's tilt axis is inverted: pushing up tilts down, and the other way round. - Take control turns the gimbal up … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31)
+
 #### <a id="issue-kuestenlogik-bowire-1228"></a>⬜ Backlog · [#1228](https://github.com/Kuestenlogik/Bowire/issues/1228) Control: compute derived feeds (rate, ground speed, course) in server-held sessions
 
 Server-held control sessions (#1224) run a cockpit's feeds as Watch does and return the latest reading per feed in GetSession. A feed with `derive` (rate, ground_speed, course) is computed only in the panel (control-feeds.js), so a held session reports it as not computed, with no value. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1228)
@@ -711,6 +718,14 @@ Resizing the browser window leaves the assistant drawer (unified right drawer) o
 
 The left side panel can be resized with a splitter; the assistant drawer on the right has none, so its width cannot be changed. It should get the same splitter, its width kept like the side panel's.
 
+#### <a id="issue-kuestenlogik-bowire-1245"></a>⬜ Backlog · [#1245](https://github.com/Kuestenlogik/Bowire/issues/1245) Control panel: a video element that plays a camera stream
+
+A camera on a vehicle is watched alongside its instruments. The control panel has no element that plays a video, so the operator needs a separate player and has to find the stream address themselves. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1245)
+
+#### <a id="issue-kuestenlogik-bowire-1246"></a>⬜ Backlog · [#1246](https://github.com/Kuestenlogik/Bowire/issues/1246) Control panel: switch a camera channel from the video element (bindings that send a text choice)
+
+A camera with several channels (for example daylight and thermal) is switched from the panel. Bindings send numbers today, while many targets select a channel, a mode or a profile by name. Extension elements also take no input, so a video element cannot offer the switch itself. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1246)
+
 ---
 
-*Generated 2026-12-17 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-18 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
