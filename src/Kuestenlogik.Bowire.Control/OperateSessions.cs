@@ -59,6 +59,12 @@ internal sealed class OperateSessions(ControlTakePolicy policy = ControlTakePoli
         }
     }
 
+    /// <summary>#1241: what a holder shows changed (an assistant's route or values): the watches hear of it.</summary>
+    public void Touched()
+    {
+        lock (_lock) Changed();
+    }
+
     /// <summary>Under the lock: wakes every watch waiting for a change.</summary>
     private void Changed()
     {

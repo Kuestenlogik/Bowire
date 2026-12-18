@@ -95,7 +95,7 @@ internal static class WatchRpc
                 var (holders, changed) = watch.Sessions.Operators(serverUrl);
                 var message = new ControlOperators();
                 message.Operators.AddRange(holders.OrderBy(h => h.Id, StringComparer.Ordinal)
-                    .Select(h => new ControlOperator { SessionId = h.Id, SameUser = h.Owner.Subject == watch.Subject }));
+                    .Select(h => h.Describe(watch.Subject)));
                 var key = message.ToString();
                 if (key != last)
                 {

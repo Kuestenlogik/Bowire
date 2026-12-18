@@ -38,6 +38,35 @@ internal sealed class RouteMission(string element, ControlMission mission, IRead
         Func<string, string, string, CancellationToken, Task> invoke, Action<OperateServerMessage> emit)
         => new(element, mission, [], invoke, emit) { _state = "autonomous", _performed = true };
 
+    /// <summary>
+    /// #1241: a mission the target flies already, handed over from the
+    /// assistant's session at <paramref name="active"/>: it is followed from
+    /// here, and ending it calls its abort as for one performed here.
+    /// </summary>
+    public static RouteMission Adopted(string element, ControlMission mission, int active,
+        Func<string, string, string, CancellationToken, Task> invoke, Action<OperateServerMessage> emit)
+        => new(element, mission, [], invoke, emit) { _state = "flying", _performed = true, _active = active };
+
+    /// <summary>#1241: follow the status of a mission handed over, without storing or performing it.</summary>
+    public void Follow(Func<ControlFeed, CancellationToken, IAsyncEnumerable<string>> watch)
+    {
+        lock (_lock) Report();
+        _run = Task.Run(() => FollowAsync(watch));
+    }
+
+    public (int Active, bool Paused)? HandOver()
+    {
+        lock (_lock)
+        {
+            // Not performed yet, or not flying: nothing the device flies to hand over.
+            if (_state != "flying" || !_performed) return null;
+            _state = "stopped";
+            Report("taken_over");
+        }
+        _cts.Cancel();
+        return (_active, false);
+    }
+
     /// <summary>#1214: what keeps the mission's abort from being called, or null.</summary>
     public static string? AbortProblem(ControlMission m)
     {
@@ -140,6 +169,11 @@ internal sealed class RouteMission(string element, ControlMission mission, IRead
             _state = "flying";
             Report();
         }
+        await FollowAsync(watch).ConfigureAwait(false);
+    }
+
+    private async Task FollowAsync(Func<ControlFeed, CancellationToken, IAsyncEnumerable<string>> watch)
+    {
         try
         {
             await foreach (var message in watch(mission.Status, _cts.Token).WithCancellation(_cts.Token).ConfigureAwait(false))

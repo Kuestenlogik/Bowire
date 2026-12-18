@@ -23,7 +23,8 @@ internal static class SessionRpc
         ControlOptions Options,
         TimeProvider Time,
         OperateOwner Caller,
-        Kuestenlogik.Bowire.Auth.BowireAuditLog? AuditLog);
+        Kuestenlogik.Bowire.Auth.BowireAuditLog? AuditLog,
+        bool Assistant = false);
 
     /// <summary>Open a session on a saved cockpit, a preset, or the bindings and feeds given.</summary>
     /// <exception cref="Grpc.Core.RpcException">INVALID_ARGUMENT unless exactly one source is named; NOT_FOUND for an unknown cockpit or preset.</exception>
@@ -66,7 +67,8 @@ internal static class SessionRpc
         var protocol = string.IsNullOrEmpty(request.Protocol) ? OperateRpc.SchemeProtocol(serverUrl) : request.Protocol;
         // The registry holds the session from here; it is found only once open.
         var session = context.Held.Create(closed => new HeldSession([.. bindings.Select(ControlRpc.FromMessage)], [.. feeds], [.. elements],
-            serverUrl, protocol, label, pipeline, context.Options, context.Time, context.Sessions, context.Caller, context.AuditLog, closed));
+            serverUrl, protocol, label, pipeline, context.Options, context.Time, context.Sessions, context.Caller, context.AuditLog, closed,
+            context.Assistant));
         try
         {
             await session.OpenAsync(ct).ConfigureAwait(false);

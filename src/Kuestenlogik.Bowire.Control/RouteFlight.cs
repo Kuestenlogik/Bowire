@@ -114,6 +114,18 @@ internal sealed class RouteFlight : IRouteRun
         _cts.Cancel();
     }
 
+    public (int Active, bool Paused)? HandOver()
+    {
+        (int, bool) at;
+        lock (_lock)
+        {
+            if (_state is not ("flying" or "paused")) return null;
+            at = (_guidance.Active, _state == "paused");
+        }
+        End("stopped", "taken_over", neutral: false);
+        return at;
+    }
+
     private async Task RunAsync(IAsyncEnumerable<string> messages)
     {
         try

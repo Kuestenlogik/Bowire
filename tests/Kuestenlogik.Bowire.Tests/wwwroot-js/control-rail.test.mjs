@@ -51,6 +51,9 @@ const load = compileFragment(
         reading: bowireControlReading,
         reachReported: bowireControlReachReported,
         operatorsReported: bowireControlOperatorsReported,
+        operatorsLine: bowireControlOperatorsLine,
+        routeContext: bowireControlRouteContext,
+        routeSummary: bowireControlRouteSummary,
         check: bowireControlCheck,
         reachCheck: bowireControlReachCheck,
     };
@@ -1546,5 +1549,58 @@ test('a check that fails says why, and keeps nothing stale', async () => {
     assert.deepEqual(s.check.rows, []);
     assert.match(s.check.error, /Target not allowed/);
     assert.match(textOf(api.renderMain()), /Target not allowed/);
+});
+
+// #1241 — the session the user's assistant operates through: named as the
+// assistant's, with the values it holds and its route on the map.
+const assistantOperator = (extra) => Object.assign({
+    sessionId: 'assistant', sameUser: true, assistant: true,
+    route: { element: 'map', state: 'flying', active: 1, distanceM: 42, reason: '' },
+    waypoints: [{ latitude: 47, longitude: 8 }, { latitude: 47.1, longitude: 8.1 }, { latitude: 47.2, longitude: 8.2 }],
+    values: [{ bindingId: 'fwd', input: 'left.y', value: 0.4 }, { bindingId: 'yaw', input: 'right.x', value: -0.25 }],
+}, extra || {});
+
+test('the assistant operating the target is named as the assistant, with the values it holds (#1241)', () => {
+    const { api } = rig();
+    const s = api.state();
+    s.sessionId = 'tab';
+    api.operatorsReported({ operators: [assistantOperator()] });
+
+    const line = api.operatorsLine();
+    assert.match(line.attrs.className, /bowire-control-operators-assistant/);
+    assert.equal(line.children[0], t('control.operators.assistantValues', { values: 'left.y 0.4 · right.x -0.25' }));
+
+    api.operatorsReported({ operators: [assistantOperator({ values: [] })] });
+    assert.equal(api.operatorsLine().children[0], t('control.operators.assistant'));
+
+    // Another tab of the user's, or someone else, reads as before.
+    api.operatorsReported({ operators: [{ sessionId: 'tab-2', sameUser: true }] });
+    assert.equal(api.operatorsLine().children[0], t('control.operators.you'));
+    api.operatorsReported({ operators: [{ sessionId: 'x', sameUser: false, assistant: true }] });
+    assert.equal(api.operatorsLine().children[0], t('control.operators.other'));
+});
+
+test('the map shows the assistant\'s route and waypoints, offering no commands; in control it is the panel\'s own (#1241)', () => {
+    const { api, operation } = rig();
+    const s = api.state();
+    const map = element('map', 'kuestenlogik.map', { waypoints: [{ latitude: 1, longitude: 2 }] });
+    s.elements = [map];
+    s.sessionId = 'tab';
+    api.operatorsReported({ operators: [assistantOperator()] });
+
+    const theirs = api.routeContext(map);
+    assert.equal(theirs.assistant, true);
+    assert.equal(theirs.active, 1);
+    assert.equal(theirs.waypoints.length, 3);
+    assert.equal(theirs.text, t('control.route.assistant', { route: t('control.route.flying', { n: 2, m: 42 }) }));
+    assert.equal(api.routeSummary(), theirs.text);
+
+    // A route on another element is not this one's.
+    assert.equal(api.routeContext(element('other', 'kuestenlogik.map')).assistant, undefined);
+
+    // Taken over: the panel's own route context again.
+    controlled(api, operation, [map], []);
+    assert.equal(api.routeContext(map).assistant, undefined);
+    assert.equal(api.routeSummary(), '');
 });
 

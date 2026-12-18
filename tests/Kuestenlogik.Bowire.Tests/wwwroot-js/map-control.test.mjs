@@ -425,4 +425,19 @@ describe('flying the route (#1207)', () => {
         def.render(ctx({}, { element: el, route: route([], 'done') }));
         assert.ok(routeMarkers(rec).every((m) => !/bowire-control-map-waypoint-active/.test(m.element.className)));
     });
+
+    it('the assistant\'s route shows its own waypoints and active one, with no commands until control is taken (#1241)', async () => {
+        const { def, rec } = load();
+        const el = { ...element, id: 'fly-map', waypoints: waypoints() };
+        const theirs = [{ latitude: 46, longitude: 7 }, { latitude: 46.1, longitude: 7.1 }, { latitude: 46.2, longitude: 7.2 }];
+        const node = def.render(ctx({}, { element: el, route: route([], 'flying', { assistant: true, active: 2, waypoints: theirs, text: 'Assistant: flying' }) }));
+        await settle();
+        const bar = walk(node, (n) => /bowire-control-map-route-bar/.test(n.className || ''))[0];
+
+        assert.deepEqual(walk(bar, (n) => n.tagName === 'BUTTON' && !n.hidden).map((b) => b.textContent), []);
+        assert.equal(walk(bar, (n) => /bowire-control-map-route-text/.test(n.className || ''))[0].textContent, 'Assistant: flying');
+        assert.deepEqual(rec.sources['bowire-control-map-route'].geometry.coordinates, [[7, 46], [7.1, 46.1], [7.2, 46.2]]);
+        assert.deepEqual(routeMarkers(rec).map((m) => /bowire-control-map-waypoint-active/.test(m.element.className)), [false, false, true]);
+        assert.equal(el.waypoints.length, 2, 'the element keeps its own route');
+    });
 });

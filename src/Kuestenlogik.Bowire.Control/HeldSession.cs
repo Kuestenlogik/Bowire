@@ -68,7 +68,8 @@ internal sealed class HeldSession : IAsyncDisposable
         OperateSessions sessions,
         OperateOwner owner,
         Kuestenlogik.Bowire.Auth.BowireAuditLog? auditLog,
-        Action<HeldSession> closed)
+        Action<HeldSession> closed,
+        bool assistant = false)
     {
         ServerUrl = serverUrl;
         Protocol = protocol;
@@ -85,8 +86,15 @@ internal sealed class HeldSession : IAsyncDisposable
         _session = new OperateSession(bindings, serverUrl,
             async (service, method, token) => new OperateRpc.OpenedChannel(await pipeline.OpenChannelAsync(
                 new BowireInvocation(serverUrl, protocol, service, method, [], null), token).ConfigureAwait(false)),
-            options, time, Record, sessions, owner, audit.Record, watchHeartbeat: false);
+            options, time, Record, sessions, owner, audit.Record, watchHeartbeat: false, assistant: assistant)
+        {
+            // #1241: a route handed over to this session flies on through its pipeline.
+            Calls = new RouteCalls(Watch, Invoke),
+        };
     }
+
+    /// <summary>#1241: opened by the workbench assistant for the person chatting.</summary>
+    public bool IsAssistant => _session.IsAssistant;
 
     public string Id => _session.Id;
     public string ServerUrl { get; }
@@ -156,6 +164,9 @@ internal sealed class HeldSession : IAsyncDisposable
             throw ControlStatus.InvalidInput($"Binding '{bindingId}': {value} is not a number.", ("binding", bindingId));
         if (holdMs < 0)
             throw ControlStatus.InvalidInput($"hold_ms ({holdMs}) must not be negative.", ("binding", bindingId));
+        if (!_session.InControl && _session.TakenOverBy is { } by)
+            throw ControlStatus.Error(Code.FailedPrecondition, "CONTROL_TAKEN_OVER",
+                $"{by} took over control in the control panel. Take control again to go on; until they release it, the take is refused.");
         if (!_session.InControl)
             throw ControlStatus.Error(Code.FailedPrecondition, "CONTROL_NOT_TAKEN", "Take control first.");
 
@@ -196,10 +207,12 @@ internal sealed class HeldSession : IAsyncDisposable
     public void Fly(string elementId, IEnumerable<ControlWaypoint> waypoints, ControlGuidance? guidance)
     {
         var fly = RouteFeeds.Fly(Element(elementId), _feeds, waypoints, guidance);
-        _session.Fly(fly, (feed, token) => OperateRpc.Messages(_pipeline,
-            new BowireInvocation(ServerUrl, Protocol, feed.Service, feed.Method, [string.IsNullOrWhiteSpace(feed.Request) ? "{}" : feed.Request], null),
-            token), Invoke);
+        _session.Fly(fly, Watch, Invoke);
     }
+
+    private IAsyncEnumerable<string> Watch(ControlFeed feed, CancellationToken token) => OperateRpc.Messages(_pipeline,
+        new BowireInvocation(ServerUrl, Protocol, feed.Service, feed.Method, [string.IsNullOrWhiteSpace(feed.Request) ? "{}" : feed.Request], null),
+        token);
 
     /// <summary>Hold the route: neutral on the guidance's bindings.</summary>
     public Task PauseAsync() => _session.PauseAsync();
@@ -239,12 +252,12 @@ internal sealed class HeldSession : IAsyncDisposable
         var message = new ControlSession
         {
             SessionId = Id, ServerUrl = ServerUrl, Protocol = Protocol ?? "", Cockpit = Cockpit, Owner = Owner.Name,
-            InControl = _session.InControl,
+            InControl = _session.InControl, Assistant = _session.IsAssistant,
         };
         var (holders, _) = _sessions.Operators(ServerUrl);
         message.Operators = new ControlOperators();
         message.Operators.Operators.AddRange(holders.OrderBy(h => h.Id, StringComparer.Ordinal)
-            .Select(h => new ControlOperator { SessionId = h.Id, SameUser = h.Owner.Subject == Owner.Subject }));
+            .Select(h => h.Describe(Owner.Subject)));
         lock (_lock)
         {
             if (_reachability is not null) message.Reachability = _reachability;

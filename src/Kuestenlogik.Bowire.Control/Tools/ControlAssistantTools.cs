@@ -28,7 +28,8 @@ internal static class ControlAssistantTools
             {
                 var http = accessor.HttpContext
                     ?? throw new InvalidOperationException("The assistant's control tools run inside the chat request.");
-                return Task.FromResult<IControlCalls>(new ControlLocalCalls(http.RequestServices, http));
+                // #1241: the sessions the assistant opens are its own: the person's panel takes them over at once.
+                return Task.FromResult<IControlCalls>(new ControlLocalCalls(http.RequestServices, http, assistant: true));
             }).Functions(ToolPrefix));
         });
         for (var i = 0; i < ControlTools.Count; i++)
