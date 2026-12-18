@@ -1998,9 +1998,9 @@ public sealed class AiCoverageGapsTests : IDisposable
                    });
             })
             .StartAsync(TestContext.Current.CancellationToken);
-        // AddBowire points the process's user store at the real storage root
-        // (BowireStorageRoot.Apply, a host's start-up move); this test's
-        // store goes back in before the first request.
+        // #1181 — AddBowire (BowireStorageRoot.Apply) keeps the store this
+        // test set in its constructor; setting it again here only makes the
+        // test independent of that.
         BowireUserContext.Current = new TempUserStore(_tempRoot);
         using var client = host.GetTestClient();
 
