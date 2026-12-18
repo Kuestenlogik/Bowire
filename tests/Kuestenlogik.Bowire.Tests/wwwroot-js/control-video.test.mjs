@@ -59,6 +59,7 @@ function boot(opts) {
     const window = {
         BowireExtensions: { registerControlElement: (def) => { kinds[def.kind] = def; }, t: (key, p) => 'T:' + key + (p ? JSON.stringify(p) : '') },
         RTCPeerConnection: o.noWebRtc ? undefined : FakePeer,
+        MediaStream: class { constructor() { this.tracks = []; } getTracks() { return this.tracks; } addTrack(t) { this.tracks.push(t); } },
         fetch: async (url, init) => {
             fetches.push({ url, init });
             if (init.method === 'DELETE') return { ok: true, status: 200 };
@@ -110,6 +111,29 @@ test('a WHEP address opens a receive-only WebRTC session with the offer posted a
     assert.equal(fetches[0].init.body, 'v=0 offer', 'the offer is posted once its candidates are gathered');
     assert.deepEqual(peers[0].remoteDescription, { type: 'answer', sdp: 'v=0 answer' });
     assert.equal(node.children[1].textContent, 'Daylight', 'the active channel shows on the frame');
+});
+
+// #1247: a server whose answer names no stream for its tracks (no msid),
+// or one for the audio only.
+test('tracks that arrive without a stream are gathered into one the video plays', async () => {
+    const { kind, peers, videos } = boot();
+    kind.render(ctx({ whep: 'http://cam:8889/drone1/daylight/whep' }));
+    await settle();
+    const video = { kind: 'video' }, audio = { kind: 'audio' };
+    peers[0].ontrack({ track: video, streams: [] });
+    peers[0].ontrack({ track: audio, streams: [] });
+    assert.deepEqual(videos[0].srcObject.getTracks(), [video, audio]);
+    assert.equal(videos[0].played, 1, 'it plays once');
+});
+
+test('a stream the server names for one track only does not drop the others', async () => {
+    const { kind, peers, videos } = boot();
+    kind.render(ctx({ whep: 'http://cam:8889/drone1/daylight/whep' }));
+    await settle();
+    const video = { kind: 'video' }, audio = { kind: 'audio' };
+    peers[0].ontrack({ track: video, streams: [] });
+    peers[0].ontrack({ track: audio, streams: [{ id: 'audio-only' }] });
+    assert.deepEqual(videos[0].srcObject.getTracks(), [video, audio]);
 });
 
 test('the same address keeps its stream; a new one ends the session and starts again', async () => {

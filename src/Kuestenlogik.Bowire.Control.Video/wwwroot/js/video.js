@@ -198,8 +198,14 @@
             pc.addTransceiver('video', { direction: 'recvonly' });
             pc.addTransceiver('audio', { direction: 'recvonly' });
             pc.ontrack = function (ev) {
-                if (run !== p.run || !ev.streams || !ev.streams[0]) return;
-                if (video.srcObject !== ev.streams[0]) { video.srcObject = ev.streams[0]; playNow(); }
+                if (run !== p.run) return;
+                // The element gathers the session's tracks into a stream of its
+                // own: a server may name no stream for a track (no msid), or
+                // name one for the audio only.
+                var stream = video.srcObject || (typeof window.MediaStream === 'function' ? new window.MediaStream() : null);
+                if (!stream) return;
+                if (stream.getTracks().indexOf(ev.track) < 0) stream.addTrack(ev.track);
+                if (video.srcObject !== stream) { video.srcObject = stream; playNow(); }
             };
             pc.onconnectionstatechange = function () {
                 if (run !== p.run) return;
