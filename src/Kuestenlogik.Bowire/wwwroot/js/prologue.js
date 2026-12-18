@@ -814,6 +814,19 @@
         try { localStorage.setItem('bowire_console_height', String(consoleHeight)); }
         catch { /* ignore */ }
     }
+    // #1243 — the right drawer's width in px, set with its splitter as the
+    // sidebar's is with its own. 0 means "the stylesheet's default" (360 px).
+    let rightDrawerWidth = 0;
+    try {
+        var _rdw = parseInt(localStorage.getItem('bowire_right_drawer_width') || '', 10);
+        if (_rdw > 0 && _rdw < 4000) rightDrawerWidth = _rdw;
+    } catch { /* ignore */ }
+    function persistRightDrawerWidth() {
+        try {
+            if (rightDrawerWidth > 0) localStorage.setItem('bowire_right_drawer_width', String(rightDrawerWidth));
+            else localStorage.removeItem('bowire_right_drawer_width');
+        } catch { /* ignore */ }
+    }
     // #168 / #194 — Workbench-wide action log. Central record of every
     // reversible operator action; surfaces as the Statusbar Activity
     // pill + an Activity tab in the unified right drawer + Ctrl/Cmd+Z

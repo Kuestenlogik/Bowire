@@ -1343,6 +1343,8 @@
   "drawer.tests": "Tests",
   "drawer.testsEmpty": "Wählen Sie in der Seitenleiste eine Methode, um ihre Assertions zu sehen und zu bearbeiten. Die Tests laufen nach jeder erfolgreichen Antwort automatisch.",
   "drawer.testsNotLoaded": "Das Testmodul ist nicht geladen.",
+  "drawer.resize": "Breite der Seitenleiste ändern",
+  "drawer.resizeTitle": "Ziehen, um die Breite zu ändern; Doppelklick stellt die Standardbreite her",
   "drawer.aria": "Panel",
   "drawer.renderFailed2": "Das Panel ließ sich nicht darstellen.",
   "drop.added": "Zu „{collection}“ hinzugefügt",
