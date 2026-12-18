@@ -551,9 +551,13 @@ internal sealed class OperateSession : IAsyncDisposable
             return $"min ({binding.Min}) must not be above max ({binding.Max})";
         if (binding.Neutral < binding.Min || binding.Neutral > binding.Max)
             return $"neutral ({binding.Neutral}) must be within {binding.Min}..{binding.Max}";
+        // #1246: with choices, min, max and neutral are whole indices into them.
+        if (binding.Choices is { Count: > 0 } choices
+            && new[] { binding.Min, binding.Max, binding.Neutral }.Any(v => v != Math.Floor(v) || v < 0 || v > choices.Count - 1))
+            return $"min ({binding.Min}), max ({binding.Max}) and neutral ({binding.Neutral}) must be whole indices within its {choices.Count} choices, 0..{choices.Count - 1}";
         try
         {
-            ControlTemplate.Fill(binding.Template, binding.ValuePath, binding.Neutral);
+            Request(binding, binding.Neutral);
             if (binding.TargetKeyPath is { } key) ControlTemplate.Read(binding.Template, key);
         }
         catch (BowireInvocationException ex)
@@ -562,6 +566,17 @@ internal sealed class OperateSession : IAsyncDisposable
         }
         return null;
     }
+
+    /// <summary>
+    /// The request a value of <paramref name="binding"/> sends: the number at its value path,
+    /// or #1246 the choice it indexes, rounded to the nearest whole index.
+    /// </summary>
+    /// <exception cref="BowireInvocationException">InvalidInput when the template is not a JSON object or the path is not in it.</exception>
+    internal static string Request(BowireControlBinding binding, double value)
+        => binding.Choices is { Count: > 0 } choices
+            ? ControlTemplate.Put(binding.Template, binding.ValuePath,
+                System.Text.Json.Nodes.JsonValue.Create(choices[(int)Math.Clamp(Math.Round(value, MidpointRounding.AwayFromZero), 0, choices.Count - 1)]))
+            : ControlTemplate.Fill(binding.Template, binding.ValuePath, value);
 
     private static BowireInvocationException Invalid(BowireControlBinding binding, string why)
         => new(BowireInvocationFailure.InvalidInput, $"Binding '{binding.Id}': {why}.",
@@ -575,7 +590,7 @@ internal sealed class OperateSession : IAsyncDisposable
         bool accepted;
         try
         {
-            accepted = await channel.SendAsync(ControlTemplate.Fill(binding.Template, binding.ValuePath, value)).ConfigureAwait(false);
+            accepted = await channel.SendAsync(Request(binding, value)).ConfigureAwait(false);
         }
         catch (BowireInvocationException ex)
         {

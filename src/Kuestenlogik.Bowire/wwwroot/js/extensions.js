@@ -302,6 +302,9 @@
         // node to new values in place, as messages arrive faster than the
         // workbench renders. The extension's server-side descriptor
         // declares the same kinds, so the host takes cockpits that use them.
+        // #1246: `takesInput: true` makes the element a binding input as
+        // well; ctx then carries its `bindings`, `inControl` and
+        // `input(raw)`, which sends a whole step as a stepper does.
         registerControlElement: function (def) {
             if (!def || typeof def.kind !== 'string' || def.kind.indexOf('.') < 0) return;
             if (!Array.isArray(def.values) || !def.values.length || typeof def.render !== 'function') return;

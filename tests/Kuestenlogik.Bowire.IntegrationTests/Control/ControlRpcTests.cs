@@ -157,7 +157,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
     private static readonly object[] RightStick = [new { id = "right", kind = "stick_spring", label = "Right stick" }];
 
     private string Document(long expected, string presetId = "fake/drone", object[]? elements = null, string name = "Drone", object[]? feeds = null,
-        object[]? gamepad = null) => JsonSerializer.Serialize(new
+        object[]? gamepad = null, object[]? bindings = null) => JsonSerializer.Serialize(new
     {
         workspaceId = "ws-1",
         storageRoot = _root,
@@ -169,12 +169,12 @@ public sealed class ControlRpcTests : IAsyncLifetime
             elements = elements ?? RightStick,
             feeds = feeds ?? [],
             gamepad = gamepad ?? [],
-            bindings = new[]
+            bindings = new object[]
             {
                 new { id = "roll", input = "right.x", service = "HidJoystick", method = "ReportAxis",
                       template = """{"Axis":{"KeyAxisIndex":0,"Value":0}}""", valuePath = "Axis.Value",
                       min = -1.0, max = 1.0, neutral = 0.0, deadMan = true, targetKeyPath = "Axis.KeyAxisIndex" },
-            },
+            }.Concat(bindings ?? []).ToArray(),
         },
     });
 
@@ -607,6 +607,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
         var kind = Assert.Single(ext.GetProperty("controlElements").EnumerateArray());
         Assert.Equal(VideoExtension.Video, kind.GetProperty("kind").GetString());
         Assert.Equal(["whep", "hls", "channel"], kind.GetProperty("values").EnumerateArray().Select(v => v.GetString()));
+        Assert.True(kind.GetProperty("takesInput").GetBoolean()); // #1246: it switches the channel
         using var bundle = await Send(HttpMethod.Get, new Uri(ext.GetProperty("bundleUrl").GetString()!, UriKind.Relative).ToString()["/bowire".Length..]);
         Assert.Equal(HttpStatusCode.OK, bundle.StatusCode);
         Assert.Contains("registerControlElement", await bundle.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
@@ -626,6 +627,26 @@ public sealed class ControlRpcTests : IAsyncLifetime
 
         var feed = Assert.Single((await Cockpit("Drone")).GetProperty("feeds").EnumerateArray());
         Assert.Equal("Settings.AdditionalInfo[Name=WhepUri.{channel}].StrValue", feed.GetProperty("valuePath").GetString());
+    }
+
+    // #1246: the video switches its camera's channel, a binding whose
+    // choices name the channels, and a controller button may switch it too.
+    [Fact]
+    public async Task SaveCockpit_KeepsAVideoThatSwitchesTheChannelByItsChoices()
+    {
+        var channel = new
+        {
+            id = "channel", input = "cam", service = "VideoManager", method = "ConfigVideoChannel",
+            template = """{"VideoChannelName":""}""", valuePath = "VideoChannelName",
+            min = 0.0, max = 1.0, neutral = 0.0, deadMan = false, choices = new[] { "Daylight", "Infrared" },
+        };
+        using (var saved = await Save(Document(0, elements: [.. RightStick, new { id = "cam", kind = VideoExtension.Video, label = "Camera" }],
+            gamepad: [new { input = "cam", source = "button", index = 3, step = 1 }], bindings: [channel])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var binding = (await Cockpit("Drone")).GetProperty("bindings").EnumerateArray()
+            .Single(b => b.GetProperty("id").GetString() == "channel");
+        Assert.Equal(["Daylight", "Infrared"], binding.GetProperty("choices").EnumerateArray().Select(c => c.GetString()));
     }
 
     [Fact]

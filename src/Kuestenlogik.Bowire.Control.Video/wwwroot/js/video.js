@@ -12,6 +12,11 @@
 // may read the active channel's address with `{channel}`:
 // Settings.AdditionalInfo[Name=WhepUri.{channel}].StrValue.
 //
+// #1246 — the element takes input: with a binding whose choices are the
+// channels, it shows a button per channel, marks the active one and, in
+// control, sends the index of the one pressed through the panel's input.
+// Watching, the buttons show but send nothing.
+//
 // One player per cockpit element, so the panel drawing again keeps the
 // stream. A changed address starts it again; an element that leaves the page
 // closes its stream. Without an address, or when nothing can be played, the
@@ -47,6 +52,12 @@
         if (address(v.whep)) sources.push({ kind: 'whep', url: address(v.whep) });
         if (address(v.hls)) sources.push({ kind: 'hls', url: address(v.hls) });
         return { sources: sources, channel: channel, reason: sources.length ? '' : t('control.video.noAddress') };
+    }
+
+    /** #1246: the channels the element switches between: the choices of its first binding that has some. */
+    function channelChoices(ctx) {
+        var bound = ((ctx && ctx.bindings) || []).find(function (b) { return Array.isArray(b.choices) && b.choices.length; });
+        return bound ? bound.choices.slice() : [];
     }
 
     function sourcesKey(sources) {
@@ -91,11 +102,49 @@
         retry.hidden = true;
         status.appendChild(text);
         status.appendChild(retry);
+        var bar = document.createElement('div');
+        bar.className = 'bowire-cv-channels';
+        bar.setAttribute('role', 'group');
+        bar.setAttribute('aria-label', t('control.video.channels'));
+        bar.hidden = true;
         node.appendChild(video);
         node.appendChild(channel);
         node.appendChild(status);
+        node.appendChild(bar);
 
-        var p = { id: id, node: node, video: video, key: null, sources: [], run: 0, pc: null, resource: '', abort: null, playing: false };
+        var p = { id: id, node: node, video: video, key: null, sources: [], run: 0, pc: null, resource: '', abort: null, playing: false,
+            ctx: null, choicesKey: '', buttons: [] };
+
+        /** #1246: a button per channel; the active one pressed, all of them disabled out of control. */
+        function showChannels(ctx, active) {
+            var choices = channelChoices(ctx);
+            var key = choices.join('\n');
+            if (key !== p.choicesKey) {
+                p.choicesKey = key;
+                while (bar.firstChild) bar.removeChild(bar.firstChild);
+                p.buttons = choices.map(function (name, index) {
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'bowire-cv-channel-button';
+                    b.textContent = name;
+                    b.addEventListener('click', function () {
+                        if (p.ctx && p.ctx.inControl && typeof p.ctx.input === 'function') p.ctx.input(index);
+                    });
+                    bar.appendChild(b);
+                    return b;
+                });
+            }
+            bar.hidden = !choices.length;
+            channel.hidden = !!choices.length;
+            var live = !!(ctx && ctx.inControl);
+            p.buttons.forEach(function (b, index) {
+                var on = choices[index] === active;
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                b.className = 'bowire-cv-channel-button' + (on ? ' bowire-cv-channel-on' : '');
+                b.disabled = !live;
+                b.title = live ? '' : t('control.video.takeControl');
+            });
+        }
 
         function say(message, canRetry) {
             text.textContent = message;
@@ -200,7 +249,9 @@
         /** Follow the element's values: the same sources keep playing, new ones start again. */
         p.show = function (ctx) {
             var face = videoFace(ctx);
+            p.ctx = ctx;
             channel.textContent = face.channel;
+            showChannels(ctx, face.channel);
             var key = sourcesKey(face.sources);
             if (key === p.key) return;
             stop();
@@ -265,7 +316,9 @@
         // Read when the panel shows it, so it follows the language.
         get label() { return t('control.instrument.video'); },
         values: ['whep', 'hls', 'channel'],
+        takesInput: true,
         face: videoFace,
+        channels: channelChoices,
         render: render,
         update: update,
     });

@@ -808,4 +808,41 @@ public sealed class OperateSessionTests
         Assert.Throws<ArgumentException>(() => new ControlOptions(DeadManMs: 250, HeartbeatMs: 250, SendIntervalMs: 50).Validate());
         new ControlOptions(250, 80, 50).Validate();
     }
+
+    // #1246: a binding with choices sends the text its whole index names,
+    // such as the video channel a camera is told to show.
+    private static BowireControlBinding Channel(double max = 1) => new(
+        "channel", "video.1", "VideoManager", "ConfigVideoChannel", """{"VideoChannelName":""}""", "VideoChannelName",
+        0, max, 0, DeadMan: false, TargetKeyPath: null) { Choices = ["Daylight", "Infrared"] };
+
+    [Fact]
+    public async Task ABindingWithChoices_SendsTheChoiceTheIndexNames()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Channel());
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.TakeControl();
+
+        await session.InputAsync("channel", 1);
+        await session.InputAsync("channel", 0.2);
+
+        Assert.Equal(
+            ["""ConfigVideoChannel {"VideoChannelName":"Infrared"}""", """ConfigVideoChannel {"VideoChannelName":"Daylight"}"""],
+            rig.Log.Where(l => l.StartsWith("ConfigVideoChannel {", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(0.5)]
+    public async Task Open_ABindingWhoseRangeIsNotWholeIndicesIntoItsChoices_IsInvalidInputNamingTheBinding(double max)
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(Channel(max));
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(() => session.OpenAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal(BowireInvocationFailure.InvalidInput, ex.Failure);
+        Assert.Contains("channel", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("choices", ex.Message, StringComparison.Ordinal);
+    }
 }

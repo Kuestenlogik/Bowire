@@ -42,7 +42,7 @@ Each row says ok, problem or unknown, with the reason. The Check tab lists them,
 | Part | What it is |
 |---|---|
 | **Elements** | The named controls on the deck: `stick_spring`, `stick_hold`, `lever` (one way, or both ways from the centre; optionally springing back), `stepper`, `toggle`, `button`, and the instruments `readout`, `gauge`, `dial`, `lamp` — plus the kinds a loaded UI extension adds, named with a dot (`kuestenlogik.attitude`). Each has a layout (horizontal or vertical). **Add control** opens a gallery of every kind, each with a preview as the deck draws it. |
-| **Bindings** | What an input sends. A stick offers `<id>.x` and `<id>.y`, every other control its id. A binding names a method, a JSON template, the value path the value goes into (dotted, with `[n]` for a list entry: `AxisRotations[0].Angle[0]`), the range (min equal to max sends that one value, for a button with a fixed command), a neutral value, a dead zone, whether it inverts, and whether the dead man covers it. `TargetKeyPath` names the template field that tells targets apart (`Axis.KeyAxisIndex`). |
+| **Bindings** | What an input sends. A stick offers `<id>.x` and `<id>.y`, every other control its id. A binding names a method, a JSON template, the value path the value goes into (dotted, with `[n]` for a list entry: `AxisRotations[0].Angle[0]`), the range (min equal to max sends that one value, for a button with a fixed command), a neutral value, a dead zone, whether it inverts, and whether the dead man covers it. With `Choices` (#1246) the binding sends text: the value is a whole index into the list, min, max and neutral are whole indices within it, and the choice it names goes to the value path (`Daylight`, `Infrared` for a camera channel). `TargetKeyPath` names the template field that tells targets apart (`Axis.KeyAxisIndex`). |
 | **Feeds** | What an instrument shows: a server-streaming method, its request, the value path read from each message (`PositionList[0].Altitude`, or a list entry picked by a field: `AxisRotations[AxisId=YawAbsolute].Angle[0]`), an optional filter (`IsRemoved=false`) and the range and unit. A dot inside a pick belongs to its value (`[Name=WhepUri.Daylight]`), and a pick may name another value of the same element in braces: `[Name=WhepUri.{channel}]` reads the entry of the element's current `channel`; see [A camera's video](#a-cameras-video). An instrument that shows several values (an attitude indicator's `roll` and `pitch`) takes each from a feed of its own, which names the `value` it fills. A feed can show what it reads (the default) or derive from it — see [Derived values](#derived-values). |
 | **Controller mappings** | Which axis or button of a game controller moves which input, numbered as the browser's Gamepad API numbers them. |
 
@@ -203,7 +203,7 @@ BowireExtensions.registerControlElement({
 
 `ctx` holds the `element`, its `values` by name (`undefined` until one arrives), the `feeds` behind them (for their unit and range), `error` and `ended` when the stream failed or ended, and `preview` when the gallery draws a card, where an element may show a sketch instead of loading what it needs. `update` runs on every message; without it the panel draws the element again.
 
-The host takes a cockpit element of such a kind only while an extension declares it: a save with an unknown kind is refused. A stored cockpit whose extension is gone still loads; its element shows that the extension is missing and keeps its feeds. Extension elements take no input, so no binding or controller mapping goes to them.
+The host takes a cockpit element of such a kind only while an extension declares it: a save with an unknown kind is refused. A stored cockpit whose extension is gone still loads; its element shows that the extension is missing and keeps its feeds. An extension element takes no input unless its kind says so (`TakesInput`, `takesInput` in the bundle's registration, #1246): then its id is an input, like a control's, that bindings and controller mappings may name, and the bundle sends values through the context's `input`, only while the panel is in control.
 
 ### Flight instruments
 
@@ -236,6 +236,8 @@ A target that reports its addresses per channel and its active channel apart, as
 - The panel drawing again keeps the stream; a changed address starts it again; an element that leaves the page ends it.
 - Without an address the element says so. A stream that is refused, fails or is lost says why, with **Try again**.
 - A browser keeps a moved video paused; the element resumes it when it is back on the page.
+
+The video takes input (#1246): a binding on its id with `Choices` switches the camera's channel, one button per choice on the frame. The active channel's button is pressed; the buttons work only while the panel is in control, and a button sends the index of its choice, so the binding sends that channel's name (`ConfigVideoChannel` with `VideoChannelName`). The new channel's address plays once the target reports the channel. Without such a binding the element shows the channel's name only.
 
 ### The vehicle on a map
 

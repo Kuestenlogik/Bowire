@@ -31,6 +31,7 @@ const load = compileFragment(
         addFeed: bowireControlAddFeed,
         save: bowireControlSave,
         renderFeeds: bowireControlRenderFeeds,
+        renderBindings: bowireControlRenderBindings,
         renderDeck: bowireControlRenderDeck,
         elementKey: bowireControlElementKey,
         leave: function () { return window.__bowireRailLeave.control(); },
@@ -610,4 +611,47 @@ test('out of control the controls are dimmed, but what shows a reading is marked
     assert.ok(!classOf('left').includes('bowire-control-reading'), 'a stick is a control');
     assert.ok(classOf('alt').includes('bowire-control-reading'), 'a gauge shows a reading');
     assert.ok(classOf('att').includes('bowire-control-reading'), 'so does an extension\'s instrument');
+});
+
+// #1246 — an extension's element that takes input: offered to bindings, and
+// sending whole steps through the panel's input, only in control.
+test('an extension\'s element that takes input is a binding input and sends whole steps in control', () => {
+    const kind = { kind: 'test.video', label: 'Video', values: ['channel'], takesInput: true, drawn: [],
+        render(ctx) { kind.drawn.push(ctx); return { tag: 'video', ctx }; } };
+    const { api } = rig([kind, attitudeKind()]);
+    const s = api.state();
+    s.loaded = true;
+    s.serverUrl = 'onboardapi://twin';
+    s.elements = [{ id: 'cam', kind: 'test.video', label: 'Camera' }, { id: 'att', kind: 'test.attitude', label: 'Attitude' }];
+    s.feeds = [];
+    s.bindings = [{ id: 'channel', input: 'cam', service: 'VideoManager', method: 'ConfigVideoChannel', template: '{"VideoChannelName":""}',
+        valuePath: 'VideoChannelName', min: 0, max: 1, neutral: 0, choices: ['Daylight', 'Infrared'] }];
+    assert.deepEqual(api.inputChoices(), ['cam'], 'an instrument without input offers none');
+    const sent = [];
+    api.renderDeck();
+    let ctx = kind.drawn[kind.drawn.length - 1];
+    assert.deepEqual(ctx.bindings.map((b) => b.id), ['channel']);
+    assert.equal(ctx.inControl, false);
+    ctx.input(1);
+    assert.deepEqual(sent, [], 'nothing without control');
+    s.inControl = true;
+    s.operation = { input: (id, v) => sent.push([id, v]) };
+    api.renderDeck();
+    ctx = kind.drawn[kind.drawn.length - 1];
+    assert.equal(ctx.inControl, true);
+    ctx.input(0.8);
+    ctx.input(7);
+    assert.deepEqual(sent, [['channel', 1], ['channel', 1]], 'rounded to a whole step, within the binding\'s range');
+});
+
+test('the bindings table edits a binding\'s choices as text with commas (#1246)', () => {
+    const { api } = rig();
+    const s = cockpit(api);
+    s.bindings = [{ id: 'b1', input: 'left.x', service: 'S', method: 'M', template: '{}', valuePath: 'V', min: 0, max: 1, neutral: 0 }];
+    s.designing = true;
+    const table = api.renderBindings();
+    const field = findNode(table, (n) => n.tag === 'input' && n.attrs.id && n.attrs.id.includes('choices'));
+    assert.equal(field.attrs.value, '');
+    field.attrs.onChange({ target: { value: 'Daylight, Infrared ,' } });
+    assert.deepEqual(s.bindings[0].choices, ['Daylight', 'Infrared']);
 });

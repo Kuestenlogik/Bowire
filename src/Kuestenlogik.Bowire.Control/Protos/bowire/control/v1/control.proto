@@ -236,6 +236,10 @@ message ControlBinding {
   // The panel's own: a stick's dead zone (0..1) and whether the input is inverted. The server ignores both.
   double dead_zone = 12;
   bool invert = 13;
+  // Texts to send instead of the number (#1246): the input's value is an index
+  // into them, and the chosen text goes to value_path. min, max and neutral are
+  // whole indices within the list. Empty: the number is sent.
+  repeated string choices = 14;
 }
 
 // A control on the panel; bindings name it as their input.

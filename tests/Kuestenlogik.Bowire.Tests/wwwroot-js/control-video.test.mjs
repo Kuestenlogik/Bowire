@@ -18,6 +18,8 @@ function domNode(tag) {
         getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
         removeAttribute(k) { delete this.attrs[k]; },
         appendChild(c) { this.children.push(c); return c; },
+        removeChild(c) { this.children.splice(this.children.indexOf(c), 1); return c; },
+        get firstChild() { return this.children[0] || null; },
         addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); },
         isConnected: true,
     };
@@ -81,6 +83,7 @@ const statusText = (node) => node.children[2].children[0].textContent;
 test('the video registers as an element kind with the values its feeds fill', () => {
     const { kind } = boot();
     assert.deepEqual(kind.values, ['whep', 'hls', 'channel']);
+    assert.equal(kind.takesInput, true, 'it takes input, to switch the channel (#1246)');
     assert.equal(kind.label, 'T:control.instrument.video', 'its name is translated when shown');
 });
 
@@ -163,4 +166,42 @@ test('the gallery draws a sketch and connects to nothing', async () => {
     await settle();
     assert.ok(node.className.includes('bowire-cv-preview'));
     assert.equal(peers.length, 0);
+});
+
+// #1246 — switching the channel from the element.
+
+const channelBinding = { id: 'channel', input: 'cam', service: 'VideoManager', method: 'ConfigVideoChannel',
+    template: '{"VideoChannelName":""}', valuePath: 'VideoChannelName', min: 0, max: 1, neutral: 0, choices: ['Daylight', 'Infrared'] };
+
+test('with a choice binding it shows a button per channel and marks the active one', () => {
+    const { kind } = boot();
+    const node = kind.render(ctx({ channel: 'Infrared' }, { bindings: [channelBinding], inControl: false }));
+    const bar = node.children[3];
+    assert.equal(bar.hidden, false);
+    assert.deepEqual(bar.children.map((b) => b.textContent), ['Daylight', 'Infrared']);
+    assert.deepEqual(bar.children.map((b) => b.attrs['aria-pressed']), ['false', 'true']);
+    assert.equal(node.children[1].hidden, true, 'the buttons name the channel; the badge steps back');
+});
+
+test('watching, the buttons send nothing; in control a press sends the channel\'s index', () => {
+    const { kind } = boot();
+    const sent = [];
+    const input = (i) => sent.push(i);
+    const node = kind.render(ctx({ channel: 'Daylight' }, { bindings: [channelBinding], inControl: false, input }));
+    const infrared = node.children[3].children[1];
+    assert.equal(infrared.disabled, true);
+    assert.equal(infrared.title, 'T:control.video.takeControl');
+    infrared.listeners.click[0]();
+    assert.deepEqual(sent, [], 'nothing without control');
+    kind.update(node, ctx({ channel: 'Daylight' }, { bindings: [channelBinding], inControl: true, input }));
+    assert.equal(infrared.disabled, false);
+    infrared.listeners.click[0]();
+    assert.deepEqual(sent, [1]);
+});
+
+test('without a choice binding there are no channel buttons', () => {
+    const { kind } = boot();
+    const node = kind.render(ctx({ channel: 'Daylight' }, { bindings: [Object.assign({}, channelBinding, { choices: [] })] }));
+    assert.equal(node.children[3].hidden, true);
+    assert.equal(node.children[1].hidden, false, 'the active channel still shows');
 });

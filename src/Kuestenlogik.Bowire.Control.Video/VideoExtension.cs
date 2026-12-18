@@ -16,6 +16,8 @@ namespace Kuestenlogik.Bowire.Control.Video;
 /// endpoint, tried first, and <c>hls</c>, an HLS playlist, played where the
 /// browser plays HLS itself. <c>channel</c> names the active channel; a feed's
 /// value path may use it as <c>{channel}</c> to read that channel's address.
+/// #1246: the element takes input; with a binding whose choices are the channels
+/// it offers a button per channel and sends the one pressed.
 /// </remarks>
 [BowireExtension]
 public sealed class VideoExtension : IBowireUiExtension
@@ -44,6 +46,7 @@ public sealed class VideoExtension : IBowireUiExtension
     /// <inheritdoc />
     public IReadOnlyList<BowireControlElementKind> ControlElements { get; } =
     [
-        new(Video, "Video", ["whep", "hls", "channel"]),
+        // #1246: a binding with choices switches the channel from the element.
+        new(Video, "Video", ["whep", "hls", "channel"]) { TakesInput = true },
     ];
 }
