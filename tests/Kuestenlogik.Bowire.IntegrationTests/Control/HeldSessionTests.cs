@@ -275,10 +275,56 @@ public sealed class HeldSessionTests
         Assert.Equal(42.5, readings[0].GetProperty("value").GetDouble());
         Assert.Equal("altitude", readings[0].GetProperty("valueName").GetString());
         Assert.Equal("\"Drone_1\"", readings[1].GetProperty("json").GetString());
-        // A derived value is not computed here: no value, rather than the raw one under its name.
+        // A derived feed never shows the raw value under its name; these messages carry no position.
         Assert.False(readings[2].TryGetProperty("value", out _));
         Assert.Equal("", readings[2].TryGetProperty("json", out var json) ? json.GetString() : "");
-        Assert.Contains("ground_speed", readings[2].GetProperty("error").GetString(), StringComparison.Ordinal);
+        Assert.Contains("'Lat' finds no value", readings[2].GetProperty("error").GetString(), StringComparison.Ordinal);
+    }
+
+    // #1228: a held session derives rate, ground speed and course as the panel does,
+    // over the time the message says it was taken.
+    [Fact(Timeout = 60_000)]  // before #1228 a derived feed's stream was never opened, so this waited forever
+    public async Task Get_ReportsDerivedFeeds_AsThePanelComputesThem()
+    {
+        await using var host = await StartAsync();
+        var plugin = _plugin;
+        var (status, opened) = await Call(host, HttpMethod.Post, "sessions", new
+        {
+            serverUrl = "fake://twin",
+            bindings = new[] { Lift() },
+            feeds = new object[]
+            {
+                new { id = "climb", element = "vario", service = "Frame", method = "Positions", request = "{}",
+                    valuePath = "Altitude[0]", derive = "rate", timePath = "At" },
+                new { id = "speed", element = "speedometer", service = "Frame", method = "Positions", request = "{}",
+                    valuePath = "Lat", longitudePath = "Lon", derive = "ground_speed", timePath = "At" },
+                new { id = "course", element = "compass", service = "Frame", method = "Positions", request = "{}",
+                    valuePath = "Lat", longitudePath = "Lon", derive = "course", timePath = "At" },
+            },
+        });
+        Assert.True(status == HttpStatusCode.OK, opened.ToString());
+        var id = opened.GetProperty("sessionId").GetString();
+        // 10 m east on the equator, in half a second.
+        var east = 10 / (6371008.8 * Math.PI / 180);
+        await plugin.Asked.Reader.ReadAsync(TestContext.Current.CancellationToken);
+
+        plugin.Report("""{"At":"2026-12-18T10:00:00.000Z","Altitude":[100],"Lat":0,"Lon":0}""");
+        while (await plugin.Asked.Reader.ReadAsync(TestContext.Current.CancellationToken) < 1) { }
+        var (_, first) = await Call(host, HttpMethod.Get, $"sessions/{id}");
+        plugin.Report($$"""{"At":"2026-12-18T10:00:00.500Z","Altitude":[102],"Lat":0,"Lon":{{east.ToString(System.Globalization.CultureInfo.InvariantCulture)}}}""");
+        while (await plugin.Asked.Reader.ReadAsync(TestContext.Current.CancellationToken) < 2) { }
+        var (_, second) = await Call(host, HttpMethod.Get, $"sessions/{id}");
+
+        // One message is no rate yet: no value, and no error either.
+        foreach (var reading in first.GetProperty("readings").EnumerateArray())
+        {
+            Assert.False(reading.TryGetProperty("value", out _), reading.ToString());
+            Assert.Equal("", reading.TryGetProperty("error", out var e) ? e.GetString() : "");
+        }
+        var readings = second.GetProperty("readings");
+        Assert.Equal(4, readings[0].GetProperty("value").GetDouble(), 9);      // 2 m up in 0.5 s
+        Assert.Equal(20, readings[1].GetProperty("value").GetDouble(), 6);     // 10 m in 0.5 s
+        Assert.Equal(90, readings[2].GetProperty("value").GetDouble(), 6);     // east
     }
 
     [Fact]

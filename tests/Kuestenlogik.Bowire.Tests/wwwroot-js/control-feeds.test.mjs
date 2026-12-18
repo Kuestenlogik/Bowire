@@ -23,6 +23,7 @@ const load = compileFragment(
     return {
         state: function () { return bowireControl; },
         readPath: bowireControlReadPath,
+        takenAt: bowireControlTakenAt,
         parts: bowireControlDisplayParts,
         inputChoices: bowireControlInputChoices,
         renderMain: renderControlMain,
@@ -654,4 +655,16 @@ test('the bindings table edits a binding\'s choices as text with commas (#1246)'
     assert.equal(field.attrs.value, '');
     field.attrs.onChange({ target: { value: 'Daylight, Infrared ,' } });
     assert.deepEqual(s.bindings[0].choices, ['Daylight', 'Infrared']);
+});
+
+// #1228 — the time path cases the server's FeedDerivation.TakenAt is held to as well.
+test('a time path reads as the shared cases say (#1228)', () => {
+    const cases = JSON.parse(readFileSync(resolve(here, '../Fixtures/control/derive-cases.json'), 'utf8')).takenAt;
+    const api = load({ el: () => ({}), render: () => {}, fetch: async () => ({}), config: { prefix: '' }, bowireOpenOperate: () => ({}),
+        workspaceParam: () => '', document: { getElementById: () => null, addEventListener() {} }, window: { __bowireRailRenderers: {}, __bowireRailLeave: {} }, serverUrls: [] });
+    for (const c of cases) {
+        const at = api.takenAt(c.value);
+        if (c.expect === null) assert.ok(Number.isNaN(at), `${c.name}: ${at}`);
+        else assert.equal(at, c.expect, c.name);
+    }
 });
