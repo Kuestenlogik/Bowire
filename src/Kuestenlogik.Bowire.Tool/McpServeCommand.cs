@@ -28,7 +28,10 @@ namespace Kuestenlogik.Bowire.App;
 /// </list>
 /// In stdio mode every console-logger write goes to stderr — the SDK
 /// owns stdout for JSON-RPC framing and any stray stdout byte derails
-/// the protocol.
+/// the protocol. Since #1231 the process's standard output itself goes to
+/// stderr too, and the protocol has the original handle to itself (see
+/// <see cref="Cli.StdioProtocolChannel"/>), so a plugin's native output
+/// cannot reach the client either.
 ///
 /// <para>
 /// Two additional modes layer on top of the transport choice:
@@ -186,7 +189,7 @@ internal static class McpServeCommand
             // Every incoming JSON-RPC request goes upstream.
             builder.Services
                 .AddBowireMcpForwarder(cfg.AttachEndpoint, cfg.AttachToken)
-                .WithStdioServerTransport();
+                .WithProtocolOnStdio();
 
             await cfg.Io.Err.WriteLineAsync(
                 $"[bowire-mcp] --attach {cfg.AttachEndpoint} — forwarder mode (stdio). "
@@ -210,7 +213,7 @@ internal static class McpServeCommand
                 o.ScriptLimits ??= Kuestenlogik.Bowire.Scripting.BowireScriptLimits.FromConfiguration(builder.Configuration));
             builder.Services
                 .AddBowireMcp(cfg.ConfigureOptions)
-                .WithStdioServerTransport()
+                .WithProtocolOnStdio()
                 .WithTools<BowireMcpTools>()
                 .WithTools<Kuestenlogik.Bowire.Mcp.Tasks.BowireMcpTestTools>()
                 // #1226: bowire.control.*, held to the allowlist bowire.invoke is.
@@ -235,6 +238,21 @@ internal static class McpServeCommand
         catch (OperationCanceledException) { /* graceful shutdown */ }
         return 0;
     }
+
+    /// <summary>
+    /// #1231 — the stdio transport on the handle <see cref="StdioProtocolChannel"/>
+    /// kept for the protocol, so nothing the process prints on its standard
+    /// output reaches the client. Program.cs claims it before the plugins load;
+    /// this only reads it, so a test that runs the stdio host in-process keeps
+    /// its own standard output. Without a claim (or where the platform refused
+    /// the move) it is the plain stdio transport.
+    /// </summary>
+#pragma warning disable CA2000 // the transport owns standard input for the life of the process, as WithStdioServerTransport does
+    private static IMcpServerBuilder WithProtocolOnStdio(this IMcpServerBuilder builder)
+        => StdioProtocolChannel.Output is { } output
+            ? builder.WithStreamServerTransport(Console.OpenStandardInput(), output)
+            : builder.WithStdioServerTransport();
+#pragma warning restore CA2000
 
     private static async Task<int> DefaultServeHttp(McpServeConfig cfg, CancellationToken ct)
     {

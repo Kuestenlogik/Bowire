@@ -22,6 +22,8 @@ For an agent that starts its tools as processes (Claude Desktop's `command` entr
 }
 ```
 
+Over stdio the protocol has the process's standard output to itself. Everything else the process prints, the log and whatever a plugin's native library writes to its standard output, goes to stderr, so it cannot break the client's connection.
+
 `--allow-arbitrary-urls` lets the agent call any URL it names. Leave it off to limit calls to the URLs of your environments. For an agent that connects over the network, `bowire mcp serve --bind http --token "$MCP_SECRET"` serves the same tools at `POST /mcp`. Put it behind TLS whenever it leaves the machine ([details](../protocols/mcp.md#standing-the-same-server-up-over-http---bind-http)).
 
 ## What an agent can do
