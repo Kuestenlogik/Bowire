@@ -23,7 +23,11 @@ function bowireControlSprings(element) {
 
 /** The inputs an element offers to bindings. */
 function bowireControlElementInputs(element) {
-    if (bowireControlIsInstrument(element.kind)) return [];
+    // #1246: an extension's element takes input when its registration says so.
+    if (bowireControlIsInstrument(element.kind)) {
+        var def = bowireControlExtensionKind(element.kind);
+        return def && def.takesInput ? [element.id] : [];
+    }
     if (typeof bowireControlIsDisplay === 'function' && bowireControlIsDisplay(element.kind)) return [];
     return bowireControlIsStick(element.kind) ? [element.id + '.x', element.id + '.y'] : [element.id];
 }
@@ -53,7 +57,8 @@ function bowireControlPadValue(rect, clientX, clientY) {
  */
 function bowireControlValueFor(binding, raw, kind, element) {
     if (kind === 'toggle' || kind === 'button') return raw ? binding.max : binding.min;
-    if (kind === 'stepper') return Math.max(binding.min, Math.min(binding.max, Math.round(raw)));
+    // #1246: an extension's element sends whole steps, as a stepper: with choices, the index of one.
+    if (kind === 'stepper' || bowireControlIsInstrument(kind)) return Math.max(binding.min, Math.min(binding.max, Math.round(raw)));
     if (kind === 'lever' && !(element && element.centered)) {
         return bowireControlScaleUnit(binding.invert ? 1 - raw : raw, binding.min, binding.max);
     }
@@ -407,9 +412,19 @@ function bowireControlInstrumentContext(element, def) {
     // #1206 — designing: whether the panel is being set up, so an element
     // can take edits (a route's waypoints); changed: the element was edited,
     // draw the panel again.
+    // #1246 — an element that takes input: its bindings, whether the panel is in
+    // control, and input(raw), which sends as a stepper's step does.
+    var takes = !!def.takesInput && !element.preview;
     return { element: element, values: values, feeds: feeds, error: reading.error || '', ended: !!reading.ended, at: reading.at, preview: !!element.preview,
         designing: !!s.designing, changed: function () { render(); },
-        route: typeof bowireControlRouteContext === 'function' ? bowireControlRouteContext(element) : null };
+        route: typeof bowireControlRouteContext === 'function' ? bowireControlRouteContext(element) : null,
+        bindings: takes ? bowireControlBindingsOf(element) : [],
+        inControl: takes && !!s.inControl && !bowireControlElementUnavailable(element),
+        input: function (raw) {
+            if (!takes || bowireControlElementUnavailable(element)) return;
+            s.values[element.id] = raw;
+            bowireControlInput(element.id, raw);
+        } };
 }
 
 function bowireControlRenderInstrument(element) {
@@ -435,6 +450,9 @@ function bowireControlShowInstrument(element) {
 
 function bowireControlRenderElement(element) {
     var body;
+    // #1245: what shows a reading stays clear while the controls are dimmed out of control.
+    var reading = bowireControlIsInstrument(element.kind)
+        || (typeof bowireControlIsDisplay === 'function' && bowireControlIsDisplay(element.kind));
     if (bowireControlIsInstrument(element.kind)) body = bowireControlRenderInstrument(element);
     else if (typeof bowireControlIsDisplay === 'function' && bowireControlIsDisplay(element.kind)) body = bowireControlRenderDisplay(element);
     else if (bowireControlIsStick(element.kind)) body = bowireControlRenderPad(element);
@@ -453,6 +471,7 @@ function bowireControlRenderElement(element) {
     return el('div', {
         className: 'bowire-control-element bowire-control-element-' + element.kind.replace(/\./g, '-')
             + (element.orientation === 'vertical' ? ' bowire-control-element-vertical' : '')
+            + (reading ? ' bowire-control-reading' : '')
             + (gone ? ' bowire-control-unavailable' : '')
             + (problem ? ' bowire-control-check-problem' : ''),
         'data-element': element.id,

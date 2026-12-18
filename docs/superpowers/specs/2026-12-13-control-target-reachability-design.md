@@ -137,7 +137,7 @@ warn when the connection goes while in control, and to show the connection all a
 - Never greyed: Release control, Esc, and the route bar's Fly, Pause, Resume and Abort, including the abort of an
   autonomous mission. A stop must never be blocked; a route the target cannot take comes back refused as today.
   *(Builder's call, from the anti-goals.)*
-- Locale keys in en and de (German idiomatic: "Keine Verbindung", "Ziel nicht erreichbar", "Erneut prüfen").
+- Locale keys in en and de; the German texts idiomatic, never word for word.
 
 ### Docs and tests
 

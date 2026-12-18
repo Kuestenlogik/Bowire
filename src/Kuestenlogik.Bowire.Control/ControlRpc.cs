@@ -97,9 +97,9 @@ public static class ControlRpc
         ArgumentNullException.ThrowIfNull(extensionKinds);
         var cockpit = request.Cockpit ?? new Cockpit();
         ValidateElements(cockpit.Elements, extensionKinds);
-        ValidateGuidance(cockpit.Elements);
+        ValidateGuidance(cockpit.Elements, extensionKinds);
         ValidateFeeds(cockpit.Feeds, cockpit.Elements, extensionKinds);
-        ValidateGamepad(cockpit.Gamepad, cockpit.Elements);
+        ValidateGamepad(cockpit.Gamepad, cockpit.Elements, extensionKinds);
         return ControlCockpitStore.Save(request.WorkspaceId, request.StorageRoot, cockpit, request.ExpectedRevision);
     }
 
@@ -152,9 +152,10 @@ public static class ControlRpc
     }
 
     /// <summary>#1207: an element's guidance moves inputs the panel has, with an answer and limits above 0; #1208: its mission can be built.</summary>
-    private static void ValidateGuidance(IReadOnlyCollection<ControlElement> elements)
+    private static void ValidateGuidance(IReadOnlyCollection<ControlElement> elements,
+        IReadOnlyDictionary<string, BowireControlElementKind> extensionKinds)
     {
-        var inputs = elements.SelectMany(InputsOf).ToHashSet(StringComparer.Ordinal);
+        var inputs = elements.SelectMany(e => InputsOf(e, extensionKinds)).ToHashSet(StringComparer.Ordinal);
         foreach (var e in elements)
         {
             if (e.Guidance is { } g && GuidanceCheck.Problem(g, inputs) is { } problem)
@@ -222,9 +223,10 @@ public static class ControlRpc
     }
 
     /// <summary>Every mapping moves an input the panel has, from an axis or a button it can name.</summary>
-    private static void ValidateGamepad(IEnumerable<GamepadMapping> mappings, IEnumerable<ControlElement> elements)
+    private static void ValidateGamepad(IEnumerable<GamepadMapping> mappings, IEnumerable<ControlElement> elements,
+        IReadOnlyDictionary<string, BowireControlElementKind> extensionKinds)
     {
-        var inputs = new HashSet<string>(elements.SelectMany(InputsOf), StringComparer.Ordinal);
+        var inputs = new HashSet<string>(elements.SelectMany(e => InputsOf(e, extensionKinds)), StringComparer.Ordinal);
         foreach (var m in mappings)
         {
             if (!inputs.Contains(m.Input))
@@ -240,9 +242,13 @@ public static class ControlRpc
         }
     }
 
-    /// <summary>What an element offers: a stick its x and y, a display or an extension's instrument nothing, anything else itself.</summary>
-    private static IEnumerable<string> InputsOf(ControlElement e)
+    /// <summary>
+    /// What an element offers: a stick its x and y, a display nothing, an extension's instrument
+    /// itself when its kind takes input (#1246) and else nothing, anything else itself.
+    /// </summary>
+    private static IEnumerable<string> InputsOf(ControlElement e, IReadOnlyDictionary<string, BowireControlElementKind> extensionKinds)
     {
+        if (extensionKinds.TryGetValue(e.Kind, out var extension)) return extension.TakesInput ? [e.Id] : [];
         if (BowireControlElementKinds.Displays.Contains(e.Kind, StringComparer.Ordinal) || e.Kind.Contains('.', StringComparison.Ordinal)) return [];
         return e.Kind is BowireControlElementKinds.StickSpring or BowireControlElementKinds.StickHold ? [e.Id + ".x", e.Id + ".y"] : [e.Id];
     }
@@ -302,11 +308,15 @@ public static class ControlRpc
         Id = b.Id, Input = b.Input, Service = b.Service, Method = b.Method, Template = b.Template,
         ValuePath = b.ValuePath, Min = b.Min, Max = b.Max, Neutral = b.Neutral, DeadMan = b.DeadMan,
         TargetKeyPath = b.TargetKeyPath ?? "",
+        Choices = { b.Choices ?? [] },
     };
 
     internal static BowireControlBinding FromMessage(ControlBinding b) => new(
         b.Id, b.Input, b.Service, b.Method, b.Template, b.ValuePath, b.Min, b.Max, b.Neutral, b.DeadMan,
-        string.IsNullOrEmpty(b.TargetKeyPath) ? null : b.TargetKeyPath);
+        string.IsNullOrEmpty(b.TargetKeyPath) ? null : b.TargetKeyPath)
+    {
+        Choices = b.Choices.Count > 0 ? [.. b.Choices] : null,
+    };
 
     private static int Compare(string pluginId, string id, (string PluginId, string Id) key)
     {

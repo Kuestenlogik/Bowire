@@ -223,6 +223,7 @@ function bowireControlShow(bindings, elements, presetId, feeds, gamepad) {
     bowireControlStopFeeds();
     s.derived = {};
     s.sampleAt = {};
+    s.placeheld = {};
 }
 
 function bowireControlUsePreset(preset) {

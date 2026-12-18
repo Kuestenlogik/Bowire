@@ -344,6 +344,33 @@ public sealed class SseSubscriberLiveServerTests : IAsyncDisposable
         Assert.Single(events);
     }
 
+    // A catalogue names one endpoint as the server URL; discovery there finds
+    // its siblings too, with paths from the host's root. Calling a sibling
+    // goes to its own path, not to the endpoint's path with the sibling's
+    // appended (/events/simple/events/multi answered 404).
+    [Fact]
+    public async Task InvokeStreamAsync_ASiblingOfTheEndpointNamedAsServerUrl_StreamsFromItsOwnPath()
+    {
+        var protocol = new BowireSseProtocol();
+
+        var events = new List<string>();
+        await foreach (var evt in protocol.InvokeStreamAsync(
+            _baseUrl + "/events/simple",
+            service: "SSE Endpoints",
+            method: "SSE/events/multi",
+            jsonMessages: [],
+            showInternalServices: false,
+            metadata: null,
+            TestContext.Current.CancellationToken))
+        {
+            events.Add(evt);
+            break;
+        }
+
+        using var doc = JsonDocument.Parse(Assert.Single(events));
+        Assert.Equal("line1\nline2", doc.RootElement.GetProperty("Data").GetString());
+    }
+
     [Fact]
     public async Task InvokeStreamAsync_Body_Override_Replaces_Url()
     {

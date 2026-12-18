@@ -11,7 +11,7 @@ The rail is in one of three states, each showing only what it needs (#1209):
 | State | Shows | Way on |
 |---|---|---|
 | **Prepare** | The target, the choice of what is open, **Design**, and a checklist: the target, the bindings, how many feeds deliver, whether a position has arrived, whether the controller the cockpit maps is connected. No deck. | **Watch**, **Take control** |
-| **Watch** | The deck with live readings under a slim bar. The controls show where they and the controller stand, as a check before taking control, but nothing is sent. | **Take control**, **Back to preparation** |
+| **Watch** | The deck with live readings under a slim bar. The controls show where they and the controller stand, as a check before taking control, but nothing is sent; they are dimmed, while instruments, the map and a video stay clear (#1245). | **Take control**, **Back to preparation** |
 | **Operate** | The same deck, in control, under a red bar with **Release control**, what has to be centred, and the route being flown. | **Release control** |
 
 Taking control puts every stick and lever at the neutral of its bindings, latching ones too; steppers and toggles mirror the target and keep their state. A latching stick or lever that the controller moves and that stands away from its neutral when control is taken is held until it has passed through neutral once, so a throttle left half open does not jump the vehicle; the bar names it. **Esc** releases control wherever the focus is, and Space still lets go of a focused stick. Every way out of Operate (Release control, the dead man, a lost or ended operation) lands in Watch with the reason, so the vehicle stays in view. While operating, the screen is kept awake where the browser allows. A page reloaded while watching or operating opens that cockpit in Watch, never in control.
@@ -42,8 +42,8 @@ Each row says ok, problem or unknown, with the reason. The Check tab lists them,
 | Part | What it is |
 |---|---|
 | **Elements** | The named controls on the deck: `stick_spring`, `stick_hold`, `lever` (one way, or both ways from the centre; optionally springing back), `stepper`, `toggle`, `button`, and the instruments `readout`, `gauge`, `dial`, `lamp` — plus the kinds a loaded UI extension adds, named with a dot (`kuestenlogik.attitude`). Each has a layout (horizontal or vertical). **Add control** opens a gallery of every kind, each with a preview as the deck draws it. |
-| **Bindings** | What an input sends. A stick offers `<id>.x` and `<id>.y`, every other control its id. A binding names a method, a JSON template, the value path the value goes into (dotted, with `[n]` for a list entry: `AxisRotations[0].Angle[0]`), the range (min equal to max sends that one value, for a button with a fixed command), a neutral value, a dead zone, whether it inverts, and whether the dead man covers it. `TargetKeyPath` names the template field that tells targets apart (`Axis.KeyAxisIndex`). |
-| **Feeds** | What an instrument shows: a server-streaming method, its request, the value path read from each message (`PositionList[0].Altitude`, or a list entry picked by a field: `AxisRotations[AxisId=YawAbsolute].Angle[0]`), an optional filter (`IsRemoved=false`) and the range and unit. An instrument that shows several values (an attitude indicator's `roll` and `pitch`) takes each from a feed of its own, which names the `value` it fills. A feed can show what it reads (the default) or derive from it — see [Derived values](#derived-values). |
+| **Bindings** | What an input sends. A stick offers `<id>.x` and `<id>.y`, every other control its id. A binding names a method, a JSON template, the value path the value goes into (dotted, with `[n]` for a list entry: `AxisRotations[0].Angle[0]`), the range (min equal to max sends that one value, for a button with a fixed command), a neutral value, a dead zone, whether it inverts, and whether the dead man covers it. With `Choices` (#1246) the binding sends text: the value is a whole index into the list, min, max and neutral are whole indices within it, and the choice it names goes to the value path (`Daylight`, `Infrared` for a camera channel). `TargetKeyPath` names the template field that tells targets apart (`Axis.KeyAxisIndex`). |
+| **Feeds** | What an instrument shows: a server-streaming method, its request, the value path read from each message (`PositionList[0].Altitude`, or a list entry picked by a field: `AxisRotations[AxisId=YawAbsolute].Angle[0]`), an optional filter (`IsRemoved=false`) and the range and unit. A dot inside a pick belongs to its value (`[Name=WhepUri.Daylight]`), and a pick may name another value of the same element in braces: `[Name=WhepUri.{channel}]` reads the entry of the element's current `channel`; see [A camera's video](#a-cameras-video). An instrument that shows several values (an attitude indicator's `roll` and `pitch`) takes each from a feed of its own, which names the `value` it fills. A feed can show what it reads (the default) or derive from it — see [Derived values](#derived-values). |
 | **Controller mappings** | Which axis or button of a game controller moves which input, numbered as the browser's Gamepad API numbers them. |
 
 Several cockpits can be saved per workspace, by name, and one of them — or a plugin preset — is the default the rail opens with. What the user picks while the default still loads stays open; when the panel changes, the feeds of the one before stop and every derivation starts over. They live under the workspace: `control/cockpits/cockpit-<name>.json` and `control/default.json`. A save carries the revision it read and is refused with `REVISION_CONFLICT` when another save came first.
@@ -160,7 +160,7 @@ Exit codes: 0 done, 1 a call failed or was invalid, 2 the answer is no (take ref
 
 ### From an agent
 
-MCP tools `bowire.control.check`, `.open`, `.take`, `.set`, `.fly`, `.pause`, `.resume`, `.abort`, `.release`, `.state` and `.close` are the same calls as the commands above, one rpc each, on the host at `Bowire:Control:Host` or on control services the MCP server starts with its plugins; a session opened by one call is there for the next. A target URL is held to the MCP allowlist. The workbench assistant has the same tools as `bowire_control_*`, offered only while AI invokes are switched on in its drawer; there they run in the host as the person chatting. Each answers the rpc's JSON, or `{"error": "…"}` with the rpc's reason.
+MCP tools `bowire.control.check`, `.open`, `.take`, `.set`, `.fly`, `.pause`, `.resume`, `.abort`, `.release`, `.state` and `.close` are the same calls as the commands above, one rpc each, on the host at `Bowire:Control:Host` or on control services the MCP server starts with its plugins; a session opened by one call is there for the next. A target URL is held to the MCP allowlist. The workbench assistant has the same tools as `bowire_control_*`, offered only while AI invokes are switched on in its drawer; there they run in the host as the person chatting. With a cockpit on screen, the rail adds a section to the assistant's workbench context (#1240): the cockpit or preset and its target, whether the tab is in control, the other operators, the latest readings and the routes, and which url and cockpit or preset the tools take. Each answers the rpc's JSON, or `{"error": "…"}` with the rpc's reason.
 
 ### A game controller
 
@@ -203,7 +203,7 @@ BowireExtensions.registerControlElement({
 
 `ctx` holds the `element`, its `values` by name (`undefined` until one arrives), the `feeds` behind them (for their unit and range), `error` and `ended` when the stream failed or ended, and `preview` when the gallery draws a card, where an element may show a sketch instead of loading what it needs. `update` runs on every message; without it the panel draws the element again.
 
-The host takes a cockpit element of such a kind only while an extension declares it: a save with an unknown kind is refused. A stored cockpit whose extension is gone still loads; its element shows that the extension is missing and keeps its feeds. Extension elements take no input, so no binding or controller mapping goes to them.
+The host takes a cockpit element of such a kind only while an extension declares it: a save with an unknown kind is refused. A stored cockpit whose extension is gone still loads; its element shows that the extension is missing and keeps its feeds. An extension element takes no input unless its kind says so (`TakesInput`, `takesInput` in the bundle's registration, #1246): then its id is an input, like a control's, that bindings and controller mappings may name, and the bundle sends values through the context's `input`, only while the panel is in control.
 
 ### Flight instruments
 
@@ -218,6 +218,26 @@ The host takes a cockpit element of such a kind only while an extension declares
 | `kuestenlogik.vertical-speed` — vertical speed indicator | `climb` (m/s) | `m/s` or `ft/min`; the feed's max ends the scale |
 
 Values arrive in SI units; the feed's unit picks what the instrument shows. An instrument without a value, or whose stream ended or failed, shows its off flag rather than a needle at rest. Positions alone feed the altimeter, the vertical speed indicator (a `rate`), the heading indicator (a `course`) and the speed indicator (a `ground_speed`).
+
+### A camera's video
+
+`Kuestenlogik.Bowire.Control.Video` adds `kuestenlogik.video` (#1245): the stream of a camera, played in the panel. The target or a media server beside it offers the stream to browsers; the element's feeds bring its addresses:
+
+| Value | What the feed reads | Played |
+|---|---|---|
+| `whep` | a WebRTC WHEP endpoint (`http(s)://…/whep`) | first, with the browser's own WebRTC: a receive-only session whose offer is posted as SDP; the session ends at the server when the element stops |
+| `hls` | an HLS playlist (`http(s)://…/index.m3u8`) | when WHEP is missing or fails, where the browser plays HLS itself |
+| `channel` | the active channel's name | shown on the frame |
+
+An RTSP address is no browser address and is not played. No vendor library is loaded.
+
+A target that reports its addresses per channel and its active channel apart, as a property list (`Name`, `StrValue`) and a status, is read with a placeholder: the `whep` feed's value path `Settings.AdditionalInfo[Name=WhepUri.{channel}].StrValue` takes the element's current `channel`. Until the channel is known, the placeholder matches any text, so the first channel's address plays. When the channel changes, the panel reads the feed's last message again, so the new channel's address plays without waiting for the target to report its settings once more. A value is text, never a pattern. The check, a session the server holds and `bowire control state` read placeholders the same way; the check and the CLI, which read each feed on its own, take the first entry that fits.
+
+- The panel drawing again keeps the stream; a changed address starts it again; an element that leaves the page ends it.
+- Without an address the element says so. A stream that is refused, fails or is lost says why, with **Try again**.
+- A browser keeps a moved video paused; the element resumes it when it is back on the page.
+
+The video takes input (#1246): a binding on its id with `Choices` switches the camera's channel, one button per choice on the frame. The active channel's button is pressed; the buttons work only while the panel is in control, and a button sends the index of its choice, so the binding sends that channel's name (`ConfigVideoChannel` with `VideoChannelName`). The new channel's address plays once the target reports the channel. Without such a binding the element shows the channel's name only.
 
 ### The vehicle on a map
 

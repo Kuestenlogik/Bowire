@@ -18,6 +18,8 @@ The workbench carries an assistant in the right-hand drawer. <kbd>Ctrl</kbd>/<kb
 
 Ask it what a method does, what a request body should look like, or why the last call failed.
 
+With a cockpit open in the control rail, the assistant also knows which cockpit and target it is, whether you are in control, where the vehicle is and how a route goes, so "fly 500 m north" needs no URL or cockpit from you. Its control session is its own: while your tab is in control it asks you to release first.
+
 Without a model the drawer is not empty: rule-based hints still point out an empty gRPC response, fields the schema does not declare, or a call you keep repeating.
 
 ## Pick a model

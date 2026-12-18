@@ -53,4 +53,39 @@ public sealed class FeedPathTests
     [InlineData("no-equals-sign", true)]
     public void Matches_AsThePanelFilters(string match, bool expected)
         => Assert.Equal(expected, FeedPath.Matches(s_message, match));
+    // #1245: a camera's address for the channel the target reports as active.
+    private static readonly JsonNode s_settings = JsonNode.Parse("""
+        {"Info":[{"Name":"WhepUri.Daylight","StrValue":"day"},{"Name":"HlsUri.Infrared","StrValue":"hls-ir"},{"Name":"WhepUri.Infrared","StrValue":"ir"}]}
+        """)!;
+
+    [Fact]
+    public void Read_ADotInsideAPick_BelongsToTheValue()
+    {
+        Assert.True(FeedPath.TryRead(s_settings, "Info[Name=WhepUri.Infrared].StrValue", out var value));
+        Assert.Equal("ir", value!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("Infrared", "ir")]
+    [InlineData(null, "day")]
+    public void Read_APlaceholder_TakesTheElementsValue_OrMatchesAnyTextWhileUnknown(string? channel, string expected)
+    {
+        var values = channel is null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["channel"] = channel };
+        Assert.True(FeedPath.TryRead(s_settings, "Info[Name=WhepUri.{channel}].StrValue", values, out var value));
+        Assert.Equal(expected, value!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("Night")]
+    [InlineData("In.*")]
+    public void Read_APlaceholderValue_IsText_NotAPattern(string channel)
+        => Assert.False(FeedPath.TryRead(s_settings, "Info[Name=WhepUri.{channel}].StrValue",
+            new Dictionary<string, string> { ["channel"] = channel }, out _));
+
+    [Fact]
+    public void Placeholders_NameTheValuesAPathRefersTo()
+    {
+        Assert.Equal(["channel"], FeedPath.Placeholders("Info[Name=WhepUri.{channel}].StrValue"));
+        Assert.Empty(FeedPath.Placeholders("PositionList[0].Altitude"));
+    }
 }
