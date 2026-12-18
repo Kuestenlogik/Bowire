@@ -29,6 +29,10 @@ internal sealed class OperateSession : IAsyncDisposable
     private readonly TimeProvider _time;
     private readonly Action<OperateServerMessage> _emit;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    // #1211: the host's claims; null where a session stands alone.
+    private readonly OperateSessions? _claims;
+    // #1211: take, refusal and the end of control, for the host's audit log.
+    private readonly Action<string, string?>? _audit;
     private ITimer? _watchdog;
     private Task _deadMan = Task.CompletedTask;
     private readonly Dictionary<string, double> _pending = new(StringComparer.Ordinal);
@@ -43,7 +47,14 @@ internal sealed class OperateSession : IAsyncDisposable
     // #1207/#1208: every route flown in the session, the current one last; each is disposed with the session.
     private readonly List<IRouteRun> _runs = [];
     private bool _disposed;
+    // #1217: set first thing in DisposeAsync; a take that comes back after it takes nothing.
+    private volatile bool _closing;
+    // #1217: the take being checked; a second take joins it.
+    private Task? _taking;
+    private readonly object _takeLock = new();
     private long _sequence;
+    // #1224: false for a server-held session, whose holds and idle close stand in for the heartbeat.
+    private readonly bool _watchHeartbeat;
 
     public OperateSession(
         IReadOnlyList<BowireControlBinding> bindings,
@@ -51,9 +62,17 @@ internal sealed class OperateSession : IAsyncDisposable
         Func<string, string, CancellationToken, Task<IBowireChannel>> openChannel,
         ControlOptions options,
         TimeProvider time,
-        Action<OperateServerMessage> emit)
+        Action<OperateServerMessage> emit,
+        OperateSessions? claims = null,
+        OperateOwner? owner = null,
+        Action<string, string?>? audit = null,
+        bool watchHeartbeat = true)
     {
+        _watchHeartbeat = watchHeartbeat;
         _bindings = bindings;
+        _claims = claims;
+        Owner = owner ?? OperateOwner.Local;
+        _audit = audit;
         ServerUrl = serverUrl;
         _openChannel = openChannel;
         _options = options;
@@ -63,7 +82,19 @@ internal sealed class OperateSession : IAsyncDisposable
 
     public string ServerUrl { get; }
 
+    /// <summary>#1211: whose session it is.</summary>
+    public OperateOwner Owner { get; }
+
+    /// <summary>#1211: this session, as Watch's operators name it.</summary>
+    public string Id { get; } = Guid.NewGuid().ToString("N");
+
     public IReadOnlyList<BowireControlBinding> Bindings => _bindings;
+
+    /// <summary>#1224: whether the session is in control now.</summary>
+    public bool InControl => _inControl;
+
+    /// <summary>#1224: a route is being flown (or a mission followed), which keeps a server-held session open.</summary>
+    public bool Flying => Flight is { Holding: true };
 
     /// <summary>Checks every binding, then opens one channel per method.</summary>
     /// <exception cref="BowireInvocationException">InvalidInput naming the first binding that cannot work.</exception>
@@ -90,20 +121,35 @@ internal sealed class OperateSession : IAsyncDisposable
     public IReadOnlyList<string> Targets()
     {
         Validate();
-        return [.. _bindings
-            .Select(b => string.Join('\u001f', ServerUrl, b.Service, b.Method,
-                b.TargetKeyPath is { } key ? ControlTemplate.Read(b.Template, key) : ""))
-            .Distinct(StringComparer.Ordinal)];
+        return [.. _bindings.Select(b => TargetOf(ServerUrl, b)).Distinct(StringComparer.Ordinal)];
     }
+
+    /// <summary>What <paramref name="binding"/> drives on <paramref name="serverUrl"/>, as claims name it; the binding is valid.</summary>
+    internal static string TargetOf(string serverUrl, BowireControlBinding binding)
+        => string.Join('\u001f', serverUrl, binding.Service, binding.Method,
+            binding.TargetKeyPath is { } key ? ControlTemplate.Read(binding.Template, key) : "");
 
     /// <summary>
     /// #1215: take control once <paramref name="check"/> says the target is not
     /// unreachable (unknown is taken), answered by <c>taken</c> or
     /// <c>take_refused</c>. A refusal sends nothing and leaves the session open.
+    /// #1217: a take while another is checked joins it, so two takes get one
+    /// answer; a take whose check comes back while the session closes takes nothing.
+    /// #1211: <paramref name="takeOver"/> from an administrator neutralises the
+    /// sessions holding the target (cause taken_over) and takes it.
     /// </summary>
-    public async Task TakeAsync(Func<CancellationToken, Task<BowireReachability>> check)
+    public Task TakeAsync(Func<Task<BowireReachability>> check, bool takeOver = false)
     {
         ArgumentNullException.ThrowIfNull(check);
+        lock (_takeLock)
+        {
+            if (_taking is { IsCompleted: false } pending) return pending;
+            return _taking = TakeOnceAsync(check, takeOver);
+        }
+    }
+
+    private async Task TakeOnceAsync(Func<Task<BowireReachability>> check, bool takeOver)
+    {
         if (_stopped)
         {
             RefuseTake(Stopping);
@@ -112,27 +158,59 @@ internal sealed class OperateSession : IAsyncDisposable
         BowireReachability reachability;
         try
         {
-            reachability = await check(CancellationToken.None).ConfigureAwait(false);
+            reachability = await check().ConfigureAwait(false);
         }
         catch (BowireInvocationException ex)
         {
             RefuseTake(ex.Message);
             return;
         }
-        if (_disposed) return;
+        if (_closing) return;
         if (_stopped) RefuseTake(Stopping);
         else if (reachability.Target == BowireReachabilityState.Unreachable) RefuseTake(reachability.Reason);
+        // #1211: control claims the targets; another session's claim refuses the take.
+        else if (_claims?.TryClaim(this) is { } busy && !await TakeOverAsync(busy, takeOver).ConfigureAwait(false)) return;
         else
         {
             TakeControl();
+            _audit?.Invoke("control.take", null);
             _emit(new OperateServerMessage { Taken = new OperateTaken() });
         }
     }
 
+    /// <summary>
+    /// #1211: the target is held. An administrator's take over neutralises the
+    /// holders and claims again; otherwise, or when the claim still fails, the
+    /// take is refused as held. True when the target is now claimed.
+    /// </summary>
+    private async Task<bool> TakeOverAsync(string busy, bool takeOver)
+    {
+        if (!takeOver || !Owner.IsAdministrator || _claims is null)
+        {
+            RefuseTake(takeOver ? "Only an administrator can take over a target another session operates." : busy, held: true);
+            return false;
+        }
+        foreach (var holder in _claims.Holding(this))
+        {
+            _audit?.Invoke("control.taken_over", $"from {holder.Owner.Name}");
+            await holder.NeutraliseAsync("taken_over", Owner.Name).ConfigureAwait(false);
+        }
+        if (_closing) return false;
+        if (_claims.TryClaim(this) is { } still)
+        {
+            RefuseTake(still, held: true);
+            return false;
+        }
+        return true;
+    }
+
     private const string Stopping = "Bowire is stopping; control is not taken now.";
 
-    private void RefuseTake(string reason)
-        => _emit(new OperateServerMessage { TakeRefused = new OperateTakeRefused { Reason = reason } });
+    private void RefuseTake(string reason, bool held = false)
+    {
+        _audit?.Invoke("control.take_refused", reason);
+        _emit(new OperateServerMessage { TakeRefused = new OperateTakeRefused { Reason = reason, Held = held } });
+    }
 
     /// <summary>
     /// #1215: each reachability change, as the panel's warning. A stream that ends
@@ -164,6 +242,8 @@ internal sealed class OperateSession : IAsyncDisposable
             return;
         }
         _inControl = true;
+        // #1224: a server-held session has no heartbeat to watch.
+        if (!_watchHeartbeat) return;
         if (_watchdog is null)
             _watchdog = _time.CreateTimer(_ => _deadMan = NeutraliseAsync("dead_man"), null, DeadMan, Timeout.InfiniteTimeSpan);
         else
@@ -362,7 +442,7 @@ internal sealed class OperateSession : IAsyncDisposable
     /// <c>shutdown</c> for good. A neutral the target did not take stays owed and
     /// is sent again by the next cause, in control or not.
     /// </summary>
-    public async Task NeutraliseAsync(string cause)
+    public async Task NeutraliseAsync(string cause, string? by = null)
     {
         if (cause == "shutdown") _stopped = true;
         // #1207: a release leaves a flown route's bindings to it; every other cause ends the route.
@@ -393,10 +473,12 @@ internal sealed class OperateSession : IAsyncDisposable
             }
             if (cause != "release")
             {
+                if (_inControl) _audit?.Invoke("control.release", cause);
                 _inControl = false;
                 _watchdog?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                _claims?.Release(this);
             }
-            _emit(new OperateServerMessage { Neutralised = new OperateNeutralised { Cause = cause } });
+            _emit(new OperateServerMessage { Neutralised = new OperateNeutralised { Cause = cause, By = by ?? "" } });
         }
         finally
         {
@@ -409,7 +491,8 @@ internal sealed class OperateSession : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_disposed) return;
+        if (_disposed || _closing) return;
+        _closing = true;
         IRouteRun[] runs;
         lock (_runs) runs = [.. _runs];
         foreach (var run in runs) await run.DisposeAsync().ConfigureAwait(false);
@@ -419,6 +502,7 @@ internal sealed class OperateSession : IAsyncDisposable
         lock (_queue) tail = _tail;
         await tail.ConfigureAwait(false);
         await NeutraliseAsync("close").ConfigureAwait(false);
+        _claims?.Release(this);
         _disposed = true;
         foreach (var channel in _channels.Values)
         {
@@ -450,24 +534,49 @@ internal sealed class OperateSession : IAsyncDisposable
     {
         if (string.IsNullOrWhiteSpace(binding.Id)) throw Invalid(binding, "a binding needs an id");
         if (!_byId.TryAdd(binding.Id, binding)) throw Invalid(binding, "the id is used twice");
+        if (Problem(binding) is { } why) throw Invalid(binding, why);
+    }
+
+    /// <summary>
+    /// #1223: why <paramref name="binding"/> cannot work on its own (its id
+    /// aside), or null. The open refuses on it; the check lists it.
+    /// </summary>
+    internal static string? Problem(BowireControlBinding binding)
+    {
         if (string.IsNullOrWhiteSpace(binding.Service) || string.IsNullOrWhiteSpace(binding.Method))
-            throw Invalid(binding, "service and method are required");
+            return "service and method are required";
         // #1201: min equal to max is a binding that sends one fixed value, as
         // a button that sends a fixed command does; only min above max is wrong.
         if (!double.IsFinite(binding.Min) || !double.IsFinite(binding.Max) || binding.Min > binding.Max)
-            throw Invalid(binding, $"min ({binding.Min}) must not be above max ({binding.Max})");
+            return $"min ({binding.Min}) must not be above max ({binding.Max})";
         if (binding.Neutral < binding.Min || binding.Neutral > binding.Max)
-            throw Invalid(binding, $"neutral ({binding.Neutral}) must be within {binding.Min}..{binding.Max}");
+            return $"neutral ({binding.Neutral}) must be within {binding.Min}..{binding.Max}";
+        // #1246: with choices, min, max and neutral are whole indices into them.
+        if (binding.Choices is { Count: > 0 } choices
+            && new[] { binding.Min, binding.Max, binding.Neutral }.Any(v => v != Math.Floor(v) || v < 0 || v > choices.Count - 1))
+            return $"min ({binding.Min}), max ({binding.Max}) and neutral ({binding.Neutral}) must be whole indices within its {choices.Count} choices, 0..{choices.Count - 1}";
         try
         {
-            ControlTemplate.Fill(binding.Template, binding.ValuePath, binding.Neutral);
+            Request(binding, binding.Neutral);
             if (binding.TargetKeyPath is { } key) ControlTemplate.Read(binding.Template, key);
         }
         catch (BowireInvocationException ex)
         {
-            throw Invalid(binding, ex.Message);
+            return ex.Message;
         }
+        return null;
     }
+
+    /// <summary>
+    /// The request a value of <paramref name="binding"/> sends: the number at its value path,
+    /// or #1246 the choice it indexes, rounded to the nearest whole index.
+    /// </summary>
+    /// <exception cref="BowireInvocationException">InvalidInput when the template is not a JSON object or the path is not in it.</exception>
+    internal static string Request(BowireControlBinding binding, double value)
+        => binding.Choices is { Count: > 0 } choices
+            ? ControlTemplate.Put(binding.Template, binding.ValuePath,
+                System.Text.Json.Nodes.JsonValue.Create(choices[(int)Math.Clamp(Math.Round(value, MidpointRounding.AwayFromZero), 0, choices.Count - 1)]))
+            : ControlTemplate.Fill(binding.Template, binding.ValuePath, value);
 
     private static BowireInvocationException Invalid(BowireControlBinding binding, string why)
         => new(BowireInvocationFailure.InvalidInput, $"Binding '{binding.Id}': {why}.",
@@ -481,7 +590,7 @@ internal sealed class OperateSession : IAsyncDisposable
         bool accepted;
         try
         {
-            accepted = await channel.SendAsync(ControlTemplate.Fill(binding.Template, binding.ValuePath, value)).ConfigureAwait(false);
+            accepted = await channel.SendAsync(Request(binding, value)).ConfigureAwait(false);
         }
         catch (BowireInvocationException ex)
         {

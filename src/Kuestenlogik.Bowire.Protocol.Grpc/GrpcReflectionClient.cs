@@ -40,6 +40,21 @@ internal sealed class GrpcReflectionClient : IGrpcDescriptorSource
     ];
 
     /// <summary>
+    /// Whether <paramref name="fullName"/> is a service of the server's plumbing
+    /// rather than its API: reflection, health, channelz, and Bowire's own
+    /// services (<c>bowire.invoke.v1</c>, <c>bowire.control.v1</c>: a package
+    /// <c>bowire.&lt;name&gt;.v&lt;n&gt;</c>). A host that
+    /// embeds Bowire lists those in its reflection, but maps them under Bowire's
+    /// path (<c>/bowire</c>), so a call at the path reflection names answers
+    /// Unimplemented.
+    /// </summary>
+    internal static bool IsInternalService(string fullName)
+        => InternalServices.Contains(fullName) || s_bowirePackage.IsMatch(fullName);
+
+    private static readonly System.Text.RegularExpressions.Regex s_bowirePackage =
+        new(@"^bowire\.[a-z0-9]+\.v[0-9]+\.[^.]+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
     /// Extension registry that knows about the <c>google.api.http</c> custom
     /// option. Without this, Google.Protobuf C# stores extension bytes as
     /// unknown fields and <c>GetExtension(...)</c> returns null. Cached as a
@@ -131,7 +146,7 @@ internal sealed class GrpcReflectionClient : IGrpcDescriptorSource
 
                 foreach (var svc in response.ListServicesResponse.Service)
                 {
-                    if (!_showInternalServices && InternalServices.Contains(svc.Name))
+                    if (!_showInternalServices && IsInternalService(svc.Name))
                         continue;
 
                     var serviceInfo = await GetServiceInfoAsync(svc.Name, ct);

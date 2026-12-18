@@ -15,12 +15,16 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Kuestenlogik.Bowire\Kuestenlogik.Bowire.csproj" />
+    <!-- #1225: `bowire control`, an IBowireCliCommand the CLI finds by its assembly scan. -->
+    <ProjectReference Include="..\Kuestenlogik.Bowire.Cli\Kuestenlogik.Bowire.Cli.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Grpc.AspNetCore" />
     <PackageReference Include="Google.Api.CommonProtos" />
     <PackageReference Include="Grpc.StatusProto" />
     <PackageReference Include="Microsoft.AspNetCore.Grpc.JsonTranscoding" />
+    <!-- #1226: the control tools for MCP servers (and, through Microsoft.Extensions.AI, the assistant). -->
+    <PackageReference Include="ModelContextProtocol" />
   </ItemGroup>
   <ItemGroup>
     <Protobuf Include="Protos\bowire\control\v1\control.proto" GrpcServices="Server" ProtoRoot="Protos" />
@@ -48,8 +52,12 @@
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-feeds.js" />
     <EmbeddedResource Include="wwwroot\js\control-schema.js"
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-schema.js" />
+    <EmbeddedResource Include="wwwroot\js\control-check.js"
+                      LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-check.js" />
     <EmbeddedResource Include="wwwroot\js\control-gamepad.js"
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-gamepad.js" />
+    <EmbeddedResource Include="wwwroot\js\control-assistant.js"
+                      LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-assistant.js" />
     <EmbeddedResource Include="wwwroot\js\control-rail.js"
                       LogicalName="Kuestenlogik.Bowire.Control.wwwroot.js.control-rail.js" />
   </ItemGroup>

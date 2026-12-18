@@ -232,7 +232,17 @@ public sealed record BowireControlBinding(
     double Max,
     double Neutral,
     bool DeadMan,
-    string? TargetKeyPath);
+    string? TargetKeyPath)
+{
+    /// <summary>
+    /// #1246: texts to send instead of the number, for a target that selects a
+    /// channel, a mode or a profile by name. The input's value is then an index
+    /// into the list, and the chosen text is written at <see cref="ValuePath"/>;
+    /// <see cref="Min"/>, <see cref="Max"/> and <see cref="Neutral"/> are whole
+    /// indices within it. None or empty: the number is sent.
+    /// </summary>
+    public IReadOnlyList<string>? Choices { get; init; }
+}
 
 /// <summary>
 /// #1188 — what an instrument shows: one value out of the messages a
@@ -323,7 +333,15 @@ public static class BowireControlFeedDerivations
 /// <param name="Values">
 /// The values it shows, each filled by a feed: <c>roll</c> and <c>pitch</c>. One value for an instrument that shows one.
 /// </param>
-public sealed record BowireControlElementKind(string Kind, string DisplayName, IReadOnlyList<string> Values);
+public sealed record BowireControlElementKind(string Kind, string DisplayName, IReadOnlyList<string> Values)
+{
+    /// <summary>
+    /// #1246: the element takes input as well, as a stepper does: the panel
+    /// offers it to bindings, and its bundle sends through the panel's input,
+    /// so rights, audit, rate limit and claims are those of every other control.
+    /// </summary>
+    public bool TakesInput { get; init; }
+}
 
 /// <summary>
 /// #1189 — one axis or button of a game controller, as the browser's Gamepad API

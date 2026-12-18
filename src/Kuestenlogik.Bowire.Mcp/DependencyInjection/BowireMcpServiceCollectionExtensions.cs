@@ -82,7 +82,11 @@ public static class BowireMcpServiceCollectionExtensions
             var loggerFactory = sp.GetService<ILoggerFactory>();
             var logger = loggerFactory?.CreateLogger("Kuestenlogik.Bowire.Mcp");
             var registry = BowireProtocolRegistry.Discover(logger);
-            foreach (var protocol in registry.Protocols) protocol.Initialize(sp);
+            // A plugin that asks the services for the registry while it is
+            // initialized (AsyncApi routes to the wire plugins through it)
+            // gets this one: asking the container would re-enter this factory.
+            var services = new RegistryServices(sp, registry);
+            foreach (var protocol in registry.Protocols) protocol.Initialize(services);
             return registry;
         });
 

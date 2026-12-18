@@ -1081,6 +1081,8 @@
             services: svcSummary,
             selected: selected,
             recent: recent,
+            // #1240 — what the modules on screen say about themselves (the control rail, …).
+            sections: typeof bowireAssistantContextSections === 'function' ? bowireAssistantContextSections() : [],
             ai: aiStatus ? { model: aiStatus.model, provider: aiStatus.providerId, endpoint: aiStatus.endpoint } : null,
         };
     }
@@ -1145,7 +1147,8 @@
         var hasAnything = (ctx.urls && ctx.urls.length)
             || (ctx.services && ctx.services.length)
             || ctx.selected
-            || (ctx.recent && ctx.recent.length);
+            || (ctx.recent && ctx.recent.length)
+            || (ctx.sections && ctx.sections.length);
         if (!hasAnything) return null;
 
         var lines = [
@@ -1197,6 +1200,13 @@
             }
             lines.push('');
         }
+
+        (ctx.sections || []).forEach(function (section) {
+            lines.push('## ' + section.title);
+            lines.push('');
+            section.lines.forEach(function (line) { lines.push(line); });
+            lines.push('');
+        });
 
         if (ctx.ai) {
             lines.push('AI provider: ' + (ctx.ai.provider || 'unknown') + ', model: ' + (ctx.ai.model || 'unknown') + ', endpoint: ' + (ctx.ai.endpoint || 'unknown'));
@@ -1586,7 +1596,15 @@
         // re-runs the *current* rerenderChat closure. Reassigned on
         // every renderAiPanel() so a re-mounted drawer doesn't keep
         // calling a stale closure that targets a detached chatHost.
-        rerenderChatExternal = rerenderChat;
+        // #1238 — once the workbench has rendered, morphdom keeps the drawer's
+        // live nodes and this chatHost is never put on the page: redrawing it
+        // changed nothing, and a sent message showed only when the drawer was
+        // opened again. A chatHost off the page asks for a full render, which
+        // builds the panel from chatHistory and hands this hook the new closure.
+        rerenderChatExternal = function () {
+            if (chatHost.isConnected || typeof render !== 'function') rerenderChat();
+            else render();
+        };
         rerenderChat();
 
         var footer = el('div', { className: 'bowire-ai-footer' });

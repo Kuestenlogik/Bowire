@@ -4764,3 +4764,30 @@ var railName = opts.railLabel || t('prereq.thisRail');
         return icons[name] || '';
     }
 
+    /**
+     * #1240 — what a module tells the assistant about itself. A provider returns
+     * {title, lines} for one section of the assistant's workbench context, or null
+     * when it has nothing to say. The Ai package and the modules meet here, so
+     * neither depends on the other. Declared without an initialiser: a module
+     * stitched in before this fragment may already have registered.
+     */
+    var bowireAssistantContextProviders;
+
+    function bowireRegisterAssistantContext(provider) {
+        if (typeof provider !== 'function') return;
+        (bowireAssistantContextProviders || (bowireAssistantContextProviders = [])).push(provider);
+    }
+
+    /** The sections every provider has now; a provider that throws says nothing. */
+    function bowireAssistantContextSections() {
+        var sections = [];
+        (bowireAssistantContextProviders || []).forEach(function (provider) {
+            try {
+                var section = provider();
+                if (section && section.title && section.lines && section.lines.length) {
+                    sections.push({ title: String(section.title), lines: section.lines.map(String) });
+                }
+            } catch (e) { /* a failing provider leaves its section out */ }
+        });
+        return sections;
+    }

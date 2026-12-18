@@ -198,10 +198,7 @@ function bowireControlPadPress(group, pad, first) {
         }
         if (!down || was) return;
         if (e.kind === 'stepper') bowireControlStep(e, m.step || (raw < 0 ? -1 : 1));
-        else if (e.kind === 'toggle') {
-            s.values[e.id] = !s.values[e.id];
-            bowireControlInput(e.id, s.values[e.id]);
-        }
+        else if (e.kind === 'toggle') bowireControlFlip(e);
         redraw = true;
     });
     return redraw;

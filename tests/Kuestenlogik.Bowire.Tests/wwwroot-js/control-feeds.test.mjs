@@ -31,6 +31,7 @@ const load = compileFragment(
         addFeed: bowireControlAddFeed,
         save: bowireControlSave,
         renderFeeds: bowireControlRenderFeeds,
+        renderBindings: bowireControlRenderBindings,
         renderDeck: bowireControlRenderDeck,
         elementKey: bowireControlElementKey,
         leave: function () { return window.__bowireRailLeave.control(); },
@@ -139,6 +140,7 @@ test('showing the rail opens one watch for every feed: a browser has few connect
     assert.equal(watches[0].request.serverUrl, 'onboardapi://twin');
     assert.equal(watches[0].request.protocol, 'onboardapi');
     assert.deepEqual(watches[0].request.feeds.map(f => f.id), ['alt-feed', 'lamp-feed']);
+    assert.equal(watches[0].request.operators, true, 'the watch reports who is in control (#1211)');
     api.renderMain();
     assert.equal(watches.length, 1, 'a re-render keeps the watch');
     assert.equal(s.feeds.length, 2);
@@ -192,6 +194,22 @@ test('what is read from a message changes without a new watch', () => {
     s.feeds[0].unit = 'ft';
     api.renderMain();
     assert.equal(watches.length, 1);
+});
+
+// #1217: a binding's service edited in the designer asks the watch for other
+// services; the instruments keep what they read until a new message comes.
+test('a new bound service opens the watch again but keeps the readings', async () => {
+    const { api, watches } = rig();
+    const s = cockpit(api);
+    api.renderMain();
+    watches[0].push(message(['alt-feed'], { PositionList: [{ Altitude: 30 }] }));
+    await tick();
+    s.bindings.push({ id: 'z', input: 'zoom', service: 'Camera', method: 'ConfigZoomLevel', template: '{"Level":0}', valuePath: 'Level',
+        min: 0, max: 7, neutral: 0, deadMan: false });
+    api.renderMain();
+    assert.equal(watches.length, 2);
+    assert.ok(watches[1].request.services.includes('Camera'));
+    assert.equal(s.readings.alt.value, 30);
 });
 
 test('leaving the rail ends the watch and releases control', () => {
@@ -470,6 +488,27 @@ test('a feed that derives a course reads the latitude and the longitude', async 
     assert.ok(Math.abs(s.readings.alt.value - 90) < 1e-6);
 });
 
+// #1227 — preparing, a feed's first value redraws the checklist once. A
+// derived value can stay unknown for a long time (a hovering vehicle has no
+// course): every message of such a feed was taken for its first, and redrew the
+// whole workbench, which froze the page while designing a large cockpit.
+test('preparing, a feed whose value stays unknown does not redraw on every message, and its first value redraws once (#1227)', async () => {
+    const { api, watches, calls } = rig();
+    cockpit(api, [Object.assign({}, altitude, { element: 'alt', derive: 'course',
+        valuePath: 'P.Lat', longitudePath: 'P.Lon' })]);
+    api.renderMain();
+    const at = (ms) => new Date(Date.UTC(2026, 11, 11, 12, 0, 0) + ms).toISOString();
+    const pos = (ms, lat, lon) => ({ message: { feedIds: ['alt-feed'], receivedAt: at(ms), data: JSON.stringify({ P: { Lat: lat, Lon: lon } }) } });
+    const before = calls.renders;
+    for (let i = 0; i < 5; i++) watches[0].push(pos(i * 1000, 0, 0));
+    await tick(); await tick(); await tick();
+    assert.equal(calls.renders, before, 'standing still, the course stays unknown and nothing redraws');
+    watches[0].push(pos(5000, 0, 0.001));
+    watches[0].push(pos(6000, 0, 0.002));
+    await tick(); await tick(); await tick();
+    assert.equal(calls.renders, before + 1, 'the first known course redraws the checklist once');
+});
+
 test('one button adds a control, from a gallery of every kind with a preview', () => {
     const kind = attitudeKind();
     const { api } = rig([kind]);
@@ -515,4 +554,104 @@ test('an instrument learns when its stream ended, so it can show its off flag', 
     watches[0].push({ ended: { feedIds: ['roll-feed', 'pitch-feed'] } });
     await tick(); await tick();
     assert.equal(kind.updated[kind.updated.length - 1].ctx.ended, true);
+});
+
+// #1245 — a value path that names another value of its element: a camera's
+// address for the channel the target reports as active.
+
+test('a dot inside a pick belongs to the value it picks', () => {
+    const { api } = rig();
+    const msg = { Info: [{ Name: 'WhepUri.Daylight', StrValue: 'http://cam/day/whep' }, { Name: 'WhepUri.Infrared', StrValue: 'http://cam/ir/whep' }] };
+    assert.equal(api.readPath(msg, 'Info[Name=WhepUri.Infrared].StrValue'), 'http://cam/ir/whep');
+});
+
+test('a placeholder in a pick takes the element\'s value, and matches any text while that is unknown', () => {
+    const { api } = rig();
+    const msg = { Info: [{ Name: 'WhepUri.Daylight', StrValue: 'day' }, { Name: 'HlsUri.Infrared', StrValue: 'hls-ir' }, { Name: 'WhepUri.Infrared', StrValue: 'ir' }] };
+    assert.equal(api.readPath(msg, 'Info[Name=WhepUri.{channel}].StrValue', { channel: 'Infrared' }), 'ir');
+    assert.equal(api.readPath(msg, 'Info[Name=WhepUri.{channel}].StrValue', {}), 'day', 'unknown: the first entry that fits the rest');
+    assert.equal(api.readPath(msg, 'Info[Name=WhepUri.{channel}].StrValue', { channel: 'Night' }), undefined);
+    assert.equal(api.readPath(msg, 'Info[Name=WhepUri.{channel}].StrValue', { channel: 'In.*' }), undefined, 'a value is text, not a pattern');
+});
+
+const camera = (id, value, method, path) => ({ id, element: 'cam', service: 'VideoManager', method, request: '{}',
+    valuePath: path, value, min: 0, max: 0 });
+
+test('a feed whose path names a value reads its last message again when that value changes', async () => {
+    const kind = { kind: 'test.video', label: 'Video', values: ['whep', 'channel'], updated: [],
+        render(ctx) { return { tag: 'video', ctx }; }, update(node, ctx) { kind.updated.push(ctx); } };
+    const { api, watches, nodes } = rig([kind]);
+    const s = api.state();
+    s.loaded = true;
+    s.serverUrl = 'onboardapi://twin';
+    s.elements = [{ id: 'cam', kind: 'test.video', label: 'Camera' }];
+    s.feeds = [camera('addr', 'whep', 'ReportVideoSettings', 'Settings.AdditionalInfo[Name=WhepUri.{channel}].StrValue'),
+        camera('chan', 'channel', 'ReportVideoStatus', 'Status.VideoChannel.VideoChannelName')];
+    api.renderMain();
+    nodes[api.elementKey(s.elements[0], 'instrument')] = { firstChild: { drawn: true } };
+    const settings = { Settings: { AdditionalInfo: [{ Name: 'WhepUri.Daylight', StrValue: 'http://cam/day/whep' },
+        { Name: 'WhepUri.Infrared', StrValue: 'http://cam/ir/whep' }] } };
+    watches[0].push(message(['addr'], settings));
+    await tick(); await tick();
+    assert.equal(s.readings.cam.values.whep, 'http://cam/day/whep', 'no channel yet: the first address');
+    watches[0].push(message(['chan'], { Status: { VideoChannel: { VideoChannelName: 'Infrared' } } }));
+    await tick(); await tick();
+    assert.equal(s.readings.cam.values.channel, 'Infrared');
+    assert.equal(s.readings.cam.values.whep, 'http://cam/ir/whep', 'the active channel\'s address, without a new settings message');
+    assert.equal(kind.updated[kind.updated.length - 1].values.whep, 'http://cam/ir/whep');
+});
+
+test('out of control the controls are dimmed, but what shows a reading is marked to stay clear (#1245)', () => {
+    const kind = attitudeKind();
+    const { api } = rig([kind]);
+    const s = cockpit(api);
+    s.elements.push({ id: 'att', kind: 'test.attitude', label: 'Attitude' });
+    const deck = api.renderDeck();
+    const classOf = (id) => String(findNode(deck, (n) => n.attrs && n.attrs['data-element'] === id).attrs.className);
+    assert.ok(!classOf('left').includes('bowire-control-reading'), 'a stick is a control');
+    assert.ok(classOf('alt').includes('bowire-control-reading'), 'a gauge shows a reading');
+    assert.ok(classOf('att').includes('bowire-control-reading'), 'so does an extension\'s instrument');
+});
+
+// #1246 — an extension's element that takes input: offered to bindings, and
+// sending whole steps through the panel's input, only in control.
+test('an extension\'s element that takes input is a binding input and sends whole steps in control', () => {
+    const kind = { kind: 'test.video', label: 'Video', values: ['channel'], takesInput: true, drawn: [],
+        render(ctx) { kind.drawn.push(ctx); return { tag: 'video', ctx }; } };
+    const { api } = rig([kind, attitudeKind()]);
+    const s = api.state();
+    s.loaded = true;
+    s.serverUrl = 'onboardapi://twin';
+    s.elements = [{ id: 'cam', kind: 'test.video', label: 'Camera' }, { id: 'att', kind: 'test.attitude', label: 'Attitude' }];
+    s.feeds = [];
+    s.bindings = [{ id: 'channel', input: 'cam', service: 'VideoManager', method: 'ConfigVideoChannel', template: '{"VideoChannelName":""}',
+        valuePath: 'VideoChannelName', min: 0, max: 1, neutral: 0, choices: ['Daylight', 'Infrared'] }];
+    assert.deepEqual(api.inputChoices(), ['cam'], 'an instrument without input offers none');
+    const sent = [];
+    api.renderDeck();
+    let ctx = kind.drawn[kind.drawn.length - 1];
+    assert.deepEqual(ctx.bindings.map((b) => b.id), ['channel']);
+    assert.equal(ctx.inControl, false);
+    ctx.input(1);
+    assert.deepEqual(sent, [], 'nothing without control');
+    s.inControl = true;
+    s.operation = { input: (id, v) => sent.push([id, v]) };
+    api.renderDeck();
+    ctx = kind.drawn[kind.drawn.length - 1];
+    assert.equal(ctx.inControl, true);
+    ctx.input(0.8);
+    ctx.input(7);
+    assert.deepEqual(sent, [['channel', 1], ['channel', 1]], 'rounded to a whole step, within the binding\'s range');
+});
+
+test('the bindings table edits a binding\'s choices as text with commas (#1246)', () => {
+    const { api } = rig();
+    const s = cockpit(api);
+    s.bindings = [{ id: 'b1', input: 'left.x', service: 'S', method: 'M', template: '{}', valuePath: 'V', min: 0, max: 1, neutral: 0 }];
+    s.designing = true;
+    const table = api.renderBindings();
+    const field = findNode(table, (n) => n.tag === 'input' && n.attrs.id && n.attrs.id.includes('choices'));
+    assert.equal(field.attrs.value, '');
+    field.attrs.onChange({ target: { value: 'Daylight, Infrared ,' } });
+    assert.deepEqual(s.bindings[0].choices, ['Daylight', 'Infrared']);
 });
