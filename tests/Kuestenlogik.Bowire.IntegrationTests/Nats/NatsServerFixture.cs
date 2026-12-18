@@ -8,6 +8,7 @@ using System.Formats.Tar;
 using System.IO.Compression;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using NATS.Client.Core;
 
 namespace Kuestenlogik.Bowire.IntegrationTests.Nats;
 
@@ -86,6 +87,41 @@ public sealed class NatsServerFixture : IAsyncLifetime
 
         var port = await StartAndAwaitListeningAsync(psi, NatsTestConnection.DeadAfter).ConfigureAwait(false);
         ServerUrl = $"nats://127.0.0.1:{port}";
+
+        await WarmUpJetStreamApiAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// #1178 — answer one JetStream API request before any test makes one.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The server's first JetStream API request marshals the client's info,
+    /// start time included, in local time (<c>processServiceImport</c> →
+    /// <c>json.Marshal</c> → <c>time.initLocal</c>). That is the other place,
+    /// after the log (#1170), where Go loads the local time zone, and on a
+    /// Windows whose zone names are not English it walks the registry to find
+    /// the English one: 75 ms to 1.6 s per server measured on a German
+    /// Windows, against under 10 ms for every later request. Under a
+    /// full-suite load the test's own client gave up first
+    /// (<c>NatsJSApiNoResponseException</c>).
+    /// </para>
+    /// <para>
+    /// There is no switch for it: Go reads <c>TZ</c> on Unix only, and on
+    /// Windows takes the zone from the system — measured, <c>TZ=UTC</c> left
+    /// the first request as slow. So the fixture pays the cost once, as part
+    /// of its handshake: the server is handed over when it has answered a
+    /// JetStream API request, and the zone is loaded for the rest of its life.
+    /// <see cref="NatsTestConnection.DeadAfter"/> is only the point at which
+    /// a server that never answers counts as failed, as for its start.
+    /// </para>
+    /// </remarks>
+    private async Task WarmUpJetStreamApiAsync()
+    {
+        await using var connection = await NatsTestConnection.ConnectAsync(ServerUrl).ConfigureAwait(false);
+        await connection.RequestAsync<byte[]>(
+            "$JS.API.INFO",
+            replyOpts: new NatsSubOpts { Timeout = NatsTestConnection.DeadAfter }).ConfigureAwait(false);
     }
 
     public ValueTask DisposeAsync()
