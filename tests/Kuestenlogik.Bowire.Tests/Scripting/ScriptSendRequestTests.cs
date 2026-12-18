@@ -99,6 +99,61 @@ public sealed class ScriptSendRequestTests
     }
 
     [Fact]
+    public async Task The_Slice_After_The_Last_Request_Counts_Against_The_Budget()
+    {
+        // #1175 — one login, then the script ends. Each slice takes 3 s on
+        // the runner's clock: 3 s before the request fit the 5 s budget, the
+        // 3 s after it make 6 s. The script is stopped even though no send
+        // follows to check the total before.
+        var clock = new ScriptClock { Step = TimeSpan.FromSeconds(3) };
+        var (session, plugin) = Session(clock);
+        var request = new BowireScriptRequest { Url = "http://api.local/orders", Method = "GET" };
+
+        var failure = await session.RunPreAsync(
+            "var res = await ctx.sendRequest({ protocol: 'token', serverUrl: 'http://auth.local', service: 'Auth', method: 'Login', body: { user: 'ada' } });"
+            + " ctx.request.headers.set('Authorization', 'Bearer ' + res.json().token);",
+            "rest", "Orders", "List", request, new Dictionary<string, string>(), new List<string>(), Ct);
+
+        Assert.Equal("pre-request script: the script ran longer than 5 s and was stopped", failure);
+        Assert.Equal(1, plugin.Calls);
+        Assert.False(request.Headers.ContainsKey("Authorization"));
+    }
+
+    [Fact]
+    public async Task A_Script_Within_Its_Budget_Across_A_Request_Succeeds()
+    {
+        // The boundary: 2 s before the request and 2 s after it are 4 s,
+        // within the 5 s budget.
+        var clock = new ScriptClock { Step = TimeSpan.FromSeconds(2) };
+        var (session, _) = Session(clock);
+        var request = new BowireScriptRequest { Url = "http://api.local/orders", Method = "GET" };
+
+        var failure = await session.RunPreAsync(
+            "var res = await ctx.sendRequest({ protocol: 'token', serverUrl: 'http://auth.local', service: 'Auth', method: 'Login', body: { user: 'ada' } });"
+            + " ctx.request.headers.set('Authorization', 'Bearer ' + res.json().token);",
+            "rest", "Orders", "List", request, new Dictionary<string, string>(), new List<string>(), Ct);
+
+        Assert.Null(failure);
+        Assert.Equal("Bearer t-ada", request.Headers["Authorization"]);
+    }
+
+    [Fact]
+    public async Task A_Script_Without_Requests_Is_Held_To_Its_Budget_On_The_Runners_Clock()
+    {
+        // A single slice of 6 s on the runner's clock: over the 5 s budget,
+        // though the engine's own wall-clock interval never fired.
+        var clock = new ScriptClock { Step = TimeSpan.FromSeconds(6) };
+        var (session, _) = Session(clock);
+        var request = new BowireScriptRequest { Url = "http://api.local/orders", Method = "GET" };
+
+        var failure = await session.RunPreAsync("ctx.request.headers.set('X-A', '1');",
+            "rest", "Orders", "List", request, new Dictionary<string, string>(), new List<string>(), Ct);
+
+        Assert.Equal("pre-request script: the script ran longer than 5 s and was stopped", failure);
+        Assert.False(request.Headers.ContainsKey("X-A"));
+    }
+
+    [Fact]
     public async Task A_Plugin_That_Is_Not_Loaded_Fails_The_Script_With_The_Reason()
     {
         var (session, _) = Session();
