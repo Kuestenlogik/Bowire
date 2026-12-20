@@ -166,7 +166,7 @@
          demo's own .csproj inline-pins its version too. Not pulled
          in by any shipping plugin (Bowire.Protocol.OData consumes
          its own EDM reader, not the server stack). -->
-    <PackageVersion Include="Microsoft.AspNetCore.OData" Version="9.7.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.OData" Version="9.7.1" />
     <!-- HotChocolate.AspNetCore — the GraphQL server behind
          Kuestenlogik.Bowire.Sample.GraphQL. Sample-only; the GraphQL
          plugin itself consumes plain introspection JSON and doesn't
