@@ -274,7 +274,7 @@
          indexer walks parsed markdown to strip layout and code-block
          noise before tokenising. The on-the-wire body stays raw
          markdown so the client renderer keeps full control. -->
-    <PackageVersion Include="Markdig" Version="1.6.0" />
+    <PackageVersion Include="Markdig" Version="1.8.0" />
     <!-- Jint runs the workbench's pre/post-request scripts outside the browser
          (#672), in Kuestenlogik.Bowire.Scripting only: managed, no native
          dependency, sandboxable. BSD-2-Clause. -->
