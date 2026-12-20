@@ -153,7 +153,7 @@
          samples smoke down. Revisit when AspNetCore.OData 10.x ships
          stable (10.0.0 is preview-only today); dependabot is told to
          skip 9.x for Edm and Core in .github/dependabot.yml. -->
-    <PackageVersion Include="Microsoft.OData.Edm" Version="8.4.4" />
+    <PackageVersion Include="Microsoft.OData.Edm" Version="8.5.1" />
     <!-- Microsoft.OData.Core — kept in lock-step with Edm above. The
          GraphQL/OData sample (Kuestenlogik.Bowire.Sample.OData) hosts
          Microsoft.AspNetCore.OData (server) next to the OData plugin
