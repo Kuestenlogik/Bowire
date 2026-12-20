@@ -111,7 +111,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.OnboardApi v0.1 — See a domain, send to it, record and replay
 
-**4/14 done** · 10 backlog
+**4/15 done** · 11 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -125,6 +125,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) | Protocol.OnboardApi | [Control panel: a new subscriber's replayed old position shows on the instruments](#issue-kuestenlogik-bowire-protocol-onboardapi-19) | ⬜ Backlog |  |
 | [21](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21) | Protocol.OnboardApi | [Drone preset: groups and rows on the deck](#issue-kuestenlogik-bowire-protocol-onboardapi-21) | ⬜ Backlog |  |
 | [22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) | Protocol.OnboardApi | [Drone sample preset: guidance for the map's route (needs Bowire 2.17)](#issue-kuestenlogik-bowire-protocol-onboardapi-22) | ⬜ Backlog |  |
+| [32](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/32) | Protocol.OnboardApi | [Control preset: a camera video with channel choice from the VideoManager](#issue-kuestenlogik-bowire-protocol-onboardapi-32) | ⬜ Backlog |  |
 | [2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) | Protocol.OnboardApi | [Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time](#issue-kuestenlogik-bowire-protocol-onboardapi-2) | ✅ Done |  |
 | [4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) | Protocol.OnboardApi | [Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams](#issue-kuestenlogik-bowire-protocol-onboardapi-4) | ✅ Done |  |
 | [23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) | Protocol.OnboardApi | [Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)](#issue-kuestenlogik-bowire-protocol-onboardapi-23) | ✅ Done |  |
@@ -478,6 +479,10 @@ Bowire 2.17 lets an element name a group (a framed, titled section) and its row 
 
 Bowire 2.17 flies a map's route on stick input (Kuestenlogik/Bowire#1207): `BowireControlElement.Guidance` names the sticks guidance moves and how the vehicle answers them. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-32"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#32](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/32) Control preset: a camera video with channel choice from the VideoManager
+
+Bowire's control panel has a video element (`kuestenlogik.video`, Bowire #1245) and bindings that send a text choice (Bowire #1246). The plugin's presets should offer both for a VideoManager. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/32)
+
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-2"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time
 
 Part of #1. Settle before code lands. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2)
@@ -574,4 +579,4 @@ On the drone panel against the twin: - The buttons that tilt the gimbal level, 3
 
 ---
 
-*Generated 2026-12-19 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-20 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
