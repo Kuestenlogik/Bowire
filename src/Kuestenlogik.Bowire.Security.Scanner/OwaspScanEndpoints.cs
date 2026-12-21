@@ -3,11 +3,14 @@
 
 using System.Text.Json;
 using Kuestenlogik.Bowire.Endpoints;
+using Kuestenlogik.Bowire.Invocation;
+using Kuestenlogik.Bowire.Net;
 using Kuestenlogik.Bowire.Plugins;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Kuestenlogik.Bowire.Security.Scanner;
 
@@ -62,6 +65,14 @@ public sealed class OwaspScanEndpoints : IBowireEndpointContribution
             if (req is null || string.IsNullOrWhiteSpace(req.Target))
                 return Results.Problem(title: "'target' is required", statusCode: 400);
 
+            // #1168 — a host locked to its server URLs scans only those: the
+            // whole scan dials the target, its HTTP probes as much as its
+            // protocol probes, so the target is refused before any of them.
+            var options = ctx.RequestServices.GetService<IOptions<BowireOptions>>()?.Value ?? new BowireOptions();
+            var policy = BowireTargetPolicy.For(options, ctx.Request);
+            if (policy.Refuse(ctx, req.Target) is { } refused)
+                return refused;
+
             using var handler = new HttpClientHandler { AllowAutoRedirect = false };
             if (req.AllowSelfSignedCerts) handler.ServerCertificateCustomValidationCallback = (_, _, _, _) => true;
             else handler.CheckCertificateRevocationList = true;
@@ -98,8 +109,12 @@ public sealed class OwaspScanEndpoints : IBowireEndpointContribution
                 // Only the plugins loaded in this workbench process are
                 // available; absent ones skip. Bounded so a non-matching
                 // target can't stall the request.
+                // Their plugin calls go through the request's invocation
+                // pipeline (#1168): target policy, trace stamp, metrics.
                 var registry = BowireProtocolRegistry.Discover();
-                findings.AddRange(await OwaspApiSuite.RunProtocolProbesAsync(req.Target, registry, authA, authB, TimeSpan.FromSeconds(12), ctx.RequestAborted).ConfigureAwait(false));
+                var pipeline = new BowireInvocationPipeline(registry, options, policy, ctx.RequestServices);
+                findings.AddRange(await OwaspApiSuite.RunProtocolProbesAsync(req.Target, registry, authA, authB,
+                    protocolMetadata: null, pipeline, TimeSpan.FromSeconds(12), ctx.RequestAborted).ConfigureAwait(false));
 
                 // Checks the plugins contribute (#1119), on the host's own
                 // instances: an embedded plugin sees its host. The built-in

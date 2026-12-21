@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Runtime.CompilerServices;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Models;
+using Kuestenlogik.Bowire.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Kuestenlogik.Bowire.Security.Scanner;
 
 namespace Kuestenlogik.Bowire.Tests.Security;
@@ -441,6 +444,46 @@ public sealed class OwaspProtocolProbeTests
 
         Assert.Contains(findings, f => f.Template.Recording.Vulnerability?.Id == "BWR-OWASP-API9-GRAPHQL-INTROSPECTION");
         Assert.Contains(findings, f => f.Template.Recording.Id.Contains("PLUGIN-ABSENT", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task RunProtocolProbesAsync_ATargetThePipelineRefuses_IsNotProbed_1168()
+    {
+        var calls = 0;
+        var registry = new BowireProtocolRegistry();
+        registry.Register(new FakeProtocol { Id = "graphql", Discover = (_, _) => { calls++; return [Service("Query", "a")]; } });
+        var options = new BowireOptions { LockServerUrl = true, ServerUrl = "http://allowed" };
+        var pipeline = new BowireInvocationPipeline(registry, options, BowireTargetPolicy.For(options), new ServiceCollection().BuildServiceProvider());
+
+        var findings = await OwaspApiSuite.RunProtocolProbesAsync("http://169.254.169.254", registry, s_noAuth, [],
+            protocolMetadata: null, pipeline, TimeSpan.FromSeconds(5), Ct);
+
+        // Every GraphQL probe (introspection, depth, resource limits) reports the refusal.
+        var refused = findings.Where(f => f.Template.Recording.Id.Contains("GRAPHQL", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(refused);
+        Assert.All(refused, f =>
+        {
+            Assert.Contains("TARGET-NOT-ALLOWED", f.Template.Recording.Id, StringComparison.Ordinal);
+            Assert.Equal(ScanFindingStatus.Skipped, f.Status);
+            Assert.StartsWith("TARGET_NOT_ALLOWED: ", f.Detail, StringComparison.Ordinal);
+        });
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public async Task RunActiveProtocolProbesAsync_ATargetThePipelineRefuses_IsNotProbed_1168()
+    {
+        var registry = new BowireProtocolRegistry();
+        foreach (var id in new[] { "graphql", "grpc", "mcp", "websocket", "mqtt", "sse" })
+            registry.Register(new FakeProtocol { Id = id, Discover = (_, _) => throw new InvalidOperationException("must not be reached") });
+        var options = new BowireOptions { LockServerUrl = true, ServerUrl = "http://allowed" };
+        var pipeline = new BowireInvocationPipeline(registry, options, BowireTargetPolicy.For(options), new ServiceCollection().BuildServiceProvider());
+
+        var findings = await OwaspApiSuite.RunActiveProtocolProbesAsync("http://169.254.169.254", registry, s_noAuth,
+            new ActiveScanOptions(), pipeline, TimeSpan.FromSeconds(5), Ct);
+
+        Assert.NotEmpty(findings);
+        Assert.All(findings, f => Assert.Contains("TARGET-NOT-ALLOWED", f.Template.Recording.Id, StringComparison.Ordinal));
     }
 
     [Fact]
