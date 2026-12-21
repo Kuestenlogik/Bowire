@@ -129,6 +129,17 @@ public sealed partial class BowireInvocationPipeline
         Allow(serverUrl);
     }
 
+    /// <summary>Whether this pipeline's calls show the plugins' internal services (the host's <c>ShowInternalServices</c>).</summary>
+    internal bool ShowsInternalServices => _options.ShowInternalServices;
+
+    /// <summary>
+    /// #1168 — <paramref name="protocol"/> as an <see cref="IBowireProtocol"/>
+    /// whose calls go through this pipeline, for a runner written against the
+    /// plugin interface (the security scanner's probes). The pipeline's
+    /// registry must resolve the plugin's id to it.
+    /// </summary>
+    internal IBowireProtocol AsProtocol(IBowireProtocol protocol) => new BowirePipelineProtocol(this, protocol);
+
     /// <summary>A service provider that offers <paramref name="configuration"/> and nothing else.</summary>
     public static IServiceProvider ServicesFor(IConfiguration? configuration)
         => configuration is null

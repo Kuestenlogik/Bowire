@@ -1,6 +1,7 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Security;
 
 namespace Kuestenlogik.Bowire.Security.Scanner;
@@ -191,12 +192,23 @@ internal static class OwaspApiSuite
     /// operator-set <see cref="ActiveScanOptions"/> budgets and may mutate the
     /// target. Callers must have surfaced the mutating-mode warning already.
     /// </summary>
-    public static async Task<IReadOnlyList<ScanFinding>> RunActiveProtocolProbesAsync(
+    public static Task<IReadOnlyList<ScanFinding>> RunActiveProtocolProbesAsync(
         string target, BowireProtocolRegistry registry, IList<string> authHeaders,
         ActiveScanOptions active, TimeSpan perProbeTimeout, CancellationToken ct)
+        => RunActiveProtocolProbesAsync(target, registry, authHeaders, active, pipeline: null, perProbeTimeout, ct);
+
+    /// <summary>
+    /// #1168 — same, through <paramref name="pipeline"/> (null: a local one
+    /// over <paramref name="registry"/>), as
+    /// <see cref="RunProtocolProbesAsync(string, BowireProtocolRegistry, IList{string}, IList{string}, IReadOnlyDictionary{string, string}?, BowireInvocationPipeline?, TimeSpan, CancellationToken)"/>.
+    /// </summary>
+    public static async Task<IReadOnlyList<ScanFinding>> RunActiveProtocolProbesAsync(
+        string target, BowireProtocolRegistry registry, IList<string> authHeaders,
+        ActiveScanOptions active, BowireInvocationPipeline? pipeline, TimeSpan perProbeTimeout, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(active);
+        pipeline ??= BowireInvocationPipeline.ForLocal(registry);
         var merged = new List<ScanFinding>();
         foreach (var probe in ActiveProtocolProbes)
         {
@@ -219,7 +231,12 @@ internal static class OwaspApiSuite
                 IReadOnlyList<ScanFinding> result = [];
                 foreach (var candidate in CandidateTargets(target, probe.ProtocolId))
                 {
-                    result = await probe.RunAsync(candidate, protocol, authHeaders, active, cts.Token).ConfigureAwait(false);
+                    if (Refusal(pipeline, candidate) is { } refused)
+                    {
+                        result = [ActiveMarker(probe, ScanFindingStatus.Skipped, "TARGET-NOT-ALLOWED", refused)];
+                        continue;
+                    }
+                    result = await probe.RunAsync(candidate, pipeline.AsProtocol(protocol), authHeaders, active, cts.Token).ConfigureAwait(false);
                     if (Reached(result)) break;
                 }
                 merged.AddRange(result);
@@ -235,6 +252,20 @@ internal static class OwaspApiSuite
             }
         }
         return merged;
+    }
+
+    /// <summary>Why <paramref name="pipeline"/>'s target policy refuses <paramref name="url"/>, or null when it allows it.</summary>
+    private static string? Refusal(BowireInvocationPipeline pipeline, string url)
+    {
+        try
+        {
+            pipeline.EnsureAllowed(url);
+            return null;
+        }
+        catch (BowireInvocationException ex)
+        {
+            return ex.Reason + ": " + ex.Message;
+        }
     }
 
     private static ScanFinding ActiveMarker(IActiveProtocolProbe probe, ScanFindingStatus status, string suffix, string detail) => new()
@@ -275,11 +306,26 @@ internal static class OwaspApiSuite
     /// <c>--schema</c> and anything else that travels in the
     /// metadata bag rather than as a header.
     /// </summary>
-    public static async Task<IReadOnlyList<ScanFinding>> RunProtocolProbesAsync(
+    public static Task<IReadOnlyList<ScanFinding>> RunProtocolProbesAsync(
         string target, BowireProtocolRegistry registry, IList<string> authHeaders,
         IList<string> authHeadersB, IReadOnlyDictionary<string, string>? protocolMetadata,
         TimeSpan perProbeTimeout, CancellationToken ct)
+        => RunProtocolProbesAsync(target, registry, authHeaders, authHeadersB, protocolMetadata, pipeline: null, perProbeTimeout, ct);
+
+    /// <summary>
+    /// #1168 — same, with every plugin call going through
+    /// <paramref name="pipeline"/> (null: a local one over
+    /// <paramref name="registry"/>, as <c>bowire scan</c> runs). A candidate
+    /// URL its target policy refuses is not probed; when it refuses them all,
+    /// the probe gives one skipped <c>TARGET-NOT-ALLOWED</c> finding.
+    /// </summary>
+    public static async Task<IReadOnlyList<ScanFinding>> RunProtocolProbesAsync(
+        string target, BowireProtocolRegistry registry, IList<string> authHeaders,
+        IList<string> authHeadersB, IReadOnlyDictionary<string, string>? protocolMetadata,
+        BowireInvocationPipeline? pipeline, TimeSpan perProbeTimeout, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(registry);
+        pipeline ??= BowireInvocationPipeline.ForLocal(registry);
         var merged = new List<ScanFinding>();
         foreach (var probe in ProtocolProbes)
         {
@@ -305,10 +351,15 @@ internal static class OwaspApiSuite
                 IReadOnlyList<ScanFinding> result = [];
                 foreach (var candidate in CandidateTargets(target, probe.ProtocolId))
                 {
+                    if (Refusal(pipeline, candidate) is { } refused)
+                    {
+                        result = [ProtocolMarker(probe, ScanFindingStatus.Skipped, "TARGET-NOT-ALLOWED", refused)];
+                        continue;
+                    }
                     result = await probe.RunAsync(new OwaspProbeContext
                     {
                         Target = candidate,
-                        Protocol = protocol,
+                        Protocol = pipeline.AsProtocol(protocol),
                         AuthHeaders = authHeaders,
                         AuthHeadersB = authHeadersB,
                         ProtocolMetadata = protocolMetadata,
