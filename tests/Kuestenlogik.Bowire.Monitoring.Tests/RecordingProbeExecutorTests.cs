@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Kuestenlogik.Bowire;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Mocking;
+using Kuestenlogik.Bowire.Net;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kuestenlogik.Bowire.Monitoring.Tests;
 
@@ -59,6 +62,43 @@ public sealed class RecordingProbeExecutorTests
         var ex = await Assert.ThrowsAsync<ProbeExecutionException>(
             () => executor.ExecuteAsync(ProbeWith(Step()), TestContext.Current.CancellationToken));
         Assert.Contains("connection refused", ex.Message, StringComparison.Ordinal);
+        // #1168 — named as every surface over the invocation pipeline names it.
+        Assert.Contains("failed: UPSTREAM_ERROR: connection refused", ex.Message, StringComparison.Ordinal);
+    }
+
+    private static BowireInvocationPipeline Locked(BowireProtocolRegistry registry)
+    {
+        var options = new BowireOptions { LockServerUrl = true, ServerUrl = "http://allowed" };
+        return new BowireInvocationPipeline(registry, options, BowireTargetPolicy.For(options), new ServiceCollection().BuildServiceProvider());
+    }
+
+    [Fact]
+    public async Task A_step_on_a_server_the_pipeline_refuses_fails_with_TargetNotAllowed_before_any_call_1168()
+    {
+        var calls = 0;
+        var reg = Registry(new StubProtocol("grpc", () => { calls++; return new InvokeResult("{}", 1, "OK", new Dictionary<string, string>()); }));
+        var executor = new RecordingProbeExecutor(Locked(reg));
+        var step = Step();
+        step.ServerUrl = "http://169.254.169.254";
+
+        var ex = await Assert.ThrowsAsync<ProbeExecutionException>(
+            () => executor.ExecuteAsync(ProbeWith(step), TestContext.Current.CancellationToken));
+
+        Assert.Contains("was refused: TARGET_NOT_ALLOWED", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public async Task A_step_on_an_allowed_server_runs_through_the_pipeline_1168()
+    {
+        var reg = Registry(new StubProtocol("grpc"));
+        var executor = new RecordingProbeExecutor(Locked(reg));
+        var step = Step();
+        step.ServerUrl = "http://allowed";
+
+        var result = await executor.ExecuteAsync(ProbeWith(step), TestContext.Current.CancellationToken);
+
+        Assert.Equal(200, result.Status);
     }
 
     [Fact]

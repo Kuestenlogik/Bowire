@@ -2,18 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Globalization;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Mocking;
+using Kuestenlogik.Bowire.Net;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kuestenlogik.Bowire.Monitoring;
 
 /// <summary>
 /// The wire-level <see cref="IProbeExecutor"/> — replays a probe's saved
 /// <see cref="BowireRecording"/> through the same protocol plugins the workbench
-/// uses. Each step is dispatched via <see cref="IBowireProtocol.InvokeAsync"/>;
+/// uses. Each step is called through the invocation pipeline (#1168: target
+/// policy, trace stamp, one error shape), as <c>bowire call</c> calls it;
 /// the last step's status + response become the probe's result and the summed
-/// plugin-reported durations its latency. A missing plugin or a transport
-/// failure surfaces as <see cref="ProbeExecutionException"/> so the runner
-/// records an <see cref="ProbeResult.Error"/> outcome.
+/// plugin-reported durations its latency. A missing plugin, a refused target
+/// or a transport failure surfaces as <see cref="ProbeExecutionException"/>
+/// so the runner records an <see cref="ProbeResult.Error"/> outcome.
 /// </summary>
 /// <remarks>
 /// This is where Monitoring leaves the Core-slim boundary and touches the
@@ -24,17 +28,32 @@ namespace Kuestenlogik.Bowire.Monitoring;
 /// </remarks>
 public sealed class RecordingProbeExecutor : IProbeExecutor
 {
-    private readonly BowireProtocolRegistry _registry;
-    private readonly bool _showInternalServices;
+    private readonly BowireInvocationPipeline _pipeline;
 
-    /// <summary>Creates an executor that dispatches through the plugins in <paramref name="registry"/>.</summary>
+    /// <summary>
+    /// Creates an executor that dispatches through the plugins in
+    /// <paramref name="registry"/>, on the user's own machine (no target policy).
+    /// </summary>
     /// <param name="registry">The protocol plugins that carry the recorded steps.</param>
     /// <param name="showInternalServices">Passed to each plugin call, so internal services (e.g. gRPC reflection) can be probed.</param>
     public RecordingProbeExecutor(BowireProtocolRegistry registry, bool showInternalServices = false)
+        : this(Local(registry ?? throw new ArgumentNullException(nameof(registry)), showInternalServices))
     {
-        _registry = registry ?? throw new ArgumentNullException(nameof(registry));
-        _showInternalServices = showInternalServices;
     }
+
+    /// <summary>
+    /// #1168 — creates an executor that calls through <paramref name="pipeline"/>:
+    /// a step whose server its target policy refuses fails the probe with
+    /// <c>TARGET_NOT_ALLOWED</c> before anything goes out.
+    /// </summary>
+    public RecordingProbeExecutor(BowireInvocationPipeline pipeline)
+    {
+        _pipeline = pipeline ?? throw new ArgumentNullException(nameof(pipeline));
+    }
+
+    private static BowireInvocationPipeline Local(BowireProtocolRegistry registry, bool showInternalServices) =>
+        new(registry, new BowireOptions { ShowInternalServices = showInternalServices }, BowireTargetPolicy.Unrestricted,
+            new ServiceCollection().BuildServiceProvider());
 
     /// <inheritdoc/>
     public async Task<ProbeExecutionResult> ExecuteAsync(Probe probe, CancellationToken ct = default)
@@ -53,14 +72,7 @@ public sealed class RecordingProbeExecutor : IProbeExecutor
 
         foreach (var step in steps)
         {
-            var protocol = _registry.GetById(step.Protocol);
-            if (protocol is null)
-            {
-                throw new ProbeExecutionException(
-                    $"Probe '{probe.Name}' step '{step.Id}' needs protocol plugin '{step.Protocol}', which isn't loaded.");
-            }
-
-            var result = await InvokeStepAsync(protocol, step, probe.Name, ct).ConfigureAwait(false);
+            var result = await InvokeStepAsync(step, probe.Name, ct).ConfigureAwait(false);
             totalDuration += result.DurationMs;
             statusText = result.Status;
             body = result.Response;
@@ -78,26 +90,31 @@ public sealed class RecordingProbeExecutor : IProbeExecutor
     /// </summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types",
         Justification = "Sole boundary against unbounded 3rd-party plugin transport; wrapped into ProbeExecutionException. Cancellation still propagates.")]
-    private async Task<InvokeResult> InvokeStepAsync(
-        IBowireProtocol protocol, BowireRecordingStep step, string probeName, CancellationToken ct)
+    private async Task<InvokeResult> InvokeStepAsync(BowireRecordingStep step, string probeName, CancellationToken ct)
     {
-        var messages = string.IsNullOrEmpty(step.Body) ? ["{}"] : new List<string> { step.Body };
+        string[] messages = string.IsNullOrEmpty(step.Body) ? ["{}"] : [step.Body];
         var metadata = step.Metadata is null ? null : new Dictionary<string, string>(step.Metadata);
+        var call = new BowireInvocation(step.ServerUrl ?? string.Empty, step.Protocol, step.Service, step.Method, messages, metadata);
         try
         {
-            // #1168 — still calls the plugin directly, without the invocation pipeline's target policy, trace stamp and errors.
-            return await protocol.InvokeAsync(
-                step.ServerUrl ?? string.Empty,
-                step.Service,
-                step.Method,
-                messages,
-                _showInternalServices,
-                metadata,
-                ct).ConfigureAwait(false);
+            return (await _pipeline.InvokeAsync(call, ct).ConfigureAwait(false)).Result;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (Exception) when (ct.IsCancellationRequested)
         {
-            throw;
+            throw new OperationCanceledException(ct);
+        }
+        catch (BowireInvocationException ex) when (ex.Failure == BowireInvocationFailure.NoPlugin)
+        {
+            throw new ProbeExecutionException(
+                $"Probe '{probeName}' step '{step.Id}' needs protocol plugin '{step.Protocol}', which isn't loaded.", ex);
+        }
+        catch (BowireInvocationException ex) when (ex.IsRefusal)
+        {
+            throw new ProbeExecutionException($"Probe '{probeName}' step '{step.Id}' was refused: {ex.Reason}: {ex.Message}", ex);
+        }
+        catch (BowireInvocationException ex)
+        {
+            throw new ProbeExecutionException($"Probe '{probeName}' step '{step.Id}' failed: {ex.Reason}: {ex.Message}", ex);
         }
         catch (Exception ex)
         {
