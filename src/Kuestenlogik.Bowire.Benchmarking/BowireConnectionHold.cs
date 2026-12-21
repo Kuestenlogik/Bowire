@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Diagnostics;
+using Kuestenlogik.Bowire.Invocation;
 
 namespace Kuestenlogik.Bowire.Benchmarking;
 
@@ -206,15 +207,40 @@ public sealed class BowireHoldStats
 /// </summary>
 public static class BowireConnectionHoldRunner
 {
-    /// <summary>Hold <paramref name="request"/>'s connections for its duration.</summary>
-    public static async Task<BowireHoldStats> RunAsync(IBowireProtocol protocol, BowireHoldRequest request, CancellationToken ct = default)
+    /// <summary>
+    /// Hold <paramref name="request"/>'s connections for its duration, on the
+    /// caller's own machine: a local pipeline over <paramref name="protocol"/>,
+    /// with no target policy.
+    /// </summary>
+    public static Task<BowireHoldStats> RunAsync(IBowireProtocol protocol, BowireHoldRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(protocol);
+        var registry = new BowireProtocolRegistry();
+        registry.Register(protocol);
+        return RunAsync(BowireInvocationPipeline.ForLocal(registry), protocol, request, ct);
+    }
+
+    /// <summary>
+    /// #1168 — hold <paramref name="request"/>'s connections through
+    /// <paramref name="pipeline"/> with <paramref name="protocol"/>'s plugin.
+    /// A target the pipeline's policy refuses is refused with
+    /// <see cref="BowireInvocationFailure.TargetNotAllowed"/> before discovery
+    /// or the first connection; a connection that fails is recorded with the
+    /// failure's reason, as every other surface names it.
+    /// </summary>
+    public static async Task<BowireHoldStats> RunAsync(
+        BowireInvocationPipeline pipeline, IBowireProtocol protocol, BowireHoldRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(pipeline);
+        ArgumentNullException.ThrowIfNull(protocol);
         ArgumentNullException.ThrowIfNull(request);
+        pipeline.EnsureAllowed(request.ServerUrl);
         var slots = Math.Max(1, request.Connections);
+        var call = new BowireInvocation(request.ServerUrl, protocol.Id, request.Service, request.Method,
+            request.Body is null ? [] : [request.Body], request.Metadata);
         var channel = request.Channel
             ?? await IsChannelAsync(protocol, request, ct).ConfigureAwait(false)
-            ?? await OffersChannelAsync(protocol, request, ct).ConfigureAwait(false);
+            ?? await OffersChannelAsync(pipeline, call, ct).ConfigureAwait(false);
 
         var clock = Stopwatch.StartNew();
         using var hold = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -225,7 +251,7 @@ public static class BowireConnectionHoldRunner
             var held = new List<BowireHeldConnection>();
             for (var attempt = 0; ; attempt++)
             {
-                var connection = await HoldOneAsync(protocol, request, channel, slot, attempt, clock, hold.Token, ct).ConfigureAwait(false);
+                var connection = await HoldOneAsync(pipeline, call, request, channel, slot, attempt, clock, hold.Token, ct).ConfigureAwait(false);
                 held.Add(connection);
                 if (!request.Reconnect || connection.End == BowireConnectionEnd.ClosedByUs
                     || hold.IsCancellationRequested || attempt >= request.MaxReconnects)
@@ -267,20 +293,20 @@ public static class BowireConnectionHoldRunner
 
     // Whether the plugin opens a channel for the method at all: SSE answers
     // with none, a WebSocket with one. The probe is closed at once.
-    private static async Task<bool> OffersChannelAsync(IBowireProtocol protocol, BowireHoldRequest request, CancellationToken ct)
+    private static async Task<bool> OffersChannelAsync(BowireInvocationPipeline pipeline, BowireInvocation call, CancellationToken ct)
     {
         try
         {
-            var metadata = request.Metadata is null ? null : new Dictionary<string, string>(request.Metadata, StringComparer.Ordinal);
-            // #1168 — still calls the plugin directly, without the invocation pipeline's target policy, trace stamp and errors.
-            var probe = await protocol.OpenChannelAsync(request.ServerUrl, request.Service, request.Method, false, metadata, ct).ConfigureAwait(false);
-            if (probe is null) return false;
-            try { await probe.CloseAsync(CancellationToken.None).ConfigureAwait(false); }
+            await using var probe = await pipeline.OpenChannelAsync(call, ct).ConfigureAwait(false);
+            try { await probe.Channel.CloseAsync(CancellationToken.None).ConfigureAwait(false); }
             catch (Exception) { /* a probe; whether it closes cleanly does not matter */ }
-            await probe.DisposeAsync().ConfigureAwait(false);
             return true;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (Exception) when (ct.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(ct);
+        }
+        catch (BowireInvocationException ex) when (ex.IsRefusal)
         {
             throw;
         }
@@ -291,7 +317,7 @@ public static class BowireConnectionHoldRunner
     }
 
     private static async Task<BowireHeldConnection> HoldOneAsync(
-        IBowireProtocol protocol, BowireHoldRequest request, bool channel, int slot, int attempt,
+        BowireInvocationPipeline pipeline, BowireInvocation call, BowireHoldRequest request, bool channel, int slot, int attempt,
         Stopwatch clock, CancellationToken holdToken, CancellationToken ct)
     {
         var opened = clock.Elapsed.TotalMilliseconds;
@@ -304,22 +330,19 @@ public static class BowireConnectionHoldRunner
         using var life = CancellationTokenSource.CreateLinkedTokenSource(holdToken);
         if (request.FirstChunkTimeout is { } timeout) life.CancelAfter(timeout);
 
-        IBowireChannel? open = null;
+        BowireOpenedChannel? open = null;
         try
         {
-            var metadata = request.Metadata is null ? null : new Dictionary<string, string>(request.Metadata, StringComparer.Ordinal);
             IAsyncEnumerable<string> stream;
             if (channel)
             {
-                open = await protocol.OpenChannelAsync(request.ServerUrl, request.Service, request.Method, false, metadata, life.Token).ConfigureAwait(false);
-                if (open is null) throw new InvalidOperationException($"the {protocol.Name} plugin opened no channel for {request.Service}/{request.Method}");
-                if (request.Body is not null) await open.SendAsync(request.Body, life.Token).ConfigureAwait(false);
-                stream = open.ReadResponsesAsync(life.Token);
+                open = await pipeline.OpenChannelAsync(call, life.Token).ConfigureAwait(false);
+                if (request.Body is not null) await open.Channel.SendAsync(request.Body, life.Token).ConfigureAwait(false);
+                stream = open.Channel.ReadResponsesAsync(life.Token);
             }
             else
             {
-                stream = protocol.InvokeStreamAsync(request.ServerUrl, request.Service, request.Method,
-                    request.Body is null ? [] : [request.Body], false, metadata, life.Token);
+                stream = Data(pipeline.StreamAsync(call, null, life.Token));
             }
 
             await foreach (var _ in stream.WithCancellation(life.Token).ConfigureAwait(false))
@@ -336,7 +359,13 @@ public static class BowireConnectionHoldRunner
                 : life.IsCancellationRequested ? BowireConnectionEnd.Timeout
                 : BowireConnectionEnd.ClosedByPeer;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        // The pipeline reports a cancelled call as a Canceled failure rather
+        // than an OperationCanceledException: whose token fired decides.
+        catch (Exception) when (ct.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(ct);
+        }
+        catch (BowireInvocationException ex) when (ex.IsRefusal)
         {
             throw;
         }
@@ -344,9 +373,15 @@ public static class BowireConnectionHoldRunner
         {
             end = BowireConnectionEnd.ClosedByUs;
         }
-        catch (OperationCanceledException) when (life.IsCancellationRequested)
+        catch (Exception ex) when (life.IsCancellationRequested
+            && ex is OperationCanceledException or BowireInvocationException { Failure: BowireInvocationFailure.Canceled })
         {
             end = BowireConnectionEnd.Timeout;
+        }
+        catch (BowireInvocationException ex)
+        {
+            end = BowireConnectionEnd.Error;
+            error = ex.Reason + ": " + ex.Message;
         }
         catch (Exception ex)
         {
@@ -357,7 +392,7 @@ public static class BowireConnectionHoldRunner
         {
             if (open is not null)
             {
-                try { await open.CloseAsync(CancellationToken.None).ConfigureAwait(false); }
+                try { await open.Channel.CloseAsync(CancellationToken.None).ConfigureAwait(false); }
                 catch (Exception) { /* already gone; how it ended is recorded */ }
                 await open.DisposeAsync().ConfigureAwait(false);
             }
@@ -373,5 +408,10 @@ public static class BowireConnectionHoldRunner
             && silentFor >= request.QuietAfter.TotalMilliseconds;
         return new BowireHeldConnection(slot, attempt, opened, closed - opened,
             chunkTimes.Count > 0 ? chunkTimes[0] - opened : null, chunkTimes.Count, gaps, end, error, Math.Max(0, silentFor), quiet);
+    }
+
+    private static async IAsyncEnumerable<string> Data(IAsyncEnumerable<BowireInvocationFrame> frames)
+    {
+        await foreach (var frame in frames.ConfigureAwait(false)) yield return frame.Data;
     }
 }

@@ -205,6 +205,8 @@ bowire bench hold SSE/events -url sse@https://feeds.internal -n 50 --duration 10
 - A method that streams from the client side, a WebSocket among them, is held as a channel: `-d` is sent as its first message, for endpoints that answer only when spoken to. Anything else is held as a server stream. Where discovery does not list the method, the plugin is asked for a channel and a stream is used when it has none. `--transport stream|channel` overrides the choice.
 - The k6-summary export writes `bowire_connection_lifetime` (seconds), `bowire_connection_gap`, `bowire_time_to_first_chunk`, `bowire_connection_survival` and the reconnect / dropped / quiet counters with their thresholds, and lists every connection under `bowire.connections`.
 
+Every call of `bench run` and `bench hold`, and of a scheduled run, goes through the same invocation pipeline as `bowire call`, MCP and the workbench. A failed call or connection is reported with the same reason those report (`UPSTREAM_ERROR: connection reset`, `DEADLINE_EXCEEDED: …`). A host locked to its server URLs refuses a scheduled run on any other target before discovery or the first call, with `TARGET_NOT_ALLOWED`, as it refuses a call from the workbench.
+
 The hold measures what arrives at Bowire's end of the connection. That is enough to compare two configurations of the same path; it does not judge an intermediary it cannot see.
 
 ### Values the response reports -- tokens, cost, retries
