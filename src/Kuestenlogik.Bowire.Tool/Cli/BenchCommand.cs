@@ -34,7 +34,7 @@ internal static class BenchCommand
         var bench = new Command("bench",
             BowireLocale.T("cli.bench.bench.command"));
         bench.Add(BuildRunCommand(configuration));
-        bench.Add(BuildScheduleCommand());
+        bench.Add(BuildScheduleCommand(configuration));
         // #624 — hold connections open instead of counting completions.
         bench.Add(BenchHoldCommand.Build());
         return bench;
@@ -47,12 +47,12 @@ internal static class BenchCommand
     /// than in the workbench because a schedule carries a target the server
     /// then calls unattended; the browser reads and pauses.
     /// </summary>
-    private static Command BuildScheduleCommand()
+    private static Command BuildScheduleCommand(IConfiguration? configuration)
     {
         var schedule = new Command("schedule",
             BowireLocale.T("cli.bench.schedule.command"));
         schedule.Add(BuildScheduleListCommand());
-        schedule.Add(BuildScheduleAddCommand());
+        schedule.Add(BuildScheduleAddCommand(configuration));
         schedule.Add(BuildSchedulePauseCommand(pause: true));
         schedule.Add(BuildSchedulePauseCommand(pause: false));
         schedule.Add(BuildScheduleRemoveCommand());
@@ -114,7 +114,7 @@ internal static class BenchCommand
         return cmd;
     }
 
-    private static Command BuildScheduleAddCommand()
+    private static Command BuildScheduleAddCommand(IConfiguration? configuration)
     {
         var cmd = new Command("add", BowireLocale.T("cli.bench.add.command"));
         var idArg = new Argument<string>("id") { Description = BowireLocale.T("cli.bench.id") };
@@ -129,10 +129,14 @@ internal static class BenchCommand
         var concurrencyOpt = new Option<int>("-c", "--concurrency") { Description = BowireLocale.T("cli.bench.c"), DefaultValueFactory = _ => 1 };
         var warmupOpt = new Option<int>("--warmup") { Description = BowireLocale.T("cli.bench.warmup"), DefaultValueFactory = _ => 0 };
         var thresholdOpt = new Option<string[]>("--threshold") { Description = BowireLocale.T("cli.bench.threshold"), AllowMultipleArgumentsPerToken = false };
+        // #1123 — declared metrics and their price profile, as bench run takes them.
+        var metricOpt = new Option<string[]>("--metric") { Description = BowireLocale.T("cli.bench.metric"), AllowMultipleArgumentsPerToken = false };
+        var priceProfileOpt = new Option<string?>("--price-profile") { Description = BowireLocale.T("cli.bench.price-profile") };
 
         cmd.Add(idArg); cmd.Add(cronOpt); cmd.Add(tzOpt); cmd.Add(nameOpt); cmd.Add(targetOpt);
         cmd.Add(urlOpt); cmd.Add(protocolOpt); cmd.Add(dataOpt);
         cmd.Add(iterationsOpt); cmd.Add(concurrencyOpt); cmd.Add(warmupOpt); cmd.Add(thresholdOpt);
+        cmd.Add(metricOpt); cmd.Add(priceProfileOpt);
 
         cmd.SetAction(async (pr, ct) =>
         {
@@ -166,8 +170,10 @@ internal static class BenchCommand
                 Iterations = pr.GetValue(iterationsOpt),
                 Concurrency = pr.GetValue(concurrencyOpt),
                 Warmup = pr.GetValue(warmupOpt),
+                PriceProfile = string.IsNullOrWhiteSpace(pr.GetValue(priceProfileOpt)) ? null : pr.GetValue(priceProfileOpt),
             };
             schedule.Thresholds.AddRange(pr.GetValue(thresholdOpt) ?? []);
+            schedule.Metrics.AddRange(pr.GetValue(metricOpt) ?? []);
 
             // Validate before storing: a schedule that can never fire is
             // worse than a rejected one, because nothing reports it later.
@@ -176,13 +182,10 @@ internal static class BenchCommand
                 await io.Error.WriteLineAsync($"bowire bench schedule add: bad --cron: {cronError}").ConfigureAwait(false);
                 return ExitUsage;
             }
-            foreach (var spec in schedule.Thresholds)
+            if (!schedule.TryPrepare(configuration, out _, out var prepareError))
             {
-                if (!BowireBenchmarkThreshold.TryParse(spec, out _, out var thresholdError))
-                {
-                    await io.Error.WriteLineAsync($"bowire bench schedule add: bad --threshold {thresholdError}.").ConfigureAwait(false);
-                    return ExitUsage;
-                }
+                await io.Error.WriteLineAsync($"bowire bench schedule add: {prepareError}.").ConfigureAwait(false);
+                return ExitUsage;
             }
 
             var store = new BowireBenchmarkScheduleStore();

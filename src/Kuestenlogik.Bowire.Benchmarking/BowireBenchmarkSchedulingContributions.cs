@@ -153,6 +153,8 @@ public static class BowireBenchmarkScheduleEndpoints
             iterations = schedule.Iterations,
             concurrency = schedule.Concurrency,
             thresholds = schedule.Thresholds,
+            metrics = schedule.Metrics,
+            priceProfile = schedule.PriceProfile,
             // Null while paused or when the cron doesn't parse — the UI
             // shows "paused" / "invalid" rather than inventing a time.
             nextRun = schedule.NextOccurrenceUtc(nowUtc),
@@ -167,9 +169,15 @@ public static class BowireBenchmarkScheduleEndpoints
                 count = last.Count,
                 throughput = last.Throughput,
                 passed = last.Passed,
-                thresholds = last.Thresholds.Select(t => new { spec = t.Spec, actual = t.Actual, ok = t.Ok }),
+                thresholds = last.Thresholds.Select(t => new { spec = t.Spec, actual = t.Actual, ok = t.Ok, metric = IsMetric(t.Spec) }),
+                metrics = last.Metrics,
+                priceProfile = last.PriceProfile,
             },
             runCount = runs.Count,
         };
     }
+
+    /// <summary>#1123 — whether a threshold reads a declared metric (its actual is no duration).</summary>
+    private static bool IsMetric(string spec) =>
+        BowireBenchmarkThreshold.TryParse(spec, out var threshold, out _) && threshold!.ResponseMetric is not null;
 }
