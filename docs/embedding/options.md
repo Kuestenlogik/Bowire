@@ -156,6 +156,7 @@ WebSocket closes with code 4007:
 | `POST /api/auth/oauth-token`, `/oauth-code-exchange`, `/oauth-refresh` | `tokenUrl` — against the auth list, see [`AllowedAuthUrls`](#allowedauthurls-liststring-default-empty) |
 | `POST /api/auth/custom-token` | `url` — auth list |
 | `POST /api/auth-recordings/{id}/capture` | every request the auth flow sends, after `{{var}}` substitution — auth list |
+| Scheduled benchmark runs (no endpoint; the host runs them unattended) | the schedule's `serverUrl`: a refused one runs nothing and is logged |
 
 Use it for CI, demos, shared or hardened deployments where users may
 browse the pre-configured service but must not turn the Bowire host into

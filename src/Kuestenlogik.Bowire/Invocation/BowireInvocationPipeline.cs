@@ -99,6 +99,36 @@ public sealed partial class BowireInvocationPipeline
     public static BowireInvocationPipeline ForLocal(BowireProtocolRegistry registry, IConfiguration? configuration)
         => ForLocal(registry, ServicesFor(configuration));
 
+    /// <summary>
+    /// #1168 — the pipeline for work the host does on its own, with no request
+    /// behind it: a scheduled benchmark, a monitor's probe. It runs under the
+    /// target policy of the host's Bowire options (without the embedded host's
+    /// own origin, which only a request supplies) and the host's services, so a
+    /// URL the workbench may not dial is not dialled unattended either.
+    /// </summary>
+    /// <param name="services">The host's services; its <see cref="BowireHostRegistry"/> supplies registry and options.</param>
+    /// <param name="registry">A registry to use instead of the host's, or null.</param>
+    public static BowireInvocationPipeline ForHost(IServiceProvider services, BowireProtocolRegistry? registry = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        var host = services.GetService<BowireHostRegistry>();
+        var options = host?.Options ?? new BowireOptions();
+        return new(registry ?? host?.Registry ?? BowireEndpointHelpers.GetRegistry(), options,
+            BowireTargetPolicy.For(options), services);
+    }
+
+    /// <summary>
+    /// #1168 — refuses <paramref name="serverUrl"/> with
+    /// <see cref="BowireInvocationFailure.TargetNotAllowed"/> when this
+    /// pipeline's target policy does not allow it, as a call to it would be.
+    /// For a runner that contacts the target outside a call (discovery) first.
+    /// </summary>
+    public void EnsureAllowed(string serverUrl)
+    {
+        ArgumentNullException.ThrowIfNull(serverUrl);
+        Allow(serverUrl);
+    }
+
     /// <summary>A service provider that offers <paramref name="configuration"/> and nothing else.</summary>
     public static IServiceProvider ServicesFor(IConfiguration? configuration)
         => configuration is null

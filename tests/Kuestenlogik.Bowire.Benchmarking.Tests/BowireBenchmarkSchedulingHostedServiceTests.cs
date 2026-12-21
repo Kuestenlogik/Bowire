@@ -4,6 +4,7 @@
 using Kuestenlogik.Bowire;
 using Kuestenlogik.Bowire.Benchmarking;
 using Kuestenlogik.Bowire.Models;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Kuestenlogik.Bowire.Benchmarking.Tests;
@@ -161,6 +162,40 @@ public sealed class BowireBenchmarkSchedulingHostedServiceTests : IDisposable
 
         Assert.Null(run);
         Assert.Empty(await _store.LoadRunsAsync("s1", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Run_AScheduleWhoseTargetTheHostRefusesRunsNothing_1168()
+    {
+        // The host's options lock it to another URL: an unattended run must
+        // be refused like a call from the workbench, not dial the target.
+        var host = new BowireHostRegistry();
+        host.SetOptions(new BowireOptions { LockServerUrl = true, ServerUrl = "http://allowed" });
+        var services = new ServiceCollection()
+            .AddSingleton(host).BuildServiceProvider();
+        using var service = new BowireBenchmarkSchedulingHostedService(
+            _store, _resolver, NullLogger<BowireBenchmarkSchedulingHostedService>.Instance, services: services);
+
+        var run = await service.RunAsync(EveryMinute(), DateTime.UtcNow, "manual", TestContext.Current.CancellationToken);
+
+        Assert.Null(run);
+        Assert.Equal(0, _resolver.Protocol.Calls);
+    }
+
+    [Fact]
+    public async Task Run_AScheduleWhoseTargetTheHostAllowsRuns_1168()
+    {
+        var host = new BowireHostRegistry();
+        host.SetOptions(new BowireOptions { LockServerUrl = true, ServerUrl = "http://h" });
+        var services = new ServiceCollection()
+            .AddSingleton(host).BuildServiceProvider();
+        using var service = new BowireBenchmarkSchedulingHostedService(
+            _store, _resolver, NullLogger<BowireBenchmarkSchedulingHostedService>.Instance, services: services);
+
+        var run = await service.RunAsync(EveryMinute(), DateTime.UtcNow, "manual", TestContext.Current.CancellationToken);
+
+        Assert.NotNull(run);
+        Assert.Equal(3, _resolver.Protocol.Calls);
     }
 
     private sealed class StubResolver : IBowireBenchmarkProtocolResolver

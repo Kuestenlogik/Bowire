@@ -3,6 +3,9 @@
 
 using Kuestenlogik.Bowire;
 using Kuestenlogik.Bowire.Benchmarking;
+using Kuestenlogik.Bowire.Invocation;
+using Kuestenlogik.Bowire.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Kuestenlogik.Bowire.Models;
 
 namespace Kuestenlogik.Bowire.Benchmarking.Tests;
@@ -318,6 +321,65 @@ public sealed class BowireBenchmarkRunnerTests
         Assert.Equal(10, timeline.Buckets.Sum(b => b.Errors));
     }
 
+    // #1168 — the runner calls through the invocation pipeline, so a host's
+    // target policy holds for a benchmark as for any other call.
+    private static BowireInvocationPipeline Locked(IBowireProtocol protocol, string allowed)
+    {
+        var registry = new BowireProtocolRegistry();
+        registry.Register(protocol);
+        var options = new BowireOptions { LockServerUrl = true, ServerUrl = allowed };
+        return new BowireInvocationPipeline(registry, options, BowireTargetPolicy.For(options),
+            new ServiceCollection().BuildServiceProvider());
+    }
+
+    [Fact]
+    public async Task RunAsync_ARefusedTargetIsRefusedWithTargetNotAllowed_BeforeAnyCallOrDiscovery()
+    {
+        var protocol = new ScriptedProtocol();
+        var request = new BowireBenchmarkRequest { ServerUrl = "http://169.254.169.254", Service = "Svc", Method = "M", Iterations = 5 };
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(() => BowireBenchmarkRunner.RunAsync(
+            Locked(protocol, "http://localhost"), protocol, request, TestContext.Current.CancellationToken));
+
+        Assert.Equal(BowireInvocationFailure.TargetNotAllowed, ex.Failure);
+        Assert.Equal("TARGET_NOT_ALLOWED", ex.Reason);
+        Assert.Equal(0, protocol.Calls);
+        Assert.Equal(0, protocol.Discoveries);
+    }
+
+    [Fact]
+    public async Task RunAsync_AnAllowedTargetRunsThroughThePipeline()
+    {
+        var protocol = new ScriptedProtocol();
+        var run = await BowireBenchmarkRunner.RunAsync(Locked(protocol, "http://localhost"), protocol,
+            Request(iterations: 4), TestContext.Current.CancellationToken);
+
+        Assert.Equal(4, protocol.Calls);
+        Assert.Equal(0, run.Stats.Errors);
+    }
+
+    [Fact]
+    public async Task RunAsync_APluginFailureIsOneFailedCall_NamedAsTheOtherSurfacesNameIt()
+    {
+        var protocol = new ScriptedProtocol { ThrowEvery = 2 };
+        var run = await BowireBenchmarkRunner.RunAsync(protocol, Request(iterations: 4), TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, run.Stats.Errors);
+        Assert.StartsWith("UPSTREAM_ERROR: ", run.FirstError, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunAsync_AStreamRunsThroughThePipeline()
+    {
+        var protocol = new ScriptedProtocol { Streams = true, ChunkFor = i => "{\"n\":" + i + "}" };
+        var run = await BowireBenchmarkRunner.RunAsync(Locked(protocol, "http://localhost"), protocol,
+            Request(iterations: 3), TestContext.Current.CancellationToken);
+
+        Assert.True(run.Streamed);
+        Assert.Equal(3, protocol.StreamCalls);
+        Assert.Equal(0, run.Stats.Errors);
+    }
+
     private sealed class ScriptedProtocol : IBowireProtocol
     {
         private int _calls;
@@ -372,11 +434,20 @@ public sealed class BowireBenchmarkRunnerTests
             }
         }
 
+        public int Discoveries => _discoveries;
+        private int _discoveries;
+
         public Task<List<BowireServiceInfo>> DiscoverAsync(string serverUrl, bool showInternalServices, CancellationToken ct = default)
-            => Task.FromResult(new List<BowireServiceInfo>
+            => Discover();
+
+        private Task<List<BowireServiceInfo>> Discover()
+        {
+            Interlocked.Increment(ref _discoveries);
+            return Task.FromResult(new List<BowireServiceInfo>
             {
                 new("Svc", "pkg", [new BowireMethodInfo("M", "Svc/M", false, Streams, Message("In"), Message("Out"), Streams ? "ServerStreaming" : "Unary")]),
             });
+        }
 
         private static BowireMessageInfo Message(string name) => new(name, name, []);
 

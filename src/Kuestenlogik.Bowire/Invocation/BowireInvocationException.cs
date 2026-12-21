@@ -79,6 +79,20 @@ public sealed class BowireInvocationException : Exception
     /// <summary>The kind of failure.</summary>
     public BowireInvocationFailure Failure { get; }
 
+    /// <summary>
+    /// #1168 — the failure's ErrorInfo reason (<c>TARGET_NOT_ALLOWED</c>,
+    /// <c>UPSTREAM_ERROR</c>, …), the same word every surface reports.
+    /// </summary>
+    public string Reason => InvokeStatus.For(Failure).Reason;
+
+    /// <summary>
+    /// #1168 — whether the call was refused before anything was sent (a target
+    /// the policy refuses, a plugin that is not loaded, an incomplete call):
+    /// repeating it cannot succeed, so a runner stops instead of counting it.
+    /// </summary>
+    public bool IsRefusal => Failure is BowireInvocationFailure.TargetNotAllowed
+        or BowireInvocationFailure.NoPlugin or BowireInvocationFailure.InvalidInput;
+
     /// <summary>Machine-readable context: protocol, service, method, serverUrl, exceptionType, loadedProtocols, remedy.</summary>
     public IReadOnlyDictionary<string, string> Details { get; }
 }
