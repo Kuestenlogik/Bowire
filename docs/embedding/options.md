@@ -151,6 +151,7 @@ WebSocket closes with code 4007:
 | `/api/v1/channel` (WebSocket) | `serverUrl` of the `open` message's call |
 | `GET /api/services` | `?serverUrl=` |
 | `POST /api/security/fuzz` | `target` and `target` + `httpPath` |
+| `POST /api/security/owasp-scan` | `target` |
 | `POST /api/parallel/start-local`, `POST /api/parallel/start` | every `targets[].url` |
 | `POST /api/network/test` | `url` |
 | `POST /api/auth/oauth-token`, `/oauth-code-exchange`, `/oauth-refresh` | `tokenUrl` — against the auth list, see [`AllowedAuthUrls`](#allowedauthurls-liststring-default-empty) |

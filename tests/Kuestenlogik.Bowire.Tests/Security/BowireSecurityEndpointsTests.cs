@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Kuestenlogik.Bowire.Tests.Security;
@@ -36,7 +37,8 @@ public sealed class BowireSecurityEndpointsTests
 
     private static async Task<(WebApplication app, HttpClient http, string upstreamUrl)> StartAsync(
         CancellationToken ct,
-        RequestDelegate? upstreamHandler = null)
+        RequestDelegate? upstreamHandler = null,
+        Action<BowireOptions>? options = null)
     {
         // Upstream — the target the fuzz endpoint forwards payloads to.
         var upstreamBuilder = WebApplication.CreateSlimBuilder();
@@ -56,6 +58,7 @@ public sealed class BowireSecurityEndpointsTests
         var apiBuilder = WebApplication.CreateSlimBuilder();
         apiBuilder.Logging.ClearProviders();
         apiBuilder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, 0, l => l.Protocols = HttpProtocols.Http1));
+        if (options is not null) apiBuilder.Services.Configure(options);
         var app = apiBuilder.Build();
         app.MapBowireSecurityEndpoints("");
         new Kuestenlogik.Bowire.Security.Scanner.OwaspScanEndpoints().MapEndpoints(app, "");
@@ -103,6 +106,24 @@ public sealed class BowireSecurityEndpointsTests
         Assert.True(doc.TryGetProperty("compliance", out var compliance));
         Assert.True(compliance.TryGetProperty("severity", out _));
         Assert.True(compliance.TryGetProperty("cwe", out _));
+    }
+
+    [Fact]
+    public async Task PostOwaspScan_ATargetALockedHostMayNotDial_IsRefusedBeforeAnyProbe_1168()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var hits = 0;
+        var (app, http, upstreamUrl) = await StartAsync(ct, ctx => { Interlocked.Increment(ref hits); return Task.CompletedTask; },
+            o => { o.LockServerUrl = true; o.ServerUrl = "http://allowed.example"; });
+        await using var _1 = app;
+        using var _2 = http;
+
+        using var resp = await http.PostAsJsonAsync(
+            new Uri("/api/security/owasp-scan", UriKind.Relative), new { target = upstreamUrl, runBuiltins = true }, ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, resp.StatusCode);
+        Assert.Contains("target-not-allowed", await resp.Content.ReadAsStringAsync(ct), StringComparison.Ordinal);
+        Assert.Equal(0, hits);
     }
 
     [Fact]
