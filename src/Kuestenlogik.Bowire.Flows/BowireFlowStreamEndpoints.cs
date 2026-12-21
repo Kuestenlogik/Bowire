@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kuestenlogik.Bowire.Endpoints;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Net;
 using Kuestenlogik.Bowire.Plugins;
 using Microsoft.AspNetCore.Builder;
@@ -72,7 +73,10 @@ public sealed class BowireFlowStreamEndpoints : IBowireEndpointContribution
             if (protocol is null)
                 return Error($"Protocol '{protocolId ?? "<any>"}' is not loaded.", 400);
 
-            var watch = new FlowStreamWatch(protocol);
+            // #1168 — the stream goes through the request's pipeline.
+            var pipeline = new BowireInvocationPipeline(registry, options ?? new BowireOptions(),
+                BowireTargetPolicy.For(options, ctx.Request), ctx.RequestServices);
+            var watch = new FlowStreamWatch(protocol, pipeline);
             try
             {
                 await watch.StartAsync(serverUrl, request.Service ?? string.Empty, request.Method, request.Body, null, ctx.RequestAborted);
