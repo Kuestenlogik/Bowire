@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Mocking;
 
 namespace Kuestenlogik.Bowire.Flows;
@@ -27,8 +28,9 @@ public sealed record FlowReplayOutcome(int Sent, int Total, int Skipped, string?
 
 /// <summary>
 /// #1051 — plays a recording back into a system: each recorded call as one
-/// send, each recorded stream as one send per frame, through the plugin's own
-/// invoke path, at the recorded pace or back to back. The first send the
+/// send, each recorded stream as one send per frame, through the invocation
+/// pipeline (#1168: target policy, trace stamp, one error shape), at the
+/// recorded pace or back to back. The first send the
 /// target refuses (an Akka host's Tell policy, a broker's ACL) stops the
 /// playback, and the outcome says which send and why. <c>bowire test</c> and
 /// the workbench both play through here.
@@ -147,12 +149,32 @@ public static class FlowReplay
     /// URL may not be dialled. The first send that fails or is refused stops
     /// the playback.
     /// </summary>
-    public static async Task<FlowReplayOutcome> PlayAsync(
+    public static Task<FlowReplayOutcome> PlayAsync(
         IReadOnlyList<FlowReplaySend> sends, BowireProtocolRegistry registry, bool originalPace, string? serverUrl,
         Func<string, string>? resolve, Func<string, string?>? refuseTarget, int skipped, CancellationToken ct)
     {
-        ArgumentNullException.ThrowIfNull(sends);
         ArgumentNullException.ThrowIfNull(registry);
+        return PlayCoreAsync(sends, BowireInvocationPipeline.ForLocal(registry), originalPace, serverUrl, resolve, refuseTarget, skipped, ct);
+    }
+
+    /// <summary>
+    /// #1168 — <see cref="PlayAsync(IReadOnlyList{FlowReplaySend}, BowireProtocolRegistry, bool, string?, Func{string, string}?, Func{string, string?}?, int, CancellationToken)"/>
+    /// through <paramref name="pipeline"/>: a target its policy refuses stops
+    /// the playback before that send, with <c>TARGET_NOT_ALLOWED</c>.
+    /// </summary>
+    public static Task<FlowReplayOutcome> PlayAsync(
+        IReadOnlyList<FlowReplaySend> sends, BowireInvocationPipeline pipeline, bool originalPace, string? serverUrl,
+        Func<string, string>? resolve, int skipped, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(pipeline);
+        return PlayCoreAsync(sends, pipeline, originalPace, serverUrl, resolve, null, skipped, ct);
+    }
+
+    private static async Task<FlowReplayOutcome> PlayCoreAsync(
+        IReadOnlyList<FlowReplaySend> sends, BowireInvocationPipeline pipeline, bool originalPace, string? serverUrl,
+        Func<string, string>? resolve, Func<string, string?>? refuseTarget, int skipped, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(sends);
         resolve ??= static s => s;
         var clock = Stopwatch.StartNew();
         for (var i = 0; i < sends.Count; i++)
@@ -168,26 +190,32 @@ public static class FlowReplay
                 while (clock.Elapsed < at)
                     await Task.Delay(TimeSpan.FromMilliseconds(Math.Max(1, (at - clock.Elapsed).TotalMilliseconds)), ct).ConfigureAwait(false);
             }
-            var protocol = registry.GetById(send.Protocol);
-            if (protocol is null)
-                return Stop(i, $"{label}: protocol '{send.Protocol}' is not loaded");
             var url = resolve(serverUrl ?? send.ServerUrl ?? string.Empty);
             if (refuseTarget?.Invoke(url) is { } refusal)
                 return Stop(i, $"{label}: {refusal}");
             try
             {
-                // #1168 — still calls the plugin directly, without the invocation pipeline's target policy, trace stamp and errors.
-                var result = await protocol.InvokeAsync(url, send.Service, resolve(send.Method), [resolve(send.Body)], false,
-                    send.Metadata is null ? null : new Dictionary<string, string>(send.Metadata, StringComparer.Ordinal), ct).ConfigureAwait(false);
+                var call = new BowireInvocation(url, send.Protocol, send.Service, resolve(send.Method), [resolve(send.Body)],
+                    send.Metadata is null ? null : new Dictionary<string, string>(send.Metadata, StringComparer.Ordinal));
+                var result = (await pipeline.InvokeAsync(call, ct).ConfigureAwait(false)).Result;
                 if (!string.Equals(result.Status, "OK", StringComparison.OrdinalIgnoreCase))
                 {
                     var why = string.IsNullOrWhiteSpace(result.Response) ? result.Status : $"{result.Status}: {result.Response}";
                     return Stop(i, $"{label} was refused: {why}");
                 }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            catch (Exception) when (ct.IsCancellationRequested)
             {
-                throw;
+                throw new OperationCanceledException(ct);
+            }
+            catch (BowireInvocationException ex) when (ex.IsRefusal)
+            {
+                // Refused before anything went out: the target, the protocol or the input.
+                return Stop(i, $"{label}: {ex.Reason}: {ex.Message}");
+            }
+            catch (BowireInvocationException ex)
+            {
+                return Stop(i, $"{label} failed: {ex.Reason}: {ex.Message}");
             }
             catch (Exception ex) when (ex is not OutOfMemoryException and not AccessViolationException)
             {

@@ -3,8 +3,11 @@
 
 using System.Diagnostics;
 using System.Text.Json;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Mocking;
 using Kuestenlogik.Bowire.Models;
+using Kuestenlogik.Bowire.Net;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kuestenlogik.Bowire.Flows.Tests;
 
@@ -129,6 +132,52 @@ public sealed class FlowReplayTests
         Assert.Empty(protocol.Received);
     }
 
+    private static BowireInvocationPipeline Locked(BowireProtocolRegistry registry, string allowed)
+    {
+        var options = new BowireOptions { LockServerUrl = true, ServerUrl = allowed };
+        return new BowireInvocationPipeline(registry, options, BowireTargetPolicy.For(options), new ServiceCollection().BuildServiceProvider());
+    }
+
+    [Fact]
+    public async Task A_Target_The_Pipeline_Refuses_Stops_It_With_TargetNotAllowed_Before_Sending_1168()
+    {
+        var (registry, protocol) = Registry();
+        var sends = FlowReplay.SendsOf(Recording(), registry, new FlowReplaySpec(), out var skipped);
+
+        var outcome = await FlowReplay.PlayAsync(sends, Locked(registry, "http://allowed"), false, "http://169.254.169.254",
+            null, skipped, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, outcome.Sent);
+        Assert.StartsWith("send 1 of 3 (send Start): TARGET_NOT_ALLOWED: ", outcome.Error, StringComparison.Ordinal);
+        Assert.Empty(protocol.Received);
+    }
+
+    [Fact]
+    public async Task An_Allowed_Target_Plays_Through_The_Pipeline_1168()
+    {
+        var (registry, protocol) = Registry();
+        var sends = FlowReplay.SendsOf(Recording(), registry, new FlowReplaySpec(), out var skipped);
+
+        var outcome = await FlowReplay.PlayAsync(sends, Locked(registry, "http://allowed"), false, "http://allowed",
+            null, skipped, TestContext.Current.CancellationToken);
+
+        Assert.True(outcome.Completed, outcome.Error);
+        Assert.Equal(3, protocol.Received.Count);
+    }
+
+    [Fact]
+    public async Task A_Send_That_Throws_Is_Named_As_The_Other_Surfaces_Name_It_1168()
+    {
+        var (registry, protocol) = Registry();
+        protocol.Throw = "sensors/a";
+        var sends = FlowReplay.SendsOf(Recording(), registry, new FlowReplaySpec(), out var skipped);
+
+        var outcome = await FlowReplay.PlayAsync(sends, registry, false, null, null, null, skipped, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, outcome.Sent);
+        Assert.Equal("send 2 of 3 (send sensors/a) failed: UPSTREAM_ERROR: connection reset; the playback stopped there", outcome.Error);
+    }
+
     [Fact]
     public void A_Store_Needs_A_Selection_When_It_Holds_Several()
     {
@@ -146,6 +195,7 @@ public sealed class FlowReplayTests
     {
         public List<string> Received { get; } = [];
         public string? Refuse { get; set; }
+        public string? Throw { get; set; }
         public string Name => "Send";
         public string Id => "send";
         public string IconSvg => "";
@@ -157,6 +207,7 @@ public sealed class FlowReplayTests
             bool showInternalServices, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
         {
             Received.Add($"{method} {jsonMessages[0]} {serverUrl}".TrimEnd());
+            if (method == Throw) throw new IOException("connection reset");
             return Task.FromResult(method == Refuse
                 ? new InvokeResult($"the Tell policy does not allow {method}", 0, "PermissionDenied", [])
                 : new InvokeResult("{}", 0, "OK", []));
