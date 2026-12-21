@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Diagnostics;
+using Kuestenlogik.Bowire.Invocation;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -32,22 +34,30 @@ public sealed class BowireBenchmarkSchedulingHostedService : BackgroundService
     private readonly IBowireBenchmarkProtocolResolver _protocols;
     private readonly ILogger<BowireBenchmarkSchedulingHostedService> _logger;
     private readonly TimeSpan _tick;
+    private readonly IServiceProvider _services;
 
     /// <summary>Create the service.</summary>
     /// <param name="store">Where schedules and their history live.</param>
     /// <param name="protocols">Resolves a protocol plugin by id at firing time.</param>
     /// <param name="logger">Diagnostics.</param>
     /// <param name="tickInterval">How often to look for due schedules; defaults to 30s.</param>
+    /// <param name="services">
+    /// #1168 — the host's services: a run goes through the host's invocation
+    /// pipeline, under its target policy. Null runs with no host options, so
+    /// with no policy.
+    /// </param>
     public BowireBenchmarkSchedulingHostedService(
         BowireBenchmarkScheduleStore store,
         IBowireBenchmarkProtocolResolver protocols,
         ILogger<BowireBenchmarkSchedulingHostedService> logger,
-        TimeSpan? tickInterval = null)
+        TimeSpan? tickInterval = null,
+        IServiceProvider? services = null)
     {
         _store = store;
         _protocols = protocols;
         _logger = logger;
         _tick = tickInterval ?? TimeSpan.FromSeconds(30);
+        _services = services ?? new ServiceCollection().BuildServiceProvider();
     }
 
     /// <inheritdoc />
@@ -137,7 +147,12 @@ public sealed class BowireBenchmarkSchedulingHostedService : BackgroundService
         BowireBenchmarkRun result;
         try
         {
-            result = await BowireBenchmarkRunner.RunAsync(protocol, schedule.ToRequest(), ct).ConfigureAwait(false);
+            // The plugin the resolver found, called through the host's pipeline:
+            // an unattended run gets the target policy a person would.
+            var registry = new BowireProtocolRegistry();
+            registry.Register(protocol);
+            result = await BowireBenchmarkRunner.RunAsync(
+                BowireInvocationPipeline.ForHost(_services, registry), protocol, schedule.ToRequest(), ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

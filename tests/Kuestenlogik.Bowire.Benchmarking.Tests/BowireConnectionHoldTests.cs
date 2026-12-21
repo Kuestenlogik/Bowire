@@ -3,7 +3,10 @@
 
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Models;
+using Kuestenlogik.Bowire.Net;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kuestenlogik.Bowire.Benchmarking.Tests;
 
@@ -35,7 +38,8 @@ public sealed class BowireConnectionHoldTests
         Assert.Equal((2, 1, 0), (stats.Dropped, stats.UpAtEnd, stats.Reconnects));
 
         var failed = Assert.Single(stats.Connections, c => c.End == BowireConnectionEnd.Error);
-        Assert.Equal("connection reset", failed.Error);
+        // #1168 — named as every surface over the invocation pipeline names it.
+        Assert.Equal("UPSTREAM_ERROR: connection reset", failed.Error);
         var talked = Assert.Single(stats.Connections, c => c.End == BowireConnectionEnd.ClosedByUs);
         Assert.True(talked.Chunks > 2);
         Assert.Equal(talked.Chunks - 1, talked.GapsMs.Count);
@@ -216,6 +220,23 @@ public sealed class BowireConnectionHoldTests
             TestContext.Current.CancellationToken);
         var closed = Assert.Single(held.Connections);
         Assert.Equal((BowireConnectionEnd.ClosedByUs, 0), (closed.End, closed.Chunks));
+    }
+
+    [Fact]
+    public async Task A_Target_The_Policy_Refuses_Is_Refused_With_TargetNotAllowed_Before_Any_Connection_1168()
+    {
+        var protocol = new HoldProtocol(_ => Behaviour.Talk);
+        var registry = new BowireProtocolRegistry();
+        registry.Register(protocol);
+        var options = new BowireOptions { LockServerUrl = true, ServerUrl = "http://allowed" };
+        var pipeline = new BowireInvocationPipeline(registry, options, BowireTargetPolicy.For(options),
+            new ServiceCollection().BuildServiceProvider());
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(() => BowireConnectionHoldRunner.RunAsync(
+            pipeline, protocol, Hold() with { ServerUrl = "http://169.254.169.254" }, TestContext.Current.CancellationToken));
+
+        Assert.Equal("TARGET_NOT_ALLOWED", ex.Reason);
+        Assert.Equal(0, protocol.StreamCalls);
     }
 
     private enum Behaviour { Talk, PeerCloses, Fails, Silent, EndsQuietlyOnCancel }

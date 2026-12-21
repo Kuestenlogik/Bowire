@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Diagnostics;
+using Kuestenlogik.Bowire.Invocation;
 
 namespace Kuestenlogik.Bowire.Benchmarking;
 
@@ -64,26 +65,52 @@ public sealed record BowireBenchmarkRun(BowireBenchmarkStats Stats, long Elapsed
 /// <summary>
 /// Drives a protocol plugin's invoke path in a loop and collects latencies
 /// (#360). Deliberately thin: it owns concurrency, warm-up and timing, and
-/// leaves the transport to <see cref="IBowireProtocol"/> — the same seam
-/// <c>bowire call</c> and <c>bowire test</c> invoke through, so a benchmark
-/// measures the request path the rest of the tool actually uses.
+/// leaves the call to the <see cref="BowireInvocationPipeline"/> (#1168) — the
+/// path <c>bowire call</c>, MCP and the workbench invoke through, so a benchmark
+/// measures the request path the rest of the tool actually uses, under the same
+/// target policy and with the same errors.
 /// </summary>
 public static class BowireBenchmarkRunner
 {
     /// <summary>
-    /// Run <paramref name="request"/> against <paramref name="protocol"/>.
-    /// Failures are counted rather than thrown: a benchmark's job is to
-    /// report an error rate, not to abandon the run on the first 500.
+    /// Run <paramref name="request"/> against <paramref name="protocol"/> on the
+    /// caller's own machine: a local pipeline over that one plugin, with no
+    /// target policy. A host's unattended runs use the overload that takes the
+    /// host's pipeline.
     /// </summary>
-    public static async Task<BowireBenchmarkRun> RunAsync(
+    public static Task<BowireBenchmarkRun> RunAsync(
         IBowireProtocol protocol, BowireBenchmarkRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(protocol);
+        var registry = new BowireProtocolRegistry();
+        registry.Register(protocol);
+        return RunAsync(BowireInvocationPipeline.ForLocal(registry), protocol, request, ct);
+    }
+
+    /// <summary>
+    /// Run <paramref name="request"/> through <paramref name="pipeline"/> with
+    /// <paramref name="protocol"/>'s plugin. Failed calls are counted rather
+    /// than thrown: a benchmark's job is to report an error rate, not to
+    /// abandon the run on the first 500. A call the pipeline refuses before
+    /// sending it (<see cref="BowireInvocationException.IsRefusal"/>: a target
+    /// the policy does not allow, a plugin that is not loaded) cannot succeed
+    /// on a repeat, so it ends the run with that
+    /// <see cref="BowireInvocationException"/>; the target is checked before
+    /// discovery asks it whether the method streams.
+    /// </summary>
+    public static async Task<BowireBenchmarkRun> RunAsync(
+        BowireInvocationPipeline pipeline, IBowireProtocol protocol, BowireBenchmarkRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(pipeline);
+        ArgumentNullException.ThrowIfNull(protocol);
         ArgumentNullException.ThrowIfNull(request);
 
+        pipeline.EnsureAllowed(request.ServerUrl);
         var iterations = Math.Max(0, request.Iterations);
         var concurrency = Math.Max(1, request.Concurrency);
         var streaming = request.Streaming ?? await IsStreamingAsync(protocol, request, ct).ConfigureAwait(false);
+        var call = new BowireInvocation(request.ServerUrl, protocol.Id, request.Service, request.Method,
+            request.Body is null ? [] : [request.Body], request.Metadata);
 
         // Warm-up calls are made and discarded — their latencies would
         // otherwise drag the percentiles toward first-call costs (JIT,
@@ -92,7 +119,7 @@ public static class BowireBenchmarkRunner
         for (var i = 0; i < Math.Max(0, request.Warmup); i++)
         {
             ct.ThrowIfCancellationRequested();
-            await InvokeOnceAsync(protocol, request, streaming, ct).ConfigureAwait(false);
+            await InvokeOnceAsync(pipeline, call, streaming, ct).ConfigureAwait(false);
         }
 
         var latencies = new double[iterations];
@@ -123,7 +150,7 @@ public static class BowireBenchmarkRunner
                         ct.ThrowIfCancellationRequested();
 
                         var callSw = Stopwatch.StartNew();
-                        var (ok, error, firstChunk, response, headers) = await InvokeOnceAsync(protocol, request, streaming, ct).ConfigureAwait(false);
+                        var (ok, error, firstChunk, response, headers) = await InvokeOnceAsync(pipeline, call, streaming, ct).ConfigureAwait(false);
                         callSw.Stop();
 
                         if (ok && declared.Count > 0)
@@ -233,15 +260,10 @@ public static class BowireBenchmarkRunner
     }
 
     private static async Task<(bool Ok, string? Error, double? FirstChunkMs, string? Response, IReadOnlyDictionary<string, string>? Headers)> InvokeOnceAsync(
-        IBowireProtocol protocol, BowireBenchmarkRequest request, bool streaming, CancellationToken ct)
+        BowireInvocationPipeline pipeline, BowireInvocation call, bool streaming, CancellationToken ct)
     {
         try
         {
-            var metadata = request.Metadata is null
-                ? null
-                : new Dictionary<string, string>(request.Metadata, StringComparer.Ordinal);
-            var messages = request.Body is null ? new List<string>() : [request.Body];
-
             if (streaming)
             {
                 // The clock runs from the call to the first element; the
@@ -249,36 +271,41 @@ public static class BowireBenchmarkRunner
                 var sw = Stopwatch.StartNew();
                 double? first = null;
                 string? last = null;
-                // #1168 — still calls the plugin directly, without the invocation pipeline's target policy, trace stamp and errors.
-                await foreach (var chunk in protocol.InvokeStreamAsync(
-                    request.ServerUrl, request.Service, request.Method,
-                    messages, false, metadata, ct).ConfigureAwait(false))
+                await foreach (var frame in pipeline.StreamAsync(call, null, ct).ConfigureAwait(false))
                 {
                     first ??= sw.Elapsed.TotalMilliseconds;
-                    last = chunk;
+                    last = frame.Data;
                 }
                 // The last chunk is where a stream reports its totals
                 // (an OpenAI-style stream's usage comes with its final frame).
                 return (true, null, first, last, null);
             }
 
-            // #1168 — still calls the plugin directly, without the invocation pipeline's target policy, trace stamp and errors.
-            var result = await protocol.InvokeAsync(
-                request.ServerUrl, request.Service, request.Method,
-                messages, false, metadata, ct).ConfigureAwait(false);
-
+            var result = (await pipeline.InvokeAsync(call, ct).ConfigureAwait(false)).Result;
             return IsOk(result?.Status)
                 ? (true, null, null, result?.Response, result?.Metadata)
                 : (false, $"status {result?.Status ?? "(none)"}", null, null, null);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        // The pipeline reports a cancelled call as a Canceled failure rather
+        // than an OperationCanceledException; the run's own token decides.
+        catch (Exception) when (ct.IsCancellationRequested)
         {
+            throw new OperationCanceledException(ct);
+        }
+        catch (BowireInvocationException ex) when (ex.IsRefusal)
+        {
+            // Refused before anything was sent: every further call would be too.
             throw;
+        }
+        catch (BowireInvocationException ex)
+        {
+            // One failed call, named the way every other surface names it.
+            return (false, ex.Reason + ": " + ex.Message, null, null, null);
         }
         catch (Exception ex)
         {
-            // Any transport-level throw is one failed call, not a failed
-            // run — the whole point of the error-rate metric.
+            // Any other throw is one failed call, not a failed run — the
+            // whole point of the error-rate metric.
             return (false, ex.Message, null, null, null);
         }
     }
