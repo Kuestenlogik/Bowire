@@ -18,6 +18,12 @@ internal class StreamProtocol : IBowireProtocol
 
     public void Send(string frame) => Frames.Writer.TryWrite(frame);
     public void End() => Frames.Writer.TryComplete();
+    public void Fail(Exception error) => Frames.Writer.TryComplete(error);
+
+    /// <summary>How many streams or subscriptions were opened.</summary>
+    public int Opened => _opened;
+    private int _opened;
+    protected void CountOpen() => Interlocked.Increment(ref _opened);
 
     public Task<List<BowireServiceInfo>> DiscoverAsync(string serverUrl, bool showInternalServices, CancellationToken ct = default)
         => Task.FromResult(new List<BowireServiceInfo>());
@@ -30,6 +36,7 @@ internal class StreamProtocol : IBowireProtocol
         List<string> jsonMessages, bool showInternalServices, Dictionary<string, string>? metadata = null,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
+        CountOpen();
         await foreach (var frame in Frames.Reader.ReadAllAsync(ct)) yield return frame;
     }
 
@@ -47,6 +54,7 @@ internal sealed class ConfirmingProtocol : StreamProtocol, IBowireStreamSubscrib
         List<string> jsonMessages, Dictionary<string, string>? metadata = null, CancellationToken ct = default)
     {
         if (RefuseSubscribe) throw new InvalidOperationException("refused");
+        CountOpen();
         return Task.FromResult<IBowireStreamSubscription>(new Subscription(Frames.Reader));
     }
 

@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Kuestenlogik.Bowire.Flows.Expectations;
+using Kuestenlogik.Bowire.Invocation;
+using Kuestenlogik.Bowire.Net;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Kuestenlogik.Bowire.Flows.Tests;
 
@@ -148,6 +151,69 @@ public sealed class FlowStreamWatchTests
         await using var watch = new FlowStreamWatch(protocol);
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             watch.StartAsync("fake://", "svc", "topic", null, null, TestContext.Current.CancellationToken));
+    }
+
+    private static BowireInvocationPipeline Locked(IBowireProtocol protocol)
+    {
+        var registry = new BowireProtocolRegistry();
+        registry.Register(protocol);
+        var options = new BowireOptions { LockServerUrl = true, ServerUrl = "http://allowed" };
+        return new BowireInvocationPipeline(registry, options, BowireTargetPolicy.For(options), new ServiceCollection().BuildServiceProvider());
+    }
+
+    [Fact]
+    public async Task A_Server_The_Pipeline_Refuses_Is_Refused_Before_The_Stream_Opens_1168()
+    {
+        var protocol = new StreamProtocol();
+        await using var watch = new FlowStreamWatch(protocol, Locked(protocol));
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(() =>
+            watch.StartAsync("http://169.254.169.254", "svc", "topic", null, null, TestContext.Current.CancellationToken));
+
+        Assert.Equal("TARGET_NOT_ALLOWED", ex.Reason);
+        Assert.Equal(0, protocol.Opened);
+    }
+
+    [Fact]
+    public async Task A_Subscriber_Is_Refused_Too_Before_It_Subscribes_1168()
+    {
+        var protocol = new ConfirmingProtocol();
+        await using var watch = new FlowStreamWatch(protocol, Locked(protocol));
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(() =>
+            watch.StartAsync("http://169.254.169.254", "svc", "topic", null, null, TestContext.Current.CancellationToken));
+
+        Assert.Equal("TARGET_NOT_ALLOWED", ex.Reason);
+        Assert.Equal(0, protocol.Opened);
+    }
+
+    [Fact]
+    public async Task An_Allowed_Server_Streams_Through_The_Pipeline_1168()
+    {
+        var protocol = new StreamProtocol();
+        await using var watch = new FlowStreamWatch(protocol, Locked(protocol));
+        await watch.StartAsync("http://allowed", "svc", "topic", null, null, TestContext.Current.CancellationToken);
+        protocol.Send("""{"kind":"a"}""");
+
+        var result = await watch.AwaitAsync(new FlowStreamExpectation { Method = "topic", Match = [Path("kind", "a")] },
+            TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+
+        Assert.True(result.Passed, result.Message);
+        Assert.Equal(1, protocol.Opened);
+    }
+
+    [Fact]
+    public async Task A_Stream_That_Fails_Is_Named_As_The_Other_Surfaces_Name_It_1168()
+    {
+        var protocol = new StreamProtocol();
+        await using var watch = await StartAsync(protocol);
+        protocol.Fail(new IOException("connection reset"));
+
+        var result = await watch.AwaitAsync(new FlowStreamExpectation { Method = "topic", Match = [Path("kind", "a")] },
+            TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+
+        Assert.False(result.Passed);
+        Assert.Contains("the stream failed: UPSTREAM_ERROR: connection reset", result.Message, StringComparison.Ordinal);
     }
 
     [Fact]

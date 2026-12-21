@@ -3,6 +3,7 @@
 
 using System.Text.Json;
 using Kuestenlogik.Bowire.Endpoints;
+using Kuestenlogik.Bowire.Invocation;
 using Kuestenlogik.Bowire.Net;
 using Kuestenlogik.Bowire.Plugins;
 using Microsoft.AspNetCore.Builder;
@@ -52,12 +53,13 @@ public sealed class BowireFlowReplayEndpoints : IBowireEndpointContribution
                     : "The recording has no steps to play.", 400);
             }
 
-            var policy = BowireTargetPolicy.For(ctx.RequestServices.GetService<IOptions<BowireOptions>>()?.Value, ctx.Request);
-            var outcome = await FlowReplay.PlayAsync(sends, registry, FlowReplay.IsOriginalPace(spec.Pace),
+            // #1168 — through the request's pipeline: the host's target policy
+            // (with its own origin), trace stamp and error shape.
+            var options = ctx.RequestServices.GetService<IOptions<BowireOptions>>()?.Value ?? new BowireOptions();
+            var pipeline = new BowireInvocationPipeline(registry, options, BowireTargetPolicy.For(options, ctx.Request), ctx.RequestServices);
+            var outcome = await FlowReplay.PlayAsync(sends, pipeline, FlowReplay.IsOriginalPace(spec.Pace),
                 string.IsNullOrEmpty(spec.ServerUrl) ? null : spec.ServerUrl,
-                resolve: null,
-                refuseTarget: url => policy.Allows(url) ? null : $"'{url}' is not a server this host may dial",
-                skipped, ctx.RequestAborted);
+                resolve: null, skipped, ctx.RequestAborted);
             return Results.Json(new
             {
                 completed = outcome.Completed,

@@ -113,7 +113,7 @@ A plugin that implements `IBowireStreamSubscriber` confirms its subscription bef
 
 ## Replaying a recording
 
-A **Replay** step plays a [recording](recording.md) back through each plugin's own send path:
+A **Replay** step plays a [recording](recording.md) back through each plugin's own send path, called the same way as `bowire call` and the workbench:
 
 - A recorded **call** is sent again as recorded.
 - A recorded **stream** becomes one send per frame, through the plugin: an MQTT frame is published again to the topic it arrived on, with its payload, QoS and retain flag. A plugin offers this by implementing `IBowireFrameSend`. Frames it cannot map, and channels, are skipped and counted.
@@ -127,6 +127,8 @@ The first send that fails or is refused, for example by a host's Tell policy or 
 ```
 ✗ replay: send 2 of 5 (mqtt sensors/hall) was refused: PermissionDenied: …; the playback stopped there
 ```
+
+A send that fails in the plugin is named with the reason the other surfaces give it (`failed: UPSTREAM_ERROR: connection reset`). In the workbench, a host locked to its server URLs (`LockServerUrl`) refuses a send to any other server before it goes out (`TARGET_NOT_ALLOWED`), and so does a stream expectation's subscription.
 
 The step keeps a copy of the recording, so the flow runs the same in `bowire test`. In a flow file the step is:
 

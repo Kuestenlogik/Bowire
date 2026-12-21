@@ -16,7 +16,7 @@ namespace Kuestenlogik.Bowire.Flows.Tests;
 /// <summary>#1051 — the workbench's replay step over HTTP.</summary>
 public sealed class BowireFlowReplayEndpointsTests
 {
-    private static async Task<IHost> BuildHost(IBowireProtocol protocol)
+    private static async Task<IHost> BuildHost(IBowireProtocol protocol, Action<BowireOptions>? options = null)
     {
         var registry = new BowireProtocolRegistry();
         registry.Register(protocol);
@@ -27,7 +27,11 @@ public sealed class BowireFlowReplayEndpointsTests
                     app.UseRouting();
                     app.UseEndpoints(e => new BowireFlowReplayEndpoints().MapEndpoints(e, basePath: string.Empty));
                 })
-                .ConfigureServices(s => s.AddRouting().AddSingleton(registry)))
+                .ConfigureServices(s =>
+                {
+                    s.AddRouting().AddSingleton(registry);
+                    if (options is not null) s.Configure(options);
+                }))
             .Build();
         await host.StartAsync(TestContext.Current.CancellationToken);
         return host;
@@ -67,6 +71,21 @@ public sealed class BowireFlowReplayEndpointsTests
 
         Assert.False(body.GetProperty("completed").GetBoolean());
         Assert.Contains("was refused: PermissionDenied", body.GetProperty("error").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_Server_A_Locked_Host_May_Not_Dial_Is_Refused_Before_Any_Send_1168()
+    {
+        var protocol = new FlowReplayTests.SendProtocol();
+        using var host = await BuildHost(protocol, o => { o.LockServerUrl = true; o.ServerUrl = "http://allowed"; });
+        using var client = host.GetTestClient();
+
+        var (_, body) = await PostAsync(client, new { recording = FlowReplayTests.Recording(), pace = "fast", serverUrl = "http://169.254.169.254" });
+
+        Assert.False(body.GetProperty("completed").GetBoolean());
+        Assert.Equal(0, body.GetProperty("sent").GetInt32());
+        Assert.Contains("TARGET_NOT_ALLOWED", body.GetProperty("error").GetString(), StringComparison.Ordinal);
+        Assert.Empty(protocol.Received);
     }
 
     [Fact]

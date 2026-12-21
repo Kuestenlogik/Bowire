@@ -156,6 +156,8 @@ WebSocket closes with code 4007:
 | `POST /api/auth/oauth-token`, `/oauth-code-exchange`, `/oauth-refresh` | `tokenUrl` — against the auth list, see [`AllowedAuthUrls`](#allowedauthurls-liststring-default-empty) |
 | `POST /api/auth/custom-token` | `url` — auth list |
 | `POST /api/auth-recordings/{id}/capture` | every request the auth flow sends, after `{{var}}` substitution — auth list |
+| `POST /api/flows/replay` | `serverUrl` of the replay, else each recorded step's server: the playback stops before the refused send |
+| `POST /api/flows/stream-watch` | `serverUrl` of the stream |
 | Scheduled benchmark runs (no endpoint; the host runs them unattended) | the schedule's `serverUrl`: a refused one runs nothing and is logged |
 
 Use it for CI, demos, shared or hardened deployments where users may

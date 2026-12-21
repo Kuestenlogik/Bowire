@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Channels;
 using Kuestenlogik.Bowire.Flows.Expectations;
+using Kuestenlogik.Bowire.Invocation;
 
 namespace Kuestenlogik.Bowire.Flows;
 
@@ -19,9 +20,10 @@ namespace Kuestenlogik.Bowire.Flows;
 /// Where the plugin implements <see cref="IBowireStreamSubscriber"/>,
 /// <see cref="StartAsync"/> returns once the subscription is in place and a
 /// frame the step causes cannot be missed. Otherwise the stream is opened
-/// through <see cref="IBowireProtocol.InvokeStreamAsync"/>, which cannot say
-/// when it took hold; <see cref="Confirmed"/> is false and a failing result
-/// says so.
+/// through the invocation pipeline (#1168), which cannot say when it took
+/// hold; <see cref="Confirmed"/> is false and a failing result says so.
+/// Either way the pipeline's target policy is asked first: a server it
+/// refuses is refused with <c>TARGET_NOT_ALLOWED</c> before anything is opened.
 /// </para>
 /// </summary>
 public sealed class FlowStreamWatch : IAsyncDisposable
@@ -41,13 +43,31 @@ public sealed class FlowStreamWatch : IAsyncDisposable
     private string? _streamError;
 
     private readonly IBowireProtocol _protocol;
+    private readonly BowireInvocationPipeline _pipeline;
     private bool _started;
 
-    /// <summary>A watch on a stream of <paramref name="protocol"/>; <see cref="StartAsync"/> subscribes.</summary>
-    public FlowStreamWatch(IBowireProtocol protocol)
+    /// <summary>A watch on a stream of <paramref name="protocol"/>, on the user's own machine (no target policy); <see cref="StartAsync"/> subscribes.</summary>
+    public FlowStreamWatch(IBowireProtocol protocol) : this(protocol, null)
+    {
+    }
+
+    /// <summary>
+    /// #1168 — a watch on a stream of <paramref name="protocol"/> through
+    /// <paramref name="pipeline"/>: its target policy, trace stamp and error
+    /// shape. Null runs a local pipeline over <paramref name="protocol"/>.
+    /// </summary>
+    public FlowStreamWatch(IBowireProtocol protocol, BowireInvocationPipeline? pipeline)
     {
         ArgumentNullException.ThrowIfNull(protocol);
         _protocol = protocol;
+        _pipeline = pipeline ?? LocalPipeline(protocol);
+    }
+
+    private static BowireInvocationPipeline LocalPipeline(IBowireProtocol protocol)
+    {
+        var registry = new BowireProtocolRegistry();
+        registry.Register(protocol);
+        return BowireInvocationPipeline.ForLocal(registry);
     }
 
     /// <summary>The stream's protocol id, for messages.</summary>
@@ -69,6 +89,7 @@ public sealed class FlowStreamWatch : IAsyncDisposable
         if (_started) throw new InvalidOperationException("The watch is already started.");
         _started = true;
         Method = method;
+        _pipeline.EnsureAllowed(serverUrl);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _life.Token);
         var messages = string.IsNullOrEmpty(body) ? new List<string>() : [body];
         IAsyncEnumerable<string> frames;
@@ -80,10 +101,16 @@ public sealed class FlowStreamWatch : IAsyncDisposable
         }
         else
         {
-            // #1168 — still calls the plugin directly, without the invocation pipeline's target policy, trace stamp and errors.
-            frames = _protocol.InvokeStreamAsync(serverUrl, service, method, messages, false, metadata, _life.Token);
+            var call = new BowireInvocation(serverUrl, _protocol.Id, service, method, messages, metadata);
+            frames = Data(_pipeline.StreamAsync(call, null, _life.Token));
         }
         _pump = PumpAsync(frames);
+    }
+
+    private static async IAsyncEnumerable<string> Data(IAsyncEnumerable<BowireInvocationFrame> frames)
+    {
+        await foreach (var frame in frames.ConfigureAwait(false))
+            yield return frame.Data;
     }
 
     private async Task PumpAsync(IAsyncEnumerable<string> frames)
@@ -95,9 +122,13 @@ public sealed class FlowStreamWatch : IAsyncDisposable
                 await _arrivals.Writer.WriteAsync(frame, _life.Token).ConfigureAwait(false);
             }
         }
-        catch (OperationCanceledException) when (_life.IsCancellationRequested)
+        catch (Exception) when (_life.IsCancellationRequested)
         {
-            // disposed
+            // disposed (the pipeline reports a cancelled stream as its own failure)
+        }
+        catch (BowireInvocationException ex)
+        {
+            _streamError = ex.Reason + ": " + ex.Message;
         }
         catch (Exception ex) when (NonFatal(ex))
         {
