@@ -44,7 +44,7 @@ Bowire already ships:
 
 | Need | Existing seam | Reused as-is? |
 |---|---|---|
-| Execute a saved invocation | `BowireRecording` + the recording replay path | yes |
+| Execute a saved invocation | `BowireRecording`, each step called through the invocation pipeline (`BowireInvocationPipeline`, #1168): target policy, trace stamp, and the error reasons `bowire call` reports (`UPSTREAM_ERROR: …`, `TARGET_NOT_ALLOWED: …`) | yes |
 | Assert on the response | the assertion DSL Ferry uses (status / shape / header / latency) | yes |
 | Read-only workbench surface | `Kuestenlogik.Bowire` UI in read-only mode | yes, new panel |
 | OTLP metrics namespace | `bowire.*` OpenTelemetry namespace from self-telemetry (#29) | extends |
