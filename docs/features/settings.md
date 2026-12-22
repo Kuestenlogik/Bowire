@@ -81,6 +81,8 @@ The Shortcuts tab shows a read-only keyboard reference for all available shortcu
 
 This is the same set shown by pressing `?` from the main UI, collected here for reference.
 
+The single-key shortcuts act only on the key by itself and only while no input field has focus. With `Ctrl`, `Cmd` or `Alt` held the key is left to the browser, so `Ctrl+R` reloads the page and `Ctrl+F` opens find.
+
 ## Data
 
 The Data tab provides destructive actions for managing Bowire's stored state. Every action prompts for confirmation before proceeding.
