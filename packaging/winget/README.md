@@ -42,6 +42,48 @@ upstream) is reviewed by the winget maintainers — typically 3-7 days.
 Every subsequent version PR is auto-merged once the standard checks
 pass.
 
+## Checks around the submission
+
+`wingetcreate submit` reports success once the PR is open. Whether the
+winget-pkgs validator accepts that PR comes minutes to hours later, and a
+PR left with an error is closed after about two weeks. That is how 2.9.1
+and 2.10.0 never reached winget while every publish run was green: the
+manifest's `PublisherUrl` did not resolve (#1047). Two checks cover that
+gap.
+
+**Before the PR is opened.** `winget.yml` runs
+`scripts/ci/check-manifest-urls.mjs` on the rendered manifests. Every
+`…Url:` in them must answer with a 2xx after redirects (HEAD, then GET
+where a server refuses HEAD). A URL that does not answer fails the run
+with an error naming the file and the URL, and no PR is opened.
+`chocolatey.yml` runs the same check on the patched nuspec before
+`choco push`.
+
+**After the PR is opened.** `winget-watch.yml` runs daily (and by hand,
+with how many days to look back). `scripts/ci/winget-watch.mjs` finds
+the microsoft/winget-pkgs PRs for `KuestenLogik.Bowire` and sorts them:
+
+| PR state | What happens |
+|----------|--------------|
+| Open, still being validated | Nothing |
+| Merged | Nothing |
+| Open with `Needs-Author-Feedback`, `Validation-Completed-With-Error`, `Blocking-Issue`, `Internal-Error` or any `…-Error` label (`URL-Validation-Error`, `Validation-Executable-Error`, …) | Reported |
+| Closed without being merged | Reported, unless the same version was merged through another PR |
+
+A report files or updates the winget tracking issue through
+`.github/actions/publish-failure-issue`, naming the PR, the label and the
+validator's latest message. Each PR and label is reported once; a new
+label on the same PR is reported again.
+
+### When the validator refuses a PR
+
+1. Open the PR from the tracking issue and read the validator's message.
+2. Fix the cause in `packaging/winget/template/` (a URL that does not
+   resolve, a wrong installer type) or upstream (a release asset).
+3. Re-run `Publish: Winget` with the version's tag. If the old PR is
+   still open, close it, or answer the reviewer on it instead.
+4. Close the tracking issue once the version is merged.
+
 ## One-time setup before the first release
 
 A repo secret named `WINGET_TOKEN` must hold a fine-grained GitHub

@@ -9,7 +9,11 @@
 #   4. Render the manifest templates under packaging/winget/template/
 #      (substituting __VERSION__, __SHA256_*__, __RELEASE_DATE__) into
 #      a fresh `manifests/k/KuestenLogik/Bowire/<version>/` directory.
-#   5. Submit a PR to microsoft/winget-pkgs via wingetcreate.exe.
+#   5. Check that every URL in the manifests answers with a 2xx (#1047).
+#   6. Submit a PR to microsoft/winget-pkgs via wingetcreate.exe.
+#
+# Whether the validator then accepts the PR is checked afterwards, on a
+# schedule, by winget-watch.yml.
 #
 # Works for both the first-time submission and every subsequent
 # version — `wingetcreate submit` opens a PR either way; the upstream
@@ -211,6 +215,14 @@ jobs:
 
           Write-Host "Rendered manifests:"
           Get-ChildItem $dst | ForEach-Object { Write-Host "  $($_.Name)" }
+
+      # The winget validator refuses a manifest whose URLs do not resolve, but
+      # only after the PR is open and this run has reported green — that is
+      # how 2.9.1 and 2.10.0 never reached winget (#1047). A dead URL is
+      # known now, so it fails the run before a PR is opened.
+      - name: Check that every manifest URL answers
+        shell: pwsh
+        run: node scripts/ci/check-manifest-urls.mjs "out/manifests/k/KuestenLogik/Bowire/${{ steps.meta.outputs.version }}"
 
       - name: Install wingetcreate
         shell: pwsh
