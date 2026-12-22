@@ -377,10 +377,10 @@ message ControlGuidanceAxis {
 
 // One point of a route (#1206).
 message ControlWaypoint {
-  // Degrees, -90..90.
-  double latitude = 1;
-  // Degrees, -180..180.
-  double longitude = 2;
+  // Degrees, -90..90. Needed to fly: a route with a waypoint that leaves it out is refused.
+  optional double latitude = 1;
+  // Degrees, -180..180. Needed to fly, as the latitude.
+  optional double longitude = 2;
   // Metres; unset keeps the vehicle's altitude.
   optional double altitude = 3;
 }

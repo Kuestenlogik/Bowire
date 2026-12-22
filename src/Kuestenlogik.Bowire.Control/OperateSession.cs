@@ -432,6 +432,8 @@ internal sealed class OperateSession : IAsyncDisposable
         if (!_inControl) return "take control first";
         if (Flight is { Holding: true }) return "a route is being flown; abort it first";
         if (fly.Waypoints.Count == 0) return "the route has no waypoints";
+        // Read as 0 they would be a place, thousands of kilometres off.
+        if (fly.Waypoints.Any(w => !w.HasLatitude || !w.HasLongitude)) return "a waypoint needs both a latitude and a longitude";
         if (fly.Waypoints.Any(w => !double.IsFinite(w.Latitude) || !double.IsFinite(w.Longitude) || Math.Abs(w.Latitude) > 90 || Math.Abs(w.Longitude) > 180))
             return "a waypoint is off the globe";
         if (fly.Mission is { } mission) return RouteMission.Problem(mission);

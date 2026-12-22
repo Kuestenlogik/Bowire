@@ -4,6 +4,7 @@
 using System.ComponentModel;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Google.Protobuf;
 using Grpc.Core;
 using Kuestenlogik.Bowire.Control.Cli;
@@ -38,7 +39,23 @@ internal sealed class ControlTools(Func<CancellationToken, Task<IControlCalls>> 
                 // The tools answer JSON text: handed on as it is, an MCP client
                 // reads it as the tool's text, not as a JSON string holding it.
                 MarshalResult = (result, _, _) => new ValueTask<object?>(result),
+                JsonSchemaCreateOptions = s_schema,
             }))];
+
+    /// <summary>The schemas, with a waypoint's coordinates marked as required: the class keeps them nullable to tell one left out from 0.</summary>
+    private static readonly AIJsonSchemaCreateOptions s_schema = new()
+    {
+        TransformSchemaNode = (context, node) =>
+        {
+            if (context.TypeInfo.Type == typeof(ControlToolWaypoint) && node is JsonObject waypoint && waypoint["properties"] is JsonObject properties)
+            {
+                waypoint["required"] = new JsonArray("latitude", "longitude");
+                properties["latitude"]!["type"] = "number";
+                properties["longitude"]!["type"] = "number";
+            }
+            return node;
+        },
+    };
 
     [Description("Dry run of taking control of a cockpit, without sending anything to the target: one row per binding, method, service, feed and claim, each ok, problem or unknown with a reason. Name the cockpit or the preset, or neither for the workspace's default.")]
     public Task<string> Check(
@@ -95,7 +112,10 @@ internal sealed class ControlTools(Func<CancellationToken, Task<IControlCalls>> 
             var request = new FlySessionRequest { Element = element ?? "" };
             foreach (var w in waypoints ?? [])
             {
-                var waypoint = new ControlWaypoint { Latitude = w.Latitude, Longitude = w.Longitude };
+                // What is left out stays unset, so that the rpc refuses it.
+                var waypoint = new ControlWaypoint();
+                if (w.Latitude is { } latitude) waypoint.Latitude = latitude;
+                if (w.Longitude is { } longitude) waypoint.Longitude = longitude;
                 if (w.Altitude is { } altitude) waypoint.Altitude = altitude;
                 request.Waypoints.Add(waypoint);
             }
@@ -152,13 +172,13 @@ internal sealed class ControlTools(Func<CancellationToken, Task<IControlCalls>> 
 /// <summary>#1226: a waypoint as a tool takes it.</summary>
 internal sealed class ControlToolWaypoint
 {
-    /// <summary>Latitude in degrees, WGS 84.</summary>
+    /// <summary>Latitude in degrees, WGS 84; null: left out, and the route is refused.</summary>
     [Description("Latitude in degrees (WGS 84).")]
-    public double Latitude { get; set; }
+    public double? Latitude { get; set; }
 
-    /// <summary>Longitude in degrees, WGS 84.</summary>
+    /// <summary>Longitude in degrees, WGS 84; null: left out, and the route is refused.</summary>
     [Description("Longitude in degrees (WGS 84).")]
-    public double Longitude { get; set; }
+    public double? Longitude { get; set; }
 
     /// <summary>Altitude in metres; null: the element keeps its altitude.</summary>
     [Description("Altitude in metres; omit to keep the current altitude.")]

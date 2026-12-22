@@ -494,6 +494,37 @@ public sealed class HeldSessionTests
         Assert.Contains("No element 'radar'", unknown.ToString(), StringComparison.Ordinal);
     }
 
+    // A coordinate left out is no 0: the route is refused, not flown to the equator or the prime meridian.
+    [Theory]
+    [InlineData("""{"longitude":8.31}""")]
+    [InlineData("""{"latitude":47.05}""")]
+    [InlineData("""{"altitude":80}""")]
+    public async Task Fly_AWaypointWithoutACoordinate_IsRefused(string waypoint)
+    {
+        await using var host = await StartAsync();
+        var id = await OpenMap(host);
+        await Take(host, id);
+
+        var (_, refused) = await Call(host, HttpMethod.Post, $"sessions/{id}:fly",
+            new { element = "map", waypoints = new[] { JsonDocument.Parse(waypoint).RootElement } });
+
+        Assert.Equal("refused", RouteState(refused));
+        Assert.Equal("a waypoint needs both a latitude and a longitude", refused.GetProperty("route").GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task Fly_ACoordinateOfZeroThatIsGiven_IsFlown()
+    {
+        await using var host = await StartAsync();
+        var id = await OpenMap(host);
+        await Take(host, id);
+
+        var (_, flying) = await Call(host, HttpMethod.Post, $"sessions/{id}:fly",
+            new { element = "map", waypoints = new[] { new { latitude = 0.0, longitude = 0.0 } } });
+
+        Assert.Equal("flying", RouteState(flying));
+    }
+
     // #1225: a fly naming no element flies the session's one element with a route, so a CLI or LLM need not know it.
     [Fact]
     public async Task Fly_NamingNoElement_FliesTheSessionsOneRouteElement()

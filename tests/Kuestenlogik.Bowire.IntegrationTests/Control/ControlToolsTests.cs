@@ -67,6 +67,24 @@ public sealed class ControlToolsTests
         var fly = tools.Single(t => t.ProtocolTool.Name == "bowire.control.fly").ProtocolTool.InputSchema;
         var required = fly.GetProperty("required").EnumerateArray().Select(e => e.GetString()).ToArray();
         Assert.Equal(["sessionId", "waypoints"], required);
+        var waypoint = fly.GetProperty("properties").GetProperty("waypoints").GetProperty("items");
+        Assert.Equal(["latitude", "longitude"], waypoint.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal("number", waypoint.GetProperty("properties").GetProperty("latitude").GetProperty("type").GetString());
+    }
+
+    [Fact]
+    public async Task Mcp_FlyWithoutALatitude_IsRefusedAndNotFlownToZero()
+    {
+        var (tools, connection) = McpTools(null);
+        await using var _ = connection;
+        var id = (await Call(tools, "open", new { url = "fake://twin", preset = "rover" })).GetProperty("sessionId").GetString()!;
+        await Call(tools, "take", new { sessionId = id });
+
+        var flown = await Call(tools, "fly", new { sessionId = id, waypoints = new[] { new { longitude = 8.32 } } });
+
+        Assert.Equal("refused", flown.GetProperty("route").GetProperty("state").GetString());
+        Assert.Equal("a waypoint needs both a latitude and a longitude", flown.GetProperty("route").GetProperty("reason").GetString());
+        await Call(tools, "close", new { sessionId = id });
     }
 
     [Fact]
