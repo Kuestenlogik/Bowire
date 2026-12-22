@@ -260,7 +260,7 @@ Signs the entire HTTP request with the AWS Sig v4 algorithm. **REST-only** — g
 | **Service** | e.g. `execute-api`, `s3`, `dynamodb` |
 | **Session Token** | Optional. STS session token for temporary credentials. |
 
-The signing happens in the REST plugin's `RestInvoker` right before the wire write — the signature includes a SHA-256 hash of the request body, so it has to happen after the body is built. The JS auth helper marks the credentials with a magic `__bowireAwsSigV4__` metadata key; `RestInvoker` strips it before forwarding the rest as HTTP headers and calls `AwsSigV4Signer.SignAsync` to add the `Authorization`, `X-Amz-Date`, `X-Amz-Content-Sha256`, and optional `X-Amz-Security-Token` headers in place.
+The signing happens in the REST plugin's `RestInvoker` right before the wire write — the signature includes a SHA-256 hash of the request body, so it has to happen after the body is built. The JS auth helper marks the credentials with a magic `__bowireAwsSigV4__` metadata key. `RestConnectionOptions.Resolve` reads it together with the mTLS, cookie-jar and HTTP-auth markers and hands back only the real headers; `RestInvoker` then calls `AwsSigV4Signer.SignAsync` to add the `Authorization`, `X-Amz-Date`, `X-Amz-Content-Sha256`, and optional `X-Amz-Security-Token` headers in place. Schema-driven calls, freeform requests and imported requests (Postman, Insomnia, Bruno, Yaak, `.http`) all go through it, so every auth helper works the same way on each.
 
 The signer is hand-rolled (no AWSSDK dependency) and uses `System.Security.Cryptography.SHA256` + `HMACSHA256`. It honours the canonical-request → string-to-sign → derived-signing-key → HMAC chain from the AWS spec, with the empty-body fast path using the well-known SHA-256 of the empty string.
 
