@@ -66,6 +66,40 @@ Three checks fire on every run regardless of template flags:
 
 Each disclosed marker becomes its own SARIF rule so the Code-Scanning dashboard groups correctly.
 
+### MQTT broker version and known CVEs
+
+For an MQTT target (`mqtt://`, `mqtts://`, `tcp://`, `ssl://`) the built-in passive checks are replaced by the broker's counterpart of the banner CVE lookup. The scan subscribes to the broker's version topic, reads the first message, and matches product and version against the same CVE corpus (`--cve-db`). It never publishes.
+
+```bash
+bowire scan --target mqtt://broker.example:1883 --cve-db ./mosquitto-cves.json
+```
+
+* **Version in an affected range** → one finding per CVE (`BWR-CVE-<id>`, CWE-1395, API8). The finding says the build is affected, not that the affected feature (a listener type such as `protocol websockets`, a plugin) is switched on. Check the broker configuration before you act on it.
+* **Version outside every range** → `BWR-CVE-MQTT-CLEAN` (safe).
+* **No version within the wait** (`$SYS` disabled or closed by ACL, or the broker is not a configured product), or the subscription is refused → `BWR-CVE-MQTT-INCONCLUSIVE` (skipped). This is never reported as clean.
+
+The built-in seed corpus has no broker entries, so pass a `--cve-db` file that has them (`"product": "Mosquitto"`).
+
+Where the version is published comes from configuration, not code. Eclipse Mosquitto (`$SYS/broker/version`, payload `mosquitto version 2.1.2`) is built in. Add another product, or override Mosquitto, under `Bowire:Security:BrokerVersions`:
+
+```json
+{
+  "Bowire": {
+    "Security": {
+      "BrokerVersions": {
+        "emqx": {
+          "Product": "EMQX",
+          "Topic": "$SYS/brokers/+/version",
+          "Pattern": "^(?<version>\\d+(\\.\\d+)*)"
+        }
+      }
+    }
+  }
+}
+```
+
+`Product` is the name the CVE corpus uses. `Topic` may contain MQTT wildcards. `Pattern` is a regular expression whose `version` group is the version. The sources are tried in turn, each for up to `--timeout` seconds (at most 5), and the first version found is matched.
+
 ## OWASP API Security Top 10 suite
 
 `--suite=owasp-api` runs a set of dedicated per-entry probes and prints a coverage table that rolls every finding (templates + built-ins + probes) up against the [OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0x11-t10/):
@@ -101,7 +135,7 @@ Each row is honest: `[----]` means **the probe couldn't assess it** (it lacked a
 
 > API6 (sensitive business flows) and API10 (unsafe upstream consumption) have no clean *generic* black-box check, so their probes are conservative: a real `[ok]` / `[VULN]` verdict only on a strong signal, otherwise `[----]` (skipped) with a review-only reason rather than a false pass. API6's raw rate-limit facet stays with API4; API10 remains a server-side concern best confirmed by code / config review.
 
-Beyond HTTP, the suite also runs **protocol-specific probes** that drive a protocol plugin's own invoke path: **GraphQL introspection**, **gRPC server reflection**, and **MCP tool/resource listing** exposed anonymously (→ API9, the protocol analog of an exposed API inventory), the **MCP Apps** a server ships, with a CSP that allows any origin, sensitive permissions, undeclared scripts or destructive tools open to apps (→ API8), plus **gRPC transport-auth**, **WebSocket**, **MQTT**, and **SSE** anonymous-connect checks (→ API2, given `--auth-header`); the WebSocket check also tries the forged JWTs (`alg:none`, tampered signature) on the upgrade. They run only when the matching protocol plugin is deployed (the `bowire` tool ships them); an absent plugin or a non-matching target skips cleanly. A non-http/https `--target` (e.g. `mqtt://…`) skips the HTTP-only checks and runs just the protocol probes. See the [OWASP suite reference](../security/owasp-api/index.md#protocol-specific-probes). A plugin can also bring checks for its own protocol, which run alongside ([Checks a plugin contributes](../security/owasp-api/index.md#checks-a-plugin-contributes)).
+Beyond HTTP, the suite also runs **protocol-specific probes** that drive a protocol plugin's own invoke path: **GraphQL introspection**, **gRPC server reflection**, and **MCP tool/resource listing** exposed anonymously (→ API9, the protocol analog of an exposed API inventory), the **MCP Apps** a server ships, with a CSP that allows any origin, sensitive permissions, undeclared scripts or destructive tools open to apps (→ API8), plus **gRPC transport-auth**, **WebSocket**, **MQTT**, and **SSE** anonymous-connect checks (→ API2, given `--auth-header`); the WebSocket check also tries the forged JWTs (`alg:none`, tampered signature) on the upgrade. They run only when the matching protocol plugin is deployed (the `bowire` tool ships them); an absent plugin or a non-matching target skips cleanly. A non-http/https `--target` (e.g. `mqtt://…`) skips the HTTP-only checks and runs just the protocol probes, plus the [broker CVE lookup](#mqtt-broker-version-and-known-cves) for an MQTT target. See the [OWASP suite reference](../security/owasp-api/index.md#protocol-specific-probes). A plugin can also bring checks for its own protocol, which run alongside ([Checks a plugin contributes](../security/owasp-api/index.md#checks-a-plugin-contributes)).
 
 The workbench surfaces the same suite in the **Security rail** (a target box + *Run OWASP suite* button paints each row covered / clean / vulnerable), backed by `POST /api/security/owasp-scan` — see the [HTTP API reference](../api/index.md). A host locked to its server URLs (`LockServerUrl`) refuses a scan of any other target with `403 Forbidden` before a single probe runs. The protocol probes call their plugins through the same invocation pipeline as `bowire call` and the workbench (target policy, `hint@url`, trace stamp); a candidate sub-path the policy refuses is reported as a skipped `…-TARGET-NOT-ALLOWED` finding instead of being probed.
 
