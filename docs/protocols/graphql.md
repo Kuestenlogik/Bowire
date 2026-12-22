@@ -72,7 +72,7 @@ Defaults: every top-level scalar is pre-checked the first time you open a method
 
 ### Subscriptions
 
-Bowire supports both major GraphQL subscription transports — both wired through the protocol-boundary interfaces in `Kuestenlogik.Bowire` core (`IInlineWebSocketChannel`, `IInlineSseSubscriber`) — so the GraphQL plugin can ride on the WebSocket or SSE plugins without taking a compile-time dependency on either.
+Bowire supports both major GraphQL subscription transports. `graphql-transport-ws` rides on the WebSocket plugin through the protocol-boundary interface `IInlineWebSocketChannel` in `Kuestenlogik.Bowire` core, so the GraphQL plugin takes no compile-time dependency on it. `graphql-sse` is built into the GraphQL plugin: it POSTs the operation with `Accept: text/event-stream` and reads the event stream itself, so it needs no SSE plugin.
 
 | Transport | Spec | Default? |
 |-----------|------|----------|
