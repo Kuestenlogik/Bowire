@@ -130,11 +130,10 @@ internal sealed class SidecarHttpTransport : ISidecarTransport
         resp.EnsureSuccessStatusCode();
         var stream = await resp.Content.ReadAsStreamAsync(linked.Token).ConfigureAwait(false);
         // resp + stream ownership transfers to the read loop, which
-        // disposes resp in its finally (CA2025: the loop owns their
-        // lifetime, not this method).
-#pragma warning disable CA2025
-        _sseLoop = Task.Run(() => SseReadLoopAsync(resp, stream), CancellationToken.None);
-#pragma warning restore CA2025
+        // disposes them when it ends. The loop is awaited inside the
+        // delegate, so neither travels as an argument of an unawaited
+        // task (CA2025).
+        _sseLoop = Task.Run(async () => await SseReadLoopAsync(resp, stream).ConfigureAwait(false), CancellationToken.None);
     }
 
     private async Task SseReadLoopAsync(HttpResponseMessage resp, Stream stream)
