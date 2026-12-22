@@ -159,9 +159,7 @@ public sealed class ConsulCatalogueProvider : IBowireCatalogueProvider
             // detail (deregistered between the list and detail call,
             // ACL-gated entry, ...) shouldn't tank the whole refresh.
             // Cancellation still propagates.
-#pragma warning disable CA1031 // Do not catch general exception types
             catch (Exception) when (!cancellationToken.IsCancellationRequested)
-#pragma warning restore CA1031
             {
                 continue;
             }

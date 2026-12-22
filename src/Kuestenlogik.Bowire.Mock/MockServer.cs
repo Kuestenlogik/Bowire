@@ -510,7 +510,6 @@ public sealed class MockServer : IAsyncDisposable
                     // Plugin emitter StartAsync: 3rd-party transport
                     // (MQTT broker connect, Pulsar producer create, ...).
                     // One bad emitter must not abort the rest.
-#pragma warning disable CA1031 // Do not catch general exception types
                     try
                     {
                         if (!emitter.CanEmit(recording)) continue;
@@ -522,7 +521,6 @@ public sealed class MockServer : IAsyncDisposable
                         }
                     }
                     catch (Exception ex)
-#pragma warning restore CA1031
                     {
                         logger.LogWarning(ex, "mock-emitter '{EmitterId}' failed to start; skipping.", emitter.Id);
                     }
@@ -675,9 +673,7 @@ public sealed class MockServer : IAsyncDisposable
                 // Plugin transport host StartAsync: 3rd-party socket bind,
                 // protocol-specific handshake. Same isolation rule as
                 // emitter starts above.
-#pragma warning disable CA1031 // Do not catch general exception types
                 catch (Exception ex)
-#pragma warning restore CA1031
                 {
                     _transportFailures[host.Id] = $"{ex.GetType().Name}: {ex.Message}";
                     logger.LogWarning(ex,

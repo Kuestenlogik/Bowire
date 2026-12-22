@@ -119,12 +119,10 @@ internal static class BowireNetworkEndpoints
         {
             registry = BowireEndpointHelpers.GetRegistry();
         }
-#pragma warning disable CA1031 // A settings view without the plugin list is still useful.
         catch
         {
             return [];
         }
-#pragma warning restore CA1031
         return registry.Protocols.Select(p => new
         {
             id = p.Id,

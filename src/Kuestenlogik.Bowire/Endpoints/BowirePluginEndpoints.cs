@@ -853,9 +853,7 @@ internal static class BowirePluginEndpoints
             }
             fresh = candidate;
         }
-#pragma warning disable CA1031 // Plugin ctors are unbounded — anything they throw is a "restart failed" outcome.
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             EmitLifecycleTelemetry(pluginId, "restart", "ctor-threw");
             PluginLifecycleLog.RestartFailed(logger, pluginId, ex);
@@ -876,9 +874,7 @@ internal static class BowirePluginEndpoints
         if (existing is IDisposable disposable)
         {
             try { disposable.Dispose(); }
-#pragma warning disable CA1031
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 PluginLifecycleLog.DisposeFailed(logger, pluginId, ex);
             }
@@ -886,9 +882,7 @@ internal static class BowirePluginEndpoints
 
         registry.Replace(fresh);
         try { fresh.Initialize(ctx.RequestServices); }
-#pragma warning disable CA1031
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             // The fresh instance is already in the registry; Initialize
             // failing leaves it half-wired. Surface the failure but
@@ -926,9 +920,7 @@ internal static class BowirePluginEndpoints
         if (existing is IDisposable disposable)
         {
             try { disposable.Dispose(); }
-#pragma warning disable CA1031
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 PluginLifecycleLog.DisposeFailed(logger, pluginId, ex);
             }
@@ -970,9 +962,7 @@ internal static class BowirePluginEndpoints
         {
             refreshed = BowireProtocolRegistry.Discover(merged, logger);
         }
-#pragma warning disable CA1031
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             EmitLifecycleTelemetry(pluginId, "load", "discover-threw");
             PluginLifecycleLog.LoadFailed(logger, pluginId, ex);
@@ -989,9 +979,7 @@ internal static class BowirePluginEndpoints
         foreach (var protocol in refreshed.Protocols)
         {
             try { protocol.Initialize(ctx.RequestServices); }
-#pragma warning disable CA1031
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 PluginLifecycleLog.LoadFailed(logger, protocol.Id, ex);
             }

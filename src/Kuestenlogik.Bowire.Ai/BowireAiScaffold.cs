@@ -101,9 +101,7 @@ public static class BowireAiScaffold
             {
                 throw;
             }
-#pragma warning disable CA1031 // any provider failure moves on to the next model
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 notes.Add($"{model.Label} failed: {(ex is OperationCanceledException ? "no answer within " + ModelTimeout.TotalSeconds + " s" : ex.Message)}");
             }
@@ -204,9 +202,7 @@ public static class BowireAiScaffold
             {
                 throw;
             }
-#pragma warning disable CA1031 // nothing listening is the common answer
             catch (Exception)
-#pragma warning restore CA1031
             {
             }
         }

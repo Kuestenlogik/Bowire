@@ -82,9 +82,7 @@ public static class BowireToolsEndpoints
                 payload = await ctx.Request.ReadFromJsonAsync<ReverseProxyStartRequest>(
                     cancellationToken: ctx.RequestAborted).ConfigureAwait(false);
             }
-#pragma warning disable CA1031 // Do not catch general exception types
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 return BowireEndpointHelpers.Problem(
                     type: "urn:bowire:tools:reverse-proxy:bad-request",
@@ -162,9 +160,7 @@ public static class BowireToolsEndpoints
             {
                 host = BowireReverseProxyHost.Create(hostOpts);
             }
-#pragma warning disable CA1031 // Do not catch general exception types
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 return BowireEndpointHelpers.Problem(
                     type: "urn:bowire:tools:reverse-proxy:create-failed",
@@ -178,9 +174,7 @@ public static class BowireToolsEndpoints
             {
                 await host.StartAsync(ctx.RequestAborted).ConfigureAwait(false);
             }
-#pragma warning disable CA1031 // Do not catch general exception types
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 // Bind failures land here — usually "Address already in
                 // use" when a non-Bowire process owns the port. Dispose
@@ -226,9 +220,7 @@ public static class BowireToolsEndpoints
                 payload = await ctx.Request.ReadFromJsonAsync<ReverseProxyStopRequest>(
                     cancellationToken: ctx.RequestAborted).ConfigureAwait(false);
             }
-#pragma warning disable CA1031 // Do not catch general exception types
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 return BowireEndpointHelpers.Problem(
                     type: "urn:bowire:tools:reverse-proxy:bad-request",

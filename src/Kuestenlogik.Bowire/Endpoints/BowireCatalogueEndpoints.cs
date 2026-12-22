@@ -149,9 +149,7 @@ internal static class BowireCatalogueEndpoints
                 payload = await ctx.Request.ReadFromJsonAsync<BowireCatalogueOverride>(
                     cancellationToken: ctx.RequestAborted).ConfigureAwait(false);
             }
-#pragma warning disable CA1031
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 return BowireEndpointHelpers.Problem(
                     type: "urn:bowire:catalogue:bad-config",
@@ -414,9 +412,7 @@ internal static class BowireCatalogueEndpoints
         // throws (HttpRequestException, SocketException, JsonException,
         // IOException, ...). Surface as problem-details so the UI can
         // render an actionable error.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (OperationCanceledException)
-#pragma warning restore CA1031
         {
             return BowireEndpointHelpers.Problem(
                 type: "urn:bowire:catalogue:canceled",
@@ -425,9 +421,7 @@ internal static class BowireCatalogueEndpoints
                 detail: "The client aborted the catalogue fetch before it completed.",
                 instance: ctx.Request.Path);
         }
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             return BowireEndpointHelpers.Problem(
                 type: "urn:bowire:catalogue:fetch-failed",

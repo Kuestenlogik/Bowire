@@ -169,9 +169,7 @@ public sealed class BowireMcpSubscriptions : IAsyncDisposable
                 }
             }
             catch (OperationCanceledException) when (_stop.IsCancellationRequested) { reason = "closed"; }
-#pragma warning disable CA1031 // A failing stream ends the subscription with its message; see docs/protocols/mcp.md#following-a-stream.
             catch (Exception ex) { reason = "the stream failed: " + ex.Message; }
-#pragma warning restore CA1031
             lock (_gate)
             {
                 _ended = reason;

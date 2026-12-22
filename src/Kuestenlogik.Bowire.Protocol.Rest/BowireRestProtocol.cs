@@ -237,9 +237,7 @@ public sealed class BowireRestProtocol
         {
             documents = await EmbeddedOpenApiDocument.ReadAllAsync(_serviceProvider, ct).ConfigureAwait(false);
         }
-#pragma warning disable CA1031 // The generator is the host's code and its transformers': any failure there falls back to ApiExplorer, per the remarks above.
         catch (Exception ex) when (ex is not OperationCanceledException)
-#pragma warning restore CA1031
         {
             RestProbeLog.Info($"The host's OpenAPI document could not be generated ({ex.GetBaseException().Message}); using ApiExplorer.");
             return [];
