@@ -18,9 +18,11 @@ internal static class JUnitReport
 {
     /// <summary>
     /// Render the run report as a JUnit XML document. Each Bowire test
-    /// becomes one <c>&lt;testcase&gt;</c>; assertion failures and
-    /// invocation errors both map to <c>&lt;failure&gt;</c> children with
-    /// a human-readable message attribute and the diff details inside.
+    /// becomes one <c>&lt;testcase&gt;</c>; a failed assertion maps to a
+    /// <c>&lt;failure&gt;</c> child and a call that threw to an
+    /// <c>&lt;error&gt;</c> child, each with a human-readable message
+    /// attribute and the details inside. The <c>failures</c> and
+    /// <c>errors</c> counts match those children.
     /// </summary>
     public static string Render(RunReport report, SecretRedactor? redactor = null)
     {
@@ -43,10 +45,16 @@ internal static class JUnitReport
             // but the wrapper is required by some tools (Azure DevOps).
             var suiteName = report.CollectionName;
             var totalSeconds = (report.DurationMs / 1000.0).ToString("F3", CultureInfo.InvariantCulture);
+            // #359 — a call that threw is written as <error>, so it counts
+            // under errors, not failures: a reporter that sums the
+            // attributes must not see it twice or under the wrong heading.
+            var errors = report.Tests.Count(t => !string.IsNullOrEmpty(t.Error));
+            var failures = Math.Max(report.FailedTests - errors, 0);
             w.WriteStartElement("testsuites");
             w.WriteAttributeString("name", suiteName);
             w.WriteAttributeString("tests", report.Tests.Count.ToString(CultureInfo.InvariantCulture));
-            w.WriteAttributeString("failures", report.FailedTests.ToString(CultureInfo.InvariantCulture));
+            w.WriteAttributeString("failures", failures.ToString(CultureInfo.InvariantCulture));
+            w.WriteAttributeString("errors", errors.ToString(CultureInfo.InvariantCulture));
             w.WriteAttributeString("time", totalSeconds);
 
             // #675 — a data-driven run: one <testsuite> per iteration, named
@@ -65,8 +73,8 @@ internal static class JUnitReport
             w.WriteStartElement("testsuite");
             w.WriteAttributeString("name", suiteName);
             w.WriteAttributeString("tests", report.Tests.Count.ToString(CultureInfo.InvariantCulture));
-            w.WriteAttributeString("failures", report.FailedTests.ToString(CultureInfo.InvariantCulture));
-            w.WriteAttributeString("errors", "0");
+            w.WriteAttributeString("failures", failures.ToString(CultureInfo.InvariantCulture));
+            w.WriteAttributeString("errors", errors.ToString(CultureInfo.InvariantCulture));
             w.WriteAttributeString("skipped", "0");
             w.WriteAttributeString("time", totalSeconds);
             w.WriteAttributeString("timestamp", report.StartedAt.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture));
