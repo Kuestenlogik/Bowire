@@ -38,6 +38,21 @@ The SignalR plugin reflects each hub class to determine:
   - `ChannelReader<T>` parameter = client streaming
   - Both = duplex
 
+### Describing a hub instead
+
+SignalR has no schema, so the reflection above is the only way to learn a hub's methods without help. A trimmed or AOT host, or one that wants to list fewer methods than the hub has, can describe the hub itself (#997). Bowire then lists exactly the described methods for that hub and does not reflect over its class; hubs without a description are still reflected.
+
+```csharp
+builder.Services.AddBowireSignalRHub<ChatHub>(
+    new BowireMethodInfo("Send", "ChatHub/Send", ClientStreaming: false, ServerStreaming: false,
+        new BowireMessageInfo("SendInput", "ChatHub.Send.Input",
+            [new BowireFieldInfo("message", 1, "string", "optional", false, false, null, null)]),
+        new BowireMessageInfo("void", "void", []),
+        "Unary"));
+```
+
+The input fields name the method's parameters: the invoker puts each property of a form payload on the parameter with its name, so the field names must match the parameter names.
+
 ## Call Types
 
 ### Invoke (Unary)

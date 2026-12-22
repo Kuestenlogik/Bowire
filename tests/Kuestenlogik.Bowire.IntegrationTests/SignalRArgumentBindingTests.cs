@@ -107,12 +107,48 @@ public sealed class SignalRArgumentBindingTests
         }
     }
 
-    private static async Task<ArgsHubHost> StartHostAsync()
+    [Fact]
+    public async Task A_Described_Hub_Lists_And_Binds_What_The_Description_Says()
+    {
+        // #997 - the host describes ArgsHub instead of letting Bowire reflect
+        // over it: only Describe is listed, and its form fields still reach
+        // the parameters they name.
+        var describe = new Models.BowireMethodInfo(
+            nameof(ArgsHub.Describe), "ArgsHub/Describe", ClientStreaming: false, ServerStreaming: false,
+            new Models.BowireMessageInfo("DescribeInput", "ArgsHub.Describe.Input",
+            [
+                new Models.BowireFieldInfo("count", 1, "int32", "optional", false, false, null, null),
+                new Models.BowireFieldInfo("label", 2, "string", "optional", false, false, null, null),
+            ]),
+            new Models.BowireMessageInfo("string", "string", []),
+            "Unary");
+        await using var host = await StartHostAsync(s => s.AddBowireSignalRHub<ArgsHub>(describe));
+        var protocol = host.CreateProtocol();
+
+        var services = await protocol.DiscoverAsync(host.BaseUrl, showInternalServices: false, TestContext.Current.CancellationToken);
+        var hub = Assert.Single(services, s => s.Package == "/args");
+        Assert.Equal([nameof(ArgsHub.Describe)], hub.Methods.Select(m => m.Name));
+
+        var result = await protocol.InvokeAsync(
+            host.BaseUrl,
+            service: "/args",
+            method: nameof(ArgsHub.Describe),
+            jsonMessages: ["""{"label":"x","count":3}"""],
+            showInternalServices: false,
+            metadata: null,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("OK", result.Status);
+        Assert.Contains("3:x", result.Response!, StringComparison.Ordinal);
+    }
+
+    private static async Task<ArgsHubHost> StartHostAsync(Action<IServiceCollection>? configure = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls(LoopbackHost.AnyPort);
         builder.Logging.ClearProviders();
         builder.Services.AddSignalR();
+        configure?.Invoke(builder.Services);
 
         var app = builder.Build();
         app.MapHub<ArgsHub>("/args");
