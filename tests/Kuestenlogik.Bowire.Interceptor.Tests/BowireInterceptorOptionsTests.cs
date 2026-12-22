@@ -3,7 +3,7 @@
 
 using Kuestenlogik.Bowire.Interceptor;
 
-namespace Kuestenlogik.Bowire.Tests.Interceptor;
+namespace Kuestenlogik.Bowire.Interceptor.Tests;
 
 /// <summary>
 /// Pins the documented defaults on <see cref="BowireInterceptorOptions"/>
