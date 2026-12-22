@@ -224,4 +224,48 @@ public sealed class HtmlReportTests
         // Raw <script> tag must NOT survive into the output.
         Assert.DoesNotContain("<script>", html, StringComparison.Ordinal);
     }
+    [Fact]
+    public void Render_MasksTheRunsSecrets_InEveryValueItShows()
+    {
+        // #584 - the HTML report is a CI artifact like JUnit and SARIF: a secret
+        // the run resolved never reaches it verbatim.
+        const string Secret = "sk-live-0123456789abcd";
+        var report = new RunReport { CollectionName = "auth", CollectionPath = "auth.json", StartedAt = DateTime.UtcNow, FailedTests = 1 };
+        var test = new TestResult
+        {
+            Name = "Login as " + Secret, Service = "auth", Method = "Login", Status = "UNAUTHENTICATED",
+            Error = "token " + Secret + " was refused",
+        };
+        test.Assertions.Add(new AssertionResult { Path = "token", Op = "eq", Expected = Secret, ActualText = "<" + Secret + ">", Passed = false });
+        report.Tests.Add(test);
+
+        var html = HtmlReport.Render(report, new SecretRedactor([Secret]));
+
+        Assert.DoesNotContain(Secret, html, StringComparison.Ordinal);
+        Assert.Contains("Login as ***abcd", html, StringComparison.Ordinal);
+        Assert.Contains("token ***abcd was refused", html, StringComparison.Ordinal);
+        Assert.Contains("&lt;***abcd&gt;", html, StringComparison.Ordinal);
+        Assert.Contains(Secret, HtmlReport.Render(report), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FlowRender_MasksTheRunsSecrets_BeforeTheResponseIsCut()
+    {
+        // #584 - the response excerpt is cut at 800 characters. Masking after the
+        // cut would leave the head of a secret that straddles the cut standing.
+        const string Secret = "sk-live-0123456789abcd";
+        var report = new FlowRunReport { FlowName = "auth", FlowPath = "auth.flow.json", StartedAt = DateTime.UtcNow };
+        report.Steps.Add(new FlowStepRunResult
+        {
+            StepId = "login", Service = "auth", Method = "Login", Status = "OK",
+            ResponseBody = new string('x', 790) + Secret,
+            Error = "refused " + Secret,
+        });
+
+        var html = FlowHtmlReport.Render(report, new SecretRedactor([Secret]));
+
+        Assert.DoesNotContain("sk-live", html, StringComparison.Ordinal);
+        Assert.Contains("refused ***abcd", html, StringComparison.Ordinal);
+        Assert.Contains(new string('x', 790) + "***abcd", html, StringComparison.Ordinal);
+    }
 }

@@ -33,7 +33,7 @@ Exit codes: **0** all passed · **1** an assertion / expectation failed · **2**
 
 ## Redacting secrets
 
-A failing assertion prints the expected + actual values, and those land verbatim in the TTY log, the JUnit failure text, the SARIF message, and the GitHub `::error` annotation. If a token or password flows through a request or a response, mark the variable that carries it as a secret and Bowire masks its **value** everywhere it would otherwise appear:
+A failing assertion prints the expected + actual values, and those land verbatim in the TTY log, the JUnit failure text, the SARIF message, the GitHub `::error` annotation and the HTML report (`--report`). A flow's snapshot files hold the whole response. If a token or password flows through a request or a response, mark the variable that carries it as a secret and Bowire masks its **value** everywhere it would otherwise appear:
 
 ```bash
 # resolve DEPLOY_TOKEN normally, but redact its value from every output
@@ -46,6 +46,9 @@ bowire test ./flows/smoke.json \
 - `--secret <NAME>` is repeatable; `--secret-file <file>` reads one variable **name** per line (blank lines and `#` comments ignored) so a long list stays off the command line. The file holds names, never values — the value is resolved from the run's variable scope (`--env`, `--env-file`, `--keyring`), so **secret values never live in a checked-in file**.
 - The variable still resolves normally into the request/assertion — only its rendered value is masked in the output. A value longer than eight characters renders as `***` plus its last four (e.g. `***c5f9`) so two different secrets stay distinguishable in a diff; a shorter value collapses to a bare `***`. The mask is stable across a run.
 - Empty / whitespace values are never redacted (masking `""` would blank every line).
+- The HTML report of a recording run and of a flow run masks every value it shows, the flow's response excerpt included; it is masked before it is cut at 800 characters, so no part of a secret survives the cut.
+- A flow's snapshot (`"snapshot"` on a step, written under the flow's snapshot directory) is written masked, because it is meant to be committed. The response is masked the same way before it is compared, so a masked baseline matches the response it was taken from. A change to the secret's value itself is not a drift unless its last four characters change.
+- Test and flow runs write no recordings, so there is no recording to mask. The mock's proxy recording (`bowire mock --proxy-record`) runs outside a test and takes no `--secret`.
 
 Feed the actual value in from your CI's secret store through `--env` / `--env-file` (or `--keyring`), exactly as you already do for any other variable — the checked-in flow file only references `{{DEPLOY_TOKEN}}`:
 

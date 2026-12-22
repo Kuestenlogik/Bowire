@@ -18,22 +18,26 @@ namespace Kuestenlogik.Bowire.App;
 /// </summary>
 internal static class FlowHtmlReport
 {
-    public static string Render(FlowRunReport report)
+    public static string Render(FlowRunReport report, SecretRedactor? redactor = null)
     {
+        // #584 - every value a run resolved goes through the run's secret redactor before it is escaped,
+        // and before it is cut, so a cut never leaves part of a secret standing.
+        redactor ??= SecretRedactor.Empty;
+        string Text(string? s) => EscapeHtml(redactor.Redact(s ?? string.Empty));
         ArgumentNullException.ThrowIfNull(report);
         var sb = new StringBuilder(8 * 1024);
 
         var summaryClass = report.FailedExpectations > 0 || report.StepErrors > 0 ? "fail" : "pass";
 
         sb.Append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">");
-        sb.Append("<title>Bowire Flow Report — ").Append(EscapeHtml(report.FlowName)).Append("</title>");
+        sb.Append("<title>Bowire Flow Report — ").Append(Text(report.FlowName)).Append("</title>");
         sb.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
         sb.Append("<style>").Append(Css).Append("</style></head><body>");
 
         sb.Append("<header><div class=\"title\"><span class=\"logo\">⚓</span> Bowire Flow Report</div>");
         sb.Append("<div class=\"meta\">");
-        sb.Append("<div><span class=\"label\">Flow</span> ").Append(EscapeHtml(report.FlowName)).Append("</div>");
-        sb.Append("<div><span class=\"label\">Source</span> ").Append(EscapeHtml(report.FlowPath)).Append("</div>");
+        sb.Append("<div><span class=\"label\">Flow</span> ").Append(Text(report.FlowName)).Append("</div>");
+        sb.Append("<div><span class=\"label\">Source</span> ").Append(Text(report.FlowPath)).Append("</div>");
         sb.Append("<div><span class=\"label\">Started</span> ").Append(report.StartedAt.ToString("u", CultureInfo.InvariantCulture)).Append("</div>");
         sb.Append("<div><span class=\"label\">Duration</span> ").Append(report.DurationMs).Append(" ms</div>");
         sb.Append("</div></header>");
@@ -52,22 +56,22 @@ internal static class FlowHtmlReport
             sb.Append("<article class=\"step ").Append(stepClass).Append("\">");
             sb.Append("<header class=\"step-header\">");
             sb.Append("<span class=\"icon\">").Append(step.Skipped ? "−" : failed ? "✗" : "✓").Append("</span>");
-            sb.Append("<span class=\"name\">").Append(EscapeHtml(step.StepId)).Append("</span>");
+            sb.Append("<span class=\"name\">").Append(Text(step.StepId)).Append("</span>");
             if (!step.Skipped)
             {
-                sb.Append("<span class=\"endpoint\">").Append(EscapeHtml(step.Service)).Append(" / ").Append(EscapeHtml(step.Method)).Append("</span>");
-                sb.Append("<span class=\"status\">").Append(EscapeHtml(step.Status ?? "")).Append("</span>");
+                sb.Append("<span class=\"endpoint\">").Append(Text(step.Service)).Append(" / ").Append(Text(step.Method)).Append("</span>");
+                sb.Append("<span class=\"status\">").Append(Text(step.Status ?? "")).Append("</span>");
                 sb.Append("<span class=\"duration\">").Append(step.LatencyMs).Append(" ms</span>");
             }
             else
             {
-                sb.Append("<span class=\"endpoint\">").Append(EscapeHtml(step.StepType)).Append(" — skipped (control-flow node)</span>");
+                sb.Append("<span class=\"endpoint\">").Append(Text(step.StepType)).Append(" — skipped (control-flow node)</span>");
             }
             sb.Append("</header>");
 
             if (!string.IsNullOrEmpty(step.Error))
             {
-                sb.Append("<div class=\"error\">").Append(EscapeHtml(step.Error)).Append("</div>");
+                sb.Append("<div class=\"error\">").Append(Text(step.Error)).Append("</div>");
             }
 
             // Response excerpt — first 800 chars, monospaced. Lets the
@@ -76,7 +80,7 @@ internal static class FlowHtmlReport
             if (!step.Skipped && !string.IsNullOrEmpty(step.ResponseBody))
             {
                 sb.Append("<details class=\"response\"><summary>Response excerpt</summary><pre><code>")
-                  .Append(EscapeHtml(Trunc(step.ResponseBody, 800)))
+                  .Append(Text(Trunc(redactor.Redact(step.ResponseBody), 800)))
                   .Append("</code></pre></details>");
             }
 
@@ -88,10 +92,10 @@ internal static class FlowHtmlReport
                     var cls = exp.Passed ? "pass" : "fail";
                     sb.Append("<li class=\"").Append(cls).Append("\">");
                     sb.Append("<span class=\"icon\">").Append(exp.Passed ? "✓" : "✗").Append("</span>");
-                    sb.Append("<code>").Append(EscapeHtml(exp.Message)).Append("</code>");
+                    sb.Append("<code>").Append(Text(exp.Message)).Append("</code>");
                     if (!exp.Passed)
                     {
-                        sb.Append("<div class=\"actual\">expected: <code>").Append(EscapeHtml(exp.Expected ?? "")).Append("</code> · actual: <code>").Append(EscapeHtml(Trunc(exp.Actual ?? "", 200))).Append("</code></div>");
+                        sb.Append("<div class=\"actual\">expected: <code>").Append(Text(exp.Expected ?? "")).Append("</code> · actual: <code>").Append(Text(Trunc(redactor.Redact(exp.Actual ?? ""), 200))).Append("</code></div>");
                     }
                     sb.Append("</li>");
                 }
