@@ -29,6 +29,15 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1246](https://github.com/Kuestenlogik/Bowire/issues/1246) | Bowire | [Control panel: switch a camera channel from the video element (bindings that send a text choice)](#issue-kuestenlogik-bowire-1246) | ✅ Done |  |
 | [1247](https://github.com/Kuestenlogik/Bowire/issues/1247) | Bowire | [Control panel video: no picture when the WHEP answer names no stream for its tracks](#issue-kuestenlogik-bowire-1247) | ✅ Done |  |
 
+### v2.20 — The assistant flies with you, and what carries over *(due 2027-02-11)*
+
+**2/2 done**
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [1289](https://github.com/Kuestenlogik/Bowire/issues/1289) | Bowire | [Control panel: modern flight instruments (speed and altitude tapes, vertical speed bar, horizon, heading tape, camera dials)](#issue-kuestenlogik-bowire-1289) | ✅ Done |  |
+| [1290](https://github.com/Kuestenlogik/Bowire/issues/1290) | Bowire | [Control panel: elements laid over a video element, drawn transparently](#issue-kuestenlogik-bowire-1290) | ✅ Done |  |
+
 ### v2.21 — Platforms, identity providers and reach *(due 2027-03-11)*
 
 **0/5 done** · 5 backlog
@@ -43,7 +52,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
-**3/27 done** · 24 backlog
+**4/27 done** · 23 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -69,10 +78,10 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [488](https://github.com/Kuestenlogik/Bowire/issues/488) | Bowire | [RFC (draft): OAST multi-instance model — manage several interaction servers (spawn local + connect remote) from the workbench](#issue-kuestenlogik-bowire-488) | ⬜ Backlog | `area:security` |
 | [489](https://github.com/Kuestenlogik/Bowire/issues/489) | Bowire | [RFC (draft): OAST server as a standalone / headless deployable (container, daemon, config)](#issue-kuestenlogik-bowire-489) | ⬜ Backlog | `area:security` |
 | [611](https://github.com/Kuestenlogik/Bowire/issues/611) | Bowire | [Sidecar: add gRPC as a third transport alongside stdio and HTTP](#issue-kuestenlogik-bowire-611) | ⬜ Backlog |  |
-| [709](https://github.com/Kuestenlogik/Bowire/issues/709) | Bowire | [UnaryReplayer: eight protocol paths, each with its own copy of the shared rules](#issue-kuestenlogik-bowire-709) | ⬜ Backlog |  |
 | [997](https://github.com/Kuestenlogik/Bowire/issues/997) | Bowire | [AOT and trimming readiness: explicit plugin registration, annotated reflection paths](#issue-kuestenlogik-bowire-997) | ⬜ Backlog | `area:plugin-sdk` |
 | [215](https://github.com/Kuestenlogik/Bowire/issues/215) | Bowire | [Test infra: IProcessLauncher seam in PluginManager to cover dotnet-shell-out paths](#issue-kuestenlogik-bowire-215) | ✅ Done | `area:plugin-sdk` |
 | [584](https://github.com/Kuestenlogik/Bowire/issues/584) | Bowire | [Secrets redaction: extend to HTML report, snapshot files, and recordings](#issue-kuestenlogik-bowire-584) | ✅ Done |  |
+| [709](https://github.com/Kuestenlogik/Bowire/issues/709) | Bowire | [UnaryReplayer: eight protocol paths, each with its own copy of the shared rules](#issue-kuestenlogik-bowire-709) | ✅ Done |  |
 | [782](https://github.com/Kuestenlogik/Bowire/issues/782) | Bowire | [Document the public API and drop the CS1591 suppression](#issue-kuestenlogik-bowire-782) | ✅ Done |  |
 
 ### Protocol.Akka v1.6 — Hosting, cluster metrics, leases, the whole journal
@@ -116,7 +125,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.OnboardApi v0.1 — See a domain, send to it, record and replay
 
-**7/19 done** · 12 backlog
+**8/19 done** · 11 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -127,7 +136,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [10](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10) | Protocol.OnboardApi | [Slice 1 review: smaller hardening points](#issue-kuestenlogik-bowire-protocol-onboardapi-10) | ⬜ Backlog |  |
 | [17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) | Protocol.OnboardApi | [Plugin's own cockpit displays: gimbal pan and tilt from MultiMount](#issue-kuestenlogik-bowire-protocol-onboardapi-17) | ⬜ Backlog |  |
 | [19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) | Protocol.OnboardApi | [Control panel: a new subscriber's replayed old position shows on the instruments](#issue-kuestenlogik-bowire-protocol-onboardapi-19) | ⬜ Backlog |  |
-| [21](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21) | Protocol.OnboardApi | [Drone preset: groups and rows on the deck](#issue-kuestenlogik-bowire-protocol-onboardapi-21) | ⬜ Backlog |  |
 | [22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) | Protocol.OnboardApi | [Drone sample preset: guidance for the map's route (needs Bowire 2.17)](#issue-kuestenlogik-bowire-protocol-onboardapi-22) | ⬜ Backlog |  |
 | [28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) | Protocol.OnboardApi | [Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed](#issue-kuestenlogik-bowire-protocol-onboardapi-28) | ⬜ Backlog |  |
 | [31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) | Protocol.OnboardApi | [Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky](#issue-kuestenlogik-bowire-protocol-onboardapi-31) | ⬜ Backlog |  |
@@ -135,6 +143,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) | Protocol.OnboardApi | [Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time](#issue-kuestenlogik-bowire-protocol-onboardapi-2) | ✅ Done |  |
 | [4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) | Protocol.OnboardApi | [Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams](#issue-kuestenlogik-bowire-protocol-onboardapi-4) | ✅ Done |  |
 | [18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) | Protocol.OnboardApi | [Twin tests: a failing flight test makes the catalogue test create HidJoystick twice](#issue-kuestenlogik-bowire-protocol-onboardapi-18) | ✅ Done |  |
+| [21](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21) | Protocol.OnboardApi | [Drone preset: groups and rows on the deck](#issue-kuestenlogik-bowire-protocol-onboardapi-21) | ✅ Done |  |
 | [23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) | Protocol.OnboardApi | [Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)](#issue-kuestenlogik-bowire-protocol-onboardapi-23) | ✅ Done |  |
 | [24](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/24) | Protocol.OnboardApi | [Reachability: tell Bowire whether the twin and its interfaces are there (Bowire#1215)](#issue-kuestenlogik-bowire-protocol-onboardapi-24) | ✅ Done |  |
 | [25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) | Protocol.OnboardApi | [Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream](#issue-kuestenlogik-bowire-protocol-onboardapi-25) | ✅ Done |  |
@@ -223,6 +232,16 @@ A camera with several channels (for example daylight and thermal) is switched fr
 #### <a id="issue-kuestenlogik-bowire-1247"></a>✅ Done · [#1247](https://github.com/Kuestenlogik/Bowire/issues/1247) Control panel video: no picture when the WHEP answer names no stream for its tracks
 
 The video element (#1245) only plays tracks that arrive with a MediaStream (`ontrack` with `streams[0]`). A WHEP server whose SDP answer carries no `msid` delivers its tracks without a stream, so the element connects, receives video, and shows nothing. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1247)
+
+### v2.20 — The assistant flies with you, and what carries over *(due 2027-02-11)*
+
+#### <a id="issue-kuestenlogik-bowire-1289"></a>✅ Done · [#1289](https://github.com/Kuestenlogik/Bowire/issues/1289) Control panel: modern flight instruments (speed and altitude tapes, vertical speed bar, horizon, heading tape, camera dials)
+
+The control panel's flight instruments (`Kuestenlogik.Bowire.Control.Instruments`, #1194) draw classic round gauges: attitude, altimeter, heading, speed and vertical speed. Many vehicles today are flown from a camera view or a glass display, where the same values are shown as tapes and scales. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1289)
+
+#### <a id="issue-kuestenlogik-bowire-1290"></a>✅ Done · [#1290](https://github.com/Kuestenlogik/Bowire/issues/1290) Control panel: elements laid over a video element, drawn transparently
+
+Today every control panel element takes its own cell of the layout: groups, rows and columns place elements next to each other (see "Controls that belong together sit together" in `docs/architecture/control-panel.md`). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1290)
 
 ### v2.21 — Platforms, identity providers and reach *(due 2027-03-11)*
 
@@ -386,10 +405,6 @@ The `.Scanner` suffix under-describes what the package has become. It started as
 
 Sidecars speak JSON-RPC 2.0 over two transports today: `stdio` (NDJSON) and `http` (POST + SSE). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/611)
 
-#### <a id="issue-kuestenlogik-bowire-709"></a>⬜ Backlog · [#709](https://github.com/Kuestenlogik/Bowire/issues/709) UnaryReplayer: eight protocol paths, each with its own copy of the shared rules
-
-`UnaryReplayer.cs` is ~2700 lines with eight protocol paths — REST, gRPC unary/stream/client-stream/bidi, SSE, WebSocket, GraphQL subscription, SignalR, Socket.IO. Each runs its own frame loop, and the rules they all share are copied into each one. [[more]](https://github.com/Kuestenlogik/Bowire/issues/709)
-
 #### <a id="issue-kuestenlogik-bowire-997"></a>⬜ Backlog · [#997](https://github.com/Kuestenlogik/Bowire/issues/997) AOT and trimming readiness: explicit plugin registration, annotated reflection paths
 
 > `area:plugin-sdk`
@@ -405,6 +420,10 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 #### <a id="issue-kuestenlogik-bowire-584"></a>✅ Done · [#584](https://github.com/Kuestenlogik/Bowire/issues/584) Secrets redaction: extend to HTML report, snapshot files, and recordings
 
 #361 shipped run-scoped secrets redaction (`--secret`/`--secret-file` + `SecretRedactor`, `***`+last-4 masking) applied at the **primary CI-artifact sinks**: TTY step output, JUnit failure texts (v2.1 `JUnitReport` + v2.2 `FlowJUnitReport`), SARIF messages (`TestSarifReport`), and GitHub `::error` a … [[more]](https://github.com/Kuestenlogik/Bowire/issues/584)
+
+#### <a id="issue-kuestenlogik-bowire-709"></a>✅ Done · [#709](https://github.com/Kuestenlogik/Bowire/issues/709) UnaryReplayer: eight protocol paths, each with its own copy of the shared rules
+
+`UnaryReplayer.cs` is ~2700 lines with eight protocol paths — REST, gRPC unary/stream/client-stream/bidi, SSE, WebSocket, GraphQL subscription, SignalR, Socket.IO. Each runs its own frame loop, and the rules they all share are copied into each one. [[more]](https://github.com/Kuestenlogik/Bowire/issues/709)
 
 #### <a id="issue-kuestenlogik-bowire-782"></a>✅ Done · [#782](https://github.com/Kuestenlogik/Bowire/issues/782) Document the public API and drop the CS1591 suppression
 
@@ -494,10 +513,6 @@ Displays that only make sense for onboardapi ship with this plugin, as its own U
 
 The twin sends a new subscriber an old position first (noted in #13). The control panel's instruments then show that old value for a moment, and a derived rate or ground speed between the old and the first fresh sample is far off. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-21"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#21](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21) Drone preset: groups and rows on the deck
-
-Bowire 2.17 lets an element name a group (a framed, titled section) and its row and column in it (Kuestenlogik/Bowire#1203, #1204). The drone preset's deck is a long flowing line today. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-22"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) Drone sample preset: guidance for the map's route (needs Bowire 2.17)
 
 Bowire 2.17 flies a map's route on stick input (Kuestenlogik/Bowire#1207): `BowireControlElement.Guidance` names the sticks guidance moves and how the vehicle answers them. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22)
@@ -525,6 +540,10 @@ Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-18"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) Twin tests: a failing flight test makes the catalogue test create HidJoystick twice
 
 `TwinCatalogueTests.Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis)` fails with the runtime's assertion "Created HidJoystick twice?" when a `TwinFlightTests` test fails in the same run. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-21"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#21](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21) Drone preset: groups and rows on the deck
+
+Bowire 2.17 lets an element name a group (a framed, titled section) and its row and column in it (Kuestenlogik/Bowire#1203, #1204). The drone preset's deck is a long flowing line today. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-23"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)
 
