@@ -7,14 +7,19 @@ namespace Kuestenlogik.Bowire;
 /// Optional capability surface for protocol plugins that can subscribe to a
 /// remote Server-Sent Events stream and yield each event as it arrives.
 ///
-/// The SSE plugin implements this so that other plugins (MCP for server-side
-/// notifications, GraphQL for the graphql-sse subscription transport) can
-/// reuse the SSE event-stream parser without taking a hard dependency on
+/// The SSE plugin implements this so that other plugins can reuse the SSE
+/// event-stream parser without taking a hard dependency on
 /// <c>Kuestenlogik.Bowire.Protocol.Sse</c> at compile time. If the SSE plugin isn't
 /// loaded, <see cref="BowireProtocolRegistry.FindSseSubscriber"/> returns
 /// null and the consuming plugin should fall back to a clear "install the
 /// SSE plugin" error.
 /// </summary>
+/// <remarks>
+/// Nothing in this repository calls it today (#288). The two consumers it
+/// was meant for went another way: MCP uses the ModelContextProtocol SDK's
+/// own transport, and GraphQL's graphql-sse transport POSTs the operation
+/// and reads the stream itself, which a GET-only subscription can't do.
+/// </remarks>
 public interface IInlineSseSubscriber
 {
     /// <summary>
