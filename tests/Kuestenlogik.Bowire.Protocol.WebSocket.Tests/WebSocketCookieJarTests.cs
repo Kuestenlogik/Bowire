@@ -58,8 +58,9 @@ public sealed class WebSocketCookieJarTests : IDisposable
         CookieJar.For(envId).Set(new CookieSnapshot(origin.Host, "/", "session", "s3cret", DateTime.Now.AddHours(1), false, true));
 
         var wsUri = new UriBuilder(origin) { Scheme = "ws", Path = "/ws" }.Uri;
-        await using (var channel = await WebSocketBowireChannel.CreateAsync(
-            wsUri, new Dictionary<string, string> { [CookieJar.MarkerKey] = envId }, null, ct))
+        var (options, headers) = WebSocketConnectionOptions.Resolve(
+            new Dictionary<string, string> { [CookieJar.MarkerKey] = envId }, trustLocalhostCert: false);
+        await using (var channel = await WebSocketBowireChannel.CreateAsync(wsUri, headers, options, ct))
         {
             Assert.NotNull(channel);
         }

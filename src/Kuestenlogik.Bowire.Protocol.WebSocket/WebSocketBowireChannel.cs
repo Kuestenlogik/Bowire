@@ -62,17 +62,17 @@ internal sealed class WebSocketBowireChannel : IBowireChannel
 
     /// <summary>
     /// Open a WebSocket to <paramref name="uri"/> and return a fully wired
-    /// channel ready to send and receive frames. Headers, sub-protocols and
-    /// optional mTLS client cert are applied before the handshake.
+    /// channel ready to send and receive frames. The headers and the
+    /// connection options (<see cref="WebSocketConnectionOptions.Resolve"/>)
+    /// are applied before the handshake.
     /// </summary>
     public static async Task<WebSocketBowireChannel> CreateAsync(
         Uri uri,
-        Dictionary<string, string>? headers,
-        IReadOnlyList<string>? subProtocols,
-        CancellationToken ct,
-        MtlsConfig? mtlsConfig = null,
-        bool trustLocalhostCert = false)
+        IReadOnlyDictionary<string, string>? headers,
+        WebSocketConnectionOptions options,
+        CancellationToken ct)
     {
+        var (mtlsConfig, httpAuthConfig, cookieEnvironment, subProtocols, trustLocalhostCert) = options;
         var socket = new ClientWebSocket();
         MtlsCertOwner? mtlsOwner = null;
         try
@@ -106,11 +106,11 @@ internal sealed class WebSocketBowireChannel : IBowireChannel
             // #680 — the proxy and the CA bundle, after the trust callbacks above.
             Kuestenlogik.Bowire.Net.BowireNetworkPolicy.Apply(socket.Options);
             // #679 — Negotiate / NTLM / Digest on the upgrade request.
-            if (Kuestenlogik.Bowire.Auth.BowireHttpAuth.TryParse(headers) is { } httpAuth)
+            if (httpAuthConfig is { } httpAuth)
                 Kuestenlogik.Bowire.Auth.BowireHttpAuth.ApplyTo(socket.Options, httpAuth);
             // #681 — the environment's cookie jar on the upgrade request; a
             // session-based WebSocket API is where cookies matter most.
-            var cookieJar = Kuestenlogik.Bowire.Auth.CookieJar.EnvIdOf(headers) is { } cookieEnv
+            var cookieJar = cookieEnvironment is { } cookieEnv
                 ? Kuestenlogik.Bowire.Auth.CookieJar.For(cookieEnv)
                 : null;
             if (cookieJar is not null)
