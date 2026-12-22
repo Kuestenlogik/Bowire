@@ -54,6 +54,12 @@ internal static class SignalRHubDiscovery
         var services = new List<BowireServiceInfo>();
         var seenHubTypes = new HashSet<Type>();
 
+        // #997 - a hub the host described is listed as described, without
+        // reflecting over its class. The last registration for a type wins.
+        var described = new Dictionary<Type, IReadOnlyList<BowireMethodInfo>>();
+        foreach (var description in serviceProvider.GetServices<Protocol.SignalR.BowireSignalRHubDescription>())
+            described[description.HubType] = description.Methods;
+
         foreach (var source in endpointSources)
         {
             foreach (var endpoint in source.Endpoints)
@@ -68,7 +74,9 @@ internal static class SignalRHubDiscovery
                 if (path.EndsWith("/negotiate", StringComparison.Ordinal)) continue;
                 if (!seenHubTypes.Add(hubType)) continue;
 
-                var methods = DiscoverHubMethods(hubType);
+                var methods = described.TryGetValue(hubType, out var registered)
+                    ? [.. registered]
+                    : DiscoverHubMethods(hubType);
 
                 services.Add(new BowireServiceInfo(
                     Name: hubName,
