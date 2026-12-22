@@ -43,7 +43,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
-**2/27 done** · 25 backlog
+**3/27 done** · 24 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -68,11 +68,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [487](https://github.com/Kuestenlogik/Bowire/issues/487) | Bowire | [v3.0: rename Kuestenlogik.Bowire.Security.Scanner → …Security — the package is the Security rail, not just a scanner](#issue-kuestenlogik-bowire-487) | ⬜ Backlog | `area:security` |
 | [488](https://github.com/Kuestenlogik/Bowire/issues/488) | Bowire | [RFC (draft): OAST multi-instance model — manage several interaction servers (spawn local + connect remote) from the workbench](#issue-kuestenlogik-bowire-488) | ⬜ Backlog | `area:security` |
 | [489](https://github.com/Kuestenlogik/Bowire/issues/489) | Bowire | [RFC (draft): OAST server as a standalone / headless deployable (container, daemon, config)](#issue-kuestenlogik-bowire-489) | ⬜ Backlog | `area:security` |
-| [584](https://github.com/Kuestenlogik/Bowire/issues/584) | Bowire | [Secrets redaction: extend to HTML report, snapshot files, and recordings](#issue-kuestenlogik-bowire-584) | ⬜ Backlog |  |
 | [611](https://github.com/Kuestenlogik/Bowire/issues/611) | Bowire | [Sidecar: add gRPC as a third transport alongside stdio and HTTP](#issue-kuestenlogik-bowire-611) | ⬜ Backlog |  |
 | [709](https://github.com/Kuestenlogik/Bowire/issues/709) | Bowire | [UnaryReplayer: eight protocol paths, each with its own copy of the shared rules](#issue-kuestenlogik-bowire-709) | ⬜ Backlog |  |
 | [997](https://github.com/Kuestenlogik/Bowire/issues/997) | Bowire | [AOT and trimming readiness: explicit plugin registration, annotated reflection paths](#issue-kuestenlogik-bowire-997) | ⬜ Backlog | `area:plugin-sdk` |
 | [215](https://github.com/Kuestenlogik/Bowire/issues/215) | Bowire | [Test infra: IProcessLauncher seam in PluginManager to cover dotnet-shell-out paths](#issue-kuestenlogik-bowire-215) | ✅ Done | `area:plugin-sdk` |
+| [584](https://github.com/Kuestenlogik/Bowire/issues/584) | Bowire | [Secrets redaction: extend to HTML report, snapshot files, and recordings](#issue-kuestenlogik-bowire-584) | ✅ Done |  |
 | [782](https://github.com/Kuestenlogik/Bowire/issues/782) | Bowire | [Document the public API and drop the CS1591 suppression](#issue-kuestenlogik-bowire-782) | ✅ Done |  |
 
 ### Protocol.Akka v1.6 — Hosting, cluster metrics, leases, the whole journal
@@ -116,7 +116,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.OnboardApi v0.1 — See a domain, send to it, record and replay
 
-**4/19 done** · 15 backlog
+**7/19 done** · 12 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -126,19 +126,19 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) | Protocol.OnboardApi | [Integration test against the digital twin on a Windows runner](#issue-kuestenlogik-bowire-protocol-onboardapi-6) | ⬜ Backlog |  |
 | [10](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10) | Protocol.OnboardApi | [Slice 1 review: smaller hardening points](#issue-kuestenlogik-bowire-protocol-onboardapi-10) | ⬜ Backlog |  |
 | [17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) | Protocol.OnboardApi | [Plugin's own cockpit displays: gimbal pan and tilt from MultiMount](#issue-kuestenlogik-bowire-protocol-onboardapi-17) | ⬜ Backlog |  |
-| [18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) | Protocol.OnboardApi | [Twin tests: a failing flight test makes the catalogue test create HidJoystick twice](#issue-kuestenlogik-bowire-protocol-onboardapi-18) | ⬜ Backlog |  |
 | [19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) | Protocol.OnboardApi | [Control panel: a new subscriber's replayed old position shows on the instruments](#issue-kuestenlogik-bowire-protocol-onboardapi-19) | ⬜ Backlog |  |
 | [21](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21) | Protocol.OnboardApi | [Drone preset: groups and rows on the deck](#issue-kuestenlogik-bowire-protocol-onboardapi-21) | ⬜ Backlog |  |
 | [22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) | Protocol.OnboardApi | [Drone sample preset: guidance for the map's route (needs Bowire 2.17)](#issue-kuestenlogik-bowire-protocol-onboardapi-22) | ⬜ Backlog |  |
-| [25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) | Protocol.OnboardApi | [Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream](#issue-kuestenlogik-bowire-protocol-onboardapi-25) | ⬜ Backlog |  |
-| [27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) | Protocol.OnboardApi | [Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"](#issue-kuestenlogik-bowire-protocol-onboardapi-27) | ⬜ Backlog |  |
 | [28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) | Protocol.OnboardApi | [Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed](#issue-kuestenlogik-bowire-protocol-onboardapi-28) | ⬜ Backlog |  |
 | [31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) | Protocol.OnboardApi | [Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky](#issue-kuestenlogik-bowire-protocol-onboardapi-31) | ⬜ Backlog |  |
 | [32](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/32) | Protocol.OnboardApi | [Control preset: a camera video with channel choice from the VideoManager](#issue-kuestenlogik-bowire-protocol-onboardapi-32) | ⬜ Backlog |  |
 | [2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) | Protocol.OnboardApi | [Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time](#issue-kuestenlogik-bowire-protocol-onboardapi-2) | ✅ Done |  |
 | [4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) | Protocol.OnboardApi | [Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams](#issue-kuestenlogik-bowire-protocol-onboardapi-4) | ✅ Done |  |
+| [18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) | Protocol.OnboardApi | [Twin tests: a failing flight test makes the catalogue test create HidJoystick twice](#issue-kuestenlogik-bowire-protocol-onboardapi-18) | ✅ Done |  |
 | [23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) | Protocol.OnboardApi | [Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)](#issue-kuestenlogik-bowire-protocol-onboardapi-23) | ✅ Done |  |
 | [24](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/24) | Protocol.OnboardApi | [Reachability: tell Bowire whether the twin and its interfaces are there (Bowire#1215)](#issue-kuestenlogik-bowire-protocol-onboardapi-24) | ✅ Done |  |
+| [25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) | Protocol.OnboardApi | [Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream](#issue-kuestenlogik-bowire-protocol-onboardapi-25) | ✅ Done |  |
+| [27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) | Protocol.OnboardApi | [Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"](#issue-kuestenlogik-bowire-protocol-onboardapi-27) | ✅ Done |  |
 
 ### Protocol.OnboardApi v0.2 — Without hardware: decoys and an agent at the controls
 
@@ -382,10 +382,6 @@ The `.Scanner` suffix under-describes what the package has become. It started as
 
 > **Status: DRAFT / RFC — needs refinement before implementation.** Direction from the #486 discussion; specifics below are starting points. [[more]](https://github.com/Kuestenlogik/Bowire/issues/489)
 
-#### <a id="issue-kuestenlogik-bowire-584"></a>⬜ Backlog · [#584](https://github.com/Kuestenlogik/Bowire/issues/584) Secrets redaction: extend to HTML report, snapshot files, and recordings
-
-#361 shipped run-scoped secrets redaction (`--secret`/`--secret-file` + `SecretRedactor`, `***`+last-4 masking) applied at the **primary CI-artifact sinks**: TTY step output, JUnit failure texts (v2.1 `JUnitReport` + v2.2 `FlowJUnitReport`), SARIF messages (`TestSarifReport`), and GitHub `::error` a … [[more]](https://github.com/Kuestenlogik/Bowire/issues/584)
-
 #### <a id="issue-kuestenlogik-bowire-611"></a>⬜ Backlog · [#611](https://github.com/Kuestenlogik/Bowire/issues/611) Sidecar: add gRPC as a third transport alongside stdio and HTTP
 
 Sidecars speak JSON-RPC 2.0 over two transports today: `stdio` (NDJSON) and `http` (POST + SSE). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/611)
@@ -405,6 +401,10 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 > `area:plugin-sdk`
 
 > **Status:** obsolete, not done. The premise no longer holds — the body below records why; the original proposal is in the issue history. [[more]](https://github.com/Kuestenlogik/Bowire/issues/215)
+
+#### <a id="issue-kuestenlogik-bowire-584"></a>✅ Done · [#584](https://github.com/Kuestenlogik/Bowire/issues/584) Secrets redaction: extend to HTML report, snapshot files, and recordings
+
+#361 shipped run-scoped secrets redaction (`--secret`/`--secret-file` + `SecretRedactor`, `***`+last-4 masking) applied at the **primary CI-artifact sinks**: TTY step output, JUnit failure texts (v2.1 `JUnitReport` + v2.2 `FlowJUnitReport`), SARIF messages (`TestSarifReport`), and GitHub `::error` a … [[more]](https://github.com/Kuestenlogik/Bowire/issues/584)
 
 #### <a id="issue-kuestenlogik-bowire-782"></a>✅ Done · [#782](https://github.com/Kuestenlogik/Bowire/issues/782) Document the public API and drop the CS1591 suppression
 
@@ -490,10 +490,6 @@ Smaller points from the slice 1 review, deferred: [[more]](https://github.com/Ku
 
 Displays that only make sense for onboardapi ship with this plugin, as its own UI extension, and register their element kinds with Bowire's control panel (Kuestenlogik/Bowire#1193). [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17)
 
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-18"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) Twin tests: a failing flight test makes the catalogue test create HidJoystick twice
-
-`TwinCatalogueTests.Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis)` fails with the runtime's assertion "Created HidJoystick twice?" when a `TwinFlightTests` test fails in the same run. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-19"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) Control panel: a new subscriber's replayed old position shows on the instruments
 
 The twin sends a new subscriber an old position first (noted in #13). The control panel's instruments then show that old value for a moment, and a derived rate or ground speed between the old and the first fresh sample is far off. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19)
@@ -505,14 +501,6 @@ Bowire 2.17 lets an element name a group (a framed, titled section) and its row 
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-22"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) Drone sample preset: guidance for the map's route (needs Bowire 2.17)
 
 Bowire 2.17 flies a map's route on stick input (Kuestenlogik/Bowire#1207): `BowireControlElement.Guidance` names the sticks guidance moves and how the vehicle answers them. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-25"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream
-
-With the plugin loaded, `bowire mcp serve` over stdio gets a line on stdout that is no JSON-RPC message: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-27"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"
-
-With BOWIRE_ONBOARDAPI_TWIN=1 and the runtime 9.10.0 against the Unreal twin, TwinCatalogueTests.Runtime_ListsTheTwinsMessage(service: "HidJoystick", message: "ReportAxis") fails on every run: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-28"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed
 
@@ -534,6 +522,10 @@ Part of #1. Settle before code lands. [[more]](https://github.com/Kuestenlogik/B
 
 Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-18"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#18](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18) Twin tests: a failing flight test makes the catalogue test create HidJoystick twice
+
+`TwinCatalogueTests.Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis)` fails with the runtime's assertion "Created HidJoystick twice?" when a `TwinFlightTests` test fails in the same run. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/18)
+
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-23"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#23](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23) Drone sample preset: the map's route as a mission (needs Bowire 2.17 and a twin with MissionCtrl)
 
 Bowire 2.17 hands a map's route to the target as a mission where the element names one (Kuestenlogik/Bowire#1208): store, perform and abort calls, the waypoint list's place in the store template, a waypoint template with coordinate paths, and a status feed with the active waypoint and the target's state. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/23)
@@ -541,6 +533,14 @@ Bowire 2.17 hands a map's route to the target as a mission where the element nam
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-24"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#24](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/24) Reachability: tell Bowire whether the twin and its interfaces are there (Bowire#1215)
 
 Bowire 2.17 lets a plugin say whether a target application and its services are there (`IBowireReachability`, Kuestenlogik/Bowire#1215): the control panel then refuses Take control while the target is unreachable and greys out interfaces without a connection. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/24)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-25"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream
+
+With the plugin loaded, `bowire mcp serve` over stdio gets a line on stdout that is no JSON-RPC message: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-27"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"
+
+With BOWIRE_ONBOARDAPI_TWIN=1 and the runtime 9.10.0 against the Unreal twin, TwinCatalogueTests.Runtime_ListsTheTwinsMessage(service: "HidJoystick", message: "ReportAxis") fails on every run: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27)
 
 ### Protocol.OnboardApi v0.2 — Without hardware: decoys and an agent at the controls
 
