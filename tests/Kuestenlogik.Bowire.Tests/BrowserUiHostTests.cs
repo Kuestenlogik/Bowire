@@ -18,9 +18,14 @@ namespace Kuestenlogik.Bowire.Tests;
 /// integration suite's real default host) keep working.
 /// </summary>
 [Collection(BrowserUiHostTests.CollectionName)]
-public sealed class BrowserUiHostTests
+public sealed class BrowserUiHostTests : IDisposable
 {
     public const string CollectionName = "BrowserUiHostSerial";
+
+    // xunit makes an instance per test: each runs with the port check answering "free" (#1337).
+    private readonly FreePort _port = FreePort.Assume();
+
+    public void Dispose() => _port.Dispose();
 
     private static IConfiguration BuildConfig(Dictionary<string, string?>? entries = null)
     {
@@ -286,10 +291,7 @@ public sealed class BrowserUiHostTests
         // Exercise the real DefaultHostRunner — the WebApplication
         // build + MapBowire + MapGet wiring. Cancel before calling so
         // app.RunAsync exits immediately without binding the socket
-        // for long. Uses a high port unlikely to collide in CI.
-        // OS-agnostic: ports >50000 typically free, but we still
-        // accept binding failures as a pass since the path before
-        // RunAsync still executed.
+        // for long. Port 0: the system picks a free one.
         var prevOpen = BrowserUiHost.OpenBrowserAsync;
         try
         {
@@ -303,7 +305,7 @@ public sealed class BrowserUiHostTests
                     BuildConfig(new()
                     {
                         ["Bowire:NoBrowser"] = "true",
-                        ["Bowire:Port"] = "55831",
+                        ["Bowire:Port"] = "0",
                         ["Bowire:EnableMcpAdapter"] = "true",
                         ["Bowire:ServerUrl"] = "http://api.local",
                     }),

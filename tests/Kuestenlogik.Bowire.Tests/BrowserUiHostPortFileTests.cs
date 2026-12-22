@@ -24,8 +24,13 @@ namespace Kuestenlogik.Bowire.Tests;
 /// </para>
 /// </remarks>
 [Collection(BrowserUiHostTests.CollectionName)]
-public sealed class BrowserUiHostPortFileTests
+public sealed class BrowserUiHostPortFileTests : IDisposable
 {
+    // xunit makes an instance per test: each runs with the port check answering "free" (#1337).
+    private readonly FreePort _port = FreePort.Assume();
+
+    public void Dispose() => _port.Dispose();
+
     private static IConfiguration Config(string? portFile = null, string? port = null)
     {
         var entries = new Dictionary<string, string?> { ["Bowire:NoBrowser"] = "true" };
