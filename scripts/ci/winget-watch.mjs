@@ -66,6 +66,9 @@ export function validatorMessage(comments, max = 600) {
   const text = bot.body
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<[^>]+>/g, '')
+    // Stripping tags in passes can leave a fragment that forms a new one ("<scr<b>ipt"); the
+    // message goes into an issue, so no angle bracket survives at all.
+    .replace(/[<>]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
