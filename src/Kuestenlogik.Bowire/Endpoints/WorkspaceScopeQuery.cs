@@ -72,6 +72,20 @@ public static class WorkspaceScopeQuery
 
         if (root is not null)
         {
+            // On a host with tenancy every signed-in user has a slot of their
+            // own, and the slot is the whole of the isolation. A storage root
+            // is a path on the server that replaces the slot, so a caller who
+            // may name one names anyone's: another user's slot is an absolute
+            // path without '..' that exists, which is all the checks below ask
+            // for. The root is a single-operator feature - a checkout on the
+            // operator's own machine - and has no safe meaning here.
+            if (Auth.BowireTenancy.CurrentSubject is not null)
+            {
+                return new BowireWorkspaceScope(null, null,
+                    "storageRoot is not available on a host with per-user storage (Bowire:MultiTenant). "
+                    + "The workspace is stored in your own slot; clear its storage root.");
+            }
+
             // Absolute, because a relative root resolves against the server's
             // working directory — which is not something the caller can see
             // and not something they meant to write into.
