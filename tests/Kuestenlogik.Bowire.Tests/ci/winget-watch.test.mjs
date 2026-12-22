@@ -67,6 +67,7 @@ describe('winget-watch: what the report says', () => {
         ]);
         assert.equal(message, 'Validation Pipeline Run failed: URL https://kuestenlogik.com did not resolve');
         assert.equal(watch.validatorMessage([{ user: { type: 'User' }, body: 'hi' }]), '');
+        assert.equal(watch.validatorMessage([{ user: { type: 'Bot' }, body: '<scr<b>ipt>alert(1)<!<!-- -->-- x' }]), 'iptalert(1)!-- x');
         assert.equal(watch.validatorMessage([{ user: { type: 'Bot' }, body: 'x'.repeat(50) }], 10).length, 10);
     });
 
