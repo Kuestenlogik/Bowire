@@ -100,7 +100,59 @@ public sealed class SecurityScanEndpointTests
         Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
     }
 
-    private static IHost BuildHost(bool withAi, ISecurityScanProbeRunner? runner)
+    [Theory]
+    [InlineData("https://api.example.com", "/admin/users")]
+    [InlineData("http://allowed.example", "http://169.254.169.254/latest/meta-data")]
+    public async Task SecurityScan_ATargetALockedHostMayNotDial_IsRefusedBeforeAnyProbe(string target, string path)
+    {
+        // The probe runner dials the target for every endpoint it ranks
+        // high enough. Nothing checked it against the host's lock.
+        var runner = new CountingRunner();
+        using var host = BuildHost(withAi: false, runner,
+            o => { o.LockServerUrl = true; o.ServerUrl = "http://allowed.example"; });
+        using var client = host.GetTestClient();
+
+        var resp = await client.PostAsJsonAsync("/api/ai/security-scan", new
+        {
+            endpoints = new[] { new { endpointId = "e1", path, method = "DELETE" } },
+            target,
+        }, Ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, resp.StatusCode);
+        Assert.Contains("target-not-allowed", await resp.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        Assert.Equal(0, runner.Calls);
+    }
+
+    [Fact]
+    public async Task SecurityScan_TheLockedHostsOwnTarget_IsProbed()
+    {
+        var runner = new CountingRunner();
+        using var host = BuildHost(withAi: false, runner,
+            o => { o.LockServerUrl = true; o.ServerUrl = "http://allowed.example"; });
+        using var client = host.GetTestClient();
+
+        var resp = await client.PostAsJsonAsync("/api/ai/security-scan", new
+        {
+            endpoints = new[] { new { endpointId = "e1", path = "/admin/users", method = "DELETE" } },
+            target = "http://allowed.example",
+        }, Ct);
+
+        resp.EnsureSuccessStatusCode();
+        Assert.Equal(1, runner.Calls);
+    }
+
+    private sealed class CountingRunner : ISecurityScanProbeRunner
+    {
+        public int Calls;
+
+        public Task<IReadOnlyList<OrchestratedFinding>> RunAsync(OrchestratorEndpoint endpoint, string target, CancellationToken ct)
+        {
+            Interlocked.Increment(ref Calls);
+            return Task.FromResult<IReadOnlyList<OrchestratedFinding>>([]);
+        }
+    }
+
+    private static IHost BuildHost(bool withAi, ISecurityScanProbeRunner? runner, Action<BowireOptions>? configure = null)
         => new HostBuilder()
             .ConfigureWebHost(web => web
                 .UseTestServer()
@@ -112,6 +164,7 @@ public sealed class SecurityScanEndpointTests
                 .ConfigureServices(s =>
                 {
                     s.AddRouting();
+                    if (configure is not null) s.Configure(configure);
                     if (runner is not null) s.AddSingleton(runner);
                     if (withAi)
                     {

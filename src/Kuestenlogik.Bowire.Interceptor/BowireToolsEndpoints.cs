@@ -112,6 +112,17 @@ public static class BowireToolsEndpoints
                     detail: "POST /api/tools/reverse-proxy/start requires an absolute http:// or https:// upstream URL.",
                     instance: ctx.Request.Path);
             }
+            // A reverse proxy is a standing way to reach its upstream: every
+            // request to the local port is forwarded there. On a host that
+            // only dials configured targets, the upstream is such a target.
+            var bowireOptions = ctx.RequestServices
+                .GetService<Microsoft.Extensions.Options.IOptions<BowireOptions>>()?.Value ?? new BowireOptions();
+            if (Kuestenlogik.Bowire.Net.BowireTargetPolicy.For(bowireOptions, ctx.Request)
+                    .Refuse(ctx, payload.Upstream) is { } refused)
+            {
+                return refused;
+            }
+
             if (payload.Port <= 0 || payload.Port > 65535)
             {
                 return BowireEndpointHelpers.Problem(
