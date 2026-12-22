@@ -252,7 +252,7 @@ A test then sends `{"id": "{{userId}}"}` and asserts `response.name eq {{expecte
 | `--report path.html` | Self-contained HTML | Humans / PR comments |
 | `--junit path.xml` | JUnit XML (`<testsuites><testsuite><testcase>`) | Jenkins, GitLab CI, Azure DevOps, GitHub Actions test reporters |
 
-Both flags can be combined; either one alone is fine. Each Bowire test maps to one `<testcase>` (a `--data` run splits it into one per assertion, under one `<testsuite>` per iteration); assertion mismatches and invocation errors become `<failure>` children with a human-readable message and the diff detail inside.
+Both flags can be combined; either one alone is fine. Each Bowire test maps to one `<testcase>` (a `--data` run splits it into one per assertion, under one `<testsuite>` per iteration); an assertion mismatch becomes a `<failure>` child and a call that threw becomes an `<error>` child, each with a human-readable message and the detail inside. The `failures` and `errors` counts on `<testsuites>` and `<testsuite>` match those children, so a CI reporter tells a broken assertion from an unreachable service.
 
 ```bash
 bowire test api-smoke.json \
