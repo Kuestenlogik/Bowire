@@ -29,6 +29,10 @@ A gRPC client-streaming or duplex channel opened from the workbench with mTLS co
 
 A REST request without an OpenAPI document, typed in the freeform builder or imported from Postman, Insomnia, Bruno, Yaak or a `.http` file, ignored the mTLS client certificate, AWS Signature v4, the cookie jar and NTLM / Negotiate / Digest. It now connects exactly like a schema-driven call (#445).
 
+### A channel's `done` comes last
+
+When a plugin closed a duplex channel because of a message it had just received, the workbench channel (`/api/v1/channel`) could send `done` before the `sent` for that message, or leave the `sent` out. `done` now always follows the acknowledgement. The Python SDK's conformance run against the released CLI found it.
+
 ## Acknowledgements
 
 <Optional. Short. Names contributors who exercised the rc series or
