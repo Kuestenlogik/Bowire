@@ -4,7 +4,7 @@ title: Instruments over the camera, and one pipeline for every run
 version: 2.20.0
 ---
 
-2.20 lays the cockpit's instruments over the camera picture and adds the modern flight instruments a pilot reads there. Underneath, every runner that calls a plugin on its own, benchmarks, flows, monitoring and the scanner, now goes through the same invocation pipeline as the workbench, so the host's target policy holds for all of them. Scheduled benchmarks gain metrics and a price profile, the scanner reads an MQTT broker's version, and a winget submission that Microsoft's validator refuses no longer goes unnoticed.
+2.20 lays the cockpit's instruments over the camera picture and adds the modern flight instruments a pilot reads there. Underneath, every runner that calls a plugin on its own, benchmarks, flows, monitoring and the scanner, now goes through the same invocation pipeline as the workbench, so the host's target policy holds for all of them. A host locked to its targets now stays locked through redirects and on every endpoint that dials. Scheduled benchmarks gain metrics and a price profile, the scanner reads an MQTT broker's version, and a winget submission that Microsoft's validator refuses no longer goes unnoticed.
 
 ## Highlights
 
@@ -32,6 +32,16 @@ For an MQTT target, `bowire scan` subscribes to the broker's version topic (`$SY
 
 `Publish: Winget` checks that every URL in the rendered manifests answers before it opens the pull request, and `Publish: Chocolatey` does the same for the nuspec before the push. A daily `Watch: Winget submissions` reads the microsoft/winget-pkgs pull requests for `KuestenLogik.Bowire` and files the winget tracking issue when the validator refuses one, once per pull request and label. That is how 2.9.1 and 2.10.0 never reached winget while every publish run was green.
 
+### A locked host stays locked (security fixes)
+
+A host locked to its targets (`LockServerUrl`, `ServerUrls`, `AllowedServerUrls`) could still be pointed elsewhere, and a few endpoints trusted what a caller named. These are closed:
+
+- **Redirects.** The HTTP clients followed redirects on their own, so an allowed target could send a locked host on to cloud metadata or an internal service. A redirect is now followed only when its `Location` passes the target policy of the running request. Without a lock nothing changes.
+- **Spider, AI scan and reverse proxy.** `/api/security/spider`, `/api/ai/security-scan` and `/api/tools/reverse-proxy/start` dialed a caller-named URL without asking the target policy. They now refuse a target outside the lock with `403`, like the other dialing endpoints.
+- **Per-user storage.** With tenancy on, a signed-in user could name another user's slot through `storageRoot`. A tenant that names a storage root is refused with `400`.
+- **OAST.** Re-registering a live correlation id replaced it, so anyone who knew the id could read its interactions with a key of their own. Only the caller holding its secret may re-register it; anyone else gets `409 Conflict`.
+- **Mock.** A recording's `responseBodyFile` could name any file on the mock host. It is resolved against the recording's directory and refused when it leaves it; the step then answers with its inline response.
+
 ### Fixes
 
 - **CLI: plugin ids.** `bowire plugin uninstall ..` resolved to the plugin directory's parent and deleted it, with the default layout the whole `~/.bowire` directory. Install, update, inspect, uninstall and a sidecar manifest's `packageId` now accept only package ids and stay inside the plugin directory.
@@ -42,4 +52,10 @@ For an MQTT target, `bowire scan` subscribes to the broker's version topic (`$SY
 
 ## Breaking changes
 
-None.
+### A locked host follows a redirect only to an allowed target
+
+A host that locks its targets now follows an HTTP redirect only when the redirect's target is in `ServerUrl`, `ServerUrls` or `AllowedServerUrls`. A call whose allowed target redirects to another host, for example a sign-in or a CDN, now fails at the redirect. Add the redirect's target to `AllowedServerUrls` if it should be reached. A host without a lock follows redirects as before.
+
+### A tenant can no longer name a storage root
+
+With per-user storage on, a request that sets `storageRoot` is refused with `400`. Each user keeps their own slot; a host without tenancy still takes `storageRoot`.
