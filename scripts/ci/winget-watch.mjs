@@ -57,18 +57,18 @@ export function prVersion(title) {
 
 /**
  * What the validator said: the newest comment from a bot (wingetbot, the policy service, …),
- * as plain text cut to `max` characters. Empty when no bot commented.
+ * with its markup escaped, cut to `max` characters. Empty when no bot commented.
  */
 export function validatorMessage(comments, max = 600) {
   const bot = [...(comments ?? [])].reverse()
     .find(c => c?.user?.type === 'Bot' || /bot\b|\[bot\]|policy-service/i.test(c?.user?.login ?? ''));
   if (!bot?.body) return '';
+  // The message goes into an issue. Markup is escaped, not stripped: stripping tags pass by pass
+  // can leave fragments that form a new one ("<scr<b>ipt"), escaping leaves none.
   const text = bot.body
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<[^>]+>/g, '')
-    // Stripping tags in passes can leave a fragment that forms a new one ("<scr<b>ipt"); the
-    // message goes into an issue, so no angle bracket survives at all.
-    .replace(/[<>]/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
     .replace(/\s+/g, ' ')
     .trim();
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
