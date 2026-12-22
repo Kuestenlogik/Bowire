@@ -153,6 +153,84 @@ public class MtlsGrpcIntegrationTests
         }
     }
 
+    [Fact]
+    public async Task BowireGrpcProtocol_WithMtlsMarker_DuplexChannelPresentsTheClientCertificate()
+    {
+        // #445: the client-streaming / duplex channel used to ignore the
+        // marker and connect without the certificate, so a server that
+        // requires one refused the handshake.
+        var (clientCertPem, clientKeyPem, _) = GenerateSelfSignedPem("CN=mtls-grpc-client");
+        var (_, _, serverCert) = GenerateSelfSignedPem("CN=mtls-grpc-server");
+        var serverCertPem = ExportCertOnlyPem(serverCert);
+
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls(LoopbackHost.AnySecurePort);
+        builder.WebHost.ConfigureKestrel(opts =>
+        {
+            opts.ConfigureEndpointDefaults(lo => lo.Protocols = HttpProtocols.Http2);
+            opts.ConfigureHttpsDefaults(https =>
+            {
+                https.ServerCertificate = serverCert;
+                https.ClientCertificateMode = ClientCertificateMode.RequireCertificate;
+                https.ClientCertificateValidation = (_, _, _) => true;
+            });
+        });
+        builder.Logging.ClearProviders();
+        builder.Services.AddGrpc();
+        builder.Services.AddGrpcReflection();
+
+        await using var app = builder.Build();
+        app.MapGrpcService<GreeterService>();
+        app.MapGrpcReflectionService();
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        var url = LoopbackHost.BaseAddress(app.Services);
+
+        try
+        {
+            var mtlsJson = $$"""
+                {
+                    "certificate": {{System.Text.Json.JsonSerializer.Serialize(clientCertPem)}},
+                    "privateKey": {{System.Text.Json.JsonSerializer.Serialize(clientKeyPem)}},
+                    "caCertificate": {{System.Text.Json.JsonSerializer.Serialize(serverCertPem)}},
+                    "allowSelfSigned": false
+                }
+                """;
+            var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [MtlsConfig.MtlsMarkerKey] = mtlsJson
+            };
+
+            var channel = await new BowireGrpcProtocol().OpenChannelAsync(
+                url,
+                service: "test.Greeter",
+                method: "ChatHellos",
+                showInternalServices: false,
+                metadata: metadata,
+                ct: TestContext.Current.CancellationToken);
+
+            Assert.NotNull(channel);
+            await using (channel)
+            {
+                await channel!.SendAsync("""{"name":"mtls"}""", TestContext.Current.CancellationToken);
+                await channel.CloseAsync(TestContext.Current.CancellationToken);
+
+                using var readCts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+                readCts.CancelAfter(TimeSpan.FromSeconds(15));
+                var responses = new List<string>();
+                await foreach (var r in channel.ReadResponsesAsync(readCts.Token))
+                    responses.Add(r);
+
+                var reply = Assert.Single(responses);
+                Assert.Contains("Hello mtls!", reply, StringComparison.Ordinal);
+            }
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+            serverCert.Dispose();
+        }
+    }
+
     private static (string CertPem, string KeyPem, X509Certificate2 Cert) GenerateSelfSignedPem(string subject)
     {
         using var rsa = RSA.Create(2048);
