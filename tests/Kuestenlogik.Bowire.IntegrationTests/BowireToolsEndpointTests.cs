@@ -36,7 +36,8 @@ namespace Kuestenlogik.Bowire.IntegrationTests;
 /// </remarks>
 public sealed class BowireToolsEndpointTests
 {
-    private static async Task<IHost> BuildHost(bool withRegistry = true, InterceptedFlowStore? store = null)
+    private static async Task<IHost> BuildHost(bool withRegistry = true, InterceptedFlowStore? store = null,
+        Action<BowireOptions>? configure = null)
     {
         var host = new HostBuilder()
             .ConfigureWebHost(web =>
@@ -50,6 +51,7 @@ public sealed class BowireToolsEndpointTests
                    .ConfigureServices(s =>
                    {
                        s.AddRouting();
+                       if (configure is not null) s.Configure(configure);
                        if (withRegistry) s.AddSingleton<ReverseProxyRegistry>();
                        if (store is not null) s.AddSingleton(store);
                    });
@@ -102,6 +104,24 @@ public sealed class BowireToolsEndpointTests
     }
 
     // ---- start: refusals ----
+
+    [Fact]
+    public async Task Starting_Toward_An_Upstream_A_Locked_Host_May_Not_Dial_Is_Refused()
+    {
+        // A reverse proxy is a standing route to its upstream: whatever
+        // reaches the local port is forwarded. On a host locked to its
+        // configured targets that made the lock a matter of one extra call.
+        using var host = await BuildHost(
+            configure: o => { o.LockServerUrl = true; o.ServerUrl = "http://allowed.example"; });
+
+        using var resp = await PostJson(host, "/api/tools/reverse-proxy/start",
+            """{"port": 47811, "upstream": "http://169.254.169.254"}""");
+
+        Assert.Equal(HttpStatusCode.Forbidden, resp.StatusCode);
+        Assert.Contains("target-not-allowed",
+            await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.Empty(host.Services.GetRequiredService<ReverseProxyRegistry>().Snapshot());
+    }
 
     [Fact]
     public async Task Starting_Without_A_Registry_Says_The_Host_Did_Not_Wire_It()
