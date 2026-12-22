@@ -33,6 +33,10 @@ A REST request without an OpenAPI document, typed in the freeform builder or imp
 
 When a plugin closed a duplex channel because of a message it had just received, the workbench channel (`/api/v1/channel`) could send `done` before the `sent` for that message, or leave the `sent` out. `done` now always follows the acknowledgement. The Python SDK's conformance run against the released CLI found it.
 
+### Name your protocols instead of scanning for them
+
+`AddBowireProtocol<T>()` registers a protocol plugin explicitly, and `AddBowire(o => o.ScanForProtocols = false)` turns the assembly scan off, so a trimmed or AOT host lists exactly the protocols it ships without reflection over its assemblies. Sidecar plugins and the disabled list work as before (#997).
+
 ## Acknowledgements
 
 <Optional. Short. Names contributors who exercised the rc series or
