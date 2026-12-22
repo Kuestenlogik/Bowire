@@ -1,47 +1,44 @@
 ---
 # The release's `#` heading: a sentence about this delivery, not the version.
-title: A camera in the cockpit, and control that holds steady
-version: 2.19.0
+title: Instruments over the camera, and one pipeline for every run
+version: 2.20.0
 ---
 
-2.19 puts a camera on the control panel's deck and makes control without the panel dependable: held sessions derive the same values the panel does, the CLI and MCP tools sign in to a host with a token, the panel takes over from the assistant's session, and an MCP agent can follow a stream page by page. A focus mode gives any rail's stage the whole window.
+2.20 lays the cockpit's instruments over the camera picture and adds the modern flight instruments a pilot reads there. Underneath, every runner that calls a plugin on its own, benchmarks, flows, monitoring and the scanner, now goes through the same invocation pipeline as the workbench, so the host's target policy holds for all of them. Scheduled benchmarks gain metrics and a price profile, the scanner reads an MQTT broker's version, and a winget submission that Microsoft's validator refuses no longer goes unnoticed.
 
 ## Highlights
 
-### A camera stream on the deck (#1245, #1246, #1247)
+### Elements over the camera picture (#1290)
 
-The new extension package `Kuestenlogik.Bowire.Control.Video` adds the element kind `kuestenlogik.video`. It plays the stream whose browser address its feeds fill, WebRTC WHEP first and HLS where the browser plays it, and shows the active channel. A binding may name choices, so one button per choice switches the camera's channel; the choice is sent as text. The element says why it shows no picture, offers to try again, keeps its stream while the panel redraws, and also plays a WHEP answer that names no stream for its tracks. A feed's value path may name another value of its element in braces, such as `[Name=WhepUri.{channel}]`. Out of control only the controls are dimmed; instruments, the map and the video stay clear.
+An element can lie over a video instead of taking a place in the layout. It is placed in fractions of the visible picture, without the black bars, so it holds when the panel is resized: across, down, width, height, an anchor point and an order among the other elements over the same video. While designing, an overlay is dragged inside the picture, resized from its corner grip and brought forward or back; dragged out of the picture it goes back into the layout. Any element, overlaid or not, can be drawn transparently, without its background and with an outline that keeps it readable over a busy picture, and at an opacity. A save refuses an overlay that is not valid and names the element. See *Elements over the picture* in the control panel docs.
 
-### Held sessions derive rate, ground speed and course (#1228)
+### Tapes, a horizon and camera dials (#1289)
 
-A session the server holds used to read a derived feed as "not computed". The derivations now run on the server too, and `GetSession` reports their values. The panel and the server are held to the same cases, so a script, an agent and the panel read the same climb, speed and course.
+The flight instruments gain the modern kinds: a speed tape, an altitude tape, a vertical speed scale, a horizon, a heading tape that can pin a bearing, and the camera's azimuth and elevation. Every element now has **settings** of its own, declared by its kind and edited in the row under it in the Elements tab: a tape's step and scale, the horizon's field of view, a dial's range. Plugin presets set them through `BowireControlElement.Settings`.
 
-### The CLI and MCP tools sign in to a host (#1229)
+### One invocation pipeline for every runner (#1168)
 
-`bowire control --host` and the MCP control tools now present a bearer token on every REST call and on the Operate WebSocket. `Bowire:Control:Token` (or `BOWIRE_Control__Token`) holds the token or a secret reference such as `{{vault.secret/bowire#token}}`. `--token` overrides it and takes only a secret reference: a token typed on the command line is refused. A token goes only over https, or over http to loopback.
+Benchmark runs, connection holds, scheduled benchmarks, flow replays and stream watches, monitoring probes and the scanner's protocol probes called plugins directly, each with its own subset of the rules. They now call through `BowireInvocationPipeline`. A target the host's policy refuses runs nothing, and a refusal ends a run before discovery or the first call. `POST /api/security/owasp-scan` refuses a target the policy refuses with `403 urn:bowire:target-not-allowed`, and a candidate URL the policy refuses is reported as a skipped probe instead of being scanned.
 
-### The panel takes over from the assistant (#1241)
+### Scheduled benchmarks: metrics and a price profile (#1123)
 
-Sessions the workbench assistant opens are marked as the assistant's. Watch says "Your assistant operates this target", with its held values, and the map draws its route and active waypoint. Taking control of a target that only your own assistant holds takes it at once, without an administrator: the assistant's session goes neutral, a guided route flies on in the panel from its active waypoint, and a mission the target flies itself is followed without an abort. The assistant's next set or fly is refused with `CONTROL_TAKEN_OVER`, naming who took over.
+`bowire bench schedule add` takes `--metric` and `--price-profile`, as `bench run` does. Each scheduled run evaluates the metrics at the profile's rates, records their aggregates beside p95, pins the rates it used, and evaluates metric thresholds. The schedule API and the rail show the last run's metric sums and profile. A profile that is gone from the configuration skips the run with a log line.
 
-### MCP: follow a stream with a cursor (#1232)
+### The MQTT broker's version against the CVE database (#1122)
 
-`bowire.subscribe` with `follow: true` keeps the subscription open on the server and returns its id and cursor 0. `bowire.subscription.read` pages the numbered frames after a cursor up to the head, then waits for the next one with `waitMs`; `bowire.subscription.close` ends it. Frames are kept up to `SubscriptionMaxFrames` and `SubscriptionMaxAgeMs`, a read reports what the buffer let go of as missed, and a subscription nobody reads ends after `SubscriptionIdleTimeoutMs`.
+For an MQTT target, `bowire scan` subscribes to the broker's version topic (`$SYS/broker/version` for Mosquitto), reads the version and matches it against the `--cve-db` corpus. A version in range reports the CVE and says the affected feature may be off; no version within the wait is inconclusive, never clean. Further brokers are configured under `Bowire:Security:BrokerVersions`.
 
-### Focus mode (#1212)
+### Refused winget submissions are reported (#1047)
 
-⛶ in the topbar or `Ctrl/Cmd+Shift+F` gives the active rail's stage the whole window. A small floating rail keeps every rail, the command palette and the way out. Esc leaves; in an armed control panel the first Esc releases control and the second leaves. In Control the stage is the deck and its slim bar, so Release control stays in view. The choice survives a reload.
+`Publish: Winget` checks that every URL in the rendered manifests answers before it opens the pull request, and `Publish: Chocolatey` does the same for the nuspec before the push. A daily `Watch: Winget submissions` reads the microsoft/winget-pkgs pull requests for `KuestenLogik.Bowire` and files the winget tracking issue when the validator refuses one, once per pull request and label. That is how 2.9.1 and 2.10.0 never reached winget while every publish run was green.
 
 ### Fixes
 
-- **Control panel (#1191).** The busy check compares targets, not how they are spelled. Cockpit names, a corrupt cockpit file and the store's lock are handled. Watch ends its feeds on any failure and stops on a failed write. Queued inputs are coalesced, and input offered without control is dropped. Controller push-buttons release, and a spare controller leaving no longer disturbs the one in use. The Operate WebSocket's message size is bounded.
-- **Scripts (#1175, #1176).** A script's time is checked after its last slice too, so it can no longer run close to twice its budget. `ctx.deadline.setSeconds` sets the call's deadline.
-- **gRPC (#1177).** Over the Connect transport, the call's deadline is sent as `Connect-Timeout-Ms`.
-- **Security scan (#1180).** The SSE slow-read probe starts its budget at the first event.
-- **Storage (#1181).** `AddBowire` keeps a user store the host set, and resolving the catalogue override path no longer creates `~/.bowire`.
-- **`bowire mcp serve` on stdio (#1231).** Native output from a plugin no longer corrupts the protocol stream.
-- **CLI (#1235).** The order of the flags no longer decides what the bootstrap reads; `--plugin-dir` after a switch without a value is no longer taken as that switch's value. `bowire` starts on a host without IPv6.
-- **Assistant (#1239, #1242, #1243).** The Assistant tab reads as loading until the AI status is known, instead of saying the package is not installed. The right drawer follows a window resize and has a splitter to change its width.
+- **CLI: plugin ids.** `bowire plugin uninstall ..` resolved to the plugin directory's parent and deleted it, with the default layout the whole `~/.bowire` directory. Install, update, inspect, uninstall and a sidecar manifest's `packageId` now accept only package ids and stay inside the plugin directory.
+- **CLI: `jwt tamper`.** A segment that is not base64url reports an undecodable token instead of crashing. The hints name the real option, `--alg-none`, and the docs list the real flags.
+- **OAuth sign-in.** The callback page may run its one script, so the popup flow completes again.
+- **REST.** A body goes out with the `Content-Type` its headers declare; a form, XML, plain text or a merge patch was sent labelled as JSON.
+- **Workbench shortcuts.** Single-key shortcuts leave Ctrl, Cmd and Alt combinations to the browser, and Ctrl+Enter in a request editor sends the request once instead of twice.
 
 ## Breaking changes
 
