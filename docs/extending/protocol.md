@@ -178,7 +178,7 @@ A protocol without reflection can list methods it saw on the wire, as the Socket
 
 ## Registration
 
-Auto-discovery is the only path. `BowireProtocolRegistry.Discover` (in `src/Kuestenlogik.Bowire/BowireProtocolRegistry.cs`) does the work:
+By default Bowire finds protocols on its own. `BowireProtocolRegistry.Discover` (in `src/Kuestenlogik.Bowire/BowireProtocolRegistry.cs`) does the work:
 
 1. Force-loads every `Kuestenlogik.Bowire*.dll` next to the entry assembly.
 2. Walks `AppDomain.CurrentDomain.GetAssemblies()` filtered to names containing `Bowire`.
@@ -189,6 +189,18 @@ Auto-discovery is the only path. `BowireProtocolRegistry.Discover` (in `src/Kues
 Every plugin must therefore expose a **parameterless public constructor**. Any exception escaping it (or the assembly's static ctor) is caught and logged; one bad DLL never aborts the scan.
 
 After registration, Core calls `protocol.Initialize(serviceProvider)` so plugins can grab the host's `IConfiguration` and any DI services they need.
+
+### Registering protocols explicitly
+
+A host can also name its protocols itself with `AddBowireProtocol<T>()` (#997). A registered protocol sits next to the scanned ones and takes the place of a scanned protocol with the same id. With `ScanForProtocols` turned off in `AddBowire`, the registered protocols are the only in-process ones, which keeps the reflection of the scan out of a trimmed or AOT host. Sidecar plugins are still found from their manifests, and the disabled list applies to registered protocols too.
+
+```csharp
+builder.Services.AddBowire(o => o.ScanForProtocols = false)
+    .AddBowireProtocol<BowireGrpcProtocol>()
+    .AddBowireProtocol<BowireRestProtocol>();
+```
+
+A protocol that implements `IBowireProtocolServices` gets its `ConfigureServices` call from `AddBowireProtocol<T>()`, once, even when the scan finds the same type. The `IBowireServiceContribution` sweep still runs; making it explicit too is a later step of #997.
 
 There's a second seam for the DI registration side of the story: if your plugin needs to register its own services at `AddBowire()` time (DI singletons, hosted services, options binding), implement `IBowireProtocolServices` next to your protocol class. The `AddBowire()` sweep instantiates every implementation and calls `ConfigureServices(IServiceCollection)` on it. The Welle 2 packages use `IBowireServiceContribution` for the same purpose at a broader scope (no protocol identity attached).
 

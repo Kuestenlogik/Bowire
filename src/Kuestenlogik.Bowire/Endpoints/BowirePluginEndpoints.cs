@@ -952,7 +952,7 @@ internal static class BowirePluginEndpoints
         BowireProtocolRegistry refreshed;
         try
         {
-            refreshed = BowireProtocolRegistry.Discover(merged, logger);
+            refreshed = BowireProtocolRegistry.ForHost(ctx.RequestServices, merged, logger);
         }
         catch (Exception ex)
         {

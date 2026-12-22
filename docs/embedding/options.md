@@ -133,6 +133,24 @@ Equivalent `appsettings.json`:
 on `DisabledPlugins` calls out; the standalone Tool's `--disable-plugin`
 flag funnels into the same list.)
 
+### `ScanForProtocols` (`bool`, default `true`)
+
+Whether `AddBowire` and `MapBowire` find protocol plugins by scanning the
+loaded `Kuestenlogik.Bowire*` assemblies. Turn it off in the `AddBowire`
+callback and register each protocol with `AddBowireProtocol<T>()` to keep
+the reflection of the scan out of a trimmed or AOT host (#997). Sidecar
+plugins are still found. Setting it in the `MapBowire` callback has no
+effect.
+
+```csharp
+builder.Services.AddBowire(o => o.ScanForProtocols = false)
+    .AddBowireProtocol<BowireGrpcProtocol>();
+```
+
+Registered protocols also work with the scan on: they take the place of a
+scanned protocol with the same id. See
+[Registering protocols explicitly](../extending/protocol.md#registering-protocols-explicitly).
+
 ### `LockServerUrl` (`bool`, default `false`)
 
 When `true`, the workbench is locked to its configured server URLs —

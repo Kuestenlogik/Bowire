@@ -107,6 +107,59 @@ public static class BowireServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Register a protocol plugin explicitly (#997). Bowire uses it next to
+    /// the ones its assembly scan finds, and in place of a scanned one with
+    /// the same id; with <see cref="BowireOptions.ScanForProtocols"/> off it
+    /// is how a trimmed or AOT host names its protocols without reflection.
+    /// A protocol that also implements <see cref="IBowireProtocolServices"/>
+    /// gets its <see cref="IBowireProtocolServices.ConfigureServices"/> call
+    /// here, once, however often it is registered or scanned.
+    /// </summary>
+    /// <typeparam name="TProtocol">
+    /// The protocol type. Needs a parameterless constructor, as for the scan;
+    /// <see cref="IBowireProtocol.Initialize"/> hands it the service provider.
+    /// </typeparam>
+    /// <example>
+    /// <code>
+    /// builder.Services.AddBowire(o => o.ScanForProtocols = false)
+    ///     .AddBowireProtocol&lt;BowireGrpcProtocol&gt;()
+    ///     .AddBowireProtocol&lt;BowireRestProtocol&gt;();
+    /// </code>
+    /// </example>
+    public static IServiceCollection AddBowireProtocol<TProtocol>(this IServiceCollection services)
+        where TProtocol : class, IBowireProtocol, new()
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        var ledger = ProtocolServicesLedger(services);
+        if (!ledger.Registered.Add(typeof(TProtocol))) return services;
+
+        var protocol = new TProtocol();
+        services.AddSingleton<IBowireProtocol>(protocol);
+        if (protocol is IBowireProtocolServices setup && ledger.Configured.Add(typeof(TProtocol)))
+            setup.ConfigureServices(services);
+        return services;
+    }
+
+    /// <summary>
+    /// Which protocol types have been registered explicitly and which have
+    /// had <see cref="IBowireProtocolServices.ConfigureServices"/> run, kept
+    /// on the service collection so <see cref="AddBowire(IServiceCollection, Action{BowireOptions}?)"/>
+    /// and <see cref="AddBowireProtocol{TProtocol}(IServiceCollection)"/> work
+    /// in either order.
+    /// </summary>
+    private static BowireProtocolServicesLedger ProtocolServicesLedger(IServiceCollection services)
+    {
+        if (services.FirstOrDefault(d => d.ServiceType == typeof(BowireProtocolServicesLedger))?.ImplementationInstance
+            is BowireProtocolServicesLedger existing)
+        {
+            return existing;
+        }
+        var ledger = new BowireProtocolServicesLedger();
+        services.AddSingleton(ledger);
+        return ledger;
+    }
+
+    /// <summary>
     /// Counterpart to <see cref="AddBowireRail{TRail}(IServiceCollection)"/>
     /// for cross-cutting modules (AI, Assistant, var-resolver, …).
     /// </summary>
@@ -184,6 +237,8 @@ public static class BowireServiceCollectionExtensions
         // settings (SchemaHintsPath today), so the two never drift.
         var bootstrapOptions = new BowireOptions();
         configure?.Invoke(bootstrapOptions);
+        // #997 - MapBowire reads the scan switch from here.
+        services.TryAddSingleton(new BowireProtocolScan(bootstrapOptions.ScanForProtocols));
 
         RegisterSemanticsStore(services, bootstrapOptions);
         RegisterFrameDetectors(services, bootstrapOptions);
@@ -276,10 +331,15 @@ public static class BowireServiceCollectionExtensions
         {
             try
             {
+                // #997 - a host that registers its protocols explicitly
+                // (ScanForProtocols = false) configures them through
+                // AddBowireProtocol<T>() instead.
                 foreach (var type in assembly.GetTypes()
-                    .Where(t => !t.IsAbstract && !t.IsInterface && typeof(IBowireProtocolServices).IsAssignableFrom(t)))
+                    .Where(t => bootstrapOptions.ScanForProtocols
+                        && !t.IsAbstract && !t.IsInterface && typeof(IBowireProtocolServices).IsAssignableFrom(t)))
                 {
-                    if (Activator.CreateInstance(type) is IBowireProtocolServices setup)
+                    if (ProtocolServicesLedger(services).Configured.Add(type)
+                        && Activator.CreateInstance(type) is IBowireProtocolServices setup)
                     {
                         setup.ConfigureServices(services);
                     }
@@ -830,3 +890,13 @@ public static class BowireServiceCollectionExtensions
         return services;
     }
 }
+
+/// <summary>Bookkeeping for <see cref="BowireServiceCollectionExtensions.AddBowireProtocol{TProtocol}"/>.</summary>
+internal sealed class BowireProtocolServicesLedger
+{
+    public HashSet<Type> Registered { get; } = [];
+    public HashSet<Type> Configured { get; } = [];
+}
+
+/// <summary>The <see cref="BowireOptions.ScanForProtocols"/> value <c>AddBowire</c> was given (#997).</summary>
+internal sealed record BowireProtocolScan(bool Enabled);
