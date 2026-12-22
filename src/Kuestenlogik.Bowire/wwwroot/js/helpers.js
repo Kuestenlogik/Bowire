@@ -21,6 +21,36 @@
         'reversed', 'selected'
     ]);
 
+    // Keyboard guards shared by the document-level shortcut handler
+    // (init.js) and the request editors (render-main.js).
+    //
+    // isPlainKeypress - a single-key shortcut ('r' repeats the last call,
+    // 'f' flips Form/JSON, 'j'/'k' walk the method list) means the key on
+    // its own. With Ctrl, Cmd or Alt held it is the browser's or the OS's
+    // chord: Ctrl+R is reload, and answering it by re-sending the last
+    // request - a POST or a DELETE as readily as a GET - is not what
+    // anyone pressing it asked for. Shift stays allowed: '?' needs it.
+    function isPlainKeypress(e) {
+        return !(e.ctrlKey || e.metaKey || e.altKey);
+    }
+
+    // isExecuteChord - Ctrl+Enter / Cmd+Enter.
+    function isExecuteChord(e) {
+        return e.key === 'Enter' && (e.ctrlKey || e.metaKey);
+    }
+
+    // claimExecuteChord - for an editor that runs the request itself on
+    // Ctrl+Enter. The document listener runs it on the same chord, and a
+    // keydown the editor only preventDefault()s still bubbles there, so
+    // the request went out twice. Stopping the event here leaves exactly
+    // one caller. Returns true when the event was the chord.
+    function claimExecuteChord(e) {
+        if (!isExecuteChord(e)) return false;
+        e.preventDefault();
+        e.stopPropagation();
+        return true;
+    }
+
     function el(tag, attrs, ...children) {
         const e = document.createElement(tag);
         if (attrs) {

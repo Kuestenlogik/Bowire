@@ -104,7 +104,7 @@
         } catch { /* matchMedia not available — skip live tracking */ }
 
         document.addEventListener('keydown', function (e) {
-            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            if (isExecuteChord(e)) {
                 e.preventDefault();
                 handleExecute();
                 return;
@@ -614,6 +614,10 @@
             // Skip single-key shortcuts when focused on input or textarea
             var tag = document.activeElement && document.activeElement.tagName;
             if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+            // Every shortcut below is a key on its own. Ctrl+R, Ctrl+F,
+            // Cmd+T, Alt+J belong to the browser - see isPlainKeypress.
+            if (!isPlainKeypress(e)) return;
 
             if (e.key === '?') {
                 e.preventDefault();

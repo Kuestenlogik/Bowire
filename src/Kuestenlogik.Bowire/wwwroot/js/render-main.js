@@ -7088,8 +7088,7 @@
                     this.selectionStart = this.selectionEnd = s + 2;
                     graphqlQueryOverrides[queryKey] = this.value;
                 }
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                    e.preventDefault();
+                if (claimExecuteChord(e)) {
                     handleExecute();
                 }
             });
@@ -7241,8 +7240,7 @@
                             this.selectionStart = this.selectionEnd = start + 2;
                             S.requestMessages[i] = this.value;
                         }
-                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                            e.preventDefault();
+                        if (claimExecuteChord(e)) {
                             handleExecute();
                         }
                     });
@@ -7405,8 +7403,7 @@
                     this.selectionStart = this.selectionEnd = start + 2;
                     S.requestMessages[0] = this.value;
                 }
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                    e.preventDefault();
+                if (claimExecuteChord(e)) {
                     handleExecute();
                 }
             });
