@@ -74,9 +74,14 @@ public static class BowireOastEndpoints
                 return Results.BadRequest(new { error = "PublicKey must be base64 of a PEM public key." });
             }
 
-            if (!store.TryRegister(body.CorrelationID, body.SecretKey, pem))
+            switch (store.Register(body.CorrelationID, body.SecretKey, pem))
             {
-                return Results.BadRequest(new { error = "PublicKey is not a usable RSA public key." });
+                case OastRegisterResult.InvalidKey:
+                    return Results.BadRequest(new { error = "PublicKey is not a usable RSA public key." });
+                case OastRegisterResult.IdTaken:
+                    // The id is public - it is in every callback host - so
+                    // knowing it must not be enough to take the session over.
+                    return Results.Conflict(new { error = "CorrelationID is already registered with a different secret." });
             }
 
             log?.Invoke(string.Create(CultureInfo.InvariantCulture, $"  [register] {body.CorrelationID}"));
