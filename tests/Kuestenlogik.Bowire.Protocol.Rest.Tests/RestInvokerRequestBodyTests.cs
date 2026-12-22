@@ -20,6 +20,7 @@ public sealed class RestInvokerRequestBodyTests
     {
         public HttpRequestMessage? Request { get; private set; }
         public string? BodyText { get; private set; }
+        public string? ContentTypeHeader { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken cancellationToken)
@@ -28,6 +29,7 @@ public sealed class RestInvokerRequestBodyTests
             if (request.Content is not null)
             {
                 BodyText = await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                ContentTypeHeader = request.Content.Headers.ContentType?.ToString();
             }
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
@@ -85,5 +87,38 @@ public sealed class RestInvokerRequestBodyTests
             TestContext.Current.CancellationToken);
 
         Assert.Null(handler.Request!.Content);
+    }
+
+    [Fact]
+    public async Task A_Declared_Content_Type_Labels_The_Json_Body()
+    {
+        // The schema-driven body is always JSON, but its label is the
+        // caller's: a JSON merge patch is not application/json. The header
+        // used to be added to the request collection, which drops it.
+        using var handler = new CapturingHandler();
+        using var http = new HttpClient(handler);
+
+        await RestInvoker.InvokeAsync(
+            http, "http://api.example.com", Operation("PATCH"),
+            ["""{"ids":["a"]}"""],
+            requestMetadata: new Dictionary<string, string> { ["content-type"] = "application/merge-patch+json" },
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("application/merge-patch+json", handler.ContentTypeHeader);
+        Assert.Equal("""{"ids":["a"]}""", handler.BodyText);
+    }
+
+    [Fact]
+    public async Task Without_A_Declared_Content_Type_The_Body_Is_Json()
+    {
+        using var handler = new CapturingHandler();
+        using var http = new HttpClient(handler);
+
+        await RestInvoker.InvokeAsync(
+            http, "http://api.example.com", Operation("POST"),
+            ["""{"ids":["a"]}"""], requestMetadata: null,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("application/json; charset=utf-8", handler.ContentTypeHeader);
     }
 }
