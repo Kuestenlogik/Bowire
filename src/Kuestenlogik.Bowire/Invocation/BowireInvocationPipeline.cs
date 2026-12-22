@@ -176,9 +176,17 @@ public sealed partial class BowireInvocationPipeline
         var outcome = "ok";
         try
         {
-            var result = await protocol.InvokeAsync(
-                target.ServerUrl, call.Service, method, Messages(call), _options.ShowInternalServices,
-                target.Metadata, deadline.Token).ConfigureAwait(false);
+            InvokeResult result;
+            // The policy that allowed this target also governs where the
+            // target may redirect the call (BowireRedirectGuardHandler). A
+            // caller with no HTTP request behind it - the CLI, a schedule,
+            // MCP over stdio - has no other way to say so.
+            using (BowireTargetPolicyScope.Enter(_policy))
+            {
+                result = await protocol.InvokeAsync(
+                    target.ServerUrl, call.Service, method, Messages(call), _options.ShowInternalServices,
+                    target.Metadata, deadline.Token).ConfigureAwait(false);
+            }
             // Past the deadline the call has ended, whatever the plugin made of
             // it (gRPC answers its client's DEADLINE_EXCEEDED as a status).
             if (deadline.Expired)
