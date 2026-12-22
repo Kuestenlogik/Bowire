@@ -118,6 +118,17 @@ describe('chocolatey-watch: what the report says', () => {
         assert.equal(watch.refusalsOf(entries, 'bowire', since)[0].testUrl, '');
     });
 
+    it('carries nothing from the feed that could add a line or a key to the workflow outputs', () => {
+        const { entries } = watch.parseFeed(page([
+            entry('2.20.0\nrefused=false', failing),
+            entry('2.21.0', { ...failing, PackageTestResultUrl: 'https://x/log\nhint<<EOF' }),
+        ]));
+        const refusals = watch.refusalsOf(entries, 'bowire', since);
+        assert.deepEqual(refusals.map(r => [r.version, r.testUrl]), [['2.21.0', '']]);
+        assert.equal(watch.safeVersion('2.20.0-rc.1+build'), '2.20.0-rc.1+build');
+        assert.equal(watch.safeLink('https://gist.github.com/choco-bot/9a82'), 'https://gist.github.com/choco-bot/9a82');
+    });
+
     it('reports each version and reason once: a marker the tracking issue holds is not reported again', () => {
         const refusals = [{ version: '2.20.0', reason: 'Verification failing' }, { version: '2.20.0', reason: 'Rejected' }];
         const seen = `earlier report\n${watch.refusalMarker('2.20.0', 'Verification failing')}`;

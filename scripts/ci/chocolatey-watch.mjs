@@ -71,17 +71,27 @@ export function publishedAt(p) {
 /** Whether a version was published since `since`; a version the feed gives no date for counts as recent. */
 export const isRecent = (p, since) => { const at = publishedAt(p); return !at || at >= since; };
 
+/**
+ * A version as the report may carry it: only the characters a NuGet version uses. Anything else,
+ * from a feed that answers with something unexpected, is left out, so nothing the feed sends can
+ * add a line or a key to the workflow's outputs.
+ */
+export const safeVersion = v => (/^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/.test(String(v ?? '')) ? String(v) : '');
+
+/** A link the report may carry: https, with no space, quote or angle bracket. Otherwise none. */
+export const safeLink = u => (/^https:\/\/[^\s"'<>`]{1,300}$/.test(String(u ?? '')) ? String(u) : '');
+
 /** The refusals among the versions published since `since` (a Date), newest first. */
 export function refusalsOf(entries, pkg, since) {
   return entries
-    .filter(p => p?.Version && isRecent(p, since))
+    .filter(p => safeVersion(p?.Version) && isRecent(p, since))
     .map(p => ({ p, v: classify(p) }))
     .filter(({ v }) => v.verdict === 'refused')
     .map(({ p, v }) => ({
-      version: p.Version,
+      version: safeVersion(p.Version),
       reason: v.reason,
-      url: `https://community.chocolatey.org/packages/${pkg}/${p.Version}`,
-      testUrl: /^https:\/\//.test(p.PackageTestResultUrl ?? '') ? p.PackageTestResultUrl : '',
+      url: `https://community.chocolatey.org/packages/${pkg}/${safeVersion(p.Version)}`,
+      testUrl: safeLink(p.PackageTestResultUrl),
     }))
     .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }));
 }
