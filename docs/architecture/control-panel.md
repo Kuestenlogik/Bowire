@@ -233,6 +233,40 @@ The host takes a cockpit element of such a kind only while an extension declares
 
 Values arrive in SI units; the feed's unit picks what the instrument shows. An instrument without a value, or whose stream ended or failed, shows its off flag rather than a needle at rest. Positions alone feed the altimeter, the vertical speed indicator (a `rate`), the heading indicator (a `course`) and the speed indicator (a `ground_speed`).
 
+#### Tapes, scales and camera dials
+
+Many vehicles are flown from a camera view or a glass display, where the same values read as tapes and scales. The package draws those modern counterparts too (#1289), next to the round gauges, so a cockpit can use either:
+
+| Kind | Shows | Values | Settings |
+|---|---|---|---|
+| `kuestenlogik.speed-tape` — speed tape | a vertical tape running past a fixed readout box, labels on the left; the tape stops at zero | `speed` (m/s; the feed's unit `m/s`, `km/h` or `kn`) | `step`, `scale`, `compact` |
+| `kuestenlogik.altitude-tape` — altitude tape | the same tape for height, labels on the right | `altitude` (m; `m` or `ft`) | `step`, `scale`, `compact` |
+| `kuestenlogik.vertical-speed-scale` — vertical speed scale | a fixed scale with a bar growing from zero; the bar stops at the scale's end, the number shows the true value | `climb` (m/s; `m/s` or `ft/min`) | `range`, `compact` |
+| `kuestenlogik.horizon` — horizon | a horizon line that rolls with the roll and moves with the pitch, behind a fixed crosshair | `roll`, `pitch` (degrees) | `fov`, `compact` |
+| `kuestenlogik.heading-tape` — heading tape | a compass band with the heading in a readout box; a second mark for another direction (a camera), pinned to the band's edge when it lies outside the span | `heading`, optional `bearing` (degrees from north) | `span`, `compact` |
+| `kuestenlogik.camera-azimuth` — camera azimuth | a dial with the nose up and the camera's direction as a needle and wedge | `azimuth` (degrees from the nose, right positive) | `compact` |
+| `kuestenlogik.camera-elevation` — camera elevation | an arc from the highest to the lowest angle with a needle at the camera's elevation; beyond the arc the needle stops, the number tells the true value | `elevation` (degrees, up positive) | `min`, `max`, `compact` |
+
+The settings are the element's own, edited in a row under it in the Elements tab and stored with the cockpit; nothing about the scale is fixed in code. An empty setting falls back to a default per unit:
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `step` | the tape's label step, in the feed's unit; a minor tick sits halfway | speed: 5 m/s, 10 km/h, 10 kn; altitude: 20 m, 100 ft |
+| `scale` | pixels per unit of the tape | speed: 4 (m/s), 2 (km/h), 3 (kn); altitude: 1 (m), 0.25 (ft) |
+| `range` | the vertical speed scale's end, both ways (±) | 5 m/s, 1000 ft/min |
+| `fov` | the horizon's field of view, top to bottom of its frame, in degrees; set it to the camera's vertical field of view and the line lies on the real horizon in the picture | none: 2 px per degree |
+| `span` | the heading tape's width in degrees; labels every 10°, every 30° above 120° | 60 |
+| `min`, `max` | the camera elevation arc | -90 and +20 |
+| `compact` | a smaller variant for small panels, drawn at its own size rather than shrunk | off |
+
+The modern instruments have no face of their own: only the readout box is filled. Every line and glyph carries a dark outline, so they stay readable over a bright or busy background, such as a video element. A tape hides labels too close to its readout box, so the current value is always legible. Without a value, or when the feed ended or failed, an instrument is greyed out.
+
+The usual camera-view row is speed, horizon, altitude and vertical speed: give the four elements one group and row, with columns 1 to 4 (speed left, horizon in the centre, altitude right, vertical speed directly outside the altitude).
+
+#### Element settings
+
+An extension's kind may declare settings in its bundle's registration (`settings`: name, label, type `number`, `text`, `check` or `choice`, default, choices). The Elements tab shows them in a row under each element of that kind, and the element keeps them as text in `settings`; the instrument reads them from the context's `element.settings`. A save refuses a setting whose name does not start with a letter or uses anything but letters, digits and `_` (at most 40), a value over 200 characters, or more than 32 settings on one element, naming the element and the setting. A plugin preset sets them through `BowireControlElement.Settings`.
+
 ### A camera's video
 
 `Kuestenlogik.Bowire.Control.Video` adds `kuestenlogik.video` (#1245): the stream of a camera, played in the panel. The target or a media server beside it offers the stream to browsers; the element's feeds bring its addresses:

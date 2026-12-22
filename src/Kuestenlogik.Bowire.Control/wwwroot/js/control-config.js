@@ -245,6 +245,64 @@ function bowireControlRenderGallery() {
     ]);
 }
 
+/**
+ * #1289 — the settings an extension's kind declares (`settings` of its
+ * registration: name, label, type `number`, `text`, `check` or `choice`,
+ * default, choices): a tape's scale, a dial's range, a compact variant. They
+ * are kept as text in the element's `settings`; an empty field drops one, so
+ * the extension falls back to its default. A kind that declares none, or whose
+ * extension is not loaded, has no settings row.
+ */
+function bowireControlSettingsOf(element) {
+    var def = typeof bowireControlExtensionKind === 'function' ? bowireControlExtensionKind(element.kind) : null;
+    return def && Array.isArray(def.settings) ? def.settings.filter(function (d) { return d && d.name; }) : [];
+}
+
+function bowireControlSetSetting(element, name, value) {
+    var text = value === null || value === undefined ? '' : String(value);
+    var settings = Object.assign({}, element.settings || {});
+    if (text === '') delete settings[name];
+    else settings[name] = text;
+    element.settings = settings;
+    bowireControl.gen++;
+}
+
+function bowireControlSettingField(element, index, d) {
+    var id = bowireControlFieldId('e', index, 'setting-' + d.name);
+    var label = typeof d.label === 'string' && d.label ? d.label : d.name;
+    var stored = element.settings && Object.prototype.hasOwnProperty.call(element.settings, d.name) ? element.settings[d.name] : '';
+    var field;
+    if (d.type === 'check') {
+        field = el('input', {
+            id: id, type: 'checkbox', disabled: bowireControlLocked(), 'aria-label': element.id + ' ' + label,
+            checked: (stored === '' ? !!d.default : stored === 'true') ? 'checked' : null,
+            onChange: function (ev) { bowireControlSetSetting(element, d.name, ev.target.checked ? 'true' : 'false'); render(); },
+        });
+    } else if (d.type === 'choice' && Array.isArray(d.choices)) {
+        field = bowireControlSelect(id, element.id + ' ' + label, stored === '' ? String(d.default ?? '') : stored,
+            d.choices.map(function (c) { return typeof c === 'object' ? c : { value: String(c), label: String(c) }; }),
+            function (v) { bowireControlSetSetting(element, d.name, v); });
+    } else {
+        field = el('input', {
+            id: id, type: d.type === 'number' ? 'number' : 'text', step: 'any', value: stored,
+            placeholder: d.default === undefined || d.default === null ? '' : String(d.default),
+            disabled: bowireControlLocked(), 'aria-label': element.id + ' ' + label,
+            className: 'bowire-settings-input ' + (d.type === 'number' ? 'bowire-control-number' : 'bowire-control-text'),
+            onChange: function (ev) { bowireControlSetSetting(element, d.name, ev.target.value.trim()); render(); },
+        });
+    }
+    return el('label', { className: 'bowire-control-setting' }, [el('span', {}, label), field]);
+}
+
+/** The row under an element that holds its kind's settings; null when the kind declares none. */
+function bowireControlElementSettingsRow(element, index, columns) {
+    var declared = bowireControlSettingsOf(element);
+    if (!declared.length) return null;
+    return el('tr', { className: 'bowire-control-settings-row' }, el('td', { colSpan: String(columns) },
+        el('div', { className: 'bowire-control-settings', role: 'group', 'aria-label': t('control.settingsOf', { name: element.id }) },
+            declared.map(function (d) { return bowireControlSettingField(element, index, d); }))));
+}
+
 /** #1203 — a row or column number: from 1, or empty for list order (stored as 0). */
 function bowireControlPlaceCell(e, i, key) {
     return el('td', {}, el('input', {
@@ -265,11 +323,13 @@ function bowireControlRenderElements() {
     var head = el('tr', {}, ['name', 'kind', 'label', 'group', 'row', 'column', 'orientation', 'centered', 'springs', 'remove'].map(function (k) {
         return el('th', {}, k === 'remove' ? '' : t('control.col.' + k));
     }));
-    var rows = s.elements.map(function (e, i) {
+    var columns = 10;
+    var rows = [];
+    s.elements.forEach(function (e, i) {
         var laidOut = e.kind === 'lever' || e.kind === 'stepper';
         // A stored element whose extension is gone keeps its kind in the list, so the table does not change it.
         var own = kinds.some(function (k) { return k.value === e.kind; }) ? kinds : kinds.concat([{ value: e.kind, label: e.kind }]);
-        return el('tr', {}, [
+        rows.push(el('tr', {}, [
             el('td', {}, el('input', {
                 id: bowireControlFieldId('e', i, 'id'), type: 'text', value: e.id, disabled: bowireControlLocked(),
                 className: 'bowire-settings-input bowire-control-text', 'aria-label': e.id + ' name',
@@ -303,7 +363,9 @@ function bowireControlRenderElements() {
             bowireControlElementCheck(e, i, 'springs'),
             bowireControlRemoveCell(bowireControlFieldId('e', i, 'remove'), t('control.removeElement', { name: e.id }),
                 function () { bowireControlRemoveElement(e.id); }),
-        ]);
+        ]));
+        var settings = bowireControlElementSettingsRow(e, i, columns);
+        if (settings) rows.push(settings);
     });
     var add = el('div', { className: 'bowire-control-add' }, el('button', {
         id: 'bowire-control-add-element', type: 'button', className: 'bowire-settings-action-btn', disabled: bowireControlLocked(),

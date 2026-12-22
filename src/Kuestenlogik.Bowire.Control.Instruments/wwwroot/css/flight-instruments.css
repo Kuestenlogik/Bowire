@@ -21,3 +21,31 @@
 .bowire-fi-aircraft-dot { fill: #ffd24a; }
 .bowire-fi-off rect { fill: #d23a3a; }
 .bowire-fi-off-text { fill: #ffffff; font: 700 9px system-ui, sans-serif; letter-spacing: 1px; }
+
+/* #1289 — the modern instruments: no face of their own, so they lie over a
+   picture (a video element, #1245). Every line and glyph carries a dark
+   outline, and the readout box is the only filled shape. */
+.bowire-fm { display: block; overflow: visible; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
+.bowire-fm text { paint-order: stroke; stroke: rgba(0, 0, 0, 0.85); stroke-width: 3px; stroke-linejoin: round; }
+.bowire-fm-line { stroke: #f2f2f6; stroke-width: 1.6; fill: none; stroke-linecap: round; }
+.bowire-fm-ring { stroke-width: 1.4; }
+.bowire-fm-horizon { stroke-width: 2.2; }
+.bowire-fm-ladder { stroke-width: 1.2; }
+.bowire-fm-aircraft { stroke: #ffd24a; stroke-width: 3; }
+.bowire-fm-needle { stroke: #7cf29a; stroke-width: 2.4; }
+.bowire-fm-wedge { fill: rgba(124, 242, 154, 0.28); stroke: #7cf29a; stroke-width: 1; }
+.bowire-fm-nose { fill: #ffd24a; }
+.bowire-fm-bar { fill: #7cf29a; }
+.bowire-fm-bearing { fill: #4ad2ff; }
+.bowire-fm-bearing-beyond { fill: none; stroke: #4ad2ff; stroke-width: 1.5; }
+.bowire-fm-box { fill: rgba(5, 5, 7, 0.85); stroke: #f2f2f6; stroke-width: 1.2; }
+.bowire-fm-readout { fill: #7cf29a; font: 700 13px ui-monospace, monospace; }
+.bowire-fm-scale { fill: #f2f2f6; font: 600 11px system-ui, sans-serif; }
+.bowire-fm-unit { fill: #c8c8d4; font: 600 9px system-ui, sans-serif; }
+.bowire-fm-compact .bowire-fm-readout { font-size: 11px; }
+.bowire-fm-compact .bowire-fm-scale { font-size: 9px; }
+.bowire-fm-compact .bowire-fm-unit { font-size: 8px; }
+/* Without a value, or when its feed ended or failed: greyed out. */
+.bowire-fm-is-off { opacity: 0.4; }
+.bowire-fm-is-off .bowire-fm-line, .bowire-fm-is-off .bowire-fm-aircraft, .bowire-fm-is-off .bowire-fm-needle { stroke: #8a8a96; }
+.bowire-fm-is-off .bowire-fm-bar, .bowire-fm-is-off .bowire-fm-bearing, .bowire-fm-is-off .bowire-fm-nose { fill: #8a8a96; }

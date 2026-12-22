@@ -271,6 +271,10 @@ message ControlElement {
   // How the target takes the route as a mission and flies it itself (#1208);
   // with one, Fly hands the route over instead of guiding it.
   ControlMission mission = 12;
+  // #1289: what an element of an extension's kind is drawn with: a tape's
+  // scale and label step, a dial's range, a compact variant. The extension
+  // names and reads them; names are letters, digits and '_', values text.
+  map<string, string> settings = 13;
 }
 
 // A route the target flies itself (#1208). Every method and shape comes from

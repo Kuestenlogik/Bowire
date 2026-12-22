@@ -144,10 +144,35 @@ public static class ControlRpc
                         $"The element '{e.Id}' has a waypoint at {w.Latitude}, {w.Longitude}; a latitude is within -90..90 and a longitude within -180..180.",
                         ("element", e.Id));
             }
+            ValidateSettings(e);
             if (!BowireControlElementKinds.All.Contains(e.Kind, StringComparer.Ordinal) && !extensionKinds.ContainsKey(e.Kind))
                 throw ControlStatus.InvalidInput(
                     $"The element '{e.Id}' has the kind '{e.Kind}'; it is one of {string.Join(", ", BowireControlElementKinds.All.Concat(extensionKinds.Keys.Order(StringComparer.Ordinal)))}.",
                     ("element", e.Id), ("kind", e.Kind));
+        }
+    }
+
+    /// <summary>The most settings an element holds (#1289).</summary>
+    internal const int MaxSettings = 32;
+
+    /// <summary>The longest setting value (#1289).</summary>
+    internal const int MaxSettingLength = 200;
+
+    /// <summary>#1289: an element's settings have names an extension can read, and short values.</summary>
+    private static void ValidateSettings(ControlElement e)
+    {
+        if (e.Settings.Count > MaxSettings)
+            throw ControlStatus.InvalidInput($"The element '{e.Id}' has {e.Settings.Count} settings; at most {MaxSettings}.", ("element", e.Id));
+        foreach (var (name, value) in e.Settings)
+        {
+            if (name.Length is 0 or > 40 || !char.IsAsciiLetter(name[0]) || !name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
+                throw ControlStatus.InvalidInput(
+                    $"The element '{e.Id}' has a setting named '{name}'; a setting name starts with a letter and uses only letters, digits and '_' (at most 40).",
+                    ("element", e.Id), ("setting", name));
+            if (value.Length > MaxSettingLength)
+                throw ControlStatus.InvalidInput(
+                    $"The element '{e.Id}' has a setting '{name}' of {value.Length} characters; at most {MaxSettingLength}.",
+                    ("element", e.Id), ("setting", name));
         }
     }
 
@@ -265,14 +290,19 @@ public static class ControlRpc
         Value = f.Value ?? "", Derive = f.Derive ?? "", LongitudePath = f.LongitudePath ?? "", TimePath = f.TimePath ?? "",
     };
 
-    internal static ControlElement ToMessage(BowireControlElement e) => new()
+    internal static ControlElement ToMessage(BowireControlElement e)
     {
-        Id = e.Id, Kind = e.Kind, Label = e.Label, Orientation = e.Orientation ?? "", Centered = e.Centered, Springs = e.Springs,
-        Group = e.Group ?? "", Row = e.Row, Column = e.Column,
-        Waypoints = { (e.Waypoints ?? []).Select(ToMessage) },
-        Guidance = e.Guidance is { } g ? ToMessage(g) : null,
-        Mission = e.Mission is { } m ? ToMessage(m) : null,
-    };
+        var message = new ControlElement
+        {
+            Id = e.Id, Kind = e.Kind, Label = e.Label, Orientation = e.Orientation ?? "", Centered = e.Centered, Springs = e.Springs,
+            Group = e.Group ?? "", Row = e.Row, Column = e.Column,
+            Waypoints = { (e.Waypoints ?? []).Select(ToMessage) },
+            Guidance = e.Guidance is { } g ? ToMessage(g) : null,
+            Mission = e.Mission is { } m ? ToMessage(m) : null,
+        };
+        foreach (var (name, value) in e.Settings ?? new Dictionary<string, string>()) message.Settings[name] = value;
+        return message;
+    }
 
     internal static ControlMission ToMessage(BowireControlMission m) => new()
     {
