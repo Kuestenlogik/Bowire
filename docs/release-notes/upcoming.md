@@ -29,6 +29,10 @@ A gRPC client-streaming or duplex channel opened from the workbench with mTLS co
 
 A REST request without an OpenAPI document, typed in the freeform builder or imported from Postman, Insomnia, Bruno, Yaak or a `.http` file, ignored the mTLS client certificate, AWS Signature v4, the cookie jar and NTLM / Negotiate / Digest. It now connects exactly like a schema-driven call (#445).
 
+### `plugin update` finds a version published minutes ago
+
+`bowire plugin update` and an install without a version read the feed's version list from NuGet's shared HTTP cache, which keeps it for 30 minutes. A plugin published after an install stayed invisible for that long and `update` said it was already current. Both now ask the feed every time. A new test suite runs install, update and uninstall against a real NuGet feed in Docker, which found this (#214).
+
 ## Acknowledgements
 
 <Optional. Short. Names contributors who exercised the rc series or
