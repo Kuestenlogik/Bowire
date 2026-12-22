@@ -14,15 +14,18 @@ namespace Kuestenlogik.Bowire.App;
 /// </summary>
 internal static class HtmlReport
 {
-    public static string Render(RunReport report)
+    public static string Render(RunReport report, SecretRedactor? redactor = null)
     {
+        // #584 - every value a run resolved goes through the run's secret redactor before it is escaped.
+        redactor ??= SecretRedactor.Empty;
+        string Text(string? s) => EscapeHtml(redactor.Redact(s ?? string.Empty));
         var sb = new StringBuilder(8 * 1024);
         var totalTests = report.Tests.Count;
         var passedTests = totalTests - report.FailedTests;
         var summaryClass = report.FailedTests > 0 ? "fail" : "pass";
 
         sb.Append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">");
-        sb.Append("<title>Bowire Test Report — ").Append(EscapeHtml(report.CollectionName)).Append("</title>");
+        sb.Append("<title>Bowire Test Report — ").Append(Text(report.CollectionName)).Append("</title>");
         sb.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
         sb.Append("<style>");
         sb.Append(Css);
@@ -30,8 +33,8 @@ internal static class HtmlReport
 
         sb.Append("<header><div class=\"title\"><span class=\"logo\">⚓</span> Bowire Test Report</div>");
         sb.Append("<div class=\"meta\">");
-        sb.Append("<div><span class=\"label\">Collection</span> ").Append(EscapeHtml(report.CollectionName)).Append("</div>");
-        sb.Append("<div><span class=\"label\">Source</span> ").Append(EscapeHtml(report.CollectionPath)).Append("</div>");
+        sb.Append("<div><span class=\"label\">Collection</span> ").Append(Text(report.CollectionName)).Append("</div>");
+        sb.Append("<div><span class=\"label\">Source</span> ").Append(Text(report.CollectionPath)).Append("</div>");
         sb.Append("<div><span class=\"label\">Started</span> ").Append(report.StartedAt.ToString("u", CultureInfo.InvariantCulture)).Append("</div>");
         sb.Append("<div><span class=\"label\">Duration</span> ").Append(report.DurationMs).Append(" ms</div>");
         sb.Append("</div></header>");
@@ -50,15 +53,15 @@ internal static class HtmlReport
             sb.Append("<article class=\"test ").Append(testClass).Append("\">");
             sb.Append("<header class=\"test-header\">");
             sb.Append("<span class=\"icon\">").Append(testFailed ? "✗" : "✓").Append("</span>");
-            sb.Append("<span class=\"name\">").Append(EscapeHtml(test.Name)).Append("</span>");
-            sb.Append("<span class=\"endpoint\">").Append(EscapeHtml(test.Service)).Append(" / ").Append(EscapeHtml(test.Method)).Append("</span>");
-            sb.Append("<span class=\"status\">").Append(EscapeHtml(test.Status ?? "")).Append("</span>");
+            sb.Append("<span class=\"name\">").Append(Text(test.Name)).Append("</span>");
+            sb.Append("<span class=\"endpoint\">").Append(Text(test.Service)).Append(" / ").Append(Text(test.Method)).Append("</span>");
+            sb.Append("<span class=\"status\">").Append(Text(test.Status ?? "")).Append("</span>");
             sb.Append("<span class=\"duration\">").Append(test.DurationMs).Append(" ms</span>");
             sb.Append("</header>");
 
             if (test.Error is not null)
             {
-                sb.Append("<div class=\"error\">").Append(EscapeHtml(test.Error)).Append("</div>");
+                sb.Append("<div class=\"error\">").Append(Text(test.Error)).Append("</div>");
             }
 
             if (test.Assertions.Count > 0)
@@ -69,13 +72,13 @@ internal static class HtmlReport
                     var aClass = a.Passed ? "pass" : "fail";
                     sb.Append("<li class=\"").Append(aClass).Append("\">");
                     sb.Append("<span class=\"icon\">").Append(a.Passed ? "✓" : "✗").Append("</span>");
-                    sb.Append("<code>").Append(EscapeHtml(a.Path)).Append(' ').Append(EscapeHtml(a.Op)).Append(' ').Append(EscapeHtml(a.Expected)).Append("</code>");
+                    sb.Append("<code>").Append(Text(a.Path)).Append(' ').Append(Text(a.Op)).Append(' ').Append(Text(a.Expected)).Append("</code>");
                     if (!a.Passed)
                     {
                         if (a.Error is not null)
-                            sb.Append("<div class=\"actual error\">error: ").Append(EscapeHtml(a.Error)).Append("</div>");
+                            sb.Append("<div class=\"actual error\">error: ").Append(Text(a.Error)).Append("</div>");
                         else
-                            sb.Append("<div class=\"actual\">actual: <code>").Append(EscapeHtml(a.ActualText)).Append("</code></div>");
+                            sb.Append("<div class=\"actual\">actual: <code>").Append(Text(a.ActualText)).Append("</code></div>");
                     }
                     sb.Append("</li>");
                 }

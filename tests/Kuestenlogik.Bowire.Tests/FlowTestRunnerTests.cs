@@ -340,6 +340,40 @@ public sealed class FlowTestRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task RunAsync_Snapshot_And_HtmlReport_MaskTheRunsSecrets()
+    {
+        // #584 - a snapshot is committed and the HTML report is published: the
+        // run's secret is masked in both, and the masked baseline still matches.
+        var ct = TestContext.Current.CancellationToken;
+        const string Secret = "sk-live-0123456789abcd";
+        using var server = new LoopbackJsonServer(_ => (200, "application/json", "{\"session\":\"" + Secret + "\",\"user\":42}"));
+        var flowPath = SafePath.Combine(_tempDir, "secret-snap.json");
+        await File.WriteAllTextAsync(flowPath, $$"""
+        {
+          "id":"flow_secret_snap", "name":"SecretSnap",
+          "nodes":[ { "id":"n1", "type":"request", "protocol":"rest", "serverUrl":"{{server.Url}}/login",
+                      "service":"", "method":"GET", "body":"{}", "snapshot": { "mode": "exact" } } ]
+        }
+        """, ct);
+        var snapshotFile = SafePath.Combine(FlowTestRunner.SnapshotDirFor(flowPath, flowId: null), "n1.snap.json");
+        var reportPath = SafePath.Combine(_tempDir, "secret-report.html");
+        var options = new FlowTestCliOptions
+        {
+            FlowPath = flowPath, EnvOverrides = ["token=" + Secret], Secrets = ["token"], ReportPath = reportPath,
+        };
+
+        Assert.Equal(0, await FlowTestRunner.RunAsync(options, TextWriter.Null, TextWriter.Null, ct));
+        var baseline = await File.ReadAllTextAsync(snapshotFile, ct);
+        Assert.DoesNotContain(Secret, baseline, StringComparison.Ordinal);
+        Assert.Contains("***abcd", baseline, StringComparison.Ordinal);
+        Assert.DoesNotContain(Secret, await File.ReadAllTextAsync(reportPath, ct), StringComparison.Ordinal);
+
+        using var stdout = new StringWriter();
+        Assert.Equal(0, await FlowTestRunner.RunAsync(options, stdout, TextWriter.Null, ct));
+        Assert.Contains("snapshot matches", stdout.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task RunAsync_Snapshot_IgnoredDynamicField_DoesNotFail()
     {
         var ct = TestContext.Current.CancellationToken;

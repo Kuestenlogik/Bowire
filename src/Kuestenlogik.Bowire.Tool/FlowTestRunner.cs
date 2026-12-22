@@ -401,7 +401,7 @@ internal static class FlowTestRunner
             }
             if (step.Snapshot is { Enabled: true } && !stepResult.Skipped && string.IsNullOrEmpty(stepResult.Error))
             {
-                await EvaluateSnapshotAsync(step, stepResult, snapshotDir, cli.UpdateSnapshots, ct).ConfigureAwait(false);
+                await EvaluateSnapshotAsync(step, stepResult, snapshotDir, cli.UpdateSnapshots, redactor, ct).ConfigureAwait(false);
             }
             report.Steps.Add(stepResult);
 
@@ -517,7 +517,7 @@ internal static class FlowTestRunner
         {
             try
             {
-                await File.WriteAllTextAsync(cli.ReportPath, FlowHtmlReport.Render(report), ct).ConfigureAwait(false);
+                await File.WriteAllTextAsync(cli.ReportPath, FlowHtmlReport.Render(report, redactor), ct).ConfigureAwait(false);
                 await stdout.WriteLineAsync($"  HTML report written to {cli.ReportPath}").ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or PathTooLongException)
@@ -866,11 +866,14 @@ internal static class FlowTestRunner
     /// pick snapshot failures up without special-casing.
     /// </summary>
     private static async Task EvaluateSnapshotAsync(
-        FlowStep step, FlowStepRunResult result, string snapshotDir, bool update, CancellationToken ct)
+        FlowStep step, FlowStepRunResult result, string snapshotDir, bool update, SecretRedactor redactor, CancellationToken ct)
     {
         var cfg = step.Snapshot!;
         var file = FlowSnapshotStore.FileFor(snapshotDir, result.StepId);
-        var actual = result.ResponseBody ?? string.Empty;
+        // #584 - a snapshot is a file that gets committed: the run's secrets are masked before it is
+        // written, and the response is masked the same way before it is compared, so a masked
+        // baseline matches the response it was taken from.
+        var actual = redactor.Redact(result.ResponseBody ?? string.Empty);
 
         try
         {
