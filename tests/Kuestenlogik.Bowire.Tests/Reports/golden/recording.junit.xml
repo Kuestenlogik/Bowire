@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<testsuites name="orders &lt;regression&gt;" tests="3" failures="2" time="1.250">
-  <testsuite name="orders &lt;regression&gt;" tests="3" failures="2" errors="0" skipped="0" time="1.250" timestamp="2026-12-22T09:00:00">
+<testsuites name="orders &lt;regression&gt;" tests="3" failures="1" errors="1" time="1.250">
+  <testsuite name="orders &lt;regression&gt;" tests="3" failures="1" errors="1" skipped="0" time="1.250" timestamp="2026-12-22T09:00:00">
     <testcase classname="orders.v1.OrderService" name="get order" time="0.120" />
     <testcase classname="orders.v1.OrderService" name="list orders" time="0.340">
       <failure message="response.orders.length gt 0" type="AssertionFailed">response.orders.length gt 0

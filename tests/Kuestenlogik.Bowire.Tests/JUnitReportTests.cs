@@ -131,6 +131,16 @@ public class JUnitReportTests
         Assert.Equal("InvocationError", err.GetAttribute("type"));
         Assert.Equal("Connection refused", err.GetAttribute("message"));
         Assert.Equal(0, doc.GetElementsByTagName("failure").Count);
+
+        // #359 — the counts match the children: one error, no failure, on
+        // the wrapper and on the suite.
+        var root = doc.DocumentElement!;
+        var suite = (XmlElement)root.GetElementsByTagName("testsuite")[0]!;
+        foreach (var element in new[] { root, suite })
+        {
+            Assert.Equal("0", element.GetAttribute("failures"));
+            Assert.Equal("1", element.GetAttribute("errors"));
+        }
     }
 
     [Fact]
