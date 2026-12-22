@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Globalization;
-using System.Text;
-using Kuestenlogik.Bowire.Flows.Expectations;
 
 namespace Kuestenlogik.Bowire.App;
 
@@ -20,102 +18,73 @@ internal static class FlowHtmlReport
 {
     public static string Render(FlowRunReport report, SecretRedactor? redactor = null)
     {
+        ArgumentNullException.ThrowIfNull(report);
+        return Project(report, redactor ?? SecretRedactor.Empty).Write();
+    }
+
+    /// <summary>
+    /// #359 — what a flow run puts onto the <see cref="HtmlRunDocument"/> it
+    /// shares with <see cref="HtmlReport"/>; the page is laid out there.
+    /// </summary>
+    internal static HtmlRunDocument Project(FlowRunReport report, SecretRedactor redactor)
+    {
         // #584 - every value a run resolved goes through the run's secret redactor before it is escaped,
         // and before it is cut, so a cut never leaves part of a secret standing.
-        redactor ??= SecretRedactor.Empty;
-        string Text(string? s) => EscapeHtml(redactor.Redact(s ?? string.Empty));
-        ArgumentNullException.ThrowIfNull(report);
-        var sb = new StringBuilder(8 * 1024);
+        string Text(string? s) => HtmlRunDocument.Escape(redactor.Redact(s ?? string.Empty));
 
-        var summaryClass = report.FailedExpectations > 0 || report.StepErrors > 0 ? "fail" : "pass";
-
-        sb.Append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">");
-        sb.Append("<title>Bowire Flow Report — ").Append(Text(report.FlowName)).Append("</title>");
-        sb.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
-        sb.Append("<style>").Append(Css).Append("</style></head><body>");
-
-        sb.Append("<header><div class=\"title\"><span class=\"logo\">⚓</span> Bowire Flow Report</div>");
-        sb.Append("<div class=\"meta\">");
-        sb.Append("<div><span class=\"label\">Flow</span> ").Append(Text(report.FlowName)).Append("</div>");
-        sb.Append("<div><span class=\"label\">Source</span> ").Append(Text(report.FlowPath)).Append("</div>");
-        sb.Append("<div><span class=\"label\">Started</span> ").Append(report.StartedAt.ToString("u", CultureInfo.InvariantCulture)).Append("</div>");
-        sb.Append("<div><span class=\"label\">Duration</span> ").Append(report.DurationMs).Append(" ms</div>");
-        sb.Append("</div></header>");
-
-        sb.Append("<section class=\"summary ").Append(summaryClass).Append("\">");
-        sb.Append("<div class=\"stat\"><div class=\"stat-value\">").Append(report.PassedExpectations).Append('/').Append(report.TotalExpectations).Append("</div><div class=\"stat-label\">Expectations passed</div></div>");
-        sb.Append("<div class=\"stat\"><div class=\"stat-value\">").Append(report.Steps.Count - report.StepErrors).Append('/').Append(report.Steps.Count).Append("</div><div class=\"stat-label\">Steps invoked</div></div>");
-        sb.Append("<div class=\"stat\"><div class=\"stat-value\">").Append(report.FailedExpectations).Append("</div><div class=\"stat-label\">Failed expectations</div></div>");
-        sb.Append("</section>");
-
-        sb.Append("<main>");
-        foreach (var step in report.Steps)
+        return new HtmlRunDocument
         {
-            var failed = !string.IsNullOrEmpty(step.Error) || step.Expectations.Any(e => !e.Passed);
-            var stepClass = step.Skipped ? "skip" : (failed ? "fail" : "pass");
-            sb.Append("<article class=\"step ").Append(stepClass).Append("\">");
-            sb.Append("<header class=\"step-header\">");
-            sb.Append("<span class=\"icon\">").Append(step.Skipped ? "−" : failed ? "✗" : "✓").Append("</span>");
-            sb.Append("<span class=\"name\">").Append(Text(step.StepId)).Append("</span>");
-            if (!step.Skipped)
-            {
-                sb.Append("<span class=\"endpoint\">").Append(Text(step.Service)).Append(" / ").Append(Text(step.Method)).Append("</span>");
-                sb.Append("<span class=\"status\">").Append(Text(step.Status ?? "")).Append("</span>");
-                sb.Append("<span class=\"duration\">").Append(step.LatencyMs).Append(" ms</span>");
-            }
-            else
-            {
-                sb.Append("<span class=\"endpoint\">").Append(Text(step.StepType)).Append(" — skipped (control-flow node)</span>");
-            }
-            sb.Append("</header>");
+            Kind = "Flow",
+            Css = Css,
+            SubjectLabel = "Flow",
+            SubjectHtml = Text(report.FlowName),
+            SourceHtml = Text(report.FlowPath),
+            StartedAt = report.StartedAt,
+            DurationMs = report.DurationMs,
+            Failed = report.FailedExpectations > 0 || report.StepErrors > 0,
+            Stats =
+            [
+                (Count(report.PassedExpectations) + "/" + Count(report.TotalExpectations), "Expectations passed"),
+                (Count(report.Steps.Count - report.StepErrors) + "/" + Count(report.Steps.Count), "Steps invoked"),
+                (Count(report.FailedExpectations), "Failed expectations"),
+            ],
+            ItemClass = "step",
+            RowsClass = "expectations",
+            Items = [.. report.Steps.Select(step => Item(step, Text, redactor))],
+            FooterHtml = "Duration: " + report.DurationMs.ToString(CultureInfo.InvariantCulture)
+                + " ms · Exit code: " + Count(report.ExitCode) + " · Generated by Bowire",
+        };
+    }
 
-            if (!string.IsNullOrEmpty(step.Error))
-            {
-                sb.Append("<div class=\"error\">").Append(Text(step.Error)).Append("</div>");
-            }
-
+    private static HtmlRunItem Item(FlowStepRunResult step, Func<string?, string> text, SecretRedactor redactor)
+    {
+        var failed = !string.IsNullOrEmpty(step.Error) || step.Expectations.Any(e => !e.Passed);
+        return new HtmlRunItem
+        {
+            State = step.Skipped ? HtmlRunState.Skip : failed ? HtmlRunState.Fail : HtmlRunState.Pass,
+            NameHtml = text(step.StepId),
+            EndpointHtml = step.Skipped
+                ? text(step.StepType) + " — skipped (control-flow node)"
+                : text(step.Service) + " / " + text(step.Method),
+            StatusHtml = step.Skipped ? null : text(step.Status ?? ""),
+            DurationMs = step.Skipped ? null : step.LatencyMs,
+            ErrorHtml = string.IsNullOrEmpty(step.Error) ? null : text(step.Error),
             // Response excerpt — first 800 chars, monospaced. Lets the
             // operator eyeball the actual payload without opening a
             // second tool.
-            if (!step.Skipped && !string.IsNullOrEmpty(step.ResponseBody))
-            {
-                sb.Append("<details class=\"response\"><summary>Response excerpt</summary><pre><code>")
-                  .Append(Text(Trunc(redactor.Redact(step.ResponseBody), 800)))
-                  .Append("</code></pre></details>");
-            }
-
-            if (step.Expectations.Count > 0)
-            {
-                sb.Append("<ul class=\"expectations\">");
-                foreach (var exp in step.Expectations)
-                {
-                    var cls = exp.Passed ? "pass" : "fail";
-                    sb.Append("<li class=\"").Append(cls).Append("\">");
-                    sb.Append("<span class=\"icon\">").Append(exp.Passed ? "✓" : "✗").Append("</span>");
-                    sb.Append("<code>").Append(Text(exp.Message)).Append("</code>");
-                    if (!exp.Passed)
-                    {
-                        sb.Append("<div class=\"actual\">expected: <code>").Append(Text(exp.Expected ?? "")).Append("</code> · actual: <code>").Append(Text(Trunc(redactor.Redact(exp.Actual ?? ""), 200))).Append("</code></div>");
-                    }
-                    sb.Append("</li>");
-                }
-                sb.Append("</ul>");
-            }
-
-            sb.Append("</article>");
-        }
-        sb.Append("</main>");
-
-        sb.Append("<footer>Duration: ").Append(report.DurationMs).Append(" ms · Exit code: ").Append(report.ExitCode).Append(" · Generated by Bowire</footer>");
-        sb.Append("</body></html>");
-        return sb.ToString();
+            ResponseHtml = !step.Skipped && !string.IsNullOrEmpty(step.ResponseBody)
+                ? text(Trunc(redactor.Redact(step.ResponseBody), 800))
+                : null,
+            Rows = [.. step.Expectations.Select(exp => new HtmlRunRow(
+                exp.Passed,
+                text(exp.Message),
+                exp.Passed ? null
+                    : "<div class=\"actual\">expected: <code>" + text(exp.Expected ?? "") + "</code> · actual: <code>"
+                        + text(Trunc(redactor.Redact(exp.Actual ?? ""), 200)) + "</code></div>"))],
+        };
     }
 
-    private static string EscapeHtml(string s) => s
-        .Replace("&", "&amp;", StringComparison.Ordinal)
-        .Replace("<", "&lt;", StringComparison.Ordinal)
-        .Replace(">", "&gt;", StringComparison.Ordinal)
-        .Replace("\"", "&quot;", StringComparison.Ordinal);
+    private static string Count(int value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static string Trunc(string s, int max)
     {

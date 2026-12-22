@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Globalization;
-using System.Text;
 
 namespace Kuestenlogik.Bowire.App;
 
@@ -16,92 +15,59 @@ internal static class HtmlReport
 {
     public static string Render(RunReport report, SecretRedactor? redactor = null)
     {
+        ArgumentNullException.ThrowIfNull(report);
+        return Project(report, redactor ?? SecretRedactor.Empty).Write();
+    }
+
+    /// <summary>
+    /// #359 — what a recording run puts onto the <see cref="HtmlRunDocument"/>
+    /// it shares with <see cref="FlowHtmlReport"/>; the page is laid out there.
+    /// </summary>
+    internal static HtmlRunDocument Project(RunReport report, SecretRedactor redactor)
+    {
         // #584 - every value a run resolved goes through the run's secret redactor before it is escaped.
-        redactor ??= SecretRedactor.Empty;
-        string Text(string? s) => EscapeHtml(redactor.Redact(s ?? string.Empty));
-        var sb = new StringBuilder(8 * 1024);
+        string Text(string? s) => HtmlRunDocument.Escape(redactor.Redact(s ?? string.Empty));
         var totalTests = report.Tests.Count;
         var passedTests = totalTests - report.FailedTests;
-        var summaryClass = report.FailedTests > 0 ? "fail" : "pass";
 
-        sb.Append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">");
-        sb.Append("<title>Bowire Test Report — ").Append(Text(report.CollectionName)).Append("</title>");
-        sb.Append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
-        sb.Append("<style>");
-        sb.Append(Css);
-        sb.Append("</style></head><body>");
-
-        sb.Append("<header><div class=\"title\"><span class=\"logo\">⚓</span> Bowire Test Report</div>");
-        sb.Append("<div class=\"meta\">");
-        sb.Append("<div><span class=\"label\">Collection</span> ").Append(Text(report.CollectionName)).Append("</div>");
-        sb.Append("<div><span class=\"label\">Source</span> ").Append(Text(report.CollectionPath)).Append("</div>");
-        sb.Append("<div><span class=\"label\">Started</span> ").Append(report.StartedAt.ToString("u", CultureInfo.InvariantCulture)).Append("</div>");
-        sb.Append("<div><span class=\"label\">Duration</span> ").Append(report.DurationMs).Append(" ms</div>");
-        sb.Append("</div></header>");
-
-        sb.Append("<section class=\"summary ").Append(summaryClass).Append("\">");
-        sb.Append("<div class=\"stat\"><div class=\"stat-value\">").Append(passedTests).Append('/').Append(totalTests).Append("</div><div class=\"stat-label\">Tests passed</div></div>");
-        sb.Append("<div class=\"stat\"><div class=\"stat-value\">").Append(report.PassedAssertions).Append('/').Append(report.TotalAssertions).Append("</div><div class=\"stat-label\">Assertions passed</div></div>");
-        sb.Append("<div class=\"stat\"><div class=\"stat-value\">").Append(report.FailedTests).Append("</div><div class=\"stat-label\">Failed tests</div></div>");
-        sb.Append("</section>");
-
-        sb.Append("<main>");
-        foreach (var test in report.Tests)
+        return new HtmlRunDocument
         {
-            var testFailed = test.Error is not null || test.Assertions.Any(a => !a.Passed);
-            var testClass = testFailed ? "fail" : "pass";
-            sb.Append("<article class=\"test ").Append(testClass).Append("\">");
-            sb.Append("<header class=\"test-header\">");
-            sb.Append("<span class=\"icon\">").Append(testFailed ? "✗" : "✓").Append("</span>");
-            sb.Append("<span class=\"name\">").Append(Text(test.Name)).Append("</span>");
-            sb.Append("<span class=\"endpoint\">").Append(Text(test.Service)).Append(" / ").Append(Text(test.Method)).Append("</span>");
-            sb.Append("<span class=\"status\">").Append(Text(test.Status ?? "")).Append("</span>");
-            sb.Append("<span class=\"duration\">").Append(test.DurationMs).Append(" ms</span>");
-            sb.Append("</header>");
-
-            if (test.Error is not null)
+            Kind = "Test",
+            Css = Css,
+            SubjectLabel = "Collection",
+            SubjectHtml = Text(report.CollectionName),
+            SourceHtml = Text(report.CollectionPath),
+            StartedAt = report.StartedAt,
+            DurationMs = report.DurationMs,
+            Failed = report.FailedTests > 0,
+            Stats =
+            [
+                (Count(passedTests) + "/" + Count(totalTests), "Tests passed"),
+                (Count(report.PassedAssertions) + "/" + Count(report.TotalAssertions), "Assertions passed"),
+                (Count(report.FailedTests), "Failed tests"),
+            ],
+            ItemClass = "test",
+            RowsClass = "assertions",
+            Items = [.. report.Tests.Select(test => new HtmlRunItem
             {
-                sb.Append("<div class=\"error\">").Append(Text(test.Error)).Append("</div>");
-            }
-
-            if (test.Assertions.Count > 0)
-            {
-                sb.Append("<ul class=\"assertions\">");
-                foreach (var a in test.Assertions)
-                {
-                    var aClass = a.Passed ? "pass" : "fail";
-                    sb.Append("<li class=\"").Append(aClass).Append("\">");
-                    sb.Append("<span class=\"icon\">").Append(a.Passed ? "✓" : "✗").Append("</span>");
-                    sb.Append("<code>").Append(Text(a.Path)).Append(' ').Append(Text(a.Op)).Append(' ').Append(Text(a.Expected)).Append("</code>");
-                    if (!a.Passed)
-                    {
-                        if (a.Error is not null)
-                            sb.Append("<div class=\"actual error\">error: ").Append(Text(a.Error)).Append("</div>");
-                        else
-                            sb.Append("<div class=\"actual\">actual: <code>").Append(Text(a.ActualText)).Append("</code></div>");
-                    }
-                    sb.Append("</li>");
-                }
-                sb.Append("</ul>");
-            }
-
-            sb.Append("</article>");
-        }
-        sb.Append("</main>");
-
-        sb.Append("<footer>Generated by Bowire · <a href=\"https://github.com/Kuestenlogik/Bowire\">github.com/Kuestenlogik/Bowire</a></footer>");
-        sb.Append("</body></html>");
-        return sb.ToString();
+                State = test.Error is not null || test.Assertions.Any(a => !a.Passed) ? HtmlRunState.Fail : HtmlRunState.Pass,
+                NameHtml = Text(test.Name),
+                EndpointHtml = Text(test.Service) + " / " + Text(test.Method),
+                StatusHtml = Text(test.Status ?? ""),
+                DurationMs = test.DurationMs,
+                ErrorHtml = test.Error is not null ? Text(test.Error) : null,
+                Rows = [.. test.Assertions.Select(a => new HtmlRunRow(
+                    a.Passed,
+                    Text(a.Path) + " " + Text(a.Op) + " " + Text(a.Expected),
+                    a.Passed ? null
+                        : a.Error is not null ? "<div class=\"actual error\">error: " + Text(a.Error) + "</div>"
+                        : "<div class=\"actual\">actual: <code>" + Text(a.ActualText) + "</code></div>"))],
+            })],
+            FooterHtml = "Generated by Bowire · <a href=\"https://github.com/Kuestenlogik/Bowire\">github.com/Kuestenlogik/Bowire</a>",
+        };
     }
 
-    private static string EscapeHtml(string s)
-    {
-        return s
-            .Replace("&", "&amp;", StringComparison.Ordinal)
-            .Replace("<", "&lt;", StringComparison.Ordinal)
-            .Replace(">", "&gt;", StringComparison.Ordinal)
-            .Replace("\"", "&quot;", StringComparison.Ordinal);
-    }
+    private static string Count(int value) => value.ToString(CultureInfo.InvariantCulture);
 
     private const string Css = """
         :root {
