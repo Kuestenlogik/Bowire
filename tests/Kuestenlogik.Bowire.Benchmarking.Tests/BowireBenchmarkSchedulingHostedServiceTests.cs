@@ -4,6 +4,7 @@
 using Kuestenlogik.Bowire;
 using Kuestenlogik.Bowire.Benchmarking;
 using Kuestenlogik.Bowire.Models;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -198,6 +199,72 @@ public sealed class BowireBenchmarkSchedulingHostedServiceTests : IDisposable
         Assert.Equal(3, _resolver.Protocol.Calls);
     }
 
+    private BowireBenchmarkSchedulingHostedService Priced()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Bowire:Benchmark:PriceProfiles:model-a:Rates:input"] = "0.5",
+        }).Build();
+        var services = new ServiceCollection().AddSingleton<IConfiguration>(configuration).BuildServiceProvider();
+        return new BowireBenchmarkSchedulingHostedService(
+            _store, _resolver, NullLogger<BowireBenchmarkSchedulingHostedService>.Instance, services: services);
+    }
+
+    [Fact]
+    public async Task Run_RecordsTheDeclaredMetricsAndPinsTheRatesItUsed_1123()
+    {
+        _resolver.Protocol.Response = """{"usage":{"out":2}}""";
+        var schedule = EveryMinute();
+        schedule.Metrics.AddRange(["tokens=usage.out", "cost=usage.out * rate.input"]);
+        schedule.PriceProfile = "model-a";
+        schedule.Thresholds.AddRange(["cost-sum < 1", "tokens-p95 <= 2"]);
+        using var service = Priced();
+
+        var run = await service.RunAsync(schedule, DateTime.UtcNow, "manual", TestContext.Current.CancellationToken);
+
+        Assert.NotNull(run);
+        Assert.Equal(6, run.Metrics!["tokens"].Sum);
+        Assert.Equal(3, run.Metrics["cost"].Sum);
+        Assert.Equal(1, run.Metrics["cost"].P95);
+        Assert.Equal("model-a", run.PriceProfile!.Name);
+        Assert.Equal("configuration", run.PriceProfile.Source);
+        Assert.Equal(0.5, run.PriceProfile.Rates["input"]);
+        // The metric thresholds are evaluated as bench run evaluates them.
+        Assert.False(run.Passed);
+        Assert.Contains(run.Thresholds, t => t.Spec.StartsWith("cost-sum", StringComparison.Ordinal) && !t.Ok && t.Actual == 3);
+        Assert.Contains(run.Thresholds, t => t.Spec.StartsWith("tokens-p95", StringComparison.Ordinal) && t.Ok);
+
+        // …and the record survives the store.
+        var stored = Assert.Single(await _store.LoadRunsAsync(schedule.Id, TestContext.Current.CancellationToken));
+        Assert.Equal(3, stored.Metrics!["cost"].Sum);
+        Assert.Equal(0.5, stored.PriceProfile!.Rates["input"]);
+    }
+
+    [Fact]
+    public async Task Run_AScheduleWithoutMetricsRecordsNone_1123()
+    {
+        using var service = Priced();
+        var run = await service.RunAsync(EveryMinute(), DateTime.UtcNow, "manual", TestContext.Current.CancellationToken);
+
+        Assert.NotNull(run);
+        Assert.Null(run.Metrics);
+        Assert.Null(run.PriceProfile);
+    }
+
+    [Fact]
+    public async Task Run_AScheduleWhosePriceProfileIsGoneRunsNothing_1123()
+    {
+        var schedule = EveryMinute();
+        schedule.Metrics.Add("cost=usage.out * rate.input");
+        schedule.PriceProfile = "gone";
+        using var service = Priced();
+
+        var run = await service.RunAsync(schedule, DateTime.UtcNow, "manual", TestContext.Current.CancellationToken);
+
+        Assert.Null(run);
+        Assert.Equal(0, _resolver.Protocol.Calls);
+    }
+
     private sealed class StubResolver : IBowireBenchmarkProtocolResolver
     {
         public CountingProtocol Protocol { get; } = new();
@@ -210,6 +277,7 @@ public sealed class BowireBenchmarkSchedulingHostedServiceTests : IDisposable
     {
         private int _calls;
         public int Calls => _calls;
+        public string Response { get; set; } = "{}";
 
         public string Id => "stub";
         public string Name => "stub";
@@ -220,7 +288,7 @@ public sealed class BowireBenchmarkSchedulingHostedServiceTests : IDisposable
             Dictionary<string, string>? metadata = null, CancellationToken ct = default)
         {
             Interlocked.Increment(ref _calls);
-            return Task.FromResult(new InvokeResult("{}", 1, "OK", []));
+            return Task.FromResult(new InvokeResult(Response, 1, "OK", []));
         }
 
         public Task<List<BowireServiceInfo>> DiscoverAsync(string serverUrl, bool showInternalServices, CancellationToken ct = default)

@@ -267,6 +267,14 @@ The k6-summary export writes each declared metric as a trend of its own, `bowire
 
 In the workbench, the Benchmarks rail has a *Response metrics* box (one `name=expression` per line) and a price-profile picker. The calls run in the browser; the expressions are evaluated by the server, by the same code as the CLI, and the run panel shows each metric beside the latency, with the rates it used.
 
+A scheduled run takes the same flags. `bowire bench schedule add` stores `--metric` and `--price-profile` with the schedule, and refuses what `bench run` would refuse before the load starts: a metric that does not parse or is declared twice, a threshold naming a metric no `--metric` declares, and a `rate.name` the profile lacks. Each run resolves the profile again, so a provider's current rates apply. The run record keeps each metric's aggregates beside `p95` and `ttfcP95`, together with the rates it used (name, source, time). Thresholds on declared metrics hold as they do for `bench run`. When the profile is gone from the configuration by the time a run is due, the run does not happen and the host logs why. The rail's schedule list shows each metric's sum and p95 and the profile whose rates were used.
+
+```bash
+bowire bench schedule add nightly-cost --cron "0 3 * * *" --target chat.v1.Chat/Complete -url grpc@https://llm.internal \
+  --metric "cost=usage.prompt_tokens * rate.input + usage.completion_tokens * rate.output" \
+  --price-profile model-a --threshold "cost-sum < 0.50"
+```
+
 ### Several targets in one run
 
 Routing across backends (several models behind one OpenAI-compatible surface, a primary and a fallback, two regions) asks which of them is slower or dearer. `--target name=protocol@url` replaces `-url` and names each backend; one run measures them all and ends with a comparison:
