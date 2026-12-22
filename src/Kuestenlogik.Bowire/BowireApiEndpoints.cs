@@ -48,7 +48,9 @@ internal static class BowireApiEndpoints
         // populated by the CLI's --disable-plugin flag) so a known-bad
         // plugin can be muted at host startup before its load path
         // ever runs.
-        var registry = BowireProtocolRegistry.Discover(options.DisabledPlugins, startupLogger);
+        // #997 - plus the protocols registered with AddBowireProtocol<T>(),
+        // and without the assembly scan when AddBowire turned it off.
+        var registry = BowireProtocolRegistry.ForHost(endpoints.ServiceProvider, options.DisabledPlugins, startupLogger);
         foreach (var protocol in registry.Protocols)
         {
             protocol.Initialize(endpoints.ServiceProvider);

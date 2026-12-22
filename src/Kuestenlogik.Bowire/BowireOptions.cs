@@ -135,6 +135,19 @@ public sealed class BowireOptions
     public List<string> DisabledPlugins { get; } = [];
 
     /// <summary>
+    /// Whether Bowire finds its protocol plugins by scanning the loaded
+    /// <c>Kuestenlogik.Bowire*</c> assemblies (the default). Set it to
+    /// <c>false</c> in <c>AddBowire(o =&gt; o.ScanForProtocols = false)</c>
+    /// and register each protocol with
+    /// <see cref="BowireServiceCollectionExtensions.AddBowireProtocol{TProtocol}(Microsoft.Extensions.DependencyInjection.IServiceCollection)"/>
+    /// to keep the reflection of the scan out of a trimmed or AOT host
+    /// (#997). Sidecar plugins are still found from their manifests. Read at
+    /// <c>AddBowire</c> time; setting it in the <c>MapBowire</c> callback
+    /// has no effect.
+    /// </summary>
+    public bool ScanForProtocols { get; set; } = true;
+
+    /// <summary>
     /// When <c>true</c>, the workbench is locked to its configured server
     /// URLs: the server-URL input in the UI is read-only, and every
     /// server-side endpoint that dials a target (invoke, streaming,

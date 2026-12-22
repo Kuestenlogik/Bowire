@@ -284,6 +284,47 @@ public sealed class BowireProtocolRegistry
     }
 
     /// <summary>
+    /// The registry of a host built with <c>AddBowire</c> (#997): the
+    /// assembly scan unless <see cref="BowireOptions.ScanForProtocols"/> was
+    /// turned off, the sidecar plugins in either case, and the protocols
+    /// registered with <c>AddBowireProtocol&lt;T&gt;()</c>, which take the
+    /// place of a scanned protocol with the same id. The disabled list
+    /// applies to all of them.
+    /// </summary>
+    internal static BowireProtocolRegistry ForHost(
+        IServiceProvider services, IEnumerable<string>? disabledPluginIds, ILogger? logger)
+    {
+        var disabled = new HashSet<string>(disabledPluginIds ?? [], StringComparer.OrdinalIgnoreCase);
+        var scan = services.GetService(typeof(BowireProtocolScan)) is not BowireProtocolScan { Enabled: false };
+
+        BowireProtocolRegistry registry;
+        if (scan)
+        {
+            registry = Discover(disabled, logger);
+        }
+        else
+        {
+            registry = new BowireProtocolRegistry();
+            foreach (var sidecar in SidecarPluginDiscovery.Discover(pluginRoot: null, disabledPluginIds: disabled, logger: logger))
+                registry.Register(sidecar);
+        }
+
+        if (services.GetService(typeof(IEnumerable<IBowireProtocol>)) is IEnumerable<IBowireProtocol> registered)
+        {
+            foreach (var protocol in registered)
+            {
+                if (disabled.Contains(protocol.Id))
+                {
+                    if (logger is not null) ProtocolRegistryLog.SkippingDisabledPlugin(logger, protocol.Id);
+                    continue;
+                }
+                registry.Replace(protocol);
+            }
+        }
+        return registry;
+    }
+
+    /// <summary>
     /// .NET only loads referenced assemblies on first type touch. The C#
     /// compiler strips unused references from the metadata table altogether,
     /// so walking <c>GetReferencedAssemblies()</c> isn't enough — only the
