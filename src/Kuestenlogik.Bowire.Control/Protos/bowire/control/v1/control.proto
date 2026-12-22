@@ -275,6 +275,34 @@ message ControlElement {
   // scale and label step, a dial's range, a compact variant. The extension
   // names and reads them; names are letters, digits and '_', values text.
   map<string, string> settings = 13;
+  // #1290: drawn over another element (a video) instead of in the layout;
+  // group, row and column are then left as they were, for when it goes back.
+  ControlOverlay overlay = 14;
+  // #1290: drawn without its background, with a dark outline on lines and
+  // text, so a picture under it stays visible. Elements that need a
+  // background (an attitude indicator's sky) keep one.
+  bool transparent = 15;
+  // #1290: how opaque it is drawn, above 0 up to 1; unset is 1.
+  optional double opacity = 16;
+}
+
+// #1290: where an element lies over another one, as fractions of the visible
+// picture (not of the frame with its black bars), so it holds when the panel
+// is resized and when the picture's aspect ratio changes.
+message ControlOverlay {
+  // The element it lies over: one of a kind that hosts overlays (a video).
+  string over = 1;
+  // Where its anchor point lies: 0 is the left or top edge, 1 the right or bottom.
+  double x = 2;
+  double y = 3;
+  // Its size: above 0, at most 1.
+  double width = 4;
+  double height = 5;
+  // Which point of it lies at x, y: top-left (the default), top, top-right,
+  // left, center, right, bottom-left, bottom, bottom-right.
+  string anchor = 6;
+  // Which is drawn on top among the overlays of one element: higher is on top.
+  int32 order = 7;
 }
 
 // A route the target flies itself (#1208). Every method and shape comes from

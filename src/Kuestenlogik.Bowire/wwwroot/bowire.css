@@ -29030,6 +29030,34 @@ fieldset.bowire-control-group { padding: 10px 16px 16px; border: 1px solid var(-
 
 /* #1193 — an extension's instrument, and an element whose extension is not loaded. */
 .bowire-control-instrument { display: flex; align-items: center; justify-content: center; }
+/* #1290: elements over a video. The layer sits on the visible picture and
+   catches no clicks; an overlaid element does, so its controls stay usable. */
+.bowire-control-overlay-host { position: relative; }
+.bowire-control-overlay-layer { position: absolute; pointer-events: none; z-index: 2; }
+.bowire-control-overlay { position: absolute; pointer-events: auto; display: flex; }
+.bowire-control-overlay > .bowire-control-element { flex: 1 1 auto; min-width: 0; min-height: 0; gap: 2px; justify-content: center; }
+.bowire-control-overlay .bowire-control-instrument { flex: 1 1 auto; min-height: 0; width: 100%; }
+.bowire-control-overlay .bowire-control-instrument > svg { width: 100%; height: 100%; }
+.bowire-control-overlay-designing .bowire-control-overlay { outline: 1px dashed var(--bowire-accent); cursor: move; touch-action: none; }
+.bowire-control-overlay-grip { position: absolute; right: -5px; bottom: -5px; width: 12px; height: 12px; border-radius: 2px; background: var(--bowire-accent); cursor: nwse-resize; }
+.bowire-control-overlay-order { position: absolute; top: -10px; right: -10px; display: flex; gap: 2px; }
+.bowire-control-overlay-step { width: 20px; height: 20px; padding: 0; border-radius: 4px; border: 1px solid var(--bowire-border-subtle); background: var(--bowire-bg-elevated); color: var(--bowire-text); font-size: 10px; cursor: pointer; }
+/* #1290: drawn without a background, with a dark outline so it reads over a busy picture.
+   What cannot go without a background (an attitude indicator's sky) keeps one. */
+.bowire-control-transparent .bowire-control-pad,
+.bowire-control-transparent .bowire-control-step,
+.bowire-control-transparent .bowire-control-toggle:not(.bowire-control-toggle-on),
+.bowire-control-transparent .bowire-control-button,
+.bowire-control-transparent .bowire-control-display,
+.bowire-control-transparent .bowire-control-dial { background: transparent; }
+.bowire-control-transparent .bowire-control-pad,
+.bowire-control-transparent .bowire-control-step,
+.bowire-control-transparent .bowire-control-toggle,
+.bowire-control-transparent .bowire-control-button { border-color: rgba(242, 242, 246, 0.85); }
+.bowire-control-transparent, .bowire-control-transparent .bowire-control-caption { color: #f2f2f6; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 1px #000; }
+.bowire-control-transparent svg { filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)); }
+.bowire-control-transparent .bowire-fi-bezel { fill: transparent; }
+.bowire-control-transparent.bowire-control-element-kuestenlogik-attitude .bowire-fi-bezel { fill: #1a1a1f; }
 .bowire-control-missing {
     max-width: 180px;
     padding: 10px;

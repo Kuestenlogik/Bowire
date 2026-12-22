@@ -97,6 +97,7 @@ public static class ControlRpc
         ArgumentNullException.ThrowIfNull(extensionKinds);
         var cockpit = request.Cockpit ?? new Cockpit();
         ValidateElements(cockpit.Elements, extensionKinds);
+        ValidateOverlays(cockpit.Elements, extensionKinds);
         ValidateGuidance(cockpit.Elements, extensionKinds);
         ValidateFeeds(cockpit.Feeds, cockpit.Elements, extensionKinds);
         ValidateGamepad(cockpit.Gamepad, cockpit.Elements, extensionKinds);
@@ -151,6 +152,48 @@ public static class ControlRpc
                     ("element", e.Id), ("kind", e.Kind));
         }
     }
+
+    /// <summary>The anchors an overlay may name (#1290); empty is top-left.</summary>
+    internal static readonly string[] OverlayAnchors =
+        ["", "top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right"];
+
+    /// <summary>
+    /// #1290: an overlay lies over an element of the cockpit whose kind hosts
+    /// overlays, inside its picture; an element's opacity is above 0 up to 1.
+    /// </summary>
+    private static void ValidateOverlays(IReadOnlyCollection<ControlElement> elements,
+        IReadOnlyDictionary<string, BowireControlElementKind> extensionKinds)
+    {
+        var byId = elements.GroupBy(e => e.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        foreach (var e in elements)
+        {
+            if (e.HasOpacity && (!double.IsFinite(e.Opacity) || e.Opacity <= 0 || e.Opacity > 1))
+                throw ControlStatus.InvalidInput($"The element '{e.Id}' has an opacity of {e.Opacity}; it is above 0 and at most 1.", ("element", e.Id));
+            if (e.Overlay is not { } o) continue;
+            if (!byId.TryGetValue(o.Over, out var host))
+                throw ControlStatus.InvalidInput($"The element '{e.Id}' lies over '{o.Over}', which the cockpit does not have.",
+                    ("element", e.Id), ("over", o.Over));
+            if (!extensionKinds.TryGetValue(host.Kind, out var kind) || !kind.HostsOverlays)
+                throw ControlStatus.InvalidInput(
+                    $"The element '{e.Id}' lies over '{o.Over}', a {host.Kind}; only an element like a video takes elements over it.",
+                    ("element", e.Id), ("over", o.Over));
+            if (o.Over == e.Id)
+                throw ControlStatus.InvalidInput($"The element '{e.Id}' lies over itself.", ("element", e.Id));
+            if (byId.TryGetValue(o.Over, out var under) && under.Overlay is not null)
+                throw ControlStatus.InvalidInput(
+                    $"The element '{e.Id}' lies over '{o.Over}', which lies over another element itself.", ("element", e.Id), ("over", o.Over));
+            if (!InUnit(o.X) || !InUnit(o.Y) || !(o.Width > 0 && o.Width <= 1) || !(o.Height > 0 && o.Height <= 1))
+                throw ControlStatus.InvalidInput(
+                    $"The element '{e.Id}' lies at {o.X}, {o.Y} with a size of {o.Width} by {o.Height}; a place is within 0..1 of the picture and a size above 0 up to 1.",
+                    ("element", e.Id));
+            if (!OverlayAnchors.Contains(o.Anchor, StringComparer.Ordinal))
+                throw ControlStatus.InvalidInput(
+                    $"The element '{e.Id}' has the anchor '{o.Anchor}'; it is one of {string.Join(", ", OverlayAnchors.Skip(1))}.",
+                    ("element", e.Id), ("anchor", o.Anchor));
+        }
+    }
+
+    private static bool InUnit(double v) => double.IsFinite(v) && v >= 0 && v <= 1;
 
     /// <summary>The most settings an element holds (#1289).</summary>
     internal const int MaxSettings = 32;
@@ -301,6 +344,15 @@ public static class ControlRpc
             Mission = e.Mission is { } m ? ToMessage(m) : null,
         };
         foreach (var (name, value) in e.Settings ?? new Dictionary<string, string>()) message.Settings[name] = value;
+        message.Transparent = e.Transparent;
+        if (e.Opacity is { } opacity) message.Opacity = opacity;
+        if (e.Overlay is { } o)
+        {
+            message.Overlay = new ControlOverlay
+            {
+                Over = o.Over, X = o.X, Y = o.Y, Width = o.Width, Height = o.Height, Anchor = o.Anchor ?? "", Order = o.Order,
+            };
+        }
         return message;
     }
 

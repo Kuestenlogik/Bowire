@@ -621,6 +621,61 @@ public sealed class ControlRpcTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SaveCockpit_KeepsInstrumentsOverAVideo_Transparently()
+    {
+        // #1290: a camera view with its instruments drawn over the picture.
+        using (var saved = await Save(Document(0, elements: [.. RightStick,
+                new { id = "cam", kind = VideoExtension.Video, label = "Camera" },
+                new { id = "spd", kind = FlightInstrumentsExtension.SpeedTape, label = "Speed", transparent = true, opacity = 0.8,
+                      overlay = new { over = "cam", x = 0.0, y = 0.5, width = 0.15, height = 0.6, anchor = "left", order = 1 } },
+                new { id = "alt", kind = FlightInstrumentsExtension.AltitudeTape, label = "Altitude", transparent = true,
+                      overlay = new { over = "cam", x = 1.0, y = 0.5, width = 0.15, height = 0.6, anchor = "right", order = 2 } }])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var elements = (await Cockpit("Drone")).GetProperty("elements").EnumerateArray().ToDictionary(e => e.GetProperty("id").GetString()!);
+        var spd = elements["spd"];
+        Assert.True(spd.GetProperty("transparent").GetBoolean());
+        Assert.Equal(0.8, spd.GetProperty("opacity").GetDouble());
+        var overlay = spd.GetProperty("overlay");
+        Assert.Equal("cam", overlay.GetProperty("over").GetString());
+        Assert.Equal(0.5, overlay.GetProperty("y").GetDouble());
+        Assert.Equal("left", overlay.GetProperty("anchor").GetString());
+        Assert.Equal(2, elements["alt"].GetProperty("overlay").GetProperty("order").GetInt32());
+        Assert.False(elements["alt"].TryGetProperty("opacity", out _), "no opacity set is none, drawn at 1");
+    }
+
+    [Fact]
+    public async Task TheVideo_TakesElementsOverIt()
+    {
+        var catalogue = await GetJson("/api/ui/extensions");
+        var kind = catalogue.GetProperty("extensions").EnumerateArray()
+            .SelectMany(e => e.GetProperty("controlElements").EnumerateArray())
+            .Single(k => k.GetProperty("kind").GetString() == VideoExtension.Video);
+        Assert.True(kind.GetProperty("hostsOverlays").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("gone", 0.5, 0.2, "", 1.0, "'gone'")]
+    [InlineData("right", 0.5, 0.2, "", 1.0, "only an element like a video")]
+    [InlineData("cam", 1.5, 0.2, "", 1.0, "within 0..1")]
+    [InlineData("cam", 0.5, 0.0, "", 1.0, "within 0..1")]
+    [InlineData("cam", 0.5, 0.2, "middle", 1.0, "'middle'")]
+    [InlineData("cam", 0.5, 0.2, "", 0.0, "opacity")]
+    public async Task SaveCockpit_WithAnOverlayThatIsNotValid_IsRefused_NamingTheElement(
+        string over, double x, double width, string anchor, double opacity, string says)
+    {
+        using var refused = await Save(Document(0, elements: [.. RightStick,
+            new { id = "cam", kind = VideoExtension.Video, label = "Camera" },
+            new { id = "alt", kind = FlightInstrumentsExtension.AltitudeTape, label = "Altitude", opacity,
+                  overlay = new { over, x, y = 0.5, width, height = 0.5, anchor } }]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var body = await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("'alt'", body, StringComparison.Ordinal);
+        Assert.Contains(says, body, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task SaveCockpit_KeepsAnAltimeterAndAClimbRateFromOnePositionStream()
     {
         using (var saved = await Save(Document(0, elements: [.. RightStick,

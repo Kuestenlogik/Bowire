@@ -323,6 +323,8 @@
         get label() { return t('control.instrument.video'); },
         values: ['whep', 'hls', 'channel'],
         takesInput: true,
+        // #1290: instruments and controls may lie over the picture.
+        hostsOverlays: true,
         face: videoFace,
         channels: channelChoices,
         render: render,
