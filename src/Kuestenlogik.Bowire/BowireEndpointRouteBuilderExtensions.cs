@@ -1,6 +1,7 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 
@@ -64,6 +65,8 @@ public static class BowireEndpointRouteBuilderExtensions
     /// });
     /// </code>
     /// </example>
+    [RequiresUnreferencedCode(BowireTrimming.Unreferenced)]
+    [RequiresDynamicCode(BowireTrimming.Dynamic)]
     public static IEndpointRouteBuilder MapBowire(
         this IEndpointRouteBuilder endpoints,
         string pattern = "/bowire",
@@ -98,6 +101,8 @@ public static class BowireEndpointRouteBuilderExtensions
     /// });
     /// </code>
     /// </example>
+    [RequiresUnreferencedCode(BowireTrimming.Unreferenced)]
+    [RequiresDynamicCode(BowireTrimming.Dynamic)]
     public static IEndpointRouteBuilder MapBowire(
         this IEndpointRouteBuilder endpoints,
         Action<BowireOptions> configure)
