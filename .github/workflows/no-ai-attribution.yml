@@ -1,0 +1,71 @@
+name: No AI attribution
+
+# Commits, issues, pull requests and comments carry the author's name only:
+# no tool identity as author or committer, no attribution trailers or footers.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  commits:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Check authors, committers and messages
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ]; then
+            range="$PR_BASE..$PR_HEAD"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
+               && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            range="$BEFORE..$AFTER"
+          else
+            range="$AFTER --not origin/$DEFAULT_BRANCH"
+          fi
+          bad=0
+          for c in $(git rev-list $range); do
+            who=$(git log -1 --format='%an <%ae>|%cn <%ce>' "$c")
+            if printf '%s' "$who" | grep -qiE 'anthropic\.com|(^|\|)claude <'; then
+              echo "::error::$c names a tool as author or committer: $who"; bad=1
+            fi
+            if git log -1 --format=%B "$c" | grep -qiE '^co-authored-by:.*(claude|anthropic)|^claude-session:|claude\.ai/code|generated (with|by) \[?claude'; then
+              echo "::error::$c carries an attribution trailer: $(git log -1 --format=%s "$c")"; bad=1
+            fi
+          done
+          exit $bad
+
+  texts:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check issue, pull request and comment text
+        env:
+          TITLE: ${{ github.event.issue.title || github.event.pull_request.title }}
+          BODY: ${{ github.event.comment.body || github.event.issue.body || github.event.pull_request.body }}
+          URL: ${{ github.event.comment.html_url || github.event.issue.html_url || github.event.pull_request.html_url }}
+        run: |
+          if printf '%s\n%s' "$TITLE" "$BODY" | grep -qiE 'claude\.ai/code|generated (with|by) \[?claude|co-authored-by:.*(claude|anthropic)|requested by \*\*[^*]+\*\* · \[project thread\]'; then
+            echo "::error::$URL carries an attribution line; edit it out."
+            exit 1
+          fi
