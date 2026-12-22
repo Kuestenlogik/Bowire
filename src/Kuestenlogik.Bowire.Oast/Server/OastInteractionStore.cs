@@ -31,6 +31,19 @@ internal sealed class OastSession
     public DateTimeOffset LastSeen { get; set; } = DateTimeOffset.UtcNow;
 }
 
+/// <summary>The outcome of <see cref="OastInteractionStore.Register"/>.</summary>
+public enum OastRegisterResult
+{
+    /// <summary>The session exists and polls with this secret will be served.</summary>
+    Registered,
+
+    /// <summary>The public key is not a usable RSA key.</summary>
+    InvalidKey,
+
+    /// <summary>The correlation id is live under a different secret.</summary>
+    IdTaken,
+}
+
 /// <summary>
 /// The server's session + interaction registry (#35 Phase 2f). Sessions are
 /// keyed by correlation id — the first 20 characters of a callback host — which
@@ -69,9 +82,27 @@ public sealed class OastInteractionStore
     /// <summary>
     /// Register a client. <paramref name="publicKeyPem"/> is the PEM text the
     /// client base64'd into the request. Returns false when the key is
-    /// unusable, which the endpoint turns into a 400 rather than a 500.
+    /// unusable or the id belongs to someone else; <see cref="Register"/>
+    /// says which.
     /// </summary>
     public bool TryRegister(string correlationId, string secret, string publicKeyPem)
+        => Register(correlationId, secret, publicKeyPem) == OastRegisterResult.Registered;
+
+    /// <summary>
+    /// Register a client, and say why not when it is refused.
+    /// </summary>
+    /// <remarks>
+    /// A correlation id is not a secret: it is the front of every callback
+    /// host the client plants, so every target that receives a payload, and
+    /// every resolver on the way, reads it. Registration therefore must not
+    /// hand a live id to whoever asks. It used to: a second register replaced
+    /// the session, its secret and its key, and the newcomer then polled
+    /// every callback meant for the owner. An id that is live can now only be
+    /// registered again with the secret it was registered with - the same
+    /// client replacing its own key. Once a session has idled out the id is
+    /// free again, which is what lets a client outlive an eviction.
+    /// </remarks>
+    public OastRegisterResult Register(string correlationId, string secret, string publicKeyPem)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(correlationId);
         ArgumentException.ThrowIfNullOrWhiteSpace(secret);
@@ -95,17 +126,30 @@ public sealed class OastInteractionStore
         catch (Exception ex) when (ex is CryptographicException or ArgumentException)
         {
             rsa.Dispose();
-            return false;
+            return OastRegisterResult.InvalidKey;
         }
 
-        // Re-registering the same id replaces the session — the old keys are
-        // disposed rather than leaked.
-        _sessions.AddOrUpdate(correlationId, session, (_, existing) =>
+        while (true)
         {
-            existing.PublicKey.Dispose();
-            return session;
-        });
-        return true;
+            if (_sessions.TryAdd(correlationId, session)) return OastRegisterResult.Registered;
+
+            if (!_sessions.TryGetValue(correlationId, out var existing)) continue;
+
+            if (!FixedTimeEquals(existing.Secret, secret))
+            {
+                rsa.Dispose();
+                return OastRegisterResult.IdTaken;
+            }
+
+            // The owner, registering again: replace, and dispose the old key
+            // rather than leak it. TryUpdate loses only to a concurrent change
+            // of the same entry, in which case the id is judged afresh.
+            if (_sessions.TryUpdate(correlationId, session, existing))
+            {
+                existing.PublicKey.Dispose();
+                return OastRegisterResult.Registered;
+            }
+        }
     }
 
     /// <summary>Drop a session (client deregistered).</summary>
