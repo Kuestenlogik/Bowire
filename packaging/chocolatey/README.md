@@ -79,3 +79,8 @@ If the moderators flag something on the first submission (typically
 checksum verification or wording in `<description>`), respond on the
 package page; the workflow keeps building new versions in parallel
 without re-triggering moderation on the already-pending one.
+
+Moderation also refuses a package whose URLs do not resolve. So
+`chocolatey.yml` runs `scripts/ci/check-manifest-urls.mjs` on the
+patched nuspec before `choco push`: every `<…Url>` must answer with a
+2xx after redirects, or the run fails before the push (#1047).

@@ -115,6 +115,12 @@ jobs:
           Get-Content "$dst/tools/chocolateyInstall.ps1"
           Write-Host "----- end -----"
 
+      # Chocolatey moderation, like the winget validator, refuses a package
+      # whose URLs do not resolve — after the push (#1047). Caught here instead.
+      - name: Check that every nuspec URL answers
+        shell: pwsh
+        run: node scripts/ci/check-manifest-urls.mjs choco-pkg/bowire.nuspec
+
       - name: choco pack
         shell: pwsh
         run: |
