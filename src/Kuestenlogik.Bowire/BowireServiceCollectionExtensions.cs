@@ -139,6 +139,11 @@ public static class BowireServiceCollectionExtensions
         // by the CLR yet (same logic as BowireProtocolRegistry.Discover).
         ForceLoadBowireAssemblies();
 
+        // The redirect guard (BowireTargetPolicyScope) reads the policy of
+        // the request being served, which outlives the endpoint's own async
+        // flow when a response is streamed. Idempotent.
+        services.AddHttpContextAccessor();
+
         // #591 — where collections, environments and recordings live. Resolved
         // here rather than per surface so the standalone tool, an embedding
         // host and an IDE extension all reach the same answer for the same

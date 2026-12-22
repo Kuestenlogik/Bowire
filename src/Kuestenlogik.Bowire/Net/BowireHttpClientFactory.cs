@@ -48,12 +48,18 @@ public static class BowireHttpClientFactory
         // analyzer also can't model that ownership transfer. Pragma is
         // the honest answer.
 #pragma warning disable CA2000
-        var handler = CreateHandler(config, pluginId);
         // #679 — a request carrying Negotiate / NTLM / Digest credentials goes
         // through a handler of its own per credential set.
-        var routed = new BowireHttpAuthRoutingHandler(handler, () => CreateHandler(config, pluginId));
+        BowireHttpAuthRoutingHandler Routed(bool followRedirects) => new(
+            CreateHandler(config, pluginId, followRedirects),
+            () => CreateHandler(config, pluginId, followRedirects));
+
+        // Two pipelines behind one guard: the one that follows redirects by
+        // itself, used while no target policy is in force, and one that
+        // follows nothing, so that under a policy every hop is checked.
+        var guarded = new BowireRedirectGuardHandler(Routed(followRedirects: true), Routed(followRedirects: false));
 #pragma warning restore CA2000
-        var client = new HttpClient(routed, disposeHandler: true);
+        var client = new HttpClient(guarded, disposeHandler: true);
         if (timeout.HasValue) client.Timeout = timeout.Value;
         return client;
     }
@@ -67,9 +73,16 @@ public static class BowireHttpClientFactory
     {
         if (auth is null) return Create(config, pluginId, timeout);
 #pragma warning disable CA2000 // Ownership moves into the HttpClient (disposeHandler: true).
-        var handler = CreateHandler(config, pluginId);
-        Auth.BowireHttpAuth.ApplyTo(handler, auth);
-        var client = new HttpClient(Auth.BowireHttpAuth.Wrap(handler, auth), disposeHandler: true);
+        HttpMessageHandler Authenticated(bool followRedirects)
+        {
+            var handler = CreateHandler(config, pluginId, followRedirects);
+            Auth.BowireHttpAuth.ApplyTo(handler, auth);
+            return Auth.BowireHttpAuth.Wrap(handler, auth);
+        }
+
+        var client = new HttpClient(
+            new BowireRedirectGuardHandler(Authenticated(followRedirects: true), Authenticated(followRedirects: false)),
+            disposeHandler: true);
 #pragma warning restore CA2000
         if (timeout.HasValue) client.Timeout = timeout.Value;
         return client;
@@ -82,12 +95,21 @@ public static class BowireHttpClientFactory
     /// <see cref="HttpClient"/>.
     /// </summary>
     public static HttpClientHandler CreateHandler(IConfiguration? config, string pluginId)
+        => CreateHandler(config, pluginId, followRedirects: true);
+
+    /// <summary>
+    /// <see cref="CreateHandler(IConfiguration?, string)"/>, with the choice of
+    /// whether the handler follows redirects by itself. A handler that does
+    /// not is what <see cref="BowireRedirectGuardHandler"/> sends through
+    /// while a target policy is in force.
+    /// </summary>
+    internal static HttpClientHandler CreateHandler(IConfiguration? config, string pluginId, bool followRedirects)
     {
         // #681 — no cookies of its own: a shared plugin client used to keep
         // whatever any server set and send it to that server on every later
         // call, whichever environment it came from. Cookies now come only
         // from the environment's jar (BowireHttpAuthRoutingHandler).
-        var handler = new HttpClientHandler { UseCookies = false };
+        var handler = new HttpClientHandler { UseCookies = false, AllowAutoRedirect = followRedirects };
 
 #pragma warning disable CA5359 // The relaxed path is double-guarded inside the callback.
         handler.ServerCertificateCustomValidationCallback = (request, cert, chain, errors) =>
@@ -111,7 +133,7 @@ public static class BowireHttpClientFactory
 
     /// <summary>
     /// Builds a <see cref="SocketsHttpHandler"/> with the same loopback-cert
-    /// opt-in as <see cref="CreateHandler"/>, but configured for protocols
+    /// opt-in as <see cref="CreateHandler(IConfiguration?, string)"/>, but configured for protocols
     /// that need HTTP/2 directly (gRPC's <see cref="System.Net.Http.HttpClient"/>-
     /// less channel). The validation callback consults
     /// <see cref="LocalhostCertTrust"/> per request, so per-plugin overrides
