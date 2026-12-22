@@ -149,6 +149,11 @@ internal static class BowireApiEndpoints
         {
             BowireResponseHeaders.ApplyBaseline(context.HttpContext.Response);
 
+            // The policy this request is served under, for the handler that
+            // meets a redirect and has only the next URL in hand.
+            Net.BowireTargetPolicyScope.Stamp(
+                context.HttpContext, Net.BowireTargetPolicy.For(options, context.HttpContext.Request));
+
             // #640 — name the workspace for the rest of the call, so a plugin
             // asked for a setting inside DiscoverAsync knows whose it is. The
             // workspace arrives as a query parameter and the plugin contract

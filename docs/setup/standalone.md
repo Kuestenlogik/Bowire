@@ -123,7 +123,10 @@ with `403 Forbidden` before dialing it — a call with a `google.rpc.Status`
 of reason `TARGET_NOT_ALLOWED`, the other endpoints with problem type
 `urn:bowire:target-not-allowed` — so a Bowire reachable by other people
 cannot be used to reach cloud metadata endpoints or internal hosts
-through a caller-chosen `serverUrl`.
+through a caller-chosen `serverUrl`. The same holds for
+`/api/security/spider`, `/api/ai/security-scan` and the upstream of
+`/api/tools/reverse-proxy/start`, and for redirects: a locked Bowire does
+not follow an allowed target's redirect to a host outside the list.
 
 To allow further targets, add them with `--allowed-server-url` (repeat or
 comma-separate) or `Bowire:AllowedServerUrls`. On its own, without

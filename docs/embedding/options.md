@@ -152,6 +152,9 @@ WebSocket closes with code 4007:
 | `GET /api/services` | `?serverUrl=` |
 | `POST /api/security/fuzz` | `target` and `target` + `httpPath` |
 | `POST /api/security/owasp-scan` | `target` |
+| `POST /api/security/spider` | `url`; a caller-supplied `scope` is ignored, so the crawl stays on that URL's host |
+| `POST /api/ai/security-scan` | `target`, and every endpoint `path` that is a URL of its own |
+| `POST /api/tools/reverse-proxy/start` | `upstream` |
 | `POST /api/parallel/start-local`, `POST /api/parallel/start` | every `targets[].url` |
 | `POST /api/network/test` | `url` |
 | `POST /api/auth/oauth-token`, `/oauth-code-exchange`, `/oauth-refresh` | `tokenUrl` — against the auth list, see [`AllowedAuthUrls`](#allowedauthurls-liststring-default-empty) |
@@ -184,6 +187,15 @@ spelling variants get around the check:
 - `https://api@evil.test` is the host `evil.test` and is refused;
 - a value that is not an absolute `scheme://` URL only matches an entry
   spelled the same way.
+
+The check also covers **redirects**. The HTTP clients Bowire hands to its
+plugins (REST, GraphQL, OData, SOAP, JSON-RPC, SSE, gRPC-Web and the
+others built on `BowireHttpClientFactory`) follow a redirect only after
+its `Location` passed the same policy: an allowed target that answers
+`302 Location: http://169.254.169.254/…` is not followed, the call fails
+with a `Target not allowed` error that names both URLs, and nothing is
+sent to the second host. Redirects between allowed targets work as
+before, and a host without a lock follows redirects unchanged.
 
 The standalone tool sets `LockServerUrl` whenever it is started with
 `--url` (or `Bowire:ServerUrls`), so `bowire --url https://api` only ever
