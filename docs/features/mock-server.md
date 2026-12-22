@@ -173,7 +173,7 @@ Example step:
 }
 ```
 
-Response bodies can also be sourced from a file (`"responseBodyFile": "user.json"`, resolved next to the recording) and post-processed by an embedded-host `MockOptions.ResponseTransformer` hook.
+Response bodies can also be sourced from a file (`"responseBodyFile": "user.json"`, resolved next to the recording; the name has to stay inside the recording's directory — an absolute path or one that climbs out with `..` is not read and the step falls back to its inline `response`) and post-processed by an embedded-host `MockOptions.ResponseTransformer` hook.
 
 gRPC responses are skipped — they're binary protobuf and a text substitution pass would break the wire format. If you need dynamic values in a gRPC mock, shape the originating recording so the captured protobuf already carries the intended values; future phases may add schema-aware gRPC substitution.
 
