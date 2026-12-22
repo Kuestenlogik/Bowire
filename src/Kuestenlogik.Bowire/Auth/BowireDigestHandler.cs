@@ -116,9 +116,8 @@ public sealed class BowireDigestHandler : DelegatingHandler
         Hex(algorithm.StartsWith("SHA-256", StringComparison.OrdinalIgnoreCase) ? SHA256.HashData(bytes) : MD5.HashData(bytes));
 #pragma warning restore CA5351
 
-#pragma warning disable CA1308 // Digest hex is lower-case by definition (RFC 7616 section 3.4.1).
-    private static string Hex(byte[] bytes) => Convert.ToHexString(bytes).ToLowerInvariant();
-#pragma warning restore CA1308
+    // Digest hex is lower-case by definition (RFC 7616 section 3.4.1).
+    private static string Hex(byte[] bytes) => Convert.ToHexStringLower(bytes);
 
     private static HttpRequestMessage Clone(HttpRequestMessage original, byte[]? body)
     {

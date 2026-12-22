@@ -72,24 +72,18 @@ internal static class AwsSigV4Signer
 
         var host = uri.IsDefaultPort ? uri.Host : uri.Host + ":" + uri.Port.ToString(CultureInfo.InvariantCulture);
 
-        // AWS Sig v4 requires header names lowercased exactly. The CA1308
-        // analyzer warns about ToLowerInvariant() because it can be a
-        // security smell for security-token comparisons — irrelevant here,
-        // since the result feeds the canonical request that the same
-        // algorithm later signs.
-#pragma warning disable CA1308
+        // AWS Sig v4 requires header names lowercased exactly.
         var allHeaders = new SortedDictionary<string, string>(StringComparer.Ordinal)
         {
             ["host"] = host
         };
         foreach (var h in request.Headers)
-            allHeaders[h.Key.ToLowerInvariant()] = string.Join(",", h.Value).Trim();
+            allHeaders[InvariantCase.Lower(h.Key)] = string.Join(",", h.Value).Trim();
         if (request.Content is not null)
         {
             foreach (var h in request.Content.Headers)
-                allHeaders[h.Key.ToLowerInvariant()] = string.Join(",", h.Value).Trim();
+                allHeaders[InvariantCase.Lower(h.Key)] = string.Join(",", h.Value).Trim();
         }
-#pragma warning restore CA1308
 
         var canonicalHeadersBuilder = new StringBuilder();
         foreach (var (k, v) in allHeaders)
@@ -121,13 +115,8 @@ internal static class AwsSigV4Signer
 
     private static string ToHex(byte[] bytes)
     {
-        // Hex.ToLowerInvariant — AWS Sig v4 wants lowercase. Convert.ToHexString
-        // returns uppercase, so post-process. CA1308 is fine here because the
-        // result is fed into a cryptographic signature, not a security
-        // comparison.
-#pragma warning disable CA1308
-        return Convert.ToHexString(bytes).ToLowerInvariant();
-#pragma warning restore CA1308
+        // AWS Sig v4 wants lowercase hex.
+        return Convert.ToHexStringLower(bytes);
     }
 
     /// <summary>

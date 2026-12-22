@@ -40,6 +40,8 @@
          calls BowireEndpointHelpers.Problem for the 501 that names the
          missing package. -->
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.Help" />
+    <InternalsVisibleTo Include="Kuestenlogik.Bowire.Protocol.Rest" />
+    <InternalsVisibleTo Include="Kuestenlogik.Bowire.AsyncApi" />
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.Help.Tests" />
     <!-- #311 - the recording HTTP surface (/api/recordings/* and
          /api/recording/session/*) moved out beside the Recordings rail
