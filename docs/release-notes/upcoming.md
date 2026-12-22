@@ -17,6 +17,10 @@ The values passed with `--secret` or `--secret-file` were already masked on the 
 
 A plugin's control preset can now set `Invert` and `DeadZone` on a binding, as the panel's own bindings already could. A target whose positive direction is the stick's negative one, such as a gimbal that tilts down on a positive rate, gets the stick the right way round.
 
+### A call that failed to run counts as an error in JUnit
+
+The JUnit report of `bowire test` wrote a call that threw (an unreachable service, a missing plugin) as an `<error>`, but counted it under `failures` and always said `errors="0"`. CI reporters that read the counts showed it as a failed assertion. It now counts under `errors`, as the flow report already did.
+
 ## Acknowledgements
 
 <Optional. Short. Names contributors who exercised the rc series or
