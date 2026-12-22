@@ -272,6 +272,45 @@ public sealed class SignalRHubDiscoveryTests
     }
 
     [Fact]
+    public void DiscoverHubs_Uses_A_Registered_Description_Instead_Of_Reflection()
+    {
+        // #997 - FakeHub has Ping, Sum, NoReturn, Counter, ...; the host
+        // describes one method, and that is what Bowire lists.
+        var described = new BowireMethodInfo("Ping", "FakeHub/Ping", false, false,
+            new BowireMessageInfo("PingInput", "FakeHub.Ping.Input",
+                [new BowireFieldInfo("message", 1, "string", "optional", false, false, null, null)]),
+            new BowireMessageInfo("string", "string", []),
+            "Unary");
+        var sp = new ServiceCollection()
+            .AddSingleton<EndpointDataSource>(new TestEndpointDataSource([BuildHubEndpoint("/chat", new HubMetadata(typeof(FakeHub)))]))
+            .AddBowireSignalRHub<FakeHub>(described)
+            .BuildServiceProvider();
+
+        var svc = Assert.Single(InvokeDiscoverHubs(sp));
+
+        Assert.Equal("/chat", svc.Package);
+        Assert.Same(described, Assert.Single(svc.Methods));
+    }
+
+    [Fact]
+    public void DiscoverHubs_Reflects_Over_A_Hub_Without_A_Description()
+    {
+        var sp = new ServiceCollection()
+            .AddSingleton<EndpointDataSource>(new TestEndpointDataSource(
+            [
+                BuildHubEndpoint("/chat", new HubMetadata(typeof(FakeHub))),
+                BuildHubEndpoint("/other", new HubMetadata(typeof(OtherHub))),
+            ]))
+            .AddBowireSignalRHub<OtherHub>()
+            .BuildServiceProvider();
+
+        var result = InvokeDiscoverHubs(sp);
+
+        Assert.Contains(result.Single(s => s.Package == "/chat").Methods, m => m.Name == "Ping");
+        Assert.Empty(result.Single(s => s.Package == "/other").Methods);
+    }
+
+    [Fact]
     public void DiscoverHubs_Method_Type_Detection_Covers_All_Branches()
     {
         var hubMeta = new HubMetadata(typeof(FakeHub));
@@ -801,3 +840,9 @@ internal sealed class UserDto
 }
 
 #pragma warning restore CA1822, CA1859, CA1034, CA1515, CA2227
+
+/// <summary>A second hub with methods, described as having none (#997).</summary>
+internal sealed class OtherHub : Hub
+{
+    public string Hello(string name) => "hi " + name + " from " + Context.ConnectionId;
+}

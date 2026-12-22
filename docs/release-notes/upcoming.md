@@ -25,6 +25,10 @@ A plugin's control preset can now set `Invert` and `DeadZone` on a binding, as t
 
 The JUnit report of `bowire test` wrote a call that threw (an unreachable service, a missing plugin) as an `<error>`, but counted it under `failures` and always said `errors="0"`. CI reporters that read the counts showed it as a failed assertion. It now counts under `errors`, as the flow report already did.
 
+### Describe a SignalR hub instead of reflecting over it
+
+`AddBowireSignalRHub<THub>(methods)` lists a hub's methods as the host describes them, without reflecting over the hub class. A trimmed or AOT host keeps SignalR discovery, and a host can show fewer methods than the hub has (#997).
+
 ### gRPC channels present the client certificate
 
 A gRPC client-streaming or duplex channel opened from the workbench with mTLS configured connected without the client certificate, so servers that require one refused it. The channel now presents the certificate like unary and server-streaming calls do.
