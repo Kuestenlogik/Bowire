@@ -109,7 +109,7 @@ public sealed class BowireRestProtocol : IBowireProtocol, IInlineHttpInvoker, ID
 
 The full file is ~1500 lines because REST has to handle uploaded specs + embedded discovery + a probe sweep over eight well-known OpenAPI paths. For your first plugin, look at the discovery / invoke methods in isolation — the cache + probe logic is REST-specific.
 
-The optional secondary interfaces (`IInlineHttpInvoker` here, `IInlineSseSubscriber`, `IInlineWebSocketChannel`) are how other plugins reach across the registry without taking a compile-time reference. If your protocol exposes a primitive other plugins might want to reuse (an HTTP invoker, a WS channel), declaring an inline-interface implementation lets them ask `BowireProtocolRegistry.FindHttpInvoker()` for it.
+The optional secondary interfaces (`IInlineHttpInvoker` here, `IInlineSseSubscriber`, `IInlineWebSocketChannel`) are how other plugins reach across the registry without taking a compile-time reference. If your protocol exposes a primitive other plugins might want to reuse (an HTTP invoker, a WS channel), declaring an inline-interface implementation lets them ask `BowireProtocolRegistry.FindHttpInvoker()` for it. `IInlineSseSubscriber` has no consumer at the moment: GraphQL's `graphql-sse` transport reads its own stream, and MCP uses the SDK's transport. Whether it gets one or goes away is tracked in #288.
 
 ### Reporting a fault without losing the results
 
