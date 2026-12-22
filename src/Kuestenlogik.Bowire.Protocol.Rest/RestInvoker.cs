@@ -205,36 +205,51 @@ internal static class RestInvoker
         // X-Bowire-Body-Binary* markers are also internal — they're how
         // the JSON envelope smuggled the bytes through, not actual
         // request headers, so strip them here too.
-        if (metadata is not null)
+        // #445 - the same connection options as a schema-driven call: an
+        // ad-hoc or imported request presents the mTLS certificate, signs
+        // with SigV4, uses the cookie jar and HTTP auth like any other.
+        var (options, callerHeaders) = RestConnectionOptions.Resolve(metadata);
+        foreach (var kv in callerHeaders)
         {
-            foreach (var kv in metadata)
+            if (string.IsNullOrWhiteSpace(kv.Key)) continue;
+            if (string.Equals(kv.Key, BodyBinaryKey, StringComparison.Ordinal)) continue;
+            if (string.Equals(kv.Key, BodyBinaryContentTypeKey, StringComparison.Ordinal)) continue;
+            if (string.Equals(kv.Key, BodyBinaryNameKey, StringComparison.Ordinal)) continue;
+            if (string.Equals(kv.Key, "Content-Type", StringComparison.OrdinalIgnoreCase)) continue;
+            if (string.Equals(kv.Key, "Content-Length", StringComparison.OrdinalIgnoreCase)) continue;
+            try
             {
-                if (string.IsNullOrWhiteSpace(kv.Key)) continue;
-                // #899 - every __bowire* marker is plugin configuration, some
-                // of it secret (the mTLS marker holds a private key), including
-                // markers this path does not itself understand.
-                if (BowireMetadataKeys.IsInternal(kv.Key)) continue;
-                if (string.Equals(kv.Key, BodyBinaryKey, StringComparison.Ordinal)) continue;
-                if (string.Equals(kv.Key, BodyBinaryContentTypeKey, StringComparison.Ordinal)) continue;
-                if (string.Equals(kv.Key, BodyBinaryNameKey, StringComparison.Ordinal)) continue;
-                if (string.Equals(kv.Key, "Content-Type", StringComparison.OrdinalIgnoreCase)) continue;
-                if (string.Equals(kv.Key, "Content-Length", StringComparison.OrdinalIgnoreCase)) continue;
-                try
-                {
-                    request.Headers.TryAddWithoutValidation(kv.Key, kv.Value);
-                }
-                catch
-                {
-                    // Some headers (e.g. Authorization) can fail strict
-                    // validation; TryAddWithoutValidation is best-effort.
-                    // Ignore so one bad header doesn't poison the call.
-                }
+                request.Headers.TryAddWithoutValidation(kv.Key, kv.Value);
             }
+            catch
+            {
+                // Some headers (e.g. Authorization) can fail strict
+                // validation; TryAddWithoutValidation is best-effort.
+                // Ignore so one bad header doesn't poison the call.
+            }
+        }
+        if (await ApplyRequestOptionsAsync(request, options, ct).ConfigureAwait(false) is { } signError)
+        {
+            return new InvokeResult(
+                Response: null,
+                DurationMs: 0,
+                Status: "Error",
+                Metadata: new Dictionary<string, string> { ["error"] = signError });
+        }
+        using var perCall = BuildPerCallHttpClient(options, http, out var perCallError);
+        if (perCallError is not null)
+        {
+            return new InvokeResult(
+                Response: null,
+                DurationMs: 0,
+                Status: "Error",
+                Metadata: new Dictionary<string, string> { ["error"] = perCallError });
         }
         var sw = Stopwatch.StartNew();
         try
         {
-            using var resp = await http.SendAsync(request, HttpCompletionOption.ResponseContentRead, ct).ConfigureAwait(false);
+            using var resp = await (perCall.EffectiveClient ?? http).SendAsync(request, HttpCompletionOption.ResponseContentRead, ct).ConfigureAwait(false);
+            ObserveCookies(options, request, resp);
             var elapsed = sw.ElapsedMilliseconds;
             var respBody = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             var respMetadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -380,42 +395,16 @@ internal static class RestInvoker
         }
 
         // Caller-provided metadata (auth helpers, custom headers via the
-        // Metadata tab). The aws_sigv4, mtls, and cookie-jar helpers mark
-        // their configs with magic prefixes so we can pull them out before
-        // forwarding the remaining entries as plain HTTP headers.
-        AwsSigV4Config? awsConfig = null;
-        var mtlsConfig = MtlsConfig.TryParseFromMetadata(requestMetadata);
-        string? cookieEnvId = null;
-        if (requestMetadata is not null)
+        // Metadata tab). The connection options travel as Bowire markers;
+        // RestConnectionOptions reads them and leaves the real headers.
+        var (options, callerHeaders) = RestConnectionOptions.Resolve(requestMetadata);
+        foreach (var (k, v) in callerHeaders)
         {
-            foreach (var (k, v) in requestMetadata)
-            {
-                if (string.Equals(k, AwsSigV4MarkerKey, StringComparison.Ordinal))
-                {
-                    awsConfig = AwsSigV4Config.TryParse(v);
-                    continue;
-                }
-                if (string.Equals(k, MtlsConfig.MtlsMarkerKey, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-                if (string.Equals(k, CookieJar.MarkerKey, StringComparison.Ordinal))
-                {
-                    if (!string.IsNullOrEmpty(v)) cookieEnvId = v;
-                    continue;
-                }
-                if (BowireMetadataKeys.IsInternal(k)) continue;
-                // A content header: it goes on the content below, and the
-                // request collection would silently drop it.
-                if (string.Equals(k, "Content-Type", StringComparison.OrdinalIgnoreCase)) continue;
-                request.Headers.TryAddWithoutValidation(k, v);
-            }
+            // A content header: it goes on the content below, and the
+            // request collection would silently drop it.
+            if (string.Equals(k, "Content-Type", StringComparison.OrdinalIgnoreCase)) continue;
+            request.Headers.TryAddWithoutValidation(k, v);
         }
-
-        // #679 - Negotiate / NTLM / Digest. On the request for the shared,
-        // routed client; handed to the per-call builder for mTLS / cookie clients.
-        var httpAuth = BowireHttpAuth.TryParse(requestMetadata);
-        if (httpAuth is not null) request.Options.Set(BowireHttpAuth.OptionKey, httpAuth);
 
         // Body — only attach if the verb supports it AND there's something to send.
         // multipart/form-data wins when the discovery flagged the operation as
@@ -433,31 +422,13 @@ internal static class RestInvoker
             request.Content = TextContent(json, DeclaredContentType(requestMetadata));
         }
 
-        // AWS Sig v4 signing has to happen AFTER the body is attached because
-        // the signature includes the body hash. The signer adds X-Amz-Date,
-        // X-Amz-Content-Sha256, optional X-Amz-Security-Token and the
-        // Authorization header in place.
-        if (awsConfig is not null)
+        if (await ApplyRequestOptionsAsync(request, options, ct).ConfigureAwait(false) is { } signError)
         {
-            try
-            {
-                await AwsSigV4Signer.SignAsync(
-                    request,
-                    awsConfig.AccessKey,
-                    awsConfig.SecretKey,
-                    awsConfig.SessionToken,
-                    awsConfig.Region,
-                    awsConfig.Service,
-                    ct).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                return new InvokeResult(
-                    Response: null,
-                    DurationMs: 0,
-                    Status: "Error",
-                    Metadata: new Dictionary<string, string> { ["error"] = "AWS Sig v4 signing failed: " + ex.Message });
-            }
+            return new InvokeResult(
+                Response: null,
+                DurationMs: 0,
+                Status: "Error",
+                Metadata: new Dictionary<string, string> { ["error"] = signError });
         }
 
         // mTLS requires a dedicated HttpClient because the certificate is
@@ -469,7 +440,7 @@ internal static class RestInvoker
         // itself, and a dev tool isn't on the hot path of a production
         // server anyway.
         var sw = Stopwatch.StartNew();
-        using var perCall = BuildPerCallHttpClient(mtlsConfig, cookieEnvId, http, httpAuth, out var perCallError);
+        using var perCall = BuildPerCallHttpClient(options, http, out var perCallError);
         if (perCallError is not null)
         {
             return new InvokeResult(
@@ -483,10 +454,7 @@ internal static class RestInvoker
         {
             using var resp = await effectiveClient.SendAsync(request, ct).ConfigureAwait(false);
             sw.Stop();
-            // #681 — the per-call handler stored the cookies in the jar's
-            // container; record their SameSite and persist the jar.
-            if (cookieEnvId is not null && request.RequestUri is { } cookieOrigin)
-                CookieJar.For(cookieEnvId).Observe(cookieOrigin, resp);
+            ObserveCookies(options, request, resp);
 
             var bodyText = resp.Content is null
                 ? string.Empty
@@ -535,6 +503,45 @@ internal static class RestInvoker
     }
 
     /// <summary>
+    /// Put the request-level connection options on <paramref name="request"/>:
+    /// the HTTP-auth credentials for the routed shared client, and the SigV4
+    /// signature. Signing has to come after the body is attached because the
+    /// signature includes the body hash; the signer adds X-Amz-Date,
+    /// X-Amz-Content-Sha256, the optional X-Amz-Security-Token and the
+    /// Authorization header in place. Returns the error, or null.
+    /// </summary>
+    private static async Task<string?> ApplyRequestOptionsAsync(
+        HttpRequestMessage request, RestConnectionOptions options, CancellationToken ct)
+    {
+        // #679 - Negotiate / NTLM / Digest. On the request for the shared,
+        // routed client; handed to the per-call builder for mTLS / cookie clients.
+        if (options.HttpAuth is { } httpAuth) request.Options.Set(BowireHttpAuth.OptionKey, httpAuth);
+
+        if (options.AwsSigV4 is not { } aws) return null;
+        try
+        {
+            await AwsSigV4Signer.SignAsync(
+                request, aws.AccessKey, aws.SecretKey, aws.SessionToken, aws.Region, aws.Service, ct)
+                .ConfigureAwait(false);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return "AWS Sig v4 signing failed: " + ex.Message;
+        }
+    }
+
+    /// <summary>
+    /// #681 — the per-call handler stored the cookies in the jar's
+    /// container; record their SameSite and persist the jar.
+    /// </summary>
+    private static void ObserveCookies(RestConnectionOptions options, HttpRequestMessage request, HttpResponseMessage response)
+    {
+        if (options.CookieEnvironment is { } environment && request.RequestUri is { } origin)
+            CookieJar.For(environment).Observe(origin, response);
+    }
+
+    /// <summary>
     /// Build the per-call HTTP client bundle for the invocation, or
     /// return a null bundle (with <paramref name="error"/> set) when
     /// mTLS config fails to parse. Bundle wraps the optional
@@ -548,12 +555,11 @@ internal static class RestInvoker
     /// caller falls back to the shared client.
     /// </summary>
     private static PerCallHttpClient BuildPerCallHttpClient(
-        MtlsConfig? mtlsConfig,
-        string? cookieEnvId,
+        RestConnectionOptions options,
         HttpClient sharedHttp,
-        BowireHttpAuthConfig? httpAuth,
         out string? error)
     {
+        var (mtlsConfig, _, cookieEnvId, httpAuth) = options;
         error = null;
         if (mtlsConfig is null && cookieEnvId is null)
         {
