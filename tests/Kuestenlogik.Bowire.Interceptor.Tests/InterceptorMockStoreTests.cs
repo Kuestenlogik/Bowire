@@ -3,7 +3,7 @@
 
 using Kuestenlogik.Bowire.Interceptor;
 
-namespace Kuestenlogik.Bowire.Tests.Interceptor;
+namespace Kuestenlogik.Bowire.Interceptor.Tests;
 
 /// <summary>
 /// Unit-level coverage for <see cref="InterceptorMockStore"/> + the

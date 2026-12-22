@@ -3,7 +3,7 @@
 
 using Kuestenlogik.Bowire.Interceptor;
 
-namespace Kuestenlogik.Bowire.Tests.Interceptor;
+namespace Kuestenlogik.Bowire.Interceptor.Tests;
 
 /// <summary>
 /// Method-axis + gate coverage for <see cref="InterceptorMockRule.Matches"/>

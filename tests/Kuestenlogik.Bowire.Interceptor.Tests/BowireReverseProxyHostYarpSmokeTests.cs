@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Logging;
 
-namespace Kuestenlogik.Bowire.Tests.Interceptor;
+namespace Kuestenlogik.Bowire.Interceptor.Tests;
 
 /// <summary>
 /// YARP-migration smoke coverage for <see cref="BowireReverseProxyHost"/>

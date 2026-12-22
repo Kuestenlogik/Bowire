@@ -16,7 +16,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Kuestenlogik.Bowire.Tests.Interceptor;
+namespace Kuestenlogik.Bowire.Interceptor.Tests;
 
 /// <summary>
 /// End-to-end coverage for the in-process interceptor (#153) — boots a
