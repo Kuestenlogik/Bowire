@@ -47,12 +47,15 @@ pass it explicitly.
 Bowire stores plugins under `~/.bowire/plugins/` and recordings + environments
 under `~/.bowire/`. Inside the container, that maps to
 `/home/app/.bowire/...` (the chiseled base image runs as the non-root
-`app` user). Mount a host directory there so state survives restarts:
+`app` user, uid 1654). Mount a named volume on `/home/app` so state
+survives restarts. Docker fills a new named volume from the image, so it
+starts out owned by `app`; the ASP.NET data-protection keys in
+`/home/app/.aspnet` persist with it.
 
 ```bash
-mkdir -p ~/.bowire
+docker volume create bowire-home
 docker run --rm -p 5080:5080 \
-  -v ~/.bowire:/home/app/.bowire \
+  -v bowire-home:/home/app \
   ghcr.io/kuestenlogik/bowire:latest
 ```
 
@@ -60,10 +63,14 @@ Install plugins into the volume with a one-shot install container:
 
 ```bash
 docker run --rm \
-  -v ~/.bowire:/home/app/.bowire \
+  -v bowire-home:/home/app \
   ghcr.io/kuestenlogik/bowire:latest \
   plugin install Kuestenlogik.Bowire.Protocol.Surgewave
 ```
+
+A bind mount of a host directory works too, but the directory has to be
+writable by uid 1654, for example after `sudo chown -R 1654 ~/.bowire`.
+Otherwise Bowire reports that it cannot create the plugin directory.
 
 ## docker-compose
 
@@ -74,11 +81,14 @@ services:
     ports:
       - "5080:5080"
     volumes:
-      - ./.bowire:/home/app/.bowire
+      - bowire-home:/home/app
     command:
       - "--url"
       - "https://api.example.com/openapi.json"
     restart: unless-stopped
+
+volumes:
+  bowire-home:
 ```
 
 ## Building locally
@@ -114,9 +124,9 @@ without writing a `Dockerfile`. Configuration lives directly in
 | `ContainerRepository` | `kuestenlogik/bowire` | Image name |
 | `ContainerFamily` | `noble-chiseled-extra` | Picks the Ubuntu Noble (24.04) chiseled distroless base image with ICU + tzdata |
 | `ContainerImageFormat` | `OCI` | Open Container Initiative format (broader runtime compatibility than the legacy Docker format) |
-| `ContainerWorkingDirectory` | `/app` | `WORKDIR /app` inside the container |
+| `ContainerWorkingDirectory` | `/app/` | `WORKDIR /app` inside the container. The trailing slash is needed: the SDK appends the assembly name to it for the entrypoint, and `/app` gave `dotnet /appbowire.dll` |
 | `ContainerPort` | `5080/tcp` | `EXPOSE 5080` |
-| `ContainerEnvironmentVariable ASPNETCORE_URLS` | `http://+:5080` | Bowire binds to all interfaces inside the container |
+| `ContainerEnvironmentVariable ASPNETCORE_HTTP_PORTS` | `5080` | Bowire binds to all interfaces inside the container. A port rather than `ASPNETCORE_URLS=http://+:5080`, because the multi-arch publish cuts an environment value at its first `:` |
 | `ContainerLabel org.opencontainers.image.*` | title / description / vendor / source / licenses | Standard OCI annotations for image-scanning and registry UIs |
 
 Image tags are picked at publish time by the script (`<version>`,`latest`).

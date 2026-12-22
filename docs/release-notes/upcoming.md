@@ -33,6 +33,10 @@ A REST request without an OpenAPI document, typed in the freeform builder or imp
 
 When a plugin closed a duplex channel because of a message it had just received, the workbench channel (`/api/v1/channel`) could send `done` before the `sent` for that message, or leave the `sent` out. `done` now always follows the acknowledgement. The Python SDK's conformance run against the released CLI found it.
 
+### The container image starts
+
+Every published `kuestenlogik/bowire` image up to 2.20.0 exited at once: the entrypoint read `dotnet /appbowire.dll`, and the multi-arch publish had cut `ASPNETCORE_URLS` down to `http`. The image now starts `/app/bowire.dll` and listens on port 5080 through `ASPNETCORE_HTTP_PORTS`. A new workflow builds the image the way the release does and starts it, and the persistence examples in the Docker and sidecar guides mount a volume the non-root `app` user can write to (#44).
+
 ## Acknowledgements
 
 <Optional. Short. Names contributors who exercised the rc series or

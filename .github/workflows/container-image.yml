@@ -1,0 +1,87 @@
+name: "Container image"
+
+# The release publishes the Bowire container (ghcr.io/kuestenlogik/bowire,
+# docker.io/kuestenlogik/bowire) with `dotnet publish -t:PublishContainer`
+# for linux-x64 and linux-arm64, straight to the registries. Nothing ever
+# started the result: every image up to 2.20.0 exited at once, because the
+# entrypoint read `dotnet /appbowire.dll` and the multi-arch publish had cut
+# ASPNETCORE_URLS down to "http" (#44).
+#
+# This workflow builds the image the way release.yml does, into a local
+# archive instead of a registry, starts the linux-x64 variant and asks the
+# workbench for its protocol list.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/Kuestenlogik.Bowire.Tool/Kuestenlogik.Bowire.Tool.csproj'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'global.json'
+      - '.github/workflows/container-image.yml'
+  pull_request:
+    paths:
+      - 'src/Kuestenlogik.Bowire.Tool/Kuestenlogik.Bowire.Tool.csproj'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'global.json'
+      - '.github/workflows/container-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  start:
+    name: build and start
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Same restore and publish arguments as release.yml's container
+      # steps; only the destination differs.
+      - name: Build the multi-arch image into an archive
+        run: |
+          dotnet restore src/Kuestenlogik.Bowire.Tool \
+            "-p:RuntimeIdentifiers=\"linux-x64;linux-arm64\""
+          dotnet publish src/Kuestenlogik.Bowire.Tool \
+            -c Release \
+            -t:PublishContainer \
+            --no-restore \
+            "-p:ContainerRuntimeIdentifiers=\"linux-x64;linux-arm64\"" \
+            "-p:ContainerImageTags=\"smoke\"" \
+            -p:ContainerArchiveOutputPath="$RUNNER_TEMP/bowire-image.tar"
+
+      - name: Start the image and ask the workbench
+        run: |
+          docker load -i "$RUNNER_TEMP/bowire-image.tar"
+          docker run -d --name bowire -p 5080:5080 kuestenlogik/bowire:smoke --url http://localhost:5000
+          for i in $(seq 1 30); do
+            if [ "$(docker inspect -f '{{.State.Running}}' bowire)" != "true" ]; then
+              echo "::error::The container exited."
+              docker logs bowire
+              exit 1
+            fi
+            if curl -fsS http://localhost:5080/api/protocols > protocols.json; then
+              echo "The workbench answered after ${i}s."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::The workbench did not answer on port 5080 within 30 seconds."
+          docker logs bowire
+          exit 1
+
+      - name: Stop the container
+        if: always()
+        run: docker rm -f bowire || true
