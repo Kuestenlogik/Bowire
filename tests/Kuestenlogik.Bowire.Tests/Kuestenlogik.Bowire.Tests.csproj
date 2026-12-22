@@ -45,6 +45,8 @@
          (#97) are internal and reachable only from here, so they are
          exercised through a TestServer rather than a real socket. -->
     <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <!-- #214: NuGetFeedFixture runs a BaGet feed for the plugin install round trip ([Trait("Category","Docker")]). -->
+    <PackageReference Include="Testcontainers" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Kuestenlogik.Bowire\Kuestenlogik.Bowire.csproj" />

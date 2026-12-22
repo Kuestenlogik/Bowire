@@ -98,7 +98,7 @@ The endpoints shell out to the in-PATH `bowire` CLI through `ProcessStartInfo.Ar
 
 `plugin list` is a pure disk read; `plugin inspect` actually loads the plugin into a dedicated `BowirePluginLoadContext` and reflects over it — use it to confirm that a freshly-installed NuGet package exposes an `IBowireProtocol` implementation and that its private deps landed in the expected context.
 
-`plugin update` compares the installed `resolvedVersion` (stored in `plugin.json`) against what the configured sources advertise and skips cleanly when they match. When moving between versions, the current install is replaced in-place — same directory, fresh DLL set.
+`plugin update` compares the installed `resolvedVersion` (stored in `plugin.json`) against what the configured sources advertise and skips cleanly when they match. It asks the feed every time rather than NuGet's shared HTTP cache, so a version published a minute ago is found. When moving between versions, the current install is replaced in-place — same directory, fresh DLL set.
 
 Plugins are stored in `~/.bowire/plugins/` with per-plugin subdirectories. Each plugin includes a `plugin.json` manifest tracking the package ID, version, install date, and included files.
 
