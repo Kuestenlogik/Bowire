@@ -225,7 +225,7 @@ Status panel shows the current authorization state with a TTL countdown ("Author
 |----------|--------|------|
 | `/bowire/api/auth/oauth-code-exchange` | `POST` | `{ tokenUrl, code, redirectUri, clientId, clientSecret?, codeVerifier }` |
 | `/bowire/api/auth/oauth-refresh` | `POST` | `{ tokenUrl, refreshToken, clientId, clientSecret?, scope }` |
-| `/{prefix}/oauth-callback` | `GET` | Static HTML callback page that postMessages the code back to the opener |
+| `/{prefix}/oauth-callback` | `GET` | Static HTML callback page that postMessages the code back to the opener. Served with its own Content-Security-Policy: a per-response nonce for its one script, and nothing else |
 
 Both POST endpoints follow the same proxy contract as the client_credentials helper above — Bowire doesn't inspect the response body, just pipes it back to the browser, with HTTP 502 + error message on network / parsing failures.
 
