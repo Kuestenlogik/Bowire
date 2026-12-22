@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="orders by region" tests="3" failures="1" errors="1" time="0.600">
+  <testsuite name="orders by region · iteration 1 (regions.csv line 2)" tests="2" failures="0" errors="0" skipped="0" time="0.100">
+    <testcase classname="list orders" name="status eq OK · iteration 1" time="0.100" />
+    <testcase classname="list orders" name="response.region eq north · iteration 1" time="0.100" />
+  </testsuite>
+  <testsuite name="orders by region · iteration 2 (regions.csv line 3)" tests="3" failures="1" errors="1" skipped="0" time="0.400">
+    <testcase classname="list orders" name="status eq OK · iteration 2" time="0.200" />
+    <testcase classname="list orders" name="response.region eq north · iteration 2" time="0.200">
+      <failure message="response.region eq north (regions.csv line 3)" type="AssertionFailed">response.region eq north
+  row: regions.csv line 3
+  expected: north
+  actual:   south</failure>
+    </testcase>
+    <testcase classname="list orders" name="list orders · iteration 2" time="0.200">
+      <error message="DeadlineExceeded after 5 s (regions.csv line 3)" type="InvocationError">DeadlineExceeded after 5 s (regions.csv line 3)</error>
+    </testcase>
+  </testsuite>
+</testsuites>
