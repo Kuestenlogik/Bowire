@@ -1,0 +1,52 @@
+# Looks back at the microsoft/winget-pkgs PRs that `Publish: Winget` opened,
+# and files the winget tracking issue when the validator refused one (#1047).
+#
+# The publish run ends once `wingetcreate submit` has opened the PR. The
+# validator's verdict comes minutes to hours later, and a PR left with an
+# error is closed after about two weeks — which is how 2.9.1 and 2.10.0 never
+# reached winget while every publish run was green. So the check has to come
+# back to the PR after the run, not wait inside it.
+#
+# A PR still being validated is left alone, a merged one raises nothing, and
+# each refusal is reported once (scripts/ci/winget-watch.mjs keeps a marker
+# per PR and label in the tracking issue).
+
+name: "Watch: Winget submissions"
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'How many days back to look at winget-pkgs PRs'
+        required: false
+        default: '21'
+        type: string
+
+permissions:
+  contents: read
+  # The publish-failure reporter files or updates the tracking issue.
+  issues: write
+
+jobs:
+  watch:
+    name: Refused winget-pkgs PRs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read the winget-pkgs PRs for KuestenLogik.Bowire
+        id: watch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ github.event.inputs.days || '21' }}
+        run: node scripts/ci/winget-watch.mjs --package KuestenLogik.Bowire --days "$DAYS"
+
+      - name: Report the refusal
+        if: steps.watch.outputs.refused == 'true'
+        uses: ./.github/actions/publish-failure-issue
+        with:
+          channel: winget
+          version: ${{ steps.watch.outputs.version }}
+          hint: ${{ steps.watch.outputs.hint }}
