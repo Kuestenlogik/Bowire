@@ -59,15 +59,15 @@ describe('winget-watch: what the report says', () => {
         assert.equal(watch.prVersion('Something else'), '');
     });
 
-    it('quotes the newest bot comment, as plain text', () => {
+    it('quotes the newest bot comment, its markup escaped', () => {
         const message = watch.validatorMessage([
             { user: { login: 'wingetbot', type: 'Bot' }, body: 'Validation started' },
             { user: { login: 'someone', type: 'User' }, body: 'any news?' },
             { user: { login: 'microsoft-github-policy-service[bot]', type: 'Bot' }, body: '<!-- x -->Validation Pipeline Run <b>failed</b>: URL https://kuestenlogik.com did not resolve' },
         ]);
-        assert.equal(message, 'Validation Pipeline Run failed: URL https://kuestenlogik.com did not resolve');
+        assert.equal(message, '&lt;!-- x --&gt;Validation Pipeline Run &lt;b&gt;failed&lt;/b&gt;: URL https://kuestenlogik.com did not resolve');
         assert.equal(watch.validatorMessage([{ user: { type: 'User' }, body: 'hi' }]), '');
-        assert.equal(watch.validatorMessage([{ user: { type: 'Bot' }, body: '<scr<b>ipt>alert(1)<!<!-- -->-- x' }]), 'iptalert(1)!-- x');
+        assert.equal(watch.validatorMessage([{ user: { type: 'Bot' }, body: '<scr<b>ipt> & x' }]), '&lt;scr&lt;b&gt;ipt&gt; &amp; x');
         assert.equal(watch.validatorMessage([{ user: { type: 'Bot' }, body: 'x'.repeat(50) }], 10).length, 10);
     });
 
