@@ -144,18 +144,11 @@ public sealed class BowireWebSocketProtocol : IBowireProtocol, IBowireManualEntr
         var uri = ResolveUri(serverUrl, method);
         if (uri is null) return null;
 
-        // Pull the mTLS marker first so it never leaks onto the WebSocket
-        // upgrade request as a literal HTTP header. The cert lands on
-        // ClientWebSocketOptions.ClientCertificates instead.
-        var mtlsConfig = Kuestenlogik.Bowire.Auth.MtlsConfig.TryParseFromMetadata(metadata);
-        var sanitised = mtlsConfig is null ? metadata : Kuestenlogik.Bowire.Auth.MtlsConfig.StripMarker(metadata);
-
-        // Pull the sub-protocol hint out of the metadata dict so it doesn't
-        // also leak onto the upgrade request as a literal HTTP header.
-        var (headers, subProtocols) = ExtractSubProtocols(sanitised);
-
-        var trustLocalhost = LocalhostCertTrust.IsTrustedFor(_configuration, Id, uri.ToString());
-        return await WebSocketBowireChannel.CreateAsync(uri, headers, subProtocols, ct, mtlsConfig, trustLocalhost);
+        // #445 - the markers (mTLS, HTTP auth, cookie jar) and the
+        // sub-protocol hint resolve once; only real headers go on the upgrade.
+        var (options, headers) = WebSocketConnectionOptions.Resolve(
+            metadata, LocalhostCertTrust.IsTrustedFor(_configuration, Id, uri.ToString()));
+        return await WebSocketBowireChannel.CreateAsync(uri, headers, options, ct);
     }
 
     /// <inheritdoc />
@@ -171,43 +164,13 @@ public sealed class BowireWebSocketProtocol : IBowireProtocol, IBowireManualEntr
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
             throw new InvalidOperationException($"Invalid WebSocket URL: '{url}'.");
 
-        var trustLocalhost = LocalhostCertTrust.IsTrustedFor(_configuration, Id, url);
-        return await WebSocketBowireChannel.CreateAsync(uri, headers, subProtocols, ct, mtlsConfig: null, trustLocalhostCert: trustLocalhost);
-    }
-
-    private static (Dictionary<string, string>? Headers, IReadOnlyList<string>? SubProtocols) ExtractSubProtocols(
-        Dictionary<string, string>? metadata)
-    {
-        if (metadata is null) return (null, null);
-
-        // Case-insensitive lookup so users can pass lowercase / mixed case
-        // and still hit the magic key.
-        string? raw = null;
-        string? matchedKey = null;
-        foreach (var (k, v) in metadata)
-        {
-            if (string.Equals(k, SubProtocolMetadataKey, StringComparison.OrdinalIgnoreCase))
-            {
-                raw = v;
-                matchedKey = k;
-                break;
-            }
-        }
-
-        if (matchedKey is null) return (metadata, null);
-
-        var filtered = new Dictionary<string, string>(metadata.Count - 1, StringComparer.Ordinal);
-        foreach (var (k, v) in metadata)
-        {
-            if (!string.Equals(k, matchedKey, StringComparison.Ordinal))
-                filtered[k] = v;
-        }
-
-        var protos = string.IsNullOrWhiteSpace(raw)
-            ? null
-            : raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-        return (filtered, protos);
+        // The caller names the sub-protocols; the headers may still carry
+        // HTTP-auth and cookie-jar markers. No mTLS on this path, as before:
+        // the GraphQL plugin has no client-certificate support.
+        var (options, wireHeaders) = WebSocketConnectionOptions.Resolve(
+            headers, LocalhostCertTrust.IsTrustedFor(_configuration, Id, url));
+        return await WebSocketBowireChannel.CreateAsync(
+            uri, wireHeaders, options with { Mtls = null, SubProtocols = subProtocols }, ct);
     }
 
     private static BowireServiceInfo BuildAdHocService(string serverUrl)

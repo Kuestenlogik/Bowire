@@ -1,6 +1,7 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
+using Kuestenlogik.Bowire.Protocol.SignalR;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -20,11 +21,10 @@ internal sealed class SignalRInvoker : IAsyncDisposable
     private HubConnection? _connection;
     private MtlsCertOwner? _mtlsOwner;
 
-    public Task ConnectAsync(string hubUrl, Dictionary<string, string>? headers, CancellationToken ct)
-        => ConnectAsync(hubUrl, headers, mtlsConfig: null, ct);
-
-    public async Task ConnectAsync(string hubUrl, Dictionary<string, string>? headers, MtlsConfig? mtlsConfig, CancellationToken ct, bool trustLocalhostCert = false)
+    public async Task ConnectAsync(
+        string hubUrl, IReadOnlyDictionary<string, string>? headers, SignalRConnectionOptions options, CancellationToken ct)
     {
+        var (mtlsConfig, httpAuthConfig, cookieEnvironment, trustLocalhostCert) = options;
         if (mtlsConfig is not null)
         {
             _mtlsOwner = MtlsCertOwner.Load(mtlsConfig, out var mtlsError);
@@ -38,7 +38,7 @@ internal sealed class SignalRInvoker : IAsyncDisposable
         // Loopback double-guard mirrors SignalRBowireChannel.
         var allowSelfSigned = trustLocalhostCert && LocalhostCertTrust.IsLocalhostUrl(hubUrl) && _mtlsOwner is null;
 
-        var cookieJar = CookieJar.EnvIdOf(headers) is { } cookieEnv ? CookieJar.For(cookieEnv) : null;
+        var cookieJar = cookieEnvironment is { } cookieEnv ? CookieJar.For(cookieEnv) : null;
 
         var builder = new HubConnectionBuilder()
             .WithUrl(hubUrl, options =>
@@ -119,7 +119,7 @@ internal sealed class SignalRInvoker : IAsyncDisposable
                 options.Proxy = BowireNetworkPolicy.Proxy;
                 // #679 — Negotiate / NTLM / Digest on the negotiate request,
                 // the long-polling / SSE transports and the WebSocket upgrade.
-                var httpAuth = BowireHttpAuth.TryParse(headers);
+                var httpAuth = httpAuthConfig;
                 // #681 — the environment's cookie jar on negotiate, the
                 // long-polling / SSE requests and the WebSocket upgrade.
                 if (cookieJar is not null) options.Cookies = cookieJar.Container;

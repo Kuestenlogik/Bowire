@@ -136,14 +136,14 @@ public sealed class WebSocketHelperTests
         Assert.Empty(collected);
     }
 
-    // ---- ExtractSubProtocols (private static) ----
+    // ---- the sub-protocol hint (WebSocketConnectionOptions.Resolve, #445) ----
 
     [Fact]
-    public void ExtractSubProtocols_Null_Metadata_Returns_Both_Null()
+    public void ExtractSubProtocols_Null_Metadata_Returns_No_Headers_And_No_Protos()
     {
         var (headers, protos) = InvokeExtractSubProtocols(null);
 
-        Assert.Null(headers);
+        Assert.Empty(headers!);
         Assert.Null(protos);
     }
 
@@ -424,12 +424,8 @@ public sealed class WebSocketHelperTests
     private static (Dictionary<string, string>? Headers, IReadOnlyList<string>? Protos)
         InvokeExtractSubProtocols(Dictionary<string, string>? metadata)
     {
-        var method = typeof(BowireWebSocketProtocol).GetMethod(
-            "ExtractSubProtocols", BindingFlags.NonPublic | BindingFlags.Static);
-        Assert.NotNull(method);
-        var result = method!.Invoke(null, [metadata])!;
-        var tuple = (System.Runtime.CompilerServices.ITuple)result;
-        return ((Dictionary<string, string>?)tuple[0], (IReadOnlyList<string>?)tuple[1]);
+        var (options, headers) = WebSocketConnectionOptions.Resolve(metadata, trustLocalhostCert: false);
+        return (headers, options.SubProtocols);
     }
 
     private static string InvokeExtractPath(string url) =>

@@ -1,6 +1,7 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
+using Kuestenlogik.Bowire.Protocol.SignalR;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -97,11 +98,11 @@ internal sealed class SignalRBowireChannel : IBowireChannel
         string methodName,
         bool isClientStreaming,
         bool isServerStreaming,
-        Dictionary<string, string>? headers,
-        CancellationToken ct,
-        MtlsConfig? mtlsConfig = null,
-        bool trustLocalhostCert = false)
+        IReadOnlyDictionary<string, string>? headers,
+        SignalRConnectionOptions options,
+        CancellationToken ct)
     {
+        var (mtlsConfig, httpAuthConfig, cookieEnvironment, trustLocalhostCert) = options;
         MtlsCertOwner? mtlsOwner = null;
         if (mtlsConfig is not null)
         {
@@ -118,7 +119,7 @@ internal sealed class SignalRBowireChannel : IBowireChannel
         // future caller can't accidentally pass true for a real host.
         var allowSelfSigned = trustLocalhostCert && LocalhostCertTrust.IsLocalhostUrl(hubUrl) && mtlsOwner is null;
 
-        var cookieJar = CookieJar.EnvIdOf(headers) is { } cookieEnv ? CookieJar.For(cookieEnv) : null;
+        var cookieJar = cookieEnvironment is { } cookieEnv ? CookieJar.For(cookieEnv) : null;
 
         var builder = new HubConnectionBuilder()
             .WithUrl(hubUrl, options =>
@@ -200,7 +201,7 @@ internal sealed class SignalRBowireChannel : IBowireChannel
                 options.Proxy = BowireNetworkPolicy.Proxy;
                 // #679 — Negotiate / NTLM / Digest on the negotiate request,
                 // the long-polling / SSE transports and the WebSocket upgrade.
-                var httpAuth = BowireHttpAuth.TryParse(headers);
+                var httpAuth = httpAuthConfig;
                 // #681 — the environment's cookie jar on negotiate, the
                 // long-polling / SSE requests and the WebSocket upgrade.
                 if (cookieJar is not null) options.Cookies = cookieJar.Container;
