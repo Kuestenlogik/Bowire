@@ -558,6 +558,28 @@ internal static class ScanCommand
         {
             await stdout.WriteLineAsync("  Built-in passive checks skipped — the target is not an http/https URL.").ConfigureAwait(false);
         }
+
+        // #1122: the broker's counterpart of the banner CVE lookup — its $SYS
+        // version topic, matched against the same corpus. Passive: subscribe,
+        // read, no publish.
+        if (options.RunBuiltins && MqttBrokerCveProbe.IsBroker(options.Target)
+            && BowireProtocolRegistry.Discover() is var brokerRegistry
+            && brokerRegistry.GetById("mqtt") is { } mqtt)
+        {
+            mqtt.Initialize(null);
+            var cveDb = LoadCveDatabase(options, stderr);
+            var wait = TimeSpan.FromSeconds(Math.Clamp(options.TimeoutSeconds, 1, 5));
+            var brokerFindings = await MqttBrokerCveProbe.RunAsync(options.Target,
+                Kuestenlogik.Bowire.Invocation.BowireInvocationPipeline.ForLocal(brokerRegistry).AsProtocol(mqtt),
+                options.BrokerVersionSources, cveDb, wait, ct).ConfigureAwait(false);
+            foreach (var f in brokerFindings)
+            {
+                var sev = f.Template.Recording.Vulnerability?.Severity ?? "info";
+                findings.Add(SeverityRank(sev) < minRank && f.Status == ScanFindingStatus.Vulnerable
+                    ? new ScanFinding { Template = f.Template, Status = ScanFindingStatus.Skipped, Detail = "below severity threshold" }
+                    : f);
+            }
+        }
         else if (options.RunBuiltins)
         {
             void FoldBuiltin(IReadOnlyList<ScanFinding> probeFindings)
@@ -1507,6 +1529,13 @@ internal sealed class ScanOptions
     /// (Server / X-Powered-By → known CVEs). Null = use the built-in seed set.
     /// </summary>
     public string? CveDbPath { get; init; }
+
+    /// <summary>
+    /// #1122: where MQTT brokers publish their version (topic + pattern per
+    /// product), for the broker CVE lookup. The built-in Mosquitto source plus
+    /// any from <c>Bowire:Security:BrokerVersions</c>.
+    /// </summary>
+    public IReadOnlyList<MqttBrokerVersionSource> BrokerVersionSources { get; init; } = MqttBrokerVersionSource.Defaults;
 
     /// <summary>
     /// #35 Phase 2f: URL of an interactsh-compatible interaction server for
