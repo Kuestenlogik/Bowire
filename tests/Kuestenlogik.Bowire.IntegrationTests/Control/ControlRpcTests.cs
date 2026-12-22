@@ -73,7 +73,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
                     DoneStates = ["Completed"], StoppedStates = ["Aborted"],
                 } }],
                 Gamepad: [new BowireControlGamepadMapping("right.x", "axis", 2), new BowireControlGamepadMapping("right.y", "axis", 3, Invert: true)]),
-            new("gimbal", "Gimbal", [Axis("yaw", 4)], [new BowireControlElement("pan", "dial", "Pan")],
+            new("gimbal", "Gimbal", [Axis("yaw", 4) with { Invert = true, DeadZone = 0.1 }], [new BowireControlElement("pan", "dial", "Pan")],
                 [new BowireControlFeed("pan-feed", "pan", "MultiMount", "ReportAxisRotations", "{}", "AxisRotations.List[0].Angle", 0, 360, "°")
                     { TimePath = "Timestamp" }]),
         ];
@@ -189,6 +189,20 @@ public sealed class ControlRpcTests : IAsyncLifetime
     private Task<HttpResponseMessage> SetDefault(object value)
         => Send(HttpMethod.Put, "/api/v1/control/default", JsonSerializer.Serialize(new { workspaceId = "ws-1", storageRoot = _root, @default = value }));
 
+    // OnboardApi #31: a plugin's binding inverts its input and has a dead zone,
+    // both kept from the plugin to the panel and back.
+    [Fact]
+    public void Binding_InvertAndDeadZone_SurviveTheMessage()
+    {
+        var binding = Axis("tilt", 5) with { Invert = true, DeadZone = 0.15 };
+
+        var back = ControlRpc.FromMessage(ControlRpc.ToMessage(binding));
+
+        Assert.Equal((true, 0.15), (back.Invert, back.DeadZone));
+        var plain = ControlRpc.FromMessage(ControlRpc.ToMessage(Axis("roll", 0)));
+        Assert.Equal((false, 0.0), (plain.Invert, plain.DeadZone));
+    }
+
     [Fact]
     public async Task GetPresets_ReturnsAFakePluginsPresets()
     {
@@ -200,6 +214,9 @@ public sealed class ControlRpcTests : IAsyncLifetime
         var roll = Assert.Single(presets[0].GetProperty("bindings").EnumerateArray());
         Assert.Equal("Axis.Value", roll.GetProperty("valuePath").GetString());
         Assert.True(roll.GetProperty("deadMan").GetBoolean());
+        Assert.False(roll.TryGetProperty("invert", out var straight) && straight.GetBoolean(), "a binding that does not invert says so");
+        var yaw = Assert.Single(presets[1].GetProperty("bindings").EnumerateArray());
+        Assert.Equal((true, 0.1), (yaw.GetProperty("invert").GetBoolean(), yaw.GetProperty("deadZone").GetDouble()));
         var right = Assert.Single(presets[0].GetProperty("elements").EnumerateArray());
         Assert.Equal("stick_spring", right.GetProperty("kind").GetString());
         Assert.Equal(("Flight", 1, 2), (right.GetProperty("group").GetString(), right.GetProperty("row").GetInt32(), right.GetProperty("column").GetInt32()));

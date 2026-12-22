@@ -272,6 +272,20 @@ public sealed record BowireControlBinding(
     /// indices within it. None or empty: the number is sent.
     /// </summary>
     public IReadOnlyList<string>? Choices { get; init; }
+
+    /// <summary>
+    /// The panel turns the input around before it scales it: a stick's up
+    /// sends <see cref="Min"/>'s side, a lever's high end <see cref="Min"/>.
+    /// For a target whose positive direction is the stick's negative one,
+    /// such as a gimbal that tilts down on a positive rate.
+    /// </summary>
+    public bool Invert { get; init; }
+
+    /// <summary>
+    /// The share of a stick's travel around its centre, 0..1, that the panel
+    /// reads as rest. 0: none.
+    /// </summary>
+    public double DeadZone { get; init; }
 }
 
 /// <summary>
