@@ -84,3 +84,33 @@ Moderation also refuses a package whose URLs do not resolve. So
 `chocolatey.yml` runs `scripts/ci/check-manifest-urls.mjs` on the
 patched nuspec before `choco push`: every `<…Url>` must answer with a
 2xx after redirects, or the run fails before the push (#1047).
+
+### When moderation refuses a version
+
+The push succeeding says nothing about moderation, which answers
+minutes to days later. A daily
+[`chocolatey-watch.yml`](../../.github/workflows/chocolatey-watch.yml)
+(`Watch: Chocolatey moderation`, also started by hand with how many
+days back to look) reads the feed's own record of every `bowire`
+version, `FindPackagesById()?id='bowire'` on the NuGet v2 feed, and
+looks at its moderation fields:
+
+| Feed says | Reported as |
+|---|---|
+| `PackageStatus` `Rejected` | **Rejected** |
+| `PackageValidationResultStatus` `Failing` | **Validation failing** |
+| `PackageTestResultStatus` `Failing` | **Verification failing**, with the verifier's log (`PackageTestResultUrl`) |
+| `PackageScanStatus` `Flagged` | **Scan flagged** |
+| `PackageSubmittedStatus` `Waiting` | **Waiting for maintainer**: a moderator asked something |
+
+An approved or exempted version raises nothing; one still in
+moderation is left alone. A refusal files or updates the chocolatey
+tracking issue through `.github/actions/publish-failure-issue`, naming
+the version's package page and the reason, once per version and
+reason ([`scripts/ci/chocolatey-watch.mjs`](../../scripts/ci/chocolatey-watch.mjs)).
+
+When it fires, open the package page it names: the moderator's
+comments and the validator's and verifier's results are there. Fix the
+nuspec or the install scripts, then re-run `Publish: Chocolatey` for the
+version (a new version number if the feed already holds that one), or
+answer the moderator on the package page.

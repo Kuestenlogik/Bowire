@@ -1,0 +1,54 @@
+# Looks back at the versions `Publish: Chocolatey` pushed, and files the
+# chocolatey tracking issue when the community feed's moderation refused
+# one (#1047).
+#
+# The publish run ends once `choco push` has handed the package over.
+# Moderation (validation, verification in a clean VM, a virus scan, and
+# sometimes a human reviewer) gives its verdict minutes to days later; a
+# refused version never reaches `choco install bowire` while the publish
+# run stays green. So the check comes back to the feed after the run.
+#
+# A version still in moderation is left alone, an approved one raises
+# nothing, and each refusal is reported once
+# (scripts/ci/chocolatey-watch.mjs keeps a marker per version and reason
+# in the tracking issue).
+
+name: "Watch: Chocolatey moderation"
+
+on:
+  schedule:
+    - cron: '47 6 * * *'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'How many days back to look at published versions'
+        required: false
+        default: '21'
+        type: string
+
+permissions:
+  contents: read
+  # The publish-failure reporter files or updates the tracking issue.
+  issues: write
+
+jobs:
+  watch:
+    name: Refused Chocolatey versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read the feed's moderation of bowire
+        id: watch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ github.event.inputs.days || '21' }}
+        run: node scripts/ci/chocolatey-watch.mjs --package bowire --days "$DAYS"
+
+      - name: Report the refusal
+        if: steps.watch.outputs.refused == 'true'
+        uses: ./.github/actions/publish-failure-issue
+        with:
+          channel: chocolatey
+          version: ${{ steps.watch.outputs.version }}
+          hint: ${{ steps.watch.outputs.hint }}
