@@ -335,7 +335,7 @@ mTLS is the only auth helper that doesn't add an HTTP header — the client cert
 | Plugin | How |
 |--------|-----|
 | **REST** | Per-call `HttpClientHandler` carries the client cert + optional CA bundle |
-| **gRPC** | `SocketsHttpHandler.SslOptions.ClientCertificates`, plus a custom `RemoteCertificateValidationCallback` when a CA is supplied |
+| **gRPC** | `SocketsHttpHandler.SslOptions.ClientCertificates`, plus a custom `RemoteCertificateValidationCallback` when a CA is supplied. Unary, streaming and duplex channels alike; `GrpcConnectionOptions.Resolve` reads the markers once and strips them from the headers |
 | **WebSocket** | `ClientWebSocket.Options.ClientCertificates` |
 | **SignalR** | Same handler the WebSocket transport uses, propagated through `HubConnectionBuilder` |
 | **Kafka** | `SecurityProtocol = Ssl` + `SslCertificatePem` / `SslKeyPem` / `SslCaPem` (no temp files — Confluent.Kafka reads PEM strings directly) |

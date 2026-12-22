@@ -21,6 +21,10 @@ A plugin's control preset can now set `Invert` and `DeadZone` on a binding, as t
 
 The JUnit report of `bowire test` wrote a call that threw (an unreachable service, a missing plugin) as an `<error>`, but counted it under `failures` and always said `errors="0"`. CI reporters that read the counts showed it as a failed assertion. It now counts under `errors`, as the flow report already did.
 
+### gRPC channels present the client certificate
+
+A gRPC client-streaming or duplex channel opened from the workbench with mTLS configured connected without the client certificate, and sent the internal mTLS marker, private key included, to the server as a gRPC header. The channel now presents the certificate like unary and server-streaming calls do, and no Bowire marker reaches the server. If you used mTLS with gRPC channels against a server you do not control, rotate that client key.
+
 ## Acknowledgements
 
 <Optional. Short. Names contributors who exercised the rc series or
