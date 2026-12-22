@@ -7,6 +7,7 @@ using System.Threading.Channels;
 using Google.Protobuf.Reflection;
 using Grpc.Core;
 using Grpc.Net.Client;
+using Kuestenlogik.Bowire.Auth;
 using Kuestenlogik.Bowire.Net;
 using Microsoft.Extensions.Configuration;
 
@@ -28,7 +29,8 @@ internal sealed class GrpcBowireChannel : IBowireChannel
     // The HTTP message handler is owned by the channel: GrpcChannelBuilder.BuildChannel
     // pins DisposeHttpClient=false so the GrpcChannel can be shared, so we
     // dispose the handler ourselves in DisposeAsync.
-    private readonly HttpMessageHandler _ownedHandler;
+    // The handler, or the MtlsHandlerOwner that holds it and its certificate.
+    private readonly IDisposable _ownedHandler;
     private readonly MessageDescriptor _inputType;
     private readonly MessageDescriptor _outputType;
     private readonly Channel<byte[]> _outgoing = Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions
@@ -53,7 +55,7 @@ internal sealed class GrpcBowireChannel : IBowireChannel
 
     private GrpcBowireChannel(
         GrpcChannel grpcChannel,
-        HttpMessageHandler ownedHandler,
+        IDisposable ownedHandler,
         string serviceName,
         string methodName,
         MessageDescriptor inputType,
@@ -145,8 +147,12 @@ internal sealed class GrpcBowireChannel : IBowireChannel
         IConfiguration? configuration = null,
         IReadOnlyList<FileDescriptorProto>? hostFiles = null)
     {
-        var transportMode = GrpcChannelBuilder.ResolveMode(metadata);
-        if (transportMode == GrpcTransportMode.Web)
+        // #445 - the connection options out of the markers, once. The
+        // mTLS marker used to stay in the headers here: the channel then
+        // connected without the client certificate and sent the marker,
+        // private key included, to the server as a gRPC header.
+        var (connection, sanitisedMetadata) = GrpcConnectionOptions.Resolve(metadata);
+        if (connection.TransportMode == GrpcTransportMode.Web)
         {
             // Surface a null channel; BowireGrpcProtocol.OpenChannelAsync
             // returns it to the workbench unchanged. Bowire's channel
@@ -156,10 +162,8 @@ internal sealed class GrpcBowireChannel : IBowireChannel
             return null;
         }
 
-        var afterDescriptors = GrpcDescriptorSet.StripMarker(metadata);
-        var sanitisedMetadata = GrpcChannelBuilder.StripTransportMarker(afterDescriptors);
         using var reflectionClient = GrpcDescriptorSet.CreateSource(
-            metadata, serverUrl, showInternalServices, mtlsConfig: null, configuration: configuration,
+            metadata, serverUrl, showInternalServices, connection.Mtls, configuration: configuration,
             hostFiles: hostFiles);
 
         // Same translation as the unary path: Unimplemented here means the
@@ -216,7 +220,17 @@ internal sealed class GrpcBowireChannel : IBowireChannel
         // Same shape as MtlsHandlerOwner.CreateSocketsHttpHandler — the
         // analyzer can't follow ownership across the try/catch + factory
         // hand-off.
-        var handler = BowireHttpClientFactory.CreateSocketsHttpHandler(configuration, "grpc", serverUrl);
+        // #445 - with a client certificate the handler presents it, as the
+        // unary and streaming paths' GrpcInvoker does.
+        MtlsHandlerOwner? mtlsOwner = null;
+        if (connection.Mtls is { } mtls)
+        {
+            mtlsOwner = MtlsHandlerOwner.CreateSocketsHttpHandler(mtls, out var mtlsError)
+                ?? throw new InvalidOperationException(mtlsError ?? "mTLS configuration invalid");
+        }
+        HttpMessageHandler handler = mtlsOwner is not null
+            ? mtlsOwner.Handler
+            : BowireHttpClientFactory.CreateSocketsHttpHandler(configuration, "grpc", serverUrl);
 #pragma warning restore CA2000
         GrpcChannel? grpcChannel = null;
         try
@@ -224,7 +238,7 @@ internal sealed class GrpcBowireChannel : IBowireChannel
             grpcChannel = GrpcChannelBuilder.BuildChannel(serverUrl, handler, GrpcTransportMode.Native);
             return new GrpcBowireChannel(
                 grpcChannel,
-                handler,
+                (IDisposable?)mtlsOwner ?? handler,
                 serviceName,
                 methodName,
                 inputType,
@@ -237,7 +251,8 @@ internal sealed class GrpcBowireChannel : IBowireChannel
         catch
         {
             grpcChannel?.Dispose();
-            handler.Dispose();
+            if (mtlsOwner is not null) mtlsOwner.Dispose();
+            else handler.Dispose();
             throw;
         }
     }
