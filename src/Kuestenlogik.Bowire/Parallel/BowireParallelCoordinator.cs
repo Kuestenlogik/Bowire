@@ -133,14 +133,13 @@ internal static class BowireParallelCoordinator
                 ContinueOnError = request.ContinueOnError,
                 EnvPool = request.EnvPool,
             };
-            // CA2025: the using-scope for `http` extends past the
-            // Task.WhenAll below — every task is awaited before the
-            // method returns, so the client never disposes while a
-            // SendAsync is in flight. The analyzer can't model that
-            // ownership transfer; suppress with the narrowest scope.
-#pragma warning disable CA2025
-            fanOutTasks[i] = CallHostAsync(http, host, perHostRequest, token, jobId, logger, cancellationToken);
-#pragma warning restore CA2025
+            // The using-scope for `http` extends past the Task.WhenAll
+            // below, so the client never disposes while a SendAsync is in
+            // flight. Awaiting inside the delegate keeps the client out of
+            // the arguments of an unawaited task (CA2025).
+            fanOutTasks[i] = Task.Run(
+                async () => await CallHostAsync(http, host, perHostRequest, token, jobId, logger, cancellationToken).ConfigureAwait(false),
+                CancellationToken.None);
         }
 
         var hostResults = await Task.WhenAll(fanOutTasks).ConfigureAwait(false);
