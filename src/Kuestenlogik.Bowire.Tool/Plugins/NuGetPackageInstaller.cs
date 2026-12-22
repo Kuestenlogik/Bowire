@@ -43,6 +43,17 @@ namespace Kuestenlogik.Bowire.App.Plugins;
 /// </remarks>
 internal static class NuGetPackageInstaller
 {
+    /// <summary>
+    /// A cache context that asks the feed again instead of reading NuGet's
+    /// shared HTTP cache (#214). With the default context a version list
+    /// stays cached on disk for 30 minutes, so <c>bowire plugin update</c>
+    /// reported "already at 1.0.0" for half an hour after 2.0.0 was
+    /// published, and an install without a version picked the stale latest.
+    /// The CLI makes a handful of requests per call, so asking every time
+    /// costs little.
+    /// </summary>
+    private static SourceCacheContext FreshCache() => new() { NoCache = true };
+
     /// <summary>Default feed when the caller doesn't supply any.</summary>
     public const string DefaultSource = "https://api.nuget.org/v3/index.json";
 
@@ -81,7 +92,7 @@ internal static class NuGetPackageInstaller
             .Select(url => Repository.Factory.GetCoreV3(new PackageSource(url)))
             .ToList();
 
-        using var cache = new SourceCacheContext();
+        using var cache = FreshCache();
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var filesWritten = 0;
         NuGetVersion? rootResolved = null;
@@ -125,7 +136,7 @@ internal static class NuGetPackageInstaller
             .Select(url => Repository.Factory.GetCoreV3(new PackageSource(url)))
             .ToList();
 
-        using var cache = new SourceCacheContext();
+        using var cache = FreshCache();
         var (repo, version) = await ResolveVersionAsync(
             packageId, ParseVersion(requestedVersion), repositories, cache, logger, ct,
             includePrerelease);
@@ -186,7 +197,7 @@ internal static class NuGetPackageInstaller
             .Select(url => Repository.Factory.GetCoreV3(new PackageSource(url)))
             .ToList();
 
-        using var cache = new SourceCacheContext();
+        using var cache = FreshCache();
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var packagesDownloaded = new List<DownloadedPackage>();
         NuGetVersion? rootResolved = null;
@@ -535,7 +546,7 @@ internal static class NuGetPackageInstaller
                     var repositories = sources
                         .Select(url => Repository.Factory.GetCoreV3(new PackageSource(url)))
                         .ToList();
-                    using var cache = new SourceCacheContext();
+                    using var cache = FreshCache();
                     var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { packageId };
 
                     foreach (var dep in pluginDeps)

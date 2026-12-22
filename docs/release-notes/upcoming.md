@@ -33,6 +33,10 @@ A REST request without an OpenAPI document, typed in the freeform builder or imp
 
 When a plugin closed a duplex channel because of a message it had just received, the workbench channel (`/api/v1/channel`) could send `done` before the `sent` for that message, or leave the `sent` out. `done` now always follows the acknowledgement. The Python SDK's conformance run against the released CLI found it.
 
+### `plugin update` finds a version published minutes ago
+
+`bowire plugin update` and an install without a version read the feed's version list from NuGet's shared HTTP cache, which keeps it for 30 minutes. A plugin published after an install stayed invisible for that long and `update` said it was already current. Both now ask the feed every time. A new test suite runs install, update and uninstall against a real NuGet feed in Docker, which found this (#214).
+
 ## Acknowledgements
 
 <Optional. Short. Names contributors who exercised the rc series or
