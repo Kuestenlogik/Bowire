@@ -3404,6 +3404,8 @@
   "bench.missingValue": "Fehlt · {value}",
   "bench.schedulesFailed": "Die Zeitpläne ließen sich nicht laden ({status}).",
   "bench.scheduleBreach": "{spec} — tatsächlich {actual}",
+  "bench.scheduleMetric": "{name}: Summe {sum} · p95 {p95}",
+  "bench.scheduleRates": "zu den Raten von {profile}",
   "security.oastRejected": "Der OAST-Server hat abgelehnt: {error}",
   "map.liveCount": "live · {count}",
 

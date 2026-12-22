@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using Kuestenlogik.Bowire.Benchmarking;
+using Microsoft.Extensions.Configuration;
 
 namespace Kuestenlogik.Bowire.Benchmarking.Tests;
 
@@ -103,6 +104,61 @@ public sealed class BowireBenchmarkScheduleTests
         Assert.Equal(200, request.Iterations);
         Assert.Equal(8, request.Concurrency);
         Assert.Equal(10, request.Warmup);
+    }
+    // ---- #1123 — declared metrics and a price profile ----
+
+    private static IConfiguration Priced() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["Bowire:Benchmark:PriceProfiles:model-a:Rates:input"] = "0.5",
+    }).Build();
+
+    private static BowireBenchmarkSchedule WithMetrics(string? priceProfile, string[] metrics, params string[] thresholds)
+    {
+        var schedule = Daily();
+        schedule.PriceProfile = priceProfile;
+        schedule.Metrics.AddRange(metrics);
+        schedule.Thresholds.AddRange(thresholds);
+        return schedule;
+    }
+
+    [Fact]
+    public void TryPrepare_AcceptsMetricsTheirThresholdsAndARatedProfile_1123()
+    {
+        var schedule = WithMetrics("model-a", ["tokens=usage.out", "cost=usage.out * rate.input"], "cost-sum < 1", "p95 < 200");
+
+        Assert.True(schedule.TryPrepare(Priced(), out var metrics, out var error), error);
+        Assert.Equal(["tokens", "cost"], metrics.Select(m => m.Name));
+    }
+
+    [Theory]
+    [InlineData(null, new[] { "tokens" }, new string[0], "bad --metric")]
+    [InlineData(null, new[] { "tokens=usage.out", "tokens=usage.in" }, new string[0], "--metric tokens is declared twice")]
+    [InlineData(null, new[] { "tokens=usage.out" }, new[] { "cost-sum < 1" }, "names the metric 'cost', which no --metric declares")]
+    [InlineData(null, new[] { "cost=usage.out * rate.input" }, new string[0], "rate.input needs a --price-profile that has it")]
+    [InlineData("model-a", new[] { "cost=usage.out * rate.output" }, new string[0], "the price profile 'model-a' has no rate 'output' (it has input)")]
+    [InlineData("gone", new[] { "tokens=usage.out" }, new string[0], "no price profile 'gone' in Bowire:Benchmark:PriceProfiles (configured: model-a)")]
+    [InlineData(null, new string[0], new[] { "survival > 0.9" }, "measures held connections")]
+    [InlineData(null, new string[0], new[] { "p95 <" }, "bad --threshold")]
+    public void TryPrepare_RefusesWhatBenchRunWouldRefuse_1123(string? profile, string[] metrics, string[] thresholds, string expected)
+    {
+        var schedule = WithMetrics(profile, metrics, thresholds);
+
+        Assert.False(schedule.TryPrepare(Priced(), out var prepared, out var error));
+        Assert.Empty(prepared);
+        Assert.Contains(expected, error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ToRequest_CarriesTheMetricsAndTheRates_1123()
+    {
+        var schedule = WithMetrics("model-a", ["cost=usage.out * rate.input"]);
+        Assert.True(schedule.TryPrepare(Priced(), out var metrics, out _));
+
+        var request = schedule.ToRequest(metrics, new Dictionary<string, double> { ["input"] = 0.5 });
+
+        Assert.Equal("cost", Assert.Single(request.ResponseMetrics!).Name);
+        Assert.Equal(0.5, request.Rates!["input"]);
+        Assert.Null(schedule.ToRequest().ResponseMetrics);
     }
 }
 
@@ -239,4 +295,5 @@ public sealed class BowireBenchmarkScheduleStoreTests : IDisposable
         Assert.Equal(expected, name);
         Assert.Equal(name, Path.GetFileName(name));
     }
+
 }

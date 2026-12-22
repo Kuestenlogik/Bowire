@@ -175,6 +175,32 @@ public sealed class BowireBenchmarkSchedulingContributionsTests
     }
 
     [Fact]
+    public void The_Declared_Metrics_And_The_Rates_Ride_Along_And_A_Metric_Threshold_Says_So_1123()
+    {
+        var run = new BowireBenchmarkScheduleRun
+        {
+            StartedAt = new DateTime(2026, 1, 2, 2, 0, 0, DateTimeKind.Utc),
+            Thresholds =
+            {
+                new BowireBenchmarkScheduleThreshold { Spec = "cost-sum < 1", Actual = 3, Ok = false },
+                new BowireBenchmarkScheduleThreshold { Spec = "p95 < 200", Actual = 20, Ok = true },
+            },
+            Metrics = new() { ["cost"] = new BowireBenchmarkScheduleMetric { Expression = "usage.out * rate.input", Count = 3, Sum = 3, P95 = 1 } },
+            PriceProfile = new BowireBenchmarkSchedulePrice { Name = "model-a", Source = "configuration", Rates = { ["input"] = 0.5 } },
+        };
+
+        var wire = Wire(Schedule(s => { s.Metrics.Add("cost=usage.out * rate.input"); s.PriceProfile = "model-a"; }), [run]);
+
+        Assert.Equal("cost=usage.out * rate.input", wire.GetProperty("metrics")[0].GetString());
+        Assert.Equal("model-a", wire.GetProperty("priceProfile").GetString());
+        var last = wire.GetProperty("lastRun");
+        Assert.Equal(3, last.GetProperty("metrics").GetProperty("cost").GetProperty("sum").GetDouble());
+        Assert.Equal(0.5, last.GetProperty("priceProfile").GetProperty("rates").GetProperty("input").GetDouble());
+        Assert.True(last.GetProperty("thresholds")[0].GetProperty("metric").GetBoolean());
+        Assert.False(last.GetProperty("thresholds")[1].GetProperty("metric").GetBoolean());
+    }
+
+    [Fact]
     public void The_Enabled_Request_Body_Carries_The_New_State()
     {
         // Round-trips through the same casing the workbench posts.

@@ -3,6 +3,7 @@
 
 using System.Diagnostics;
 using Kuestenlogik.Bowire.Invocation;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -138,6 +139,30 @@ public sealed class BowireBenchmarkSchedulingHostedService : BackgroundService
             return null;
         }
 
+        // #1123 — the declared metrics and the price profile, checked against
+        // the configuration as it is now (a profile may have gone since the
+        // schedule was added) and resolved for this run.
+        var configuration = _services.GetService<IConfiguration>();
+        if (!schedule.TryPrepareMetrics(configuration, out var metrics, out var prepareError))
+        {
+            BenchmarkSchedulingLog.Unprepared(_logger, schedule.Id, prepareError ?? "invalid");
+            return null;
+        }
+        BowirePriceProfile? priceProfile = null;
+        if (!string.IsNullOrWhiteSpace(schedule.PriceProfile))
+        {
+            try
+            {
+                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+                priceProfile = await BowirePriceProfiles.ResolveAsync(configuration, schedule.PriceProfile, http, ct).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException ex)
+            {
+                BenchmarkSchedulingLog.Unprepared(_logger, schedule.Id, ex.Message);
+                return null;
+            }
+        }
+
         using var activity = ActivitySource.StartActivity("bowire.benchmark.scheduled", ActivityKind.Client);
         activity?.SetTag("bowire.schedule.id", schedule.Id);
         activity?.SetTag("bowire.schedule.trigger", triggeredBy);
@@ -152,7 +177,8 @@ public sealed class BowireBenchmarkSchedulingHostedService : BackgroundService
             var registry = new BowireProtocolRegistry();
             registry.Register(protocol);
             result = await BowireBenchmarkRunner.RunAsync(
-                BowireInvocationPipeline.ForHost(_services, registry), protocol, schedule.ToRequest(), ct).ConfigureAwait(false);
+                BowireInvocationPipeline.ForHost(_services, registry), protocol,
+                schedule.ToRequest(metrics, priceProfile?.Rates), ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -200,6 +226,9 @@ public sealed class BowireBenchmarkSchedulingHostedService : BackgroundService
             TtfcP95 = result.Stats.FirstChunk?.P95,
             Passed = passed,
             FirstError = result.FirstError,
+            Metrics = metrics.Count == 0 ? null : result.Stats.ResponseMetrics.ToDictionary(
+                m => m.Key, m => BowireBenchmarkScheduleMetric.From(m.Value), StringComparer.Ordinal),
+            PriceProfile = priceProfile is null ? null : BowireBenchmarkSchedulePrice.From(priceProfile),
         };
         run.Thresholds.AddRange(thresholds);
 
@@ -249,6 +278,10 @@ internal static partial class BenchmarkSchedulingLog
     [LoggerMessage(EventId = 3205, Level = LogLevel.Warning,
         Message = "Schedule '{ScheduleId}' has an unusable threshold '{Spec}': {Error}")]
     public static partial void BadThreshold(ILogger logger, string scheduleId, string spec, string error);
+
+    [LoggerMessage(EventId = 3207, Level = LogLevel.Warning,
+        Message = "Schedule '{ScheduleId}' did not run: {Error}")]
+    public static partial void Unprepared(ILogger logger, string scheduleId, string error);
 
     [LoggerMessage(EventId = 3206, Level = LogLevel.Information,
         Message = "Scheduled benchmark '{ScheduleId}' ran: p95 {P95}ms, passed={Passed}.")]

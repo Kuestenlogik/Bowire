@@ -55,6 +55,19 @@ public static class BowirePriceProfiles
         configuration is null ? [] : [.. configuration.GetSection(Section).GetChildren().Select(c => c.Key).Order(StringComparer.Ordinal)];
 
     /// <summary>
+    /// #1123 — the names of the rates the profile <paramref name="name"/>
+    /// declares, without resolving them (no request to a provider); null when
+    /// no such profile is configured.
+    /// </summary>
+    public static IReadOnlyList<string>? RateNames(IConfiguration? configuration, string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var section = configuration?.GetSection(Section).GetSection(name);
+        if (section is null || !section.Exists()) return null;
+        return [.. section.GetSection("Rates").GetChildren().Select(c => c.Key).Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>
     /// Resolve the profile <paramref name="name"/>. Throws
     /// <see cref="InvalidOperationException"/> with a readable message when it
     /// is not configured, a rate is not a number, or the provider's rates cannot be read.
