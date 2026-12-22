@@ -13,6 +13,10 @@ before Highlights drops into specifics.>
 
 The values passed with `--secret` or `--secret-file` were already masked on the terminal and in JUnit, SARIF and annotations. Now the HTML report of a test run or a flow run and the snapshot files a flow writes mask them too, so a report can be shared without leaking a token. A masked snapshot keeps matching, because the response is masked the same way before it is compared.
 
+### `plugin update` finds a version published minutes ago
+
+`bowire plugin update` and an install without a version read the feed's version list from NuGet's shared HTTP cache, which keeps it for 30 minutes. A plugin published after an install stayed invisible for that long and `update` said it was already current. Both now ask the feed every time. A new test suite runs install, update and uninstall against a real NuGet feed in Docker, which found this (#214).
+
 ### A plugin's binding can turn its input around
 
 A plugin's control preset can now set `Invert` and `DeadZone` on a binding, as the panel's own bindings already could. A target whose positive direction is the stick's negative one, such as a gimbal that tilts down on a positive rate, gets the stick the right way round.
