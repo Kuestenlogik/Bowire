@@ -1,9 +1,7 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Globalization;
 using System.Text;
-using System.Xml;
 using Kuestenlogik.Bowire.Flows.Expectations;
 
 namespace Kuestenlogik.Bowire.App;
@@ -34,54 +32,30 @@ internal static class FlowJUnitReport
     public static string Render(FlowRunReport report, SecretRedactor? redactor = null)
     {
         ArgumentNullException.ThrowIfNull(report);
-        redactor ??= SecretRedactor.Empty;
+        return Project(report, redactor ?? SecretRedactor.Empty).Write();
+    }
 
-        var settings = new XmlWriterSettings
-        {
-            Encoding = new UTF8Encoding(false),
-            Indent = true,
-            IndentChars = "  ",
-            OmitXmlDeclaration = false,
-        };
-
-        var totalSeconds = (report.DurationMs / 1000.0).ToString("F3", CultureInfo.InvariantCulture);
+    /// <summary>
+    /// #359 — what a flow run puts into the <see cref="JUnitDocument"/> it
+    /// shares with <see cref="JUnitReport"/>; the XML is written there.
+    /// </summary>
+    internal static JUnitDocument Project(FlowRunReport report, SecretRedactor redactor)
+    {
+        var totalSeconds = JUnitDocument.Seconds(report.DurationMs);
         var totalTests = report.Steps.Sum(s => Math.Max(s.Expectations.Count, s.Skipped ? 1 : (string.IsNullOrEmpty(s.Error) ? 0 : 1)));
         if (totalTests == 0) totalTests = report.Steps.Count;
 
-        var sb = new StringBuilder();
-        using (var sw = new Utf8StringWriter(sb))
-        using (var w = XmlWriter.Create(sw, settings))
-        {
-            w.WriteStartElement("testsuites");
-            w.WriteAttributeString("name", report.FlowName);
-            w.WriteAttributeString("tests", totalTests.ToString(CultureInfo.InvariantCulture));
-            w.WriteAttributeString("failures", report.FailedExpectations.ToString(CultureInfo.InvariantCulture));
-            w.WriteAttributeString("errors", report.StepErrors.ToString(CultureInfo.InvariantCulture));
-            w.WriteAttributeString("time", totalSeconds);
+        var suite = new JUnitSuite(report.FlowName, totalTests, report.FailedExpectations, report.StepErrors,
+            report.Steps.Count(s => s.Skipped), totalSeconds, report.StartedAt,
+            [.. report.Steps.SelectMany(step => StepCases(step, report.FlowName, redactor))]);
 
-            w.WriteStartElement("testsuite");
-            w.WriteAttributeString("name", report.FlowName);
-            w.WriteAttributeString("tests", totalTests.ToString(CultureInfo.InvariantCulture));
-            w.WriteAttributeString("failures", report.FailedExpectations.ToString(CultureInfo.InvariantCulture));
-            w.WriteAttributeString("errors", report.StepErrors.ToString(CultureInfo.InvariantCulture));
-            w.WriteAttributeString("skipped", report.Steps.Count(s => s.Skipped).ToString(CultureInfo.InvariantCulture));
-            w.WriteAttributeString("time", totalSeconds);
-            w.WriteAttributeString("timestamp", report.StartedAt.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture));
-
-            foreach (var step in report.Steps)
-            {
-                WriteStepCases(w, step, report.FlowName, redactor);
-            }
-
-            w.WriteEndElement(); // testsuite
-            w.WriteEndElement(); // testsuites
-        }
-        return sb.ToString();
+        return new JUnitDocument(report.FlowName, totalTests, report.FailedExpectations, report.StepErrors,
+            totalSeconds, [suite]);
     }
 
-    private static void WriteStepCases(XmlWriter w, FlowStepRunResult step, string flowName, SecretRedactor redactor)
+    private static IEnumerable<JUnitCase> StepCases(FlowStepRunResult step, string flowName, SecretRedactor redactor)
     {
-        var stepSeconds = (step.LatencyMs / 1000.0).ToString("F3", CultureInfo.InvariantCulture);
+        var stepSeconds = JUnitDocument.Seconds(step.LatencyMs);
 
         // Step error → single <testcase> wrapping a single <error>.
         // Expectation-level cases would be misleading because the
@@ -89,69 +63,45 @@ internal static class FlowJUnitReport
         if (!string.IsNullOrEmpty(step.Error))
         {
             var err = redactor.Redact(step.Error);
-            w.WriteStartElement("testcase");
-            w.WriteAttributeString("classname", flowName);
-            w.WriteAttributeString("name", step.StepId + " :: invocation");
-            w.WriteAttributeString("time", stepSeconds);
-            w.WriteStartElement("error");
-            w.WriteAttributeString("message", err);
-            w.WriteAttributeString("type", "StepError");
-            w.WriteString(err);
-            w.WriteEndElement();
-            w.WriteEndElement();
-            return;
+            yield return new JUnitCase(flowName, step.StepId + " :: invocation", stepSeconds,
+                [new JUnitOutcome(JUnitOutcomeKind.Error, err, "StepError", err)]);
+            yield break;
         }
 
         // Skipped control-flow step — emit a marker case so the suite
         // count stays consistent with the run summary.
         if (step.Skipped)
         {
-            w.WriteStartElement("testcase");
-            w.WriteAttributeString("classname", flowName);
-            w.WriteAttributeString("name", step.StepId + " :: " + step.StepType);
-            w.WriteAttributeString("time", "0");
-            w.WriteStartElement("skipped");
-            w.WriteAttributeString("message", "Control-flow node — not replayed by T2 v0.");
-            w.WriteEndElement();
-            w.WriteEndElement();
-            return;
+            yield return new JUnitCase(flowName, step.StepId + " :: " + step.StepType, "0",
+                [new JUnitOutcome(JUnitOutcomeKind.Skipped, "Control-flow node — not replayed by T2 v0.")]);
+            yield break;
         }
 
         // No expectations on a successful step → emit one synthetic
         // pass-case so CI reporters can see the step ran.
         if (step.Expectations.Count == 0)
         {
-            w.WriteStartElement("testcase");
-            w.WriteAttributeString("classname", flowName);
-            w.WriteAttributeString("name", step.StepId + " :: invocation");
-            w.WriteAttributeString("time", stepSeconds);
-            w.WriteEndElement();
-            return;
+            yield return new JUnitCase(flowName, step.StepId + " :: invocation", stepSeconds, []);
+            yield break;
         }
 
         foreach (var exp in step.Expectations)
         {
             var label = $"{step.StepId} :: {KindLabel(exp.Kind)}:{OperatorLabel(exp.Operator)}";
-            w.WriteStartElement("testcase");
-            w.WriteAttributeString("classname", flowName);
-            w.WriteAttributeString("name", label);
-            // Per-expectation we don't have a per-row clock; carry the
-            // step's wall-clock so the suite total stays consistent.
-            w.WriteAttributeString("time", "0");
-            if (!exp.Passed)
-            {
-                w.WriteStartElement("failure");
-                w.WriteAttributeString("message", redactor.Redact(exp.Message));
-                w.WriteAttributeString("type", "AssertionFailed");
-                var detail = new StringBuilder()
-                    .Append(redactor.Redact(exp.Message)).Append('\n')
-                    .Append("  expected: ").Append(redactor.Redact(exp.Expected) ?? "<null>").Append('\n')
-                    .Append("  actual:   ").Append(redactor.Redact(exp.Actual) ?? "<null>")
-                    .ToString();
-                w.WriteString(detail);
-                w.WriteEndElement();
-            }
-            w.WriteEndElement();
+            // Per-expectation we don't have a per-row clock, so the row
+            // carries 0 rather than repeating the step's wall-clock.
+            IReadOnlyList<JUnitOutcome> outcome = exp.Passed
+                ? []
+                :
+                [
+                    new JUnitOutcome(JUnitOutcomeKind.Failure, redactor.Redact(exp.Message), "AssertionFailed",
+                        new StringBuilder()
+                            .Append(redactor.Redact(exp.Message)).Append('\n')
+                            .Append("  expected: ").Append(redactor.Redact(exp.Expected) ?? "<null>").Append('\n')
+                            .Append("  actual:   ").Append(redactor.Redact(exp.Actual) ?? "<null>")
+                            .ToString()),
+                ];
+            yield return new JUnitCase(flowName, label, "0", outcome);
         }
     }
 

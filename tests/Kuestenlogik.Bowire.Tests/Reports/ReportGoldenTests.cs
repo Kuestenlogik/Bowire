@@ -34,6 +34,7 @@ public sealed class ReportGoldenTests
     public static TheoryData<string> Files =>
     [
         "recording.junit.xml",
+        "recording-data.junit.xml",
         "recording.html",
         "recording.sarif.json",
         "flow.junit.xml",
@@ -64,6 +65,7 @@ public sealed class ReportGoldenTests
     private static string Render(string file) => file switch
     {
         "recording.junit.xml" => JUnitReport.Render(Recording()),
+        "recording-data.junit.xml" => JUnitReport.Render(DataDriven()),
         "recording.html" => HtmlReport.Render(Recording()),
         "recording.sarif.json" => TestSarifReport.Render(Recording()),
         "flow.junit.xml" => FlowJUnitReport.Render(Flow()),
@@ -128,6 +130,59 @@ public sealed class ReportGoldenTests
         errored.Assertions.Add(new AssertionResult { Path = "status", Op = "eq", Expected = "OK", ActualText = "", Passed = false, Error = "no response" });
 
         report.Tests.AddRange([passed, failed, errored]);
+        return report;
+    }
+
+    /// <summary>
+    /// A data-driven run (#675): two iterations from a CSV, one passing row,
+    /// one with a failed assertion and one call that threw.
+    /// </summary>
+    private static RunReport DataDriven()
+    {
+        var report = new RunReport
+        {
+            CollectionName = "orders by region",
+            CollectionPath = "tests/orders.json",
+            StartedAt = new DateTime(2026, 12, 22, 9, 0, 0, DateTimeKind.Utc),
+            DurationMs = 600,
+            TotalAssertions = 4,
+            PassedAssertions = 2,
+            FailedTests = 2,
+            DataSetName = "regions.csv",
+            Iterations = 2,
+        };
+
+        TestResult Row(int iteration, string source, bool passes, string? error = null)
+        {
+            var test = new TestResult
+            {
+                Name = $"list orders [iteration {iteration}, {source}]",
+                TestName = "list orders",
+                Service = "orders.v1.OrderService",
+                Method = "ListOrders",
+                DurationMs = 100 * iteration,
+                Status = error is null ? "OK" : null,
+                Error = error,
+                Iteration = iteration,
+                Source = source,
+            };
+            if (error is null)
+            {
+                test.Assertions.Add(new AssertionResult { Path = "status", Op = "eq", Expected = "OK", ActualText = "OK", Passed = true });
+                test.Assertions.Add(new AssertionResult
+                {
+                    Path = "response.region", Op = "eq", Expected = "north", ActualText = passes ? "north" : "south", Passed = passes,
+                });
+            }
+            return test;
+        }
+
+        report.Tests.AddRange(
+        [
+            Row(1, "regions.csv line 2", passes: true),
+            Row(2, "regions.csv line 3", passes: false),
+            Row(2, "regions.csv line 3", passes: false, error: "DeadlineExceeded after 5 s"),
+        ]);
         return report;
     }
 
