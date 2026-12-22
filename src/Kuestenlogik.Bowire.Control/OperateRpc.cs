@@ -196,6 +196,7 @@ internal static class OperateRpc
             {
                 await write(message).ConfigureAwait(false);
             }
+            // Broad catch — the client is gone; the rest of the outbox has nobody to reach. See docs/architecture/control-panel.md#operating.
             catch (Exception)
             {
                 return;

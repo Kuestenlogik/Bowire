@@ -1,9 +1,10 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 //
-// #1191 — every CA1031 suppression in the control projects says why and links
-// to the section of the docs that explains the behaviour it protects, and that
-// section exists.
+// #1191 — every broad catch in the control projects says why and links to the
+// section of the docs that explains the behaviour it protects, and that section
+// exists. #355: CA1031 is off repo-wide, so the reason sits in a "Broad catch —"
+// comment instead of a pragma that suppressed nothing.
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,11 +36,17 @@ const controlProjects = readdirSync(join(repo, 'src'))
 const suppressions = controlProjects.flatMap(csFiles).flatMap(file =>
     readFileSync(file, 'utf8').split('\n')
         .map((text, index) => ({ file: relative(repo, file), line: index + 1, text }))
-        .filter(l => l.text.includes('#pragma warning disable CA1031')));
+        .filter(l => l.text.includes('// Broad catch — ')));
 
-describe('CA1031 suppressions in the control projects', () => {
+describe('broad catches in the control projects', () => {
     it('exist, so this test checks something', () => {
         assert.ok(suppressions.length > 0);
+    });
+
+    it('carry no CA1031 pragma, which suppresses nothing', () => {
+        const pragmas = controlProjects.flatMap(csFiles)
+            .filter(file => readFileSync(file, 'utf8').includes('#pragma warning disable CA1031'));
+        assert.deepEqual(pragmas.map(file => relative(repo, file)), []);
     });
 
     for (const s of suppressions) {

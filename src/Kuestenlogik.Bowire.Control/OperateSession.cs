@@ -673,6 +673,7 @@ internal sealed class OperateSession : IAsyncDisposable
             {
                 await channel.CloseAsync(CancellationToken.None).ConfigureAwait(false);
             }
+            // Broad catch — a plugin transport that is already gone must not keep the other channels open. See docs/architecture/control-panel.md#the-dead-man.
             catch (Exception)
             {
             }
@@ -680,6 +681,7 @@ internal sealed class OperateSession : IAsyncDisposable
             {
                 await channel.DisposeAsync().ConfigureAwait(false);
             }
+            // Broad catch — one transport failing to dispose must not keep the others open, nor the session's targets claimed. See docs/architecture/control-panel.md#one-operator-per-target.
             catch (Exception)
             {
             }
@@ -762,6 +764,7 @@ internal sealed class OperateSession : IAsyncDisposable
             Reject(binding.Id, BowireInvocationFailure.InvalidInput, ex.Message);
             return false;
         }
+        // Broad catch — a failed transport is reported on the binding; the dead man must still reach the others. See docs/architecture/control-panel.md#the-dead-man.
         catch (Exception ex)
         {
             Reject(binding.Id, BowireInvocationFailure.UpstreamError, ex.Message);
