@@ -28,12 +28,12 @@ docker run --rm -p 5080:5080 \
   --url https://api.example.com
 ```
 
-Persist plugins + recordings between runs with a named volume:
+Persist plugins + recordings between runs with a named volume on the `app` user's home (Docker fills a new named volume from the image, so it is owned by `app`, uid 1654):
 
 ```bash
 docker volume create bowire-home
 docker run --rm -p 5080:5080 \
-  -v bowire-home:/home/bowire/.bowire \
+  -v bowire-home:/home/app \
   ghcr.io/kuestenlogik/bowire:latest \
   --url https://api.example.com
 ```
@@ -48,19 +48,20 @@ services:
     image: my-org/my-api:latest
     ports:
       - "5000:5000"
+      - "5080:5080"  # the workbench: bowire shares this service's network
 
   bowire:
     image: ghcr.io/kuestenlogik/bowire:latest
     network_mode: "service:api"  # share api's network namespace
     command: ["--url", "http://localhost:5000"]
     volumes:
-      - bowire-home:/home/bowire/.bowire
+      - bowire-home:/home/app
 
 volumes:
   bowire-home:
 ```
 
-`network_mode: "service:api"` is the trick — Bowire sees the API at `localhost:5000` exactly as the API sees itself, no service-discovery needed.
+`network_mode: "service:api"` is the trick — Bowire sees the API at `localhost:5000` exactly as the API sees itself, no service-discovery needed. A service that shares another's network can't publish ports of its own, so the workbench port is published on `api`.
 
 ## Kubernetes
 
@@ -88,16 +89,18 @@ spec:
           args: ["--url", "http://localhost:5000"]
           ports: [{ containerPort: 5080 }]
           volumeMounts:
-            - { name: bowire-home, mountPath: /home/bowire/.bowire }
+            - { name: bowire-home, mountPath: /home/app/.bowire }
       volumes:
         - { name: bowire-home, emptyDir: {} }
 ```
+
+An `emptyDir` is writable by every user. For a persistent volume claim instead, add `securityContext: { fsGroup: 1654 }` to the pod spec so the `app` user can write to it.
 
 `kubectl port-forward pod/<name> 5080:5080` opens the workbench from the operator's laptop. For team-wide access, expose it through your service mesh / ingress with an auth layer in front (see the [auth-provider roadmap](https://github.com/Kuestenlogik/Bowire/blob/main/ROADMAP.md#auth-provider-extension-spi-phase-a--core-seam)).
 
 ## Multi-URL discovery from a file
 
-When the sidecar should discover several services at once, the `--url-file <path>` flag reads a newline-separated list from disk and re-reads it on a change:
+When the sidecar should discover several services at once, the `--url-file <path>` flag reads a newline-separated list from disk when Bowire starts:
 
 ```bash
 docker run --rm -p 5080:5080 \
@@ -114,11 +117,11 @@ http://users.local:5000/openapi.json
 mqtt://broker.local:1883
 ```
 
-In Kubernetes that's a ConfigMap projected into the pod; in docker-compose it's a bind-mount; in plain Docker it's a host file. Hot-reload picks up changes within the discovery tick.
+In Kubernetes that's a ConfigMap projected into the pod; in docker-compose it's a bind-mount; in plain Docker it's a host file. Blank lines and lines starting with `#` are ignored. The file is read once: restart the container (`kubectl rollout restart`, `docker compose restart bowire`) to pick up a changed list.
 
 ## Image base
 
-The image is built on `mcr.microsoft.com/dotnet/nightly/aspnet:10.0-noble-chiseled-extra` — a chiseled Ubuntu Noble base with no shell, no package manager, no busybox: just glibc + .NET 10 runtime + ICU. That keeps the attack surface minimal and the image small (~ 90 MB).
+The image is built on `mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra` — a chiseled Ubuntu Noble base with no shell, no package manager, no busybox: just glibc + .NET 10 runtime + ICU. That keeps the attack surface minimal and the image small (~ 90 MB).
 
 For the full image-build details, see [Containers / OCI](docker.md).
 
