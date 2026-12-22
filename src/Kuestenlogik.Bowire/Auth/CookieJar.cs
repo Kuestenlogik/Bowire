@@ -312,12 +312,10 @@ public sealed class BowireCookieJar
             var file = JsonSerializer.Deserialize<CookieFile>(File.ReadAllText(path), JsonOptions);
             return file?.Environments ?? new(StringComparer.Ordinal);
         }
-#pragma warning disable CA1031 // A broken file loses its cookies, not the workbench.
         catch
         {
             return new(StringComparer.Ordinal);
         }
-#pragma warning restore CA1031
     }
 
     private void Load()

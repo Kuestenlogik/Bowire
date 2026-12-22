@@ -253,9 +253,7 @@ internal static class BowireParallelCoordinator
             summary.DurationMs = sw.ElapsedMilliseconds;
             return (summary, parsed);
         }
-#pragma warning disable CA1031 // Per-host failure must not abort the fan-out — surface it on the per-host summary.
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             sw.Stop();
             logger.LogWarning(ex, "Parallel coordinator host {Host} call failed", host);

@@ -143,7 +143,6 @@ internal sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSe
         // A sidecar that won't start contributes no settings, exactly as
         // before. Failing here would take the whole Settings dialog down
         // with one broken plugin.
-#pragma warning disable CA1031 // Do not catch general exception types
         try
         {
             await EnsureStartedAsync(ct).ConfigureAwait(false);
@@ -153,7 +152,6 @@ internal sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSe
             if (_logger is not null)
                 SidecarProtocolLog.SettingsProbeFailed(_logger, _manifest.Protocol.Id, ex.Message);
         }
-#pragma warning restore CA1031
     }
 
     private static BowirePluginSetting ToHostSetting(SidecarSetting s) =>
@@ -256,13 +254,11 @@ internal sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSe
         // 3rd-party exception bubbling out of EnsureStartedAsync.
         // Wrap them all into a result-object error since the caller
         // expects an InvokeResult either way.
-#pragma warning disable CA1031 // Do not catch general exception types
         try
         {
             transport = await EnsureStartedAsync(ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
-#pragma warning restore CA1031
         {
             sw.Stop();
             return new InvokeResult(null, sw.ElapsedMilliseconds, "Sidecar spawn failed: " + ex.Message, new());
@@ -294,9 +290,7 @@ internal sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSe
         // Sidecar transport surface: any plugin-author defined type
         // can come through. Propagate cancellation but report
         // everything else as an error result.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex) when (ex is not OperationCanceledException)
-#pragma warning restore CA1031
         {
             sw.Stop();
             return new InvokeResult(null, sw.ElapsedMilliseconds, ex.Message, new());
@@ -392,9 +386,7 @@ internal sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSe
         }
         // Sidecar openChannel rejection — any RPC error / transport
         // failure means we can't return a usable channel.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             _ = ex;
             transport.Unsubscribe(channelId);
@@ -437,10 +429,8 @@ internal sealed class SidecarBowireProtocol : IBowireProtocol, IBowireDeferredSe
                 // Old transport already dead -- disposal is best-
                 // effort. We're about to spawn a fresh one anyway, so a
                 // clean-up failure here doesn't block recovery.
-#pragma warning disable CA1031 // Do not catch general exception types
                 try { await _transport.DisposeAsync().ConfigureAwait(false); }
                 catch (Exception ex) { _ = ex; }
-#pragma warning restore CA1031
                 _transport = null;
                 _initResult = null;
             }

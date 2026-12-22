@@ -154,12 +154,10 @@ public static class BowireNetworkSettingsStore
             if (!File.Exists(path)) return null;
             return JsonSerializer.Deserialize<BowireNetworkSettings>(File.ReadAllText(path), s_json)?.Normalised();
         }
-#pragma warning disable CA1031 // A broken settings file must not take the workbench down; the next save rewrites it.
         catch
         {
             return null;
         }
-#pragma warning restore CA1031
     }
 
     /// <summary>Write a layer; an empty one removes the file.</summary>
@@ -192,12 +190,10 @@ public static class BowireNetworkSettingsStore
             var info = new FileInfo(PathFor(workspaceId));
             return info.Exists ? info.LastWriteTimeUtc.Ticks ^ info.Length : 0;
         }
-#pragma warning disable CA1031
         catch
         {
             return 0;
         }
-#pragma warning restore CA1031
     }
 
     private static string Sanitise(string id)

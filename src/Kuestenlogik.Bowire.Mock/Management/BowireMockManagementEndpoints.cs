@@ -190,7 +190,6 @@ public static class BowireMockManagementEndpoints
                     JsonOptions, statusCode: 400);
             }
 
-#pragma warning disable CA1031 // mock-start spawns the full host pipeline; unbounded failure surface
             try
             {
                 var handle = await start();
@@ -220,7 +219,6 @@ public static class BowireMockManagementEndpoints
                 return Results.Json(MockSummary.From(handle), JsonOptions, statusCode: 201);
             }
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 ctx.RequestServices.GetService<ILoggerFactory>()
                     ?.CreateLogger("BowireMockManagement")

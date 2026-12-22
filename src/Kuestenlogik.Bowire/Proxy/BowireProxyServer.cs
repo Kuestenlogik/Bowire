@@ -163,9 +163,7 @@ public sealed class BowireProxyServer : IAsyncDisposable
         catch (IOException) { /* peer reset */ }
         // Connection-handler must absorb anything — a single malformed
         // peer request shouldn't kill the proxy listen loop. Log + drop.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             _logger?.LogWarning(ex, "bowire.proxy: connection handler failed");
         }
@@ -272,9 +270,7 @@ public sealed class BowireProxyServer : IAsyncDisposable
         // Plain HTTP proxy path — upstream HttpClient + body read can throw
         // anything; we report 502 to the client and record the flow with
         // the error message either way.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             error = ex.Message;
             try { await WriteStatusLineAsync(clientStream, 502, "Bad Gateway", ct).ConfigureAwait(false); }
@@ -406,9 +402,7 @@ public sealed class BowireProxyServer : IAsyncDisposable
         }
         // TLS-tunneled proxy path — same surface as plain HTTP plus TLS
         // failures from the upstream auth. Always report 502 + record.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             error = ex.Message;
             try { await WriteStatusLineAsync(tlsClient, 502, "Bad Gateway", ct).ConfigureAwait(false); }

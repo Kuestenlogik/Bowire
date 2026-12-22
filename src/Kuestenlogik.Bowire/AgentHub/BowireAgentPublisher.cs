@@ -107,9 +107,7 @@ internal sealed partial class BowireAgentPublisher : IAsyncDisposable
         {
             throw;
         }
-#pragma warning disable CA1031 // the hub being away must never reach the host
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             // Log the first failure of a streak only: a hub that is down for
             // an hour should not write 120 warnings.
@@ -149,9 +147,7 @@ internal sealed partial class BowireAgentPublisher : IAsyncDisposable
             Authorize(request);
             using var _ = await _http.SendAsync(request, timeout.Token).ConfigureAwait(false);
         }
-#pragma warning disable CA1031 // shutting down: the hub drops a silent agent on its own
         catch (Exception)
-#pragma warning restore CA1031
         {
         }
     }

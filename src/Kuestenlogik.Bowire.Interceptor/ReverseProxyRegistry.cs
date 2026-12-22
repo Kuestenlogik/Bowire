@@ -100,9 +100,7 @@ public sealed class ReverseProxyRegistry : IAsyncDisposable
         {
             await entry.Host.StopAsync(cancellationToken).ConfigureAwait(false);
         }
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             // A Kestrel host that's already torn down (caller raced
             // with the application-stopping hook, say) throws on a

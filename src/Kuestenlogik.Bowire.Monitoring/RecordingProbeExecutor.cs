@@ -88,8 +88,6 @@ public sealed class RecordingProbeExecutor : IProbeExecutor
     /// the runner records an <see cref="ProbeResult.Error"/> outcome and the
     /// scheduler loop survives. The general catch is isolated here on purpose.
     /// </summary>
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1031:Do not catch general exception types",
-        Justification = "Sole boundary against unbounded 3rd-party plugin transport; wrapped into ProbeExecutionException. Cancellation still propagates.")]
     private async Task<InvokeResult> InvokeStepAsync(BowireRecordingStep step, string probeName, CancellationToken ct)
     {
         string[] messages = string.IsNullOrEmpty(step.Body) ? ["{}"] : [step.Body];

@@ -375,9 +375,7 @@ internal static class BowireParallelRunner
                 Error = "cancelled",
             };
         }
-#pragma warning disable CA1031 // We want to surface every upstream failure as a target row, not let it nuke the session task.
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             sw.Stop();
             if (logger.IsEnabled(LogLevel.Debug))
