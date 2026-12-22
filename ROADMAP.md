@@ -153,12 +153,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [23](https://github.com/Kuestenlogik/Bowire.Templates/issues/23) | Templates | [Scaffolded plugins start without a known advisory: SignalR.Client and TestHost pins to 10.0.13](#issue-kuestenlogik-bowire-templates-23) | ✅ Done | `area:plugin-sdk` |
 | [25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) | Templates | [No suppression without a reason in the template package](#issue-kuestenlogik-bowire-templates-25) | ✅ Done |  |
 
-### Backlog (not yet scheduled)
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [1337](https://github.com/Kuestenlogik/Bowire/issues/1337) | Bowire | [Tests: the browser UI host tests fail while port 5080 is taken](#issue-kuestenlogik-bowire-1337) | ⬜ Backlog |  |
-
 ## Details
 
 ### v2.21 — Platforms, identity providers and reach *(due 2027-03-11)*
@@ -534,12 +528,6 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 #### <a id="issue-kuestenlogik-bowire-templates-25"></a>✅ Done · [Kuestenlogik/Bowire.Templates#25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) No suppression without a reason in the template package
 
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
-
-### Backlog (not yet scheduled)
-
-#### <a id="issue-kuestenlogik-bowire-1337"></a>⬜ Backlog · [#1337](https://github.com/Kuestenlogik/Bowire/issues/1337) Tests: the browser UI host tests fail while port 5080 is taken
-
-Nine tests of `BrowserUiHostTests` and `BrowserUiHostPortFileTests` fail when another process listens on 127.0.0.1:5080, such as a running workbench: `BrowserUiHost.RunAsync` finds the default port taken and returns 1. Reproduced by listening on the port during the run; the same nine pass once it is free. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1337)
 
 ---
 
