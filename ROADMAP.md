@@ -29,6 +29,18 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1246](https://github.com/Kuestenlogik/Bowire/issues/1246) | Bowire | [Control panel: switch a camera channel from the video element (bindings that send a text choice)](#issue-kuestenlogik-bowire-1246) | ✅ Done |  |
 | [1247](https://github.com/Kuestenlogik/Bowire/issues/1247) | Bowire | [Control panel video: no picture when the WHEP answer names no stream for its tracks](#issue-kuestenlogik-bowire-1247) | ✅ Done |  |
 
+### v2.21 — Platforms, identity providers and reach *(due 2027-03-11)*
+
+**0/5 done** · 5 backlog
+
+| # | Project | Title | Status | Tags |
+|---|---|---|---|---|
+| [639](https://github.com/Kuestenlogik/Bowire/issues/639) | Bowire | [SCIM: live Okta and Entra ID provisioning round-trips](#issue-kuestenlogik-bowire-639) | ⬜ Backlog | `area:workbench` |
+| [667](https://github.com/Kuestenlogik/Bowire/issues/667) | Bowire | [Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench](#issue-kuestenlogik-bowire-667) | ⬜ Backlog | `area:multi` |
+| [670](https://github.com/Kuestenlogik/Bowire/issues/670) | Bowire | [Get listed where developers and models actually look](#issue-kuestenlogik-bowire-670) | ⬜ Backlog | `area:site` |
+| [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
+| [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
+
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
 **2/27 done** · 25 backlog
@@ -104,7 +116,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.OnboardApi v0.1 — See a domain, send to it, record and replay
 
-**4/15 done** · 11 backlog
+**4/19 done** · 15 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -118,6 +130,10 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [19](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/19) | Protocol.OnboardApi | [Control panel: a new subscriber's replayed old position shows on the instruments](#issue-kuestenlogik-bowire-protocol-onboardapi-19) | ⬜ Backlog |  |
 | [21](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/21) | Protocol.OnboardApi | [Drone preset: groups and rows on the deck](#issue-kuestenlogik-bowire-protocol-onboardapi-21) | ⬜ Backlog |  |
 | [22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) | Protocol.OnboardApi | [Drone sample preset: guidance for the map's route (needs Bowire 2.17)](#issue-kuestenlogik-bowire-protocol-onboardapi-22) | ⬜ Backlog |  |
+| [25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) | Protocol.OnboardApi | [Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream](#issue-kuestenlogik-bowire-protocol-onboardapi-25) | ⬜ Backlog |  |
+| [27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) | Protocol.OnboardApi | [Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"](#issue-kuestenlogik-bowire-protocol-onboardapi-27) | ⬜ Backlog |  |
+| [28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) | Protocol.OnboardApi | [Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed](#issue-kuestenlogik-bowire-protocol-onboardapi-28) | ⬜ Backlog |  |
+| [31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) | Protocol.OnboardApi | [Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky](#issue-kuestenlogik-bowire-protocol-onboardapi-31) | ⬜ Backlog |  |
 | [32](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/32) | Protocol.OnboardApi | [Control preset: a camera video with channel choice from the VideoManager](#issue-kuestenlogik-bowire-protocol-onboardapi-32) | ⬜ Backlog |  |
 | [2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) | Protocol.OnboardApi | [Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time](#issue-kuestenlogik-bowire-protocol-onboardapi-2) | ✅ Done |  |
 | [4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) | Protocol.OnboardApi | [Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams](#issue-kuestenlogik-bowire-protocol-onboardapi-4) | ✅ Done |  |
@@ -155,16 +171,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [24](https://github.com/Kuestenlogik/Bowire.Templates/issues/24) | Templates | [Warning suppressions: NU5128 on the template pack, CS1591 in the plugin template](#issue-kuestenlogik-bowire-templates-24) | 🟡 In progress | `area:plugin-sdk` |
 | [23](https://github.com/Kuestenlogik/Bowire.Templates/issues/23) | Templates | [Scaffolded plugins start without a known advisory: SignalR.Client and TestHost pins to 10.0.13](#issue-kuestenlogik-bowire-templates-23) | ✅ Done | `area:plugin-sdk` |
 | [25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) | Templates | [No suppression without a reason in the template package](#issue-kuestenlogik-bowire-templates-25) | ✅ Done |  |
-
-### Backlog (not yet scheduled)
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) | Protocol.OnboardApi | [Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream](#issue-kuestenlogik-bowire-protocol-onboardapi-25) | ⬜ Backlog |  |
-| [27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) | Protocol.OnboardApi | [Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"](#issue-kuestenlogik-bowire-protocol-onboardapi-27) | ⬜ Backlog |  |
-| [28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) | Protocol.OnboardApi | [Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed](#issue-kuestenlogik-bowire-protocol-onboardapi-28) | ⬜ Backlog |  |
-| [31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) | Protocol.OnboardApi | [Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky](#issue-kuestenlogik-bowire-protocol-onboardapi-31) | ⬜ Backlog |  |
-| [1233](https://github.com/Kuestenlogik/Bowire/issues/1233) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1233) | ⬜ Backlog |  |
 
 ## Details
 
@@ -217,6 +223,36 @@ A camera with several channels (for example daylight and thermal) is switched fr
 #### <a id="issue-kuestenlogik-bowire-1247"></a>✅ Done · [#1247](https://github.com/Kuestenlogik/Bowire/issues/1247) Control panel video: no picture when the WHEP answer names no stream for its tracks
 
 The video element (#1245) only plays tracks that arrive with a MediaStream (`ontrack` with `streams[0]`). A WHEP server whose SDP answer carries no `msid` delivers its tracks without a stream, so the element connects, receives video, and shows nothing. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1247)
+
+### v2.21 — Platforms, identity providers and reach *(due 2027-03-11)*
+
+#### <a id="issue-kuestenlogik-bowire-639"></a>⬜ Backlog · [#639](https://github.com/Kuestenlogik/Bowire/issues/639) SCIM: live Okta and Entra ID provisioning round-trips
+
+> `area:workbench`
+
+Split from #96 so the SCIM surface can ship on its own merits. [[more]](https://github.com/Kuestenlogik/Bowire/issues/639)
+
+#### <a id="issue-kuestenlogik-bowire-667"></a>⬜ Backlog · [#667](https://github.com/Kuestenlogik/Bowire/issues/667) Hosted playground: a public multi-protocol demo fleet plus a hardened, hosted workbench
+
+> `area:multi`
+
+Mockoon has [playground.mockoon.com](https://mockoon.com/playground/) — a public, zero-install mock API (11 CRUD collections, 100 fake records each, plus `/echo`, `/time`, `/error`, `/lorem` utilities). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/667)
+
+#### <a id="issue-kuestenlogik-bowire-670"></a>⬜ Backlog · [#670](https://github.com/Kuestenlogik/Bowire/issues/670) Get listed where developers and models actually look
+
+> `area:site`
+
+Six credible competitors turned up during the competitive survey **via openalternative.co**. Bowire was not there. That is the whole diagnosis: when a developer — or a language model — asks for "open source Postman alternative", the answer is assembled from these directories, not from bowire.io. [[more]](https://github.com/Kuestenlogik/Bowire/issues/670)
+
+#### <a id="issue-kuestenlogik-bowire-1056"></a>⬜ Backlog · [#1056](https://github.com/Kuestenlogik/Bowire/issues/1056) Importer fixtures from collections built and exported by hand in Insomnia and Bruno
+
+> `area:workbench`
+
+Follow-up of #940, split out because it needs the apps installed and clicked through by a person. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1056)
+
+#### <a id="issue-kuestenlogik-bowire-1074"></a>⬜ Backlog · [#1074](https://github.com/Kuestenlogik/Bowire/issues/1074) Tray item on macOS: a menu-bar item for the running workbench
+
+Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`, `bowirew.exe`). `Bowire.app` (#685) starts the workbench with no window of its own, so nothing shows that it runs and nothing offers to stop it but Activity Monitor. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1074)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -470,6 +506,22 @@ Bowire 2.17 lets an element name a group (a framed, titled section) and its row 
 
 Bowire 2.17 flies a map's route on stick input (Kuestenlogik/Bowire#1207): `BowireControlElement.Guidance` names the sticks guidance moves and how the vehicle answers them. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-25"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream
+
+With the plugin loaded, `bowire mcp serve` over stdio gets a line on stdout that is no JSON-RPC message: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-27"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"
+
+With BOWIRE_ONBOARDAPI_TWIN=1 and the runtime 9.10.0 against the Unreal twin, TwinCatalogueTests.Runtime_ListsTheTwinsMessage(service: "HidJoystick", message: "ReportAxis") fails on every run: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-28"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed
+
+With BOWIRE_ONBOARDAPI_TWIN=1, runtime 9.10.0 and the Unreal twin started 2026-12-14 12:32, TwinMissionTests.Twin_FliesTheMapsRouteAsAMission_AndAbortsOne fails on d2e007e and on 2f717fc alike: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-31"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky
+
+On the drone panel against the twin: - The buttons that tilt the gimbal level, 30°, 60° or straight down have no effect (the direction buttons were not reported as broken). - The gimbal stick's tilt axis is inverted: pushing up tilts down, and the other way round. - Take control turns the gimbal up … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31)
+
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-32"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#32](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/32) Control preset: a camera video with channel choice from the VideoManager
 
 Bowire's control panel has a video element (`kuestenlogik.video`, Bowire #1245) and bindings that send a text choice (Bowire #1246). The plugin's presets should offer both for a VideoManager. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/32)
@@ -545,28 +597,6 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 #### <a id="issue-kuestenlogik-bowire-templates-25"></a>✅ Done · [Kuestenlogik/Bowire.Templates#25](https://github.com/Kuestenlogik/Bowire.Templates/issues/25) No suppression without a reason in the template package
 
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
-
-### Backlog (not yet scheduled)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-25"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#25](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25) Under bowire mcp serve (stdio), CycloneDDS writes a warning to stdout and breaks the MCP stream
-
-With the plugin loaded, `bowire mcp serve` over stdio gets a line on stdout that is no JSON-RPC message: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/25)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-27"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#27](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27) Twin test: Runtime_ListsTheTwinsMessage(HidJoystick, ReportAxis) fails with "Created HidJoystick twice?"
-
-With BOWIRE_ONBOARDAPI_TWIN=1 and the runtime 9.10.0 against the Unreal twin, TwinCatalogueTests.Runtime_ListsTheTwinsMessage(service: "HidJoystick", message: "ReportAxis") fails on every run: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/27)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-28"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed
-
-With BOWIRE_ONBOARDAPI_TWIN=1, runtime 9.10.0 and the Unreal twin started 2026-12-14 12:32, TwinMissionTests.Twin_FliesTheMapsRouteAsAMission_AndAbortsOne fails on d2e007e and on 2f717fc alike: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-31"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky
-
-On the drone panel against the twin: - The buttons that tilt the gimbal level, 30°, 60° or straight down have no effect (the direction buttons were not reported as broken). - The gimbal stick's tilt axis is inverted: pushing up tilts down, and the other way round. - Take control turns the gimbal up … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31)
-
-#### <a id="issue-kuestenlogik-bowire-1233"></a>⬜ Backlog · [#1233](https://github.com/Kuestenlogik/Bowire/issues/1233) roadmap-release-field publish is failing
-
-<!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/49230127811 - Workflow: `Roadmap field guard` - Commit: 9166066e15433c6e1b99aa3fb8c0e9eb5ba3d4b2 [[more]](https://github.com/Kuestenlogik/Bowire/issues/1233)
 
 ---
 
