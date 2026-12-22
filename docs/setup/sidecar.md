@@ -61,6 +61,8 @@ volumes:
   bowire-home:
 ```
 
+A runnable version of this setup, with the Harbor Gate service as the API, is [`sidecar/` in Bowire.Samples](https://github.com/Kuestenlogik/Bowire.Samples/tree/main/sidecar). Its CI starts the pair and checks that the workbench lists the service's operations.
+
 `network_mode: "service:api"` is the trick — Bowire sees the API at `localhost:5000` exactly as the API sees itself, no service-discovery needed. A service that shares another's network can't publish ports of its own, so the workbench port is published on `api`.
 
 ## Kubernetes
