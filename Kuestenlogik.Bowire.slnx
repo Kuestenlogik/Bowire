@@ -109,6 +109,7 @@
     <Project Path="tests/Kuestenlogik.Bowire.Mock.Tests/Kuestenlogik.Bowire.Mock.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.AsyncApi.Tests/Kuestenlogik.Bowire.AsyncApi.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Security.Templates.Nuclei.Tests/Kuestenlogik.Bowire.Security.Templates.Nuclei.Tests.csproj" />
+    <Project Path="tests/Kuestenlogik.Bowire.Security.Scanner.Tests/Kuestenlogik.Bowire.Security.Scanner.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Map.Tests/Kuestenlogik.Bowire.Map.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Sequence.Tests/Kuestenlogik.Bowire.Sequence.Tests.csproj" />
     <Project Path="tests/Kuestenlogik.Bowire.Topology.Tests/Kuestenlogik.Bowire.Topology.Tests.csproj" />
