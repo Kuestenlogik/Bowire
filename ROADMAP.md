@@ -12,29 +12,22 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.19 — Control without the panel, steady: CLI, MCP and the assistant *(due 2027-01-14)*
 
-**10/10 done**
+**12/12 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1228](https://github.com/Kuestenlogik/Bowire/issues/1228) | Bowire | [Control: compute derived feeds (rate, ground speed, course) in server-held sessions](#issue-kuestenlogik-bowire-1228) | ✅ Done |  |
 | [1229](https://github.com/Kuestenlogik/Bowire/issues/1229) | Bowire | [Control CLI: authenticate against a host that signs users in](#issue-kuestenlogik-bowire-1229) | ✅ Done |  |
 | [1231](https://github.com/Kuestenlogik/Bowire/issues/1231) | Bowire | [bowire mcp serve on stdio: native output from a plugin corrupts the protocol stream](#issue-kuestenlogik-bowire-1231) | ✅ Done |  |
+| [1232](https://github.com/Kuestenlogik/Bowire/issues/1232) | Bowire | [MCP: streams an agent pages up to the head and then follows, with a cursor](#issue-kuestenlogik-bowire-1232) | ✅ Done |  |
 | [1235](https://github.com/Kuestenlogik/Bowire/issues/1235) | Bowire | [CLI: --plugin-dir after a switch without a value is taken as that switch's value](#issue-kuestenlogik-bowire-1235) | ✅ Done |  |
 | [1239](https://github.com/Kuestenlogik/Bowire/issues/1239) | Bowire | [Assistant drawer says the AI package is not installed until the page has its AI status](#issue-kuestenlogik-bowire-1239) | ✅ Done |  |
+| [1241](https://github.com/Kuestenlogik/Bowire/issues/1241) | Bowire | [Control rail shows the assistant's session and hands it over to the panel](#issue-kuestenlogik-bowire-1241) | ✅ Done |  |
 | [1242](https://github.com/Kuestenlogik/Bowire/issues/1242) | Bowire | [Assistant drawer does not follow a window resize](#issue-kuestenlogik-bowire-1242) | ✅ Done |  |
 | [1243](https://github.com/Kuestenlogik/Bowire/issues/1243) | Bowire | [Assistant drawer has no splitter to change its width](#issue-kuestenlogik-bowire-1243) | ✅ Done |  |
 | [1245](https://github.com/Kuestenlogik/Bowire/issues/1245) | Bowire | [Control panel: a video element that plays a camera stream](#issue-kuestenlogik-bowire-1245) | ✅ Done |  |
 | [1246](https://github.com/Kuestenlogik/Bowire/issues/1246) | Bowire | [Control panel: switch a camera channel from the video element (bindings that send a text choice)](#issue-kuestenlogik-bowire-1246) | ✅ Done |  |
 | [1247](https://github.com/Kuestenlogik/Bowire/issues/1247) | Bowire | [Control panel video: no picture when the WHEP answer names no stream for its tracks](#issue-kuestenlogik-bowire-1247) | ✅ Done |  |
-
-### v2.20 — The assistant flies with you, and what carries over *(due 2027-02-11)*
-
-**2/2 done**
-
-| # | Project | Title | Status | Tags |
-|---|---|---|---|---|
-| [1232](https://github.com/Kuestenlogik/Bowire/issues/1232) | Bowire | [MCP: streams an agent pages up to the head and then follows, with a cursor](#issue-kuestenlogik-bowire-1232) | ✅ Done |  |
-| [1241](https://github.com/Kuestenlogik/Bowire/issues/1241) | Bowire | [Control rail shows the assistant's session and hands it over to the panel](#issue-kuestenlogik-bowire-1241) | ✅ Done |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -189,6 +182,10 @@ Server-held control sessions (#1224) run a cockpit's feeds as Watch does and ret
 
 Under `bowire mcp serve` (stdio), a plugin's native library that writes to the process's stdout corrupts the protocol stream: the client reads a line that is not JSON-RPC and gives up. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1231)
 
+#### <a id="issue-kuestenlogik-bowire-1232"></a>✅ Done · [#1232](https://github.com/Kuestenlogik/Bowire/issues/1232) MCP: streams an agent pages up to the head and then follows, with a cursor
+
+An agent reading a device's state over Bowire's MCP server has only `bowire.subscribe`, which collects frames for a sample window and forgets them. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1232)
+
 #### <a id="issue-kuestenlogik-bowire-1235"></a>✅ Done · [#1235](https://github.com/Kuestenlogik/Bowire/issues/1235) CLI: --plugin-dir after a switch without a value is taken as that switch's value
 
 `bowire mcp serve --allow-arbitrary-urls --plugin-dir C:\x` loads the plugins from the default directory: the bootstrap configuration (`BowireConfiguration.Build(args)`, read before the parser runs) takes `--plugin-dir` as the value of `--allow-arbitrary-urls`, so the plugin loader never sees the di … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1235)
@@ -196,6 +193,10 @@ Under `bowire mcp serve` (stdio), a plugin's native library that writes to the p
 #### <a id="issue-kuestenlogik-bowire-1239"></a>✅ Done · [#1239](https://github.com/Kuestenlogik/Bowire/issues/1239) Assistant drawer says the AI package is not installed until the page has its AI status
 
 Opening the assistant drawer right after the page loads shows "Das KI-Paket ist nicht installiert — kein Chat" (ai.statusNotInstalled), although the host has a model (/api/ai/status: hasClient true). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1239)
+
+#### <a id="issue-kuestenlogik-bowire-1241"></a>✅ Done · [#1241](https://github.com/Kuestenlogik/Bowire/issues/1241) Control rail shows the assistant's session and hands it over to the panel
+
+The assistant operates through its own session on the host (bowire_control_*). The rail then says "Sie steuern dieses Ziel in einem anderen Tab" and nothing of what the assistant does. The person should see the assistant's work and carry on from it at any moment, as in an agent harness: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1241)
 
 #### <a id="issue-kuestenlogik-bowire-1242"></a>✅ Done · [#1242](https://github.com/Kuestenlogik/Bowire/issues/1242) Assistant drawer does not follow a window resize
 
@@ -216,16 +217,6 @@ A camera with several channels (for example daylight and thermal) is switched fr
 #### <a id="issue-kuestenlogik-bowire-1247"></a>✅ Done · [#1247](https://github.com/Kuestenlogik/Bowire/issues/1247) Control panel video: no picture when the WHEP answer names no stream for its tracks
 
 The video element (#1245) only plays tracks that arrive with a MediaStream (`ontrack` with `streams[0]`). A WHEP server whose SDP answer carries no `msid` delivers its tracks without a stream, so the element connects, receives video, and shows nothing. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1247)
-
-### v2.20 — The assistant flies with you, and what carries over *(due 2027-02-11)*
-
-#### <a id="issue-kuestenlogik-bowire-1232"></a>✅ Done · [#1232](https://github.com/Kuestenlogik/Bowire/issues/1232) MCP: streams an agent pages up to the head and then follows, with a cursor
-
-An agent reading a device's state over Bowire's MCP server has only `bowire.subscribe`, which collects frames for a sample window and forgets them. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1232)
-
-#### <a id="issue-kuestenlogik-bowire-1241"></a>✅ Done · [#1241](https://github.com/Kuestenlogik/Bowire/issues/1241) Control rail shows the assistant's session and hands it over to the panel
-
-The assistant operates through its own session on the host (bowire_control_*). The rail then says "Sie steuern dieses Ziel in einem anderen Tab" and nothing of what the assistant does. The person should see the assistant's work and carry on from it at any moment, as in an agent harness: [[more]](https://github.com/Kuestenlogik/Bowire/issues/1241)
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
@@ -579,4 +570,4 @@ On the drone panel against the twin: - The buttons that tilt the gimbal level, 3
 
 ---
 
-*Generated 2026-12-21 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-22 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
