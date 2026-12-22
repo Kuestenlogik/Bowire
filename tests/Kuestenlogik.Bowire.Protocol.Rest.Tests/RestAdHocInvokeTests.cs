@@ -3,6 +3,7 @@
 
 using System.Net;
 using System.Text;
+using Kuestenlogik.Bowire.Auth;
 using Kuestenlogik.Bowire.Protocol.Rest;
 
 namespace Kuestenlogik.Bowire.Protocol.Rest.Tests;
@@ -261,7 +262,6 @@ public sealed class RestAdHocInvokeTests
     [Theory]
     [InlineData("__bowireMtls__")]
     [InlineData("__bowireHttpAuth__")]
-    [InlineData("__bowireCookieEnv__")]
     [InlineData("__bowireAwsSigV4__")]
     [InlineData("__bowireSomethingNew__")]
     public async Task Bowire_Internal_Markers_Never_Reach_The_Wire(string marker)
@@ -269,6 +269,8 @@ public sealed class RestAdHocInvokeTests
         // The mTLS marker carries the client's private key; the others carry
         // credentials or plugin configuration. None of them is a header the
         // target asked for, including markers this invoker does not know.
+        // (The cookie-jar marker switches to a per-call client of its own,
+        // so RestConnectionOptionsTests covers that one.)
         var (_, handler) = await Invoke(metadata: new Dictionary<string, string>
         {
             [marker] = """{"secret":"do-not-send"}""",
@@ -335,6 +337,61 @@ public sealed class RestAdHocInvokeTests
 
         Assert.NotEqual("Error", result.Status);
         Assert.Equal("yes", handler.Request!.Headers.GetValues("X-Ok").Single());
+    }
+
+    // ---- connection options (#445): the same as a schema-driven call ----
+
+    [Fact]
+    public async Task A_SigV4_Marker_Signs_The_Ad_Hoc_Request()
+    {
+        // An imported or freeform request against an AWS endpoint used to go
+        // out unsigned: only the schema-driven path read the marker.
+        var (result, handler) = await Invoke(
+            url: "https://execute-api.eu-central-1.amazonaws.com/prod/orders",
+            verb: "POST",
+            body: """{"a":1}""",
+            metadata: new Dictionary<string, string>
+            {
+                [RestInvoker.AwsSigV4MarkerKey] =
+                    """{"accessKey":"AKIDEXAMPLE","secretKey":"secret","region":"eu-central-1","service":"execute-api"}""",
+            });
+
+        Assert.NotEqual("Error", result.Status);
+        var authorization = handler.Request!.Headers.GetValues("Authorization").Single();
+        Assert.StartsWith("AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/", authorization, StringComparison.Ordinal);
+        Assert.True(handler.Request.Headers.Contains("X-Amz-Date"));
+        Assert.False(handler.Request.Headers.Contains(RestInvoker.AwsSigV4MarkerKey));
+    }
+
+    [Fact]
+    public async Task An_Http_Auth_Marker_Reaches_The_Request_Options()
+    {
+        // The shared client routes NTLM / Negotiate / Digest by the request's
+        // options; the ad-hoc path used to leave them unset.
+        var (result, handler) = await Invoke(metadata: new Dictionary<string, string>
+        {
+            [BowireHttpAuth.MarkerKey] = """{"scheme":"ntlm","user":"CORP\\ada","password":"pw"}""",
+        });
+
+        Assert.NotEqual("Error", result.Status);
+        Assert.True(handler.Request!.Options.TryGetValue(BowireHttpAuth.OptionKey, out var config));
+        Assert.Equal(BowireHttpAuthScheme.Ntlm, config.Scheme);
+        Assert.Equal("ada", config.User);
+        Assert.Equal("CORP", config.Domain);
+    }
+
+    [Fact]
+    public async Task An_Mtls_Marker_That_Does_Not_Parse_Is_Reported_Not_Ignored()
+    {
+        // With a client certificate configured, the call must not quietly go
+        // out without one.
+        var (result, handler) = await Invoke(metadata: new Dictionary<string, string>
+        {
+            [MtlsConfig.MtlsMarkerKey] = """{"certificate":"not a pem","privateKey":"not a pem"}""",
+        });
+
+        Assert.Equal("Error", result.Status);
+        Assert.Null(handler.Request);
     }
 
     // ---- the answer ----
