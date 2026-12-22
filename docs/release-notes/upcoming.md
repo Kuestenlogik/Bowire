@@ -29,6 +29,10 @@ A gRPC client-streaming or duplex channel opened from the workbench with mTLS co
 
 A REST request without an OpenAPI document, typed in the freeform builder or imported from Postman, Insomnia, Bruno, Yaak or a `.http` file, ignored the mTLS client certificate, AWS Signature v4, the cookie jar and NTLM / Negotiate / Digest. It now connects exactly like a schema-driven call (#445).
 
+### The container image starts
+
+Every published `kuestenlogik/bowire` image up to 2.20.0 exited at once: the entrypoint read `dotnet /appbowire.dll`, and the multi-arch publish had cut `ASPNETCORE_URLS` down to `http`. The image now starts `/app/bowire.dll` and listens on port 5080 through `ASPNETCORE_HTTP_PORTS`. A new workflow builds the image the way the release does and starts it, and the persistence examples in the Docker and sidecar guides mount a volume the non-root `app` user can write to (#44).
+
 ## Acknowledgements
 
 <Optional. Short. Names contributors who exercised the rc series or
