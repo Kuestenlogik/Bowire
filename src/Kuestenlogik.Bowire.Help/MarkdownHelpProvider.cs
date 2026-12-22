@@ -255,15 +255,10 @@ public sealed class MarkdownHelpProvider : IBowireHelpProvider
         if (string.IsNullOrWhiteSpace(text)) yield break;
         foreach (Match m in _wordSplit.Matches(text))
         {
-            // Lowercase via ToLowerInvariant is fine here — we never
-            // round-trip the token to a culture-sensitive surface,
-            // it lives only inside the in-memory index. CA1308 wants
-            // ToUpperInvariant but our consumer expects lowercase
-            // keys (the StringComparer is OrdinalIgnoreCase anyway
-            // so case is incidental).
-#pragma warning disable CA1308
-            yield return m.Value.ToLowerInvariant();
-#pragma warning restore CA1308
+            // The token lives only inside the in-memory index, whose
+            // consumer expects lowercase keys (the StringComparer is
+            // OrdinalIgnoreCase anyway, so case is incidental).
+            yield return InvariantCase.Lower(m.Value);
         }
     }
 

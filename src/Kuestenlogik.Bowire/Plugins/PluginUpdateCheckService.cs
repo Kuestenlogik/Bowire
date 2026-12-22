@@ -244,12 +244,8 @@ public class PluginUpdateCheckService : IDisposable
     private async Task<string?> FetchLatestAsync(
         string packageId, bool includePrerelease, CancellationToken ct)
     {
-        // NuGet's v3-flatcontainer requires lowercase package ids; the
-        // CA1308 'use ToUpperInvariant' guidance doesn't apply to URL
-        // path segments.
-#pragma warning disable CA1308
-        var idLower = packageId.ToLowerInvariant();
-#pragma warning restore CA1308
+        // NuGet's v3-flatcontainer requires lowercase package ids.
+        var idLower = InvariantCase.Lower(packageId);
         var url = $"https://api.nuget.org/v3-flatcontainer/{idLower}/index.json";
 
         using var resp = await _http.GetAsync(new Uri(url), ct).ConfigureAwait(false);

@@ -28,9 +28,8 @@ public static class RecordingProtocolScanner
         {
             var id = step.Protocol;
             if (string.IsNullOrWhiteSpace(id)) continue;
-#pragma warning disable CA1308 // Protocol ids are case-insensitive but conventionally lowercase ("grpc", "signalr", "socketio") to match the Bowire protocol id convention.
-            var normalised = id.Trim().ToLowerInvariant();
-#pragma warning restore CA1308
+            // Protocol ids are case-insensitive but lowercase by convention ("grpc", "signalr", "socketio").
+            var normalised = InvariantCase.Lower(id.Trim());
             if (seen.Add(normalised)) ordered.Add(normalised);
         }
         return ordered;
