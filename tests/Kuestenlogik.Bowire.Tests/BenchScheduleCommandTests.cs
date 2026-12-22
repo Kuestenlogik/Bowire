@@ -58,12 +58,57 @@ public sealed class BenchScheduleCommandTests : IDisposable
         return (exit, stdout.ToString(), stderr.ToString());
     }
 
+    private static IConfiguration Priced() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+    {
+        ["Bowire:Benchmark:PriceProfiles:model-a:Rates:input"] = "0.5",
+    }).Build();
+
+    private static async Task<(int Exit, string Out, string Err)> CliWith(IConfiguration configuration, params string[] args)
+    {
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
+        var exit = await BowireCli.RunAsync(
+            args, configuration, plugins: TestPluginLoaders.None(), stdout: stdout, stderr: stderr,
+            cancellationToken: TestContext.Current.CancellationToken);
+        return (exit, stdout.ToString(), stderr.ToString());
+    }
+
     private static Task<(int Exit, string Out, string Err)> Add(
         string id = "nightly", string cron = "0 3 * * *", string target = "orders.v1.OrderService/GetOrder",
         string url = "grpc@localhost:5001", params string[] extra)
         => Cli([.. new[] { "bench", "schedule", "add", id, "--cron", cron, "--target", target, "--url", url }, .. extra]);
 
     // ---- add ----
+
+    [Fact]
+    public async Task Declared_Metrics_And_A_Price_Profile_Are_Stored_With_The_Schedule_1123()
+    {
+        var (exit, _, err) = await CliWith(Priced(), "bench", "schedule", "add", "costly", "--cron", "0 3 * * *",
+            "--target", "chat.v1.Chat/Complete", "--url", "grpc@localhost:5001",
+            "--metric", "cost=usage.out * rate.input", "--price-profile", "model-a", "--threshold", "cost-sum < 1");
+
+        Assert.True(exit == 0, err);
+        var stored = await new Kuestenlogik.Bowire.Benchmarking.BowireBenchmarkScheduleStore().LoadAsync("costly", TestContext.Current.CancellationToken);
+        Assert.Equal("cost=usage.out * rate.input", Assert.Single(stored!.Metrics));
+        Assert.Equal("model-a", stored.PriceProfile);
+    }
+
+    private static readonly string[] s_addCostly = ["bench", "schedule", "add", "costly", "--cron", "0 3 * * *",
+        "--target", "chat.v1.Chat/Complete", "--url", "grpc@localhost:5001"];
+
+    [Theory]
+    [InlineData("rate.input needs a --price-profile that has it", "--metric", "cost=usage.out * rate.input")]
+    [InlineData("no price profile 'gone'", "--metric", "tokens=usage.out", "--price-profile", "gone")]
+    [InlineData("which no --metric declares", "--threshold", "cost-sum < 1")]
+    [InlineData("bad --metric", "--metric", "cost")]
+    public async Task A_Metric_Or_Profile_A_Run_Could_Not_Use_Is_Refused_At_Add_1123(string expected, params string[] extra)
+    {
+        var (exit, _, err) = await CliWith(Priced(), [.. s_addCostly, .. extra]);
+
+        Assert.NotEqual(0, exit);
+        Assert.Contains(expected, err, StringComparison.Ordinal);
+        Assert.Null(await new Kuestenlogik.Bowire.Benchmarking.BowireBenchmarkScheduleStore().LoadAsync("costly", TestContext.Current.CancellationToken));
+    }
 
     [Fact]
     public async Task A_Stored_Schedule_Reports_Where_It_Landed_And_When_It_Fires()

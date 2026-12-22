@@ -3406,6 +3406,8 @@
   "bench.missingValue": "Missing · {value}",
   "bench.schedulesFailed": "Could not load schedules ({status}).",
   "bench.scheduleBreach": "{spec} — actual {actual}",
+  "bench.scheduleMetric": "{name}: sum {sum} · p95 {p95}",
+  "bench.scheduleRates": "at the rates of {profile}",
   "security.oastRejected": "OAST server rejected: {error}",
   "map.liveCount": "live · {count}",
 

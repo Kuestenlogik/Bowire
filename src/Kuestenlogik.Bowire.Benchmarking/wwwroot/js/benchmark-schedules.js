@@ -93,6 +93,28 @@ function bowireFormatScheduleMs(value) {
     return value >= 100 ? Math.round(value) + 'ms' : (Math.round(value * 100) / 100) + 'ms';
 }
 
+// #1123 — a declared metric's value: no unit, four significant digits.
+function bowireFormatScheduleNumber(value) {
+    if (typeof value !== 'number') return '—';
+    return String(Number(value.toPrecision(4)));
+}
+
+// #1123 — one line per declared metric of a run, and the rates it used.
+function bowireScheduleMetricLines(last) {
+    var lines = [];
+    var metrics = last && last.metrics ? last.metrics : {};
+    Object.keys(metrics).sort().forEach(function (name) {
+        var m = metrics[name];
+        lines.push(t('bench.scheduleMetric', {
+            name: name, sum: bowireFormatScheduleNumber(m.sum), p95: bowireFormatScheduleNumber(m.p95)
+        }));
+    });
+    if (last && last.priceProfile) {
+        lines.push(t('bench.scheduleRates', { profile: last.priceProfile.name }));
+    }
+    return lines;
+}
+
 function bowireRenderScheduleRow(entry) {
     var nextText = !entry.enabled ? 'paused'
         : (bowireFormatUntil(entry.nextRun) || 'invalid cron');
@@ -135,10 +157,14 @@ function bowireRenderScheduleRow(entry) {
                 + ' · ' + last.count + ' ok, ' + last.errors + ' failed'
                 + ' (' + last.triggeredBy + ')')
         ]));
+        bowireScheduleMetricLines(last).forEach(function (line) {
+            kids.push(el('div', { class: 'bowire-schedule-metric' }, line));
+        });
         (last.thresholds || []).forEach(function (th) {
             if (th.ok) return;
+            var actual = th.metric ? bowireFormatScheduleNumber(th.actual) : bowireFormatScheduleMs(th.actual);
             kids.push(el('div', { class: 'bowire-schedule-breach' },
-                t('bench.scheduleBreach', { spec: th.spec, actual: bowireFormatScheduleMs(th.actual) })));
+                t('bench.scheduleBreach', { spec: th.spec, actual: actual })));
         });
     } else {
         kids.push(el('div', { class: 'bowire-schedule-last' }, t('bench.scheduleNeverRun')));
