@@ -69,8 +69,8 @@
          (#325): all three descriptors live in the consolidated
          Kuestenlogik.Bowire.Interceptor package, which also carries
          the interceptor middleware + reverse-proxy host + /api/intercepted
-         endpoints (so the legacy Tests/Interceptor/* tests resolve their
-         types from there too). -->
+         endpoints. Those have their own suite since #358:
+         tests/Kuestenlogik.Bowire.Interceptor.Tests. -->
     <ProjectReference Include="..\..\src\Kuestenlogik.Bowire.Interceptor\Kuestenlogik.Bowire.Interceptor.csproj" />
     <!-- Tool brings in BowireConfiguration (bootstrap IConfiguration +
          CLI-flag / legacy-env-var mappings) that the Bowire executable

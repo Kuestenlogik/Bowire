@@ -34,6 +34,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.Tests" />
     <InternalsVisibleTo Include="Kuestenlogik.Bowire.IntegrationTests" />
+    <InternalsVisibleTo Include="Kuestenlogik.Bowire.Interceptor.Tests" />
   </ItemGroup>
   <ItemGroup>
     <!-- Per-rail JS fragments. Stitched into the workbench bundle by

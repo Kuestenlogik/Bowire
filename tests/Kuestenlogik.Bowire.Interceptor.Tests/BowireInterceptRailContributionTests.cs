@@ -4,7 +4,7 @@
 using Kuestenlogik.Bowire.Interceptor;
 using Kuestenlogik.Bowire.Plugins;
 
-namespace Kuestenlogik.Bowire.Tests;
+namespace Kuestenlogik.Bowire.Interceptor.Tests;
 
 /// <summary>
 /// Coverage for the v2.2 rail-IA refactor — the unified

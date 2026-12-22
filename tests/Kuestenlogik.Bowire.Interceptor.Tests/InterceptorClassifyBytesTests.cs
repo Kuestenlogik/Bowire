@@ -4,7 +4,7 @@
 using System.Text;
 using Kuestenlogik.Bowire.Interceptor;
 
-namespace Kuestenlogik.Bowire.Tests.Interceptor;
+namespace Kuestenlogik.Bowire.Interceptor.Tests;
 
 /// <summary>
 /// Unit coverage for <see cref="BowireInterceptorMiddleware.ClassifyBytes"/> —
