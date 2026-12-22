@@ -107,6 +107,63 @@ public sealed class PluginManagerTests : IDisposable
         Assert.Equal(2, PluginManager.Uninstall("   ", _tempDir));
     }
 
+    [Theory]
+    [InlineData("..")]
+    [InlineData(".")]
+    [InlineData("../sibling")]
+    [InlineData("a/b")]
+    [InlineData("a\\b")]
+    [InlineData("a..b")]
+    [InlineData("-leading")]
+    [InlineData("with space")]
+    public void Uninstall_IdThatIsNotAPackageId_IsRefusedAndDeletesNothing(string packageId)
+    {
+        // The id becomes the folder that is deleted recursively. ".." used
+        // to resolve to the plugin directory's parent - with the default
+        // layout that is ~/.bowire, the whole data directory.
+        var dataRoot = Path.Combine(_tempDir, "data");
+        var pluginDir = Path.Combine(dataRoot, "plugins");
+        Directory.CreateDirectory(pluginDir);
+        Directory.CreateDirectory(Path.Combine(dataRoot, "sibling"));
+        var keep = Path.Combine(dataRoot, "collections.json");
+        File.WriteAllText(keep, "{}");
+
+        using var err = new StringWriter();
+        var rc = PluginManager.Uninstall(packageId, pluginDir, TextWriter.Null, err);
+
+        Assert.Equal(2, rc);
+        Assert.Contains("not a valid package id", err.ToString(), StringComparison.Ordinal);
+        Assert.True(File.Exists(keep));
+        Assert.True(Directory.Exists(pluginDir));
+        Assert.True(Directory.Exists(Path.Combine(dataRoot, "sibling")));
+    }
+
+    [Theory]
+    [InlineData("..")]
+    [InlineData("../escape")]
+    public async Task InstallAndUpdate_IdThatIsNotAPackageId_AreRefused(string packageId)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var pluginDir = Path.Combine(_tempDir, "data", "plugins");
+        Directory.CreateDirectory(pluginDir);
+
+        Assert.Equal(2, await PluginManager.InstallAsync(packageId, null, pluginDir, stdout: TextWriter.Null, stderr: TextWriter.Null, ct: ct));
+        Assert.Equal(2, await PluginManager.UpdateAsync(packageId, null, pluginDir, stdout: TextWriter.Null, stderr: TextWriter.Null, ct: ct));
+        Assert.Equal(2, PluginManager.Inspect(packageId, pluginDir, TextWriter.Null, TextWriter.Null));
+        Assert.True(Directory.Exists(pluginDir));
+        Assert.False(Directory.Exists(Path.Combine(_tempDir, "data", "escape")));
+    }
+
+    [Theory]
+    [InlineData("Kuestenlogik.Bowire.Protocol.Mqtt", true)]
+    [InlineData("my-plugin_2", true)]
+    [InlineData("_x", true)]
+    [InlineData("a.", false)]
+    [InlineData("", false)]
+    [InlineData("C:\\x", false)]
+    public void IsValidPackageId_AcceptsTheNuGetAlphabetOnly(string packageId, bool expected)
+        => Assert.Equal(expected, PluginManager.IsValidPackageId(packageId));
+
     [Fact]
     public void Uninstall_UnknownPackage_ReturnsOne()
     {
