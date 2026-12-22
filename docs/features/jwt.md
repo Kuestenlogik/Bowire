@@ -65,16 +65,16 @@ bowire jwt decode <token> --secret "shhh"
 
 ```bash
 # Strip the signature and switch to alg: none
-bowire jwt tamper <token> --alg none
+bowire jwt tamper <token> --alg-none
 
-# Re-sign with a known weak secret
-bowire jwt tamper <token> --alg HS256 --secret "password"
+# Re-sign with a known weak secret (HS256)
+bowire jwt tamper <token> --secret "password"
 
-# Override a claim
-bowire jwt tamper <token> --claim 'sub="admin"' --alg HS256 --secret "shhh"
+# Override a claim and re-sign
+bowire jwt tamper <token> --set role=admin --secret "shhh"
 
-# Combine — tamper a claim AND switch to alg none
-bowire jwt tamper <token> --claim 'role="admin"' --alg none
+# Combine: tamper claims AND switch to alg none
+bowire jwt tamper <token> --set role=admin --set exp=9999999999 --alg-none
 ```
 
 ### Tamper flags
@@ -82,18 +82,19 @@ bowire jwt tamper <token> --claim 'role="admin"' --alg none
 | Flag | Default | Notes |
 |---|---|---|
 | `<token>` | &mdash; | Required. Base token to tamper. |
-| `--alg <value>` | original | Set the `alg` header. Common values: `none`, `HS256`, `RS256`. |
-| `--secret <value>` | none | Required when `--alg` is symmetric (HS*). |
-| `--key <pem-path>` | none | PEM private key for asymmetric algs (RS*, ES*, PS*). |
-| `--claim '<name>=<value>'` | &mdash; | Repeatable. Override a payload claim. Value is parsed as JSON (`5`, `true`, `"str"`, `["arr"]`). |
-| `--remove-claim <name>` | &mdash; | Repeatable. Drop a claim. |
-| `--out <path>` | stdout | Write the tampered token to a file. |
+| `--alg-none` | off | Set the header's `alg` to `none` and drop the signature. |
+| `--secret <value>` | none | Re-sign with HMAC-SHA256 using this secret. Wins over `--alg-none` when both are given. |
+| `--set <claim>=<value>` | &mdash; | Repeatable. Override a payload claim. A value that parses as JSON (`5`, `true`, `null`) is written as that type; anything else is a string. |
+
+One of `--alg-none` and `--secret` is required. The tampered token is printed to stdout.
+
+A token whose header or payload is not base64url, or not JSON, is refused with a one-line message and exit code 1.
 
 ## The standard smoke-test sequence
 
 Three runs catch the textbook JWT vulnerabilities:
 
-1. **`alg: none` acceptance** — send a tampered token with `--alg none` and no signature. Service must reject (CWE-345).
+1. **`alg: none` acceptance** — send a tampered token with `--alg-none` and no signature. Service must reject (CWE-345).
 2. **Weak-secret HMAC** — re-sign with `--secret "password"` / `"changeme"` / `"secret"`. Service must reject if it doesn't actually expect that secret.
 3. **Claim override** — change `sub`, `role`, `aud`, or any policy-bearing claim. Service must reject when the signature is recomputed with the wrong key.
 
