@@ -794,8 +794,7 @@
             },
             onKeyDown: function (e) {
                 // Ctrl+Enter executes — the de-facto Hoppscotch shortcut.
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                    e.preventDefault();
+                if (claimExecuteChord(e)) {
                     executeHoppRequest();
                 }
             },
