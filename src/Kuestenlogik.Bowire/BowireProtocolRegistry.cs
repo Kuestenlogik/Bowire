@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Kuestenlogik.Bowire.Plugins.Sidecar;
 using Kuestenlogik.Bowire.Telemetry;
@@ -153,6 +154,8 @@ public sealed class BowireProtocolRegistry
     /// the catch block, leaving the user wondering why their plugin
     /// doesn't show up).
     /// </summary>
+    [RequiresUnreferencedCode(BowireTrimming.Unreferenced)]
+    [RequiresDynamicCode(BowireTrimming.Dynamic)]
     public static BowireProtocolRegistry Discover(ILogger? logger = null)
         => Discover(disabledPluginIds: null, logger: logger);
 
@@ -170,6 +173,8 @@ public sealed class BowireProtocolRegistry
     /// "scan everything", same as the parameterless overload.
     /// </param>
     /// <param name="logger">Optional warning logger.</param>
+    [RequiresUnreferencedCode(BowireTrimming.Unreferenced)]
+    [RequiresDynamicCode(BowireTrimming.Dynamic)]
     public static BowireProtocolRegistry Discover(
         IEnumerable<string>? disabledPluginIds,
         ILogger? logger = null)
@@ -291,6 +296,8 @@ public sealed class BowireProtocolRegistry
     /// place of a scanned protocol with the same id. The disabled list
     /// applies to all of them.
     /// </summary>
+    [RequiresUnreferencedCode(BowireTrimming.Unreferenced)]
+    [RequiresDynamicCode(BowireTrimming.Dynamic)]
     internal static BowireProtocolRegistry ForHost(
         IServiceProvider services, IEnumerable<string>? disabledPluginIds, ILogger? logger)
     {

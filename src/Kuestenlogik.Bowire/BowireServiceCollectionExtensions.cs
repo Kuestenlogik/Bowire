@@ -1,6 +1,7 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Kuestenlogik.Bowire.Auth;
 using Kuestenlogik.Bowire.Net;
@@ -77,6 +78,8 @@ public static class BowireServiceCollectionExtensions
     /// </example>
     /// <seealso cref="IBowireProtocolServices"/>
     /// <seealso cref="BowireEndpointRouteBuilderExtensions.MapBowire(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder, string, System.Action{BowireOptions})"/>
+    [RequiresUnreferencedCode(BowireTrimming.Unreferenced)]
+    [RequiresDynamicCode(BowireTrimming.Dynamic)]
     public static IServiceCollection AddBowire(this IServiceCollection services)
         => AddBowire(services, configure: null);
 
@@ -183,6 +186,8 @@ public static class BowireServiceCollectionExtensions
     /// construction. Everything else still flows through the regular
     /// <c>MapBowire</c> callback.
     /// </summary>
+    [RequiresUnreferencedCode(BowireTrimming.Unreferenced)]
+    [RequiresDynamicCode(BowireTrimming.Dynamic)]
     public static IServiceCollection AddBowire(
         this IServiceCollection services,
         Action<BowireOptions>? configure)
@@ -392,6 +397,8 @@ public static class BowireServiceCollectionExtensions
     /// equivalent behaviour to the <c>bowire</c> CLI's plugin loader.
     /// Call this <i>before</i> <see cref="AddBowire(IServiceCollection)"/>.
     /// </remarks>
+    [RequiresUnreferencedCode(BowireTrimming.Unreferenced)]
+    [RequiresDynamicCode(BowireTrimming.Dynamic)]
     public static IServiceCollection AddBowirePlugins(
         this IServiceCollection services, string pluginDir)
     {
@@ -478,6 +485,8 @@ public static class BowireServiceCollectionExtensions
     /// }
     /// </code>
     /// </remarks>
+    [RequiresUnreferencedCode(BowireTrimming.Unreferenced)]
+    [RequiresDynamicCode(BowireTrimming.Dynamic)]
     public static IServiceCollection AddBowirePlugins(
         this IServiceCollection services, IConfiguration configuration)
     {

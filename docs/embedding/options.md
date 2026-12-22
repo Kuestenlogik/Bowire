@@ -474,6 +474,28 @@ any code-side wiring in `MapBowire`:
 | `Bowire:Auth` | Auth provider id + per-provider config. | `AddBowireAuth(IConfiguration)` |
 | `Bowire:MapBasemap` | Map widget basemap. | The map widget's `bowireMapBasemapSpec()` consumer |
 
+## Trimming and Native AOT
+
+Bowire does not support trimmed or Native AOT hosts. It scans assemblies
+for protocol plugins, loads plugin DLLs at run time, reflects over SignalR
+hubs and REST body types, and serialises its API with reflection-based
+`System.Text.Json`. Trimming removes code these paths need, and the
+workbench would break at run time without any build error.
+
+So `AddBowire`, `AddBowirePlugins`, `MapBowire` and
+`BowireProtocolRegistry.Discover` carry `[RequiresUnreferencedCode]` and
+`[RequiresDynamicCode]`. A host that publishes with `PublishTrimmed` or
+`PublishAot`, or enables the trim or AOT analyzer, gets warning IL2026 or
+IL3050 where it calls them. Ordinary hosts see nothing.
+
+Two parts of Bowire already avoid reflection and are a start for trimmed
+hosts:
+
+- Register protocols explicitly with `AddBowireProtocol<T>()` and turn the
+  scan off with `ScanForProtocols = false`.
+- Describe SignalR hubs with `AddBowireSignalRHub<THub>(methods)` instead
+  of letting Bowire reflect over them ([SignalR](../protocols/signalr.md)).
+
 ## Decision rules
 
 - **Default everything** unless you have a reason. The defaults work.

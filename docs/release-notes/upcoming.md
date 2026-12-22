@@ -25,6 +25,10 @@ A plugin's control preset can now set `Invert` and `DeadZone` on a binding, as t
 
 The JUnit report of `bowire test` wrote a call that threw (an unreachable service, a missing plugin) as an `<error>`, but counted it under `failures` and always said `errors="0"`. CI reporters that read the counts showed it as a failed assertion. It now counts under `errors`, as the flow report already did.
 
+### A trimmed host is warned, not broken
+
+`AddBowire`, `AddBowirePlugins`, `MapBowire` and `BowireProtocolRegistry.Discover` carry `RequiresUnreferencedCode` and `RequiresDynamicCode`. A host published trimmed or with Native AOT now gets a build warning where it calls Bowire, instead of a workbench that fails at run time. Ordinary hosts see no change (#997).
+
 ### Describe a SignalR hub instead of reflecting over it
 
 `AddBowireSignalRHub<THub>(methods)` lists a hub's methods as the host describes them, without reflecting over the hub class. A trimmed or AOT host keeps SignalR discovery, and a host can show fewer methods than the hub has (#997).
