@@ -79,7 +79,7 @@ internal static class PluginManager
 
         var dir = BowirePluginOptions.Resolve(pluginDir).PluginDirectory;
         Directory.CreateDirectory(dir);
-        var pluginSubDir = Path.Combine(dir, packageId);
+        if (!TryResolvePluginSubDir(dir, packageId, io, out var pluginSubDir)) return 2;
 
         if (Directory.Exists(pluginSubDir) && !ReplaceIfIncomplete(pluginSubDir, packageId, io))
         {
@@ -438,7 +438,7 @@ internal static class PluginManager
                 return 1;
             }
 
-            var pluginSubDir = Path.Combine(dir, manifest.PackageId);
+            if (!TryResolvePluginSubDir(dir, manifest.PackageId, io, out var pluginSubDir)) return 1;
             if (Directory.Exists(pluginSubDir))
             {
                 io.OutLine(
@@ -764,7 +764,7 @@ internal static class PluginManager
         }
 
         var dir = BowirePluginOptions.Resolve(pluginDir).PluginDirectory;
-        var pluginSubDir = Path.Combine(dir, packageId);
+        if (!TryResolvePluginSubDir(dir, packageId, io, out var pluginSubDir)) return 2;
         if (!Directory.Exists(pluginSubDir))
         {
             io.OutLine(
@@ -917,7 +917,7 @@ internal static class PluginManager
         }
 
         var dir = BowirePluginOptions.Resolve(pluginDir).PluginDirectory;
-        var pluginSubDir = Path.Combine(dir, packageId);
+        if (!TryResolvePluginSubDir(dir, packageId, io, out var pluginSubDir)) return 2;
         if (!Directory.Exists(pluginSubDir))
         {
             io.OutLine(
@@ -1028,6 +1028,55 @@ internal static class PluginManager
         return hits;
     }
 
+    /// <summary>
+    /// Resolves the folder a plugin id maps to, and refuses any id that is
+    /// not a plain package id. The id becomes a path segment that install
+    /// creates and that update and uninstall delete recursively, so
+    /// <c>..</c>, a separator or a rooted path would aim that delete at the
+    /// plugin directory's parent - the whole Bowire data directory - or
+    /// anywhere else on disk.
+    /// </summary>
+    private static bool TryResolvePluginSubDir(string pluginDirectory, string packageId, PluginIo io, out string pluginSubDir)
+    {
+        pluginSubDir = string.Empty;
+        if (!IsValidPackageId(packageId))
+        {
+            io.ErrLine($"  '{packageId}' is not a valid package id.");
+            io.ErrLine("  A package id uses letters, digits, '.', '-' and '_' only, e.g. Kuestenlogik.Bowire.Protocol.Mqtt.");
+            return false;
+        }
+
+        var root = Path.GetFullPath(pluginDirectory);
+        var candidate = Path.GetFullPath(Path.Combine(root, packageId));
+        if (!string.Equals(Path.GetDirectoryName(candidate), root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.Ordinal))
+        {
+            io.ErrLine($"  '{packageId}' does not name a folder inside the plugin directory.");
+            return false;
+        }
+
+        pluginSubDir = Path.Combine(pluginDirectory, packageId);
+        return true;
+    }
+
+    /// <summary>
+    /// The NuGet package-id alphabet: letters, digits, dot, dash and
+    /// underscore, starting and ending on a letter, digit or underscore and
+    /// never holding two dots in a row.
+    /// </summary>
+    internal static bool IsValidPackageId(string? packageId)
+    {
+        if (string.IsNullOrEmpty(packageId) || packageId.Length > 100) return false;
+        if (packageId.Contains("..", StringComparison.Ordinal)) return false;
+        if (!IsIdEdge(packageId[0]) || !IsIdEdge(packageId[^1])) return false;
+        foreach (var c in packageId)
+        {
+            if (!IsIdEdge(c) && c != '.' && c != '-') return false;
+        }
+        return true;
+
+        static bool IsIdEdge(char c) => char.IsAsciiLetterOrDigit(c) || c == '_';
+    }
+
     /// <summary>Uninstall a plugin.</summary>
     public static int Uninstall(string packageId, string? pluginDir = null, TextWriter? stdout = null, TextWriter? stderr = null)
     {
@@ -1039,7 +1088,7 @@ internal static class PluginManager
         }
 
         var dir = BowirePluginOptions.Resolve(pluginDir).PluginDirectory;
-        var pluginSubDir = Path.Combine(dir, packageId);
+        if (!TryResolvePluginSubDir(dir, packageId, io, out var pluginSubDir)) return 2;
         if (!Directory.Exists(pluginSubDir))
         {
             // Absent from the user tier does not mean absent (#28 Phase D).
