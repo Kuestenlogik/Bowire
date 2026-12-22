@@ -1,0 +1,84 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "bowire-test",
+          "informationUri": "https://github.com/Kuestenlogik/Bowire",
+          "rules": [
+            {
+              "id": "assertion-failed",
+              "name": "assertion-failed",
+              "shortDescription": {
+                "text": "An assertion on a response did not hold."
+              }
+            },
+            {
+              "id": "invocation-error",
+              "name": "invocation-error",
+              "shortDescription": {
+                "text": "The call under test failed before assertions ran."
+              }
+            },
+            {
+              "id": "expectation-failed",
+              "name": "expectation-failed",
+              "shortDescription": {
+                "text": "A Flow expectation on a step\u0027s response did not hold."
+              }
+            },
+            {
+              "id": "step-error",
+              "name": "step-error",
+              "shortDescription": {
+                "text": "A Flow step errored before its expectations were evaluated."
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "expectation-failed",
+          "level": "error",
+          "message": {
+            "text": "checkout \u003Chappy path\u003E / pay: status equals 200 (was 404)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "flows/checkout.json"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "bowireTestCase": "expectation-failed@flows/checkout.json#pay/status equals 200 (was 404)"
+          }
+        },
+        {
+          "ruleId": "step-error",
+          "level": "error",
+          "message": {
+            "text": "checkout \u003Chappy path\u003E / ship: step errored \u2014 Unavailable: connection refused \u0022127.0.0.1:5002\u0022"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "flows/checkout.json"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "bowireTestCase": "step-error@flows/checkout.json#ship"
+          }
+        }
+      ]
+    }
+  ]
+}

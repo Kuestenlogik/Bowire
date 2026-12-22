@@ -1,0 +1,84 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "bowire-test",
+          "informationUri": "https://github.com/Kuestenlogik/Bowire",
+          "rules": [
+            {
+              "id": "assertion-failed",
+              "name": "assertion-failed",
+              "shortDescription": {
+                "text": "An assertion on a response did not hold."
+              }
+            },
+            {
+              "id": "invocation-error",
+              "name": "invocation-error",
+              "shortDescription": {
+                "text": "The call under test failed before assertions ran."
+              }
+            },
+            {
+              "id": "expectation-failed",
+              "name": "expectation-failed",
+              "shortDescription": {
+                "text": "A Flow expectation on a step\u0027s response did not hold."
+              }
+            },
+            {
+              "id": "step-error",
+              "name": "step-error",
+              "shortDescription": {
+                "text": "A Flow step errored before its expectations were evaluated."
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "assertion-failed",
+          "level": "error",
+          "message": {
+            "text": "list orders: response.orders.length gt 0 \u2014 actual: 0"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/orders.json"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "bowireTestCase": "assertion-failed@tests/orders.json#list orders/response.orders.length gt"
+          }
+        },
+        {
+          "ruleId": "invocation-error",
+          "level": "error",
+          "message": {
+            "text": "cancel order: invocation failed \u2014 Unavailable: connection refused \u0022127.0.0.1:5001\u0022"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/orders.json"
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "bowireTestCase": "invocation-error@tests/orders.json#cancel order"
+          }
+        }
+      ]
+    }
+  ]
+}

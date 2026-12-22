@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="orders &lt;regression&gt;" tests="3" failures="2" time="1.250">
+  <testsuite name="orders &lt;regression&gt;" tests="3" failures="2" errors="0" skipped="0" time="1.250" timestamp="2026-12-22T09:00:00">
+    <testcase classname="orders.v1.OrderService" name="get order" time="0.120" />
+    <testcase classname="orders.v1.OrderService" name="list orders" time="0.340">
+      <failure message="response.orders.length gt 0" type="AssertionFailed">response.orders.length gt 0
+  expected: 0
+  actual:   0</failure>
+    </testcase>
+    <testcase classname="orders.v1.OrderService" name="cancel order" time="0.015">
+      <error message="Unavailable: connection refused &quot;127.0.0.1:5001&quot;" type="InvocationError">Unavailable: connection refused "127.0.0.1:5001"</error>
+    </testcase>
+  </testsuite>
+</testsuites>
