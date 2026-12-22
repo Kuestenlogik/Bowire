@@ -256,15 +256,9 @@ internal static class AsyncApiYamlPreNormaliser
             }
         }
 
-        // ToLowerInvariant is correct here: the AsyncAPI spec mandates
-        // lower-case binding-id keys ("kafka", "mqtt", "ws"), so the
-        // canonical form is by definition lower-case. CA1308 prefers
-        // ToUpperInvariant for ordinal comparison, but that's the wrong
-        // direction here — we'd then need to invert back to lower-case
-        // for the canonical-set membership check.
-#pragma warning disable CA1308
-        var lowered = key.ToLowerInvariant();
-#pragma warning restore CA1308
+        // The AsyncAPI spec mandates lower-case binding-id keys
+        // ("kafka", "mqtt", "ws"), so the canonical form is lower-case.
+        var lowered = InvariantCase.Lower(key);
         if (BindingKeyAliases.TryGetValue(lowered, out var canonical))
         {
             lowered = canonical;

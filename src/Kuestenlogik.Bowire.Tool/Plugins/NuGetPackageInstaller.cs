@@ -274,9 +274,7 @@ internal static class NuGetPackageInstaller
         // (id.version.nupkg, lowercase id) — matches what `nuget
         // install` writes, so the resulting folder is also valid as
         // a v2 flat source for `dotnet restore` if anyone needs that.
-#pragma warning disable CA1308 // Flat-feed convention is lowercase by spec, not localised text.
-        var fileName = $"{packageId.ToLowerInvariant()}.{resolvedVersion.ToNormalizedString()}.nupkg";
-#pragma warning restore CA1308
+        var fileName = $"{InvariantCase.Lower(packageId)}.{resolvedVersion.ToNormalizedString()}.nupkg";
         var filePath = Path.Combine(outputDir, fileName);
         pkgStream.Position = 0;
         await using (var fileOut = File.Create(filePath))

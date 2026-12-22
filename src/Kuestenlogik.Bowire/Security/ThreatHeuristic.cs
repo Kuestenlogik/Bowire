@@ -65,12 +65,8 @@ internal static class ThreatHeuristic
 
             var path = ep.Path ?? string.Empty;
             var verb = (ep.Verb ?? string.Empty).ToUpperInvariant();
-            // CA1308: comparing case-insensitively is the point — using
-            // OrdinalIgnoreCase equality below + a ToLowerInvariant
-            // here keeps the AuthState case-folded for the trace text.
-#pragma warning disable CA1308
-            var auth = (ep.AuthState ?? string.Empty).ToLowerInvariant();
-#pragma warning restore CA1308
+            // Case-folded once, for the comparisons below and the trace text.
+            var auth = InvariantCase.Lower(ep.AuthState ?? string.Empty);
             var input = ep.InputShape ?? string.Empty;
 
             // Verb-based mutation risk.

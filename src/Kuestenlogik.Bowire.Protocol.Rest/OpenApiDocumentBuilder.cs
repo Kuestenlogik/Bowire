@@ -107,11 +107,8 @@ public static class OpenApiDocumentBuilder
                     pathItem = new Dictionary<string, object?>(StringComparer.Ordinal);
                     paths[path] = pathItem;
                 }
-                // OpenAPI requires the verb key in lowercase. CA1308
-                // prefers uppercase normalisation; the spec wins.
-#pragma warning disable CA1308
-                pathItem[verb.ToLowerInvariant()] = BuildOperation(method, verb, path, coverage);
-#pragma warning restore CA1308
+                // OpenAPI requires the verb key in lowercase.
+                pathItem[InvariantCase.Lower(verb)] = BuildOperation(method, verb, path, coverage);
             }
         }
 
@@ -196,11 +193,8 @@ public static class OpenApiDocumentBuilder
         {
             foreach (var field in fields)
             {
-                // OpenAPI parameter "in" is lowercase per spec; CA1308
-                // suppression analogous to the verb normalisation above.
-#pragma warning disable CA1308
-                var src = (field.Source ?? string.Empty).ToLowerInvariant();
-#pragma warning restore CA1308
+                // OpenAPI parameter "in" is lowercase per spec.
+                var src = InvariantCase.Lower(field.Source ?? string.Empty);
                 if (src is not ("path" or "query" or "header")) continue;
                 parameters.Add(BuildParameter(field, src));
                 if (src == "path") emittedPathNames.Add(field.Name);
@@ -248,11 +242,8 @@ public static class OpenApiDocumentBuilder
             .Where(f =>
             {
                 // Same casing rule as the parameter side — OpenAPI
-                // sources are lowercase strings; CA1308 suppression
-                // applies for the same reason.
-#pragma warning disable CA1308
-                var src = (f.Source ?? string.Empty).ToLowerInvariant();
-#pragma warning restore CA1308
+                // sources are lowercase strings.
+                var src = InvariantCase.Lower(f.Source ?? string.Empty);
                 // Untagged fields default to body when the verb carries
                 // a body — matches how the OpenAPI ingest side treats
                 // unannotated request fields.
@@ -384,12 +375,8 @@ public static class OpenApiDocumentBuilder
     /// </summary>
     internal static Dictionary<string, object?> MapFieldType(string? type)
     {
-        // OpenAPI/JSON-Schema demands lowercase type tags; suppress
-        // CA1308 (which prefers uppercase normalisation) here — this
-        // is a spec-mandated casing, not a security-sensitive lookup.
-#pragma warning disable CA1308
-        var t = type?.ToLowerInvariant() ?? "string";
-#pragma warning restore CA1308
+        // OpenAPI/JSON-Schema demands lowercase type tags.
+        var t = type is null ? "string" : InvariantCase.Lower(type);
         return t switch
         {
             "bool" or "boolean" => new() { ["type"] = "boolean" },

@@ -407,13 +407,9 @@ public static class AsyncApiDocumentBuilder
     /// </summary>
     internal static Dictionary<string, object?> MapFieldType(string? protoType)
     {
-        // AsyncAPI/JSON-Schema type tags are conventionally lowercase
-        // ("integer", "boolean", "string"). CA1308 prefers uppercase
-        // normalisation, but the spec we're emitting is case-sensitive
-        // and demands lowercase, so we suppress.
-#pragma warning disable CA1308
-        var t = protoType?.ToLowerInvariant() ?? "string";
-#pragma warning restore CA1308
+        // AsyncAPI/JSON-Schema type tags are lowercase ("integer",
+        // "boolean", "string").
+        var t = protoType is null ? "string" : InvariantCase.Lower(protoType);
         return t switch
         {
             "bool" or "boolean" => new() { ["type"] = "boolean" },
@@ -444,14 +440,9 @@ public static class AsyncApiDocumentBuilder
             // host:port still produces something sensible.
             return (serverUrl, "tcp", "tcp");
         }
-        // URI scheme normalisation: AsyncAPI binding keys are
-        // lowercase by spec convention ("mqtt", "nats", "kafka"),
-        // so we lowercase here to match. CA1308 prefers uppercase
-        // for security-sensitive normalisation, but binding-key
-        // matching has no such concern.
-#pragma warning disable CA1308
-        var scheme = uri.Scheme.ToLowerInvariant();
-#pragma warning restore CA1308
+        // AsyncAPI binding keys are lowercase ("mqtt", "nats", "kafka");
+        // System.Uri hands the scheme back in lowercase already.
+        var scheme = uri.Scheme;
         var protocol = scheme switch
         {
             "mqtt" or "tcp" => "mqtt",

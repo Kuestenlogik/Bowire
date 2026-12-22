@@ -1629,12 +1629,8 @@ public static class BowireAiEndpoints
         if (string.IsNullOrEmpty(pathSlug)) pathSlug = "endpoint";
         // Cap so a deep path doesn't blow Windows' MAX_PATH.
         if (pathSlug.Length > 60) pathSlug = pathSlug[..60];
-        // CA1308: file paths use lowercase by Bowire convention; the
-        // ToUpperInvariant alternative isn't relevant for filename
-        // slugs that go straight to disk.
-#pragma warning disable CA1308
-        var classSlug = req.Class.Trim().ToLowerInvariant();
-#pragma warning restore CA1308
+        // File names are lowercase by Bowire convention.
+        var classSlug = InvariantCase.Lower(req.Class.Trim());
         return $"bowire-ai-{pathSlug}-{classSlug}.yaml";
     }
 
