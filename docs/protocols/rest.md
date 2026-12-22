@@ -104,7 +104,7 @@ Required parameters get a red asterisk and the operation summary appears under t
 1. **Path parameters** are URL-encoded and substituted into `{name}` placeholders in the path template
 2. **Query parameters** are appended as `?key=value&...` (arrays expand to repeated params)
 3. **Header parameters** become request headers
-4. **Body fields** are serialized as a single JSON document and sent with `Content-Type: application/json`
+4. **Body fields** are serialized as a single JSON document and sent with `Content-Type: application/json`. A `Content-Type` header you set yourself replaces that label, for example `application/merge-patch+json`. In a freeform request the same header labels whatever body you typed, so a form body goes out as `application/x-www-form-urlencoded` and XML as `application/xml`; without the header the body is labelled `application/json`
 5. **Auth helper headers** from the active environment are merged in (manual metadata wins on case-insensitive collisions)
 
 Verbs that don't carry a body (`GET`, `HEAD`, `DELETE`, `OPTIONS`, `TRACE`) skip body serialization even if you filled in body fields. The HTTP status code is mapped onto Bowire's existing color-coded status names so 2xx is green, 4xx is yellow, and 5xx is red in the action bar.
