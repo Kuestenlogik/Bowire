@@ -34,9 +34,7 @@ public sealed partial class BowireInvocationPipeline
             throw;
         }
         // Plugin capability: third-party transports, failure surface unbounded.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
             return BowireReachability.Unknown(services, ex.Message);
@@ -73,9 +71,7 @@ public sealed partial class BowireInvocationPipeline
             throw;
         }
         // Plugin capability: third-party transports, failure surface unbounded.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
             failure = ex.Message;
@@ -100,9 +96,7 @@ public sealed partial class BowireInvocationPipeline
                     throw;
                 }
                 // Plugin capability: third-party transports, failure surface unbounded.
-#pragma warning disable CA1031 // Do not catch general exception types
                 catch (Exception ex)
-#pragma warning restore CA1031
                 {
                     activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
                     failure = ex.Message;
@@ -131,9 +125,7 @@ public sealed partial class BowireInvocationPipeline
             await changes.DisposeAsync().ConfigureAwait(false);
         }
         // Plugin capability: third-party transports, failure surface unbounded.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
         }

@@ -204,9 +204,7 @@ public sealed partial class BowireInvocationPipeline
             return new BowireInvocationResult(result, protocol.Id, traceId, interpretations, AnnotationKey.Wildcard);
         }
         // Plugin InvokeAsync: third-party transports, failure surface unbounded.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex) when (ex is not BowireInvocationException)
-#pragma warning restore CA1031
         {
             outcome = Outcome(ex, deadline);
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
@@ -287,9 +285,7 @@ public sealed partial class BowireInvocationPipeline
                     frame = enumerator.Current;
                 }
                 // Plugin streaming surface: third-party transports.
-#pragma warning disable CA1031 // Do not catch general exception types
                 catch (Exception ex) when (ex is not BowireInvocationException)
-#pragma warning restore CA1031
                 {
                     outcome = Outcome(ex, deadline);
                     throw Failure(ex, deadline, protocol.Id, call.Service, method, target.Shown, "Streaming invoke");
@@ -351,9 +347,7 @@ public sealed partial class BowireInvocationPipeline
                     WithMethodType(deadline.Stamp(target.Metadata), call.MethodType), deadline.Token).ConfigureAwait(false);
             }
             // Plugin OpenChannelAsync: third-party transports.
-#pragma warning disable CA1031 // Do not catch general exception types
             catch (Exception ex) when (ex is not BowireInvocationException)
-#pragma warning restore CA1031
             {
                 throw Failure(ex, deadline, protocol.Id, call.Service, method, target.Shown, "Channel open");
             }
@@ -510,9 +504,7 @@ public sealed partial class BowireInvocationPipeline
             return new BowireInvocationResult(result, "rest", traceId, null, AnnotationKey.Wildcard);
         }
         // REST plugin surface: HTTP transport, path and JSON failures.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex) when (ex is not BowireInvocationException)
-#pragma warning restore CA1031
         {
             throw Failure(ex, deadline, "rest", call.Service, call.Method, target.Shown, "Transcoded HTTP invoke");
         }

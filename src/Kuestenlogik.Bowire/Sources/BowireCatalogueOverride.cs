@@ -170,9 +170,7 @@ internal sealed class BowireCatalogueOverrideStore
                 if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
                 File.WriteAllText(path, JsonSerializer.Serialize(payload, JsonOptions));
             }
-#pragma warning disable CA1031 // Do not catch general exception types
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 if (_logger is not null) PersistFailed(_logger, ex);
             }
@@ -191,9 +189,7 @@ internal sealed class BowireCatalogueOverrideStore
                 var path = ResolvePath();
                 if (File.Exists(path)) File.Delete(path);
             }
-#pragma warning disable CA1031
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 if (_logger is not null) PersistFailed(_logger, ex);
             }
@@ -292,7 +288,6 @@ internal sealed class BowireCatalogueOverrideStore
             {
                 if (t.IsAbstract || t.IsInterface) continue;
                 if (!typeof(IBowireCatalogueProvider).IsAssignableFrom(t)) continue;
-#pragma warning disable CA1031 // Do not catch general exception types
                 try
                 {
                     var instance = Activator.CreateInstance(t) as IBowireCatalogueProvider;
@@ -305,17 +300,14 @@ internal sealed class BowireCatalogueOverrideStore
                     }
                 }
                 catch { /* skip — provider ctor threw */ }
-#pragma warning restore CA1031
             }
             if (providerType is not null) break;
         }
         if (providerType is null) return null;
         if (overrideDto is null)
         {
-#pragma warning disable CA1031
             try { return Activator.CreateInstance(providerType) as IBowireCatalogueProvider; }
             catch { return null; }
-#pragma warning restore CA1031
         }
 
         // Step 2 — locate the provider's options class in the same
@@ -331,19 +323,15 @@ internal sealed class BowireCatalogueOverrideStore
                 : null;
         if (optionsTypeName is null)
         {
-#pragma warning disable CA1031
             try { return Activator.CreateInstance(providerType) as IBowireCatalogueProvider; }
             catch { return null; }
-#pragma warning restore CA1031
         }
         var optionsType = siblingAsm.GetTypes()
             .FirstOrDefault(t => string.Equals(t.Name, optionsTypeName, StringComparison.Ordinal));
         if (optionsType is null)
         {
-#pragma warning disable CA1031
             try { return Activator.CreateInstance(providerType) as IBowireCatalogueProvider; }
             catch { return null; }
-#pragma warning restore CA1031
         }
 
         // Step 3 — build a fresh options instance + project the
@@ -352,10 +340,8 @@ internal sealed class BowireCatalogueOverrideStore
         // non-empty value so unset fields fall back to the provider's
         // own defaults.
         object? optionsInstance;
-#pragma warning disable CA1031
         try { optionsInstance = Activator.CreateInstance(optionsType); }
         catch { return null; }
-#pragma warning restore CA1031
         if (optionsInstance is null) return null;
         var dtoProps = overrideDto.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
         foreach (var dtoProp in dtoProps)
@@ -366,9 +352,7 @@ internal sealed class BowireCatalogueOverrideStore
             if (value is null) continue;
             if (value is string s && string.IsNullOrEmpty(s)) continue;
             try { sibling.SetValue(optionsInstance, value); }
-#pragma warning disable CA1031
             catch { /* type mismatch — leave provider default */ }
-#pragma warning restore CA1031
         }
 
         // Step 4 — find an internal ctor on the provider that takes a
@@ -420,17 +404,13 @@ internal sealed class BowireCatalogueOverrideStore
                 }
             }
             if (!ok) continue;
-#pragma warning disable CA1031
             try { return ctor.Invoke(args) as IBowireCatalogueProvider; }
             catch { /* try next ctor */ }
-#pragma warning restore CA1031
         }
         // Last-resort fallback: parameterless ctor (override values
         // silently ignored, but the provider still loads).
-#pragma warning disable CA1031
         try { return Activator.CreateInstance(providerType) as IBowireCatalogueProvider; }
         catch { return null; }
-#pragma warning restore CA1031
     }
 
     private static Delegate BuildResolver(Type optionsType, object optionsInstance)
@@ -477,9 +457,7 @@ internal sealed class BowireCatalogueOverrideStore
         if (!t.IsValueType) return SoleImplementationIn(siblingAssembly, t);
 
         try { return Activator.CreateInstance(t); }
-#pragma warning disable CA1031
         catch { return null; }
-#pragma warning restore CA1031
     }
 
     /// <summary>
@@ -505,10 +483,8 @@ internal sealed class BowireCatalogueOverrideStore
         }
         if (only is null) return null;
 
-#pragma warning disable CA1031
         try { return Activator.CreateInstance(only); }
         catch { return null; }
-#pragma warning restore CA1031
     }
 
     private static BowireCatalogueOverride? Load()
@@ -521,9 +497,7 @@ internal sealed class BowireCatalogueOverrideStore
             if (string.IsNullOrWhiteSpace(raw)) return null;
             return JsonSerializer.Deserialize<BowireCatalogueOverride>(raw, JsonOptions);
         }
-#pragma warning disable CA1031 // Do not catch general exception types
         catch
-#pragma warning restore CA1031
         {
             return null;
         }

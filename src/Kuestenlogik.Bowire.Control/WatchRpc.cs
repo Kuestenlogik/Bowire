@@ -134,9 +134,7 @@ internal static class WatchRpc
         }
         // #1191: whatever else ends the stream (a plugin that fails while it is
         // disposed, the core itself) still ends its feeds, with the reason.
-#pragma warning disable CA1031 // Do not catch general exception types — every way a stream ends must reach its feeds as Ended. See docs/architecture/control-panel.md#instruments.
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-#pragma warning restore CA1031
         {
             ended.Message = ex.Message;
         }

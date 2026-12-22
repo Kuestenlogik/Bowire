@@ -67,7 +67,6 @@ public static class BowireCatalogueProviderRegistry
                 // 3rd-party provider's parameterless ctor can throw any
                 // type from its static field initialiser; one bad
                 // provider must not prevent the others from registering.
-#pragma warning disable CA1031 // Do not catch general exception types
                 try
                 {
                     if (Activator.CreateInstance(type) is IBowireCatalogueProvider provider
@@ -77,7 +76,6 @@ public static class BowireCatalogueProviderRegistry
                     }
                 }
                 catch (Exception ex)
-#pragma warning restore CA1031
                 {
                     if (logger is not null)
                         CatalogueProviderLog.InstantiationFailed(logger, type.FullName ?? "(unknown)", name, ex);

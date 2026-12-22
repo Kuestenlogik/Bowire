@@ -110,9 +110,7 @@ internal sealed class BowireReverseProxyMiddleware
                 context.Request.Body, _options.MaxBodyBytes, context.RequestAborted).ConfigureAwait(false);
             if (context.Request.Body.CanSeek) context.Request.Body.Position = 0;
         }
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             if (_logger is { } log && log.IsEnabled(LogLevel.Debug))
                 log.LogDebug(ex, "bowire.interceptor: request body capture failed for {Method} {Path}",
@@ -138,9 +136,7 @@ internal sealed class BowireReverseProxyMiddleware
                 context, destinationPrefix, _invoker, _requestConfig, transformer)
                 .ConfigureAwait(false);
         }
-#pragma warning disable CA1031
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             // SendAsync rarely throws — it normally surfaces failure via
             // the returned ForwarderError + IForwarderErrorFeature. Catch
@@ -169,9 +165,7 @@ internal sealed class BowireReverseProxyMiddleware
                         $"bowire interceptor: upstream unreachable ({error})",
                         context.RequestAborted).ConfigureAwait(false);
                 }
-#pragma warning disable CA1031
                 catch (Exception writeEx)
-#pragma warning restore CA1031
                 {
                     if (_logger is { } log && log.IsEnabled(LogLevel.Debug))
                         log.LogDebug(writeEx, "bowire.interceptor: failed to write 502 response");
@@ -467,9 +461,7 @@ internal sealed class BowireReverseProxyMiddleware
                     await httpContext.Response.Body.WriteAsync(
                         respBytes.AsMemory(), cancellationToken).ConfigureAwait(false);
                 }
-#pragma warning disable CA1031
                 catch (Exception)
-#pragma warning restore CA1031
                 {
                     // Client disconnected mid-write — the middleware
                     // records "client disconnected" via the cancellation

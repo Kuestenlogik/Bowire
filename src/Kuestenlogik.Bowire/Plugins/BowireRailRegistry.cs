@@ -73,9 +73,7 @@ public sealed class BowireRailRegistry
             try { types = assembly.GetTypes(); }
             // Same defensive catch as BowireProtocolRegistry.Discover — a
             // single bad plugin assembly must not abort the scan.
-#pragma warning disable CA1031 // Do not catch general exception types
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 logger?.LogWarning(ex,
                     "Skipped Bowire assembly during rail-contribution scan: {Assembly}",
@@ -94,9 +92,7 @@ public sealed class BowireRailRegistry
                         registry.Register(rail);
                     }
                 }
-#pragma warning disable CA1031
                 catch (Exception ex)
-#pragma warning restore CA1031
                 {
                     logger?.LogWarning(ex,
                         "Failed to instantiate rail contribution {Type}", type.FullName);

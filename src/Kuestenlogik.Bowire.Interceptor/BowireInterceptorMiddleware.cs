@@ -131,9 +131,7 @@ internal sealed class BowireInterceptorMiddleware
         // Body capture is best-effort: a misconfigured ContentLength or a
         // disposed request stream should not break the host's response path.
         // Log + carry on with whatever bytes were captured up to the failure.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             if (_logger is { } log && log.IsEnabled(LogLevel.Debug))
                 log.LogDebug(ex, "bowire.interceptor: request body capture failed for {Method} {Path}",
@@ -187,9 +185,7 @@ internal sealed class BowireInterceptorMiddleware
         // The host's own endpoint can throw anything. We let it propagate AFTER
         // recording the flow with the error message — so the workbench rail
         // shows the failure rather than silently swallowing it.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             error = ex.Message;
             sw.Stop();
@@ -210,9 +206,7 @@ internal sealed class BowireInterceptorMiddleware
                     latencyMs: (int)sw.ElapsedMilliseconds,
                     error: error);
             }
-#pragma warning disable CA1031
             catch (Exception recordEx)
-#pragma warning restore CA1031
             {
                 if (_logger is { } log && log.IsEnabled(LogLevel.Debug))
                     log.LogDebug(recordEx, "bowire.interceptor: flow record failed during exception path");
@@ -338,9 +332,7 @@ internal sealed class BowireInterceptorMiddleware
                 }
             }
             // Recording append must not break the host's response: log + drop.
-#pragma warning disable CA1031 // Do not catch general exception types
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 if (_logger is { } log && log.IsEnabled(LogLevel.Debug))
                     log.LogDebug(ex, "bowire.interceptor: recording append failed");

@@ -124,9 +124,7 @@ internal static class ChannelRpc
     private static async Task Settle(Task task)
     {
         try { await task.ConfigureAwait(false); }
-#pragma warning disable CA1031 // Do not catch general exception types — observed once already, or a cancellation we caused.
         catch (Exception) { }
-#pragma warning restore CA1031
     }
 
     private static async Task PumpResponses(
@@ -150,9 +148,7 @@ internal static class ChannelRpc
             }
             // The plugin's transport: an unbounded failure surface, reported
             // to the client as the call's status.
-#pragma warning disable CA1031 // Do not catch general exception types
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 throw new BowireInvocationException(BowireInvocationFailure.UpstreamError, ex.Message, inner: ex);
             }
@@ -195,9 +191,7 @@ internal static class ChannelRpc
                         }).ConfigureAwait(false);
                         break;
                     }
-#pragma warning disable CA1031 // Do not catch general exception types — the plugin's transport, as above.
                     catch (Exception ex)
-#pragma warning restore CA1031
                     {
                         throw Upstream(ex);
                     }
@@ -236,9 +230,7 @@ internal static class ChannelRpc
         {
             throw;
         }
-#pragma warning disable CA1031 // Do not catch general exception types — the plugin's transport.
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             throw Upstream(ex);
         }

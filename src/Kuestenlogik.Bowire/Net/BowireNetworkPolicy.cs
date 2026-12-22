@@ -324,12 +324,10 @@ public static class BowireNetworkPolicy
             {
                 pem = File.ReadAllText(path);
             }
-#pragma warning disable CA1031 // Reported in the settings, not thrown at a connection.
             catch (Exception ex)
             {
                 return (null, $"CA bundle {path} cannot be read: {ex.Message}");
             }
-#pragma warning restore CA1031
         }
 
         var certificates = new X509Certificate2Collection();
@@ -337,12 +335,10 @@ public static class BowireNetworkPolicy
         {
             certificates.ImportFromPem(pem);
         }
-#pragma warning disable CA1031
         catch (Exception ex)
         {
             return (null, $"CA bundle is not valid PEM: {ex.Message}");
         }
-#pragma warning restore CA1031
         return certificates.Count == 0
             ? (null, "CA bundle contains no certificate.")
             : (certificates, null);

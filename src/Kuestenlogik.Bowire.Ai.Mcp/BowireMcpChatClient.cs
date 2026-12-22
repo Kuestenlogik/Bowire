@@ -1,7 +1,6 @@
 // Copyright 2026 Küstenlogik
 // SPDX-License-Identifier: Apache-2.0
 
-using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 using ModelContextProtocol.Client;
@@ -141,8 +140,6 @@ public sealed class BowireMcpChatClient : IChatClient
         _initLock.Dispose();
     }
 
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types",
-        Justification = "Surfacing the upstream error verbatim — the chat path translates this into a 502 the workbench renders.")]
     private async Task<(McpClient Client, McpClientTool Tool)> EnsureConnectedAsync(CancellationToken ct)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);

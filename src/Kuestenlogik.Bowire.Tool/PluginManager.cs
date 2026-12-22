@@ -133,16 +133,12 @@ internal static class PluginManager
         // NuGet install pipeline: HTTP fetch, archive extract, manifest
         // probe, dependency resolution — any of which can throw any
         // type from NuGet.Client. CLI semantics: report + exit 1.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             // Failed halfway — drop the partially-written plugin dir
             // so the next attempt isn't blocked by the "already
             // installed" check.
-#pragma warning disable CA1031 // Do not catch general exception types
             try { Directory.Delete(pluginSubDir, recursive: true); } catch (Exception cleanupEx) { _ = cleanupEx; }
-#pragma warning restore CA1031
             io.OutLine($"  Failed to install {packageId}: {ex.Message}");
             return 1;
         }
@@ -252,16 +248,12 @@ internal static class PluginManager
         // NuGet local install: archive extract + manifest probe — any
         // NuGet.Client type can throw, plus IOException for the
         // half-written target.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             // Failed halfway — drop the partially-written plugin dir
             // so the next attempt isn't blocked by the "already
             // installed" check.
-#pragma warning disable CA1031 // Do not catch general exception types
             try { Directory.Delete(pluginSubDir, recursive: true); } catch (Exception cleanupEx) { _ = cleanupEx; }
-#pragma warning restore CA1031
             io.OutLine($"  Failed to install from {nupkgPath}: {ex.Message}");
             return 1;
         }
@@ -483,9 +475,7 @@ internal static class PluginManager
         }
         // Sidecar install: archive extract, manifest parse, file copy,
         // optional Unix mode change — broad failure surface, report + exit.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             io.OutLine($"  Failed to install sidecar from {zipSource}: {ex.Message}");
             return 1;
@@ -562,9 +552,7 @@ internal static class PluginManager
         }
         // NuGet bundle download for offline install: same wide surface
         // as install — HTTP, archive, dependency resolution.
-#pragma warning disable CA1031 // Do not catch general exception types
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             io.OutLine($"  Failed to download {packageId}: {ex.Message}");
             return 1;
@@ -935,13 +923,11 @@ internal static class PluginManager
         // Plugin load surface: ALC creation, assembly load — any
         // FileLoadException, BadImageFormatException, or plugin-author
         // static-ctor failure.
-#pragma warning disable CA1031 // Do not catch general exception types
         try
         {
             ctx = host.Load(pluginSubDir);
         }
         catch (Exception ex)
-#pragma warning restore CA1031
         {
             io.OutLine($"  Failed to load plugin '{packageId}': {ex.Message}");
             return 1;
