@@ -499,6 +499,19 @@ public static class BowireAiEndpoints
             if (endpointList.Length == 0)
                 return Results.Json(new { error = "each endpoint needs endpointId + path" }, JsonOpts, statusCode: 400);
 
+            // The probe runner dials the target for every endpoint it ranks
+            // high enough, so the target - and any endpoint path that is a
+            // URL of its own - is refused before the model is even asked.
+            var bowireOptions = ctx.RequestServices
+                .GetService<Microsoft.Extensions.Options.IOptions<BowireOptions>>()?.Value ?? new BowireOptions();
+            string?[] dialed =
+            [
+                req.Target,
+                .. endpointList.Select(e => e.Path).Where(p => p.Contains("://", StringComparison.Ordinal)),
+            ];
+            if (Kuestenlogik.Bowire.Net.BowireTargetPolicy.For(bowireOptions, ctx.Request).Refuse(ctx, dialed) is { } refused)
+                return refused;
+
             var options = new Kuestenlogik.Bowire.Security.SecurityScanOrchestrationOptions
             {
                 RiskThreshold = req.RiskThreshold ?? 5,

@@ -175,6 +175,16 @@ public sealed class OwaspScanEndpoints : IBowireEndpointContribution
             catch (JsonException ex) { return Results.Problem(title: "Request body isn't valid JSON", detail: ex.Message, statusCode: 400); }
             if (req is null || string.IsNullOrWhiteSpace(req.Url)) return Results.Problem(title: "'url' is required", statusCode: 400);
 
+            // The crawl dials req.Url and what it finds from there, so the
+            // start URL answers to the same policy as a scan's target. The
+            // handler below follows no redirect. A caller-supplied scope
+            // names further hosts the crawl may reach; on a locked host it
+            // is dropped, which keeps the crawl on the start URL's own host.
+            var spiderOptions = ctx.RequestServices.GetService<IOptions<BowireOptions>>()?.Value ?? new BowireOptions();
+            var spiderPolicy = BowireTargetPolicy.For(spiderOptions, ctx.Request);
+            if (spiderPolicy.Refuse(ctx, req.Url) is { } spiderRefused)
+                return spiderRefused;
+
             using var handler = new HttpClientHandler { AllowAutoRedirect = false };
             if (req.AllowSelfSignedCerts) handler.ServerCertificateCustomValidationCallback = (_, _, _, _) => true;
             else handler.CheckCertificateRevocationList = true;
@@ -186,7 +196,7 @@ public sealed class OwaspScanEndpoints : IBowireEndpointContribution
                 candidates = await SpiderCommand.CrawlAsync(new SpiderOptions
                 {
                     Url = req.Url,
-                    Scope = req.Scope ?? [],
+                    Scope = spiderPolicy.IsEnforced ? [] : req.Scope ?? [],
                     AuthHeaders = req.AuthHeaders ?? [],
                     TimeoutSeconds = req.TimeoutSeconds,
                     RespectRobots = req.RespectRobots,

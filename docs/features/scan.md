@@ -149,6 +149,8 @@ bowire scan spider --url https://api.example.com --out candidates.json
 
 Sources: `robots.txt` (Disallow + Sitemap), `sitemap.xml`, an **OpenAPI/Swagger** document's `paths` (every path + method), a curated common-path HEAD sweep, and same-origin links on the base page. Conservative by default — same-host / `--scope` only, honours `robots.txt` (drop with `--no-robots`), and never authenticates beyond `--auth-header`. Candidates are **surfaced, not auto-added**: confirm the real ones into your workspace, treat the rest as potential leaks.
 
+The workbench runs the same crawl through `POST /api/security/spider`. A host locked to its server URLs (`LockServerUrl` / `AllowedServerUrls`) refuses a start URL outside that list with `403 Forbidden` and ignores a caller-supplied scope, so the crawl stays on the start URL's own host.
+
 ## Schema-aware mutations — `bowire scan mutate`
 
 Bowire's edge is that it *knows the schema*. `bowire scan mutate` exercises the schema-aware mutation engine for a field type and prints the targeted invalid inputs it produces — type confusion, boundary + overflow, string-encoding tricks, enum out-of-range / case-variant, required-field omission, and structural attacks:

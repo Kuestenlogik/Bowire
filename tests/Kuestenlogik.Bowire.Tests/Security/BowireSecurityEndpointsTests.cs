@@ -127,6 +127,42 @@ public sealed class BowireSecurityEndpointsTests
     }
 
     [Fact]
+    public async Task PostSpider_AUrlALockedHostMayNotDial_IsRefusedBeforeAnyRequest()
+    {
+        // The crawl dials the URL it is given. owasp-scan next door has
+        // refused such a target since #1168; the spider did not ask.
+        var ct = TestContext.Current.CancellationToken;
+        var hits = 0;
+        var (app, http, upstreamUrl) = await StartAsync(ct, ctx => { Interlocked.Increment(ref hits); return Task.CompletedTask; },
+            o => { o.LockServerUrl = true; o.ServerUrl = "http://allowed.example"; });
+        await using var _1 = app;
+        using var _2 = http;
+
+        using var resp = await http.PostAsJsonAsync(
+            new Uri("/api/security/spider", UriKind.Relative), new { url = upstreamUrl }, ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, resp.StatusCode);
+        Assert.Contains("target-not-allowed", await resp.Content.ReadAsStringAsync(ct), StringComparison.Ordinal);
+        Assert.Equal(0, hits);
+    }
+
+    [Fact]
+    public async Task PostSpider_OnAnUnlockedHost_StillCrawls()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var hits = 0;
+        var (app, http, upstreamUrl) = await StartAsync(ct, ctx => { Interlocked.Increment(ref hits); return Task.CompletedTask; });
+        await using var _1 = app;
+        using var _2 = http;
+
+        using var resp = await http.PostAsJsonAsync(
+            new Uri("/api/security/spider", UriKind.Relative), new { url = upstreamUrl }, ct);
+
+        Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
+        Assert.True(hits > 0);
+    }
+
+    [Fact]
     public async Task PostOwaspScan_MissingTarget_Returns400()
     {
         var ct = TestContext.Current.CancellationToken;
