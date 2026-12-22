@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 using System.Runtime.CompilerServices;
-using Kuestenlogik.Bowire.Auth;
 using Kuestenlogik.Bowire.Models;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -182,11 +181,11 @@ public sealed class BowireGrpcProtocol : IBowireProtocol, IBowireManualEntry, Ku
         var asDictionary = metadata as Dictionary<string, string>
             ?? metadata?.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
 
-        var mtlsConfig = MtlsConfig.TryParseFromMetadata(asDictionary);
+        var (connection, _) = GrpcConnectionOptions.Resolve(asDictionary);
+        var mtlsConfig = connection.Mtls;
         // A transport named in the metadata beats one stitched onto the URL:
         // the URL hint exists only because this overload did not.
-        var metadataTransport = GrpcChannelBuilder.ResolveMode(asDictionary);
-        var transportMode = metadataTransport != GrpcTransportMode.Native ? metadataTransport : urlTransport;
+        var transportMode = connection.TransportMode != GrpcTransportMode.Native ? connection.TransportMode : urlTransport;
 
         var hostFiles = HostFiles();
         if (hostFiles is { Count: > 0 }
@@ -208,17 +207,13 @@ public sealed class BowireGrpcProtocol : IBowireProtocol, IBowireManualEntry, Ku
         List<string> jsonMessages, bool showInternalServices,
         Dictionary<string, string>? metadata, CancellationToken ct)
     {
-        var mtlsConfig = MtlsConfig.TryParseFromMetadata(metadata);
-        var transportMode = GrpcChannelBuilder.ResolveMode(metadata);
-        var afterMtls = mtlsConfig is null ? metadata : MtlsConfig.StripMarker(metadata);
-        // Strip the descriptor marker too — it is configuration for us, and
-        // would otherwise be forwarded to the server as a gRPC header (#653).
-        var afterDescriptors = GrpcDescriptorSet.StripMarker(afterMtls);
-        var sanitisedMetadata = GrpcChannelBuilder.StripTransportMarker(afterDescriptors);
+        // #445 - the connection options out of the markers, once; the rest
+        // are the caller's headers (#653: no marker goes to the server).
+        var (connection, sanitisedMetadata) = GrpcConnectionOptions.Resolve(metadata);
         using var reflectionClient = GrpcDescriptorSet.CreateSource(
-            metadata, serverUrl, showInternalServices, mtlsConfig, _configuration, transportMode, HostFiles());
+            metadata, serverUrl, showInternalServices, connection.Mtls, _configuration, connection.TransportMode, HostFiles());
         using var invoker = new GrpcInvoker(
-            serverUrl, reflectionClient, mtlsConfig, _configuration, transportMode);
+            serverUrl, reflectionClient, connection.Mtls, _configuration, connection.TransportMode);
         return await invoker.InvokeUnaryAsync(service, method, jsonMessages, sanitisedMetadata, ct);
     }
 
@@ -229,17 +224,13 @@ public sealed class BowireGrpcProtocol : IBowireProtocol, IBowireManualEntry, Ku
         Dictionary<string, string>? metadata,
         [EnumeratorCancellation] CancellationToken ct)
     {
-        var mtlsConfig = MtlsConfig.TryParseFromMetadata(metadata);
-        var transportMode = GrpcChannelBuilder.ResolveMode(metadata);
-        var afterMtls = mtlsConfig is null ? metadata : MtlsConfig.StripMarker(metadata);
-        // Strip the descriptor marker too — it is configuration for us, and
-        // would otherwise be forwarded to the server as a gRPC header (#653).
-        var afterDescriptors = GrpcDescriptorSet.StripMarker(afterMtls);
-        var sanitisedMetadata = GrpcChannelBuilder.StripTransportMarker(afterDescriptors);
+        // #445 - the connection options out of the markers, once; the rest
+        // are the caller's headers (#653: no marker goes to the server).
+        var (connection, sanitisedMetadata) = GrpcConnectionOptions.Resolve(metadata);
         using var reflectionClient = GrpcDescriptorSet.CreateSource(
-            metadata, serverUrl, showInternalServices, mtlsConfig, _configuration, transportMode, HostFiles());
+            metadata, serverUrl, showInternalServices, connection.Mtls, _configuration, connection.TransportMode, HostFiles());
         using var invoker = new GrpcInvoker(
-            serverUrl, reflectionClient, mtlsConfig, _configuration, transportMode);
+            serverUrl, reflectionClient, connection.Mtls, _configuration, connection.TransportMode);
         await foreach (var frame in invoker.InvokeStreamingWithFramesAsync(service, method, jsonMessages, sanitisedMetadata, ct))
             yield return frame.Json;
     }
@@ -257,17 +248,13 @@ public sealed class BowireGrpcProtocol : IBowireProtocol, IBowireManualEntry, Ku
         Dictionary<string, string>? metadata,
         [EnumeratorCancellation] CancellationToken ct)
     {
-        var mtlsConfig = MtlsConfig.TryParseFromMetadata(metadata);
-        var transportMode = GrpcChannelBuilder.ResolveMode(metadata);
-        var afterMtls = mtlsConfig is null ? metadata : MtlsConfig.StripMarker(metadata);
-        // Strip the descriptor marker too — it is configuration for us, and
-        // would otherwise be forwarded to the server as a gRPC header (#653).
-        var afterDescriptors = GrpcDescriptorSet.StripMarker(afterMtls);
-        var sanitisedMetadata = GrpcChannelBuilder.StripTransportMarker(afterDescriptors);
+        // #445 - the connection options out of the markers, once; the rest
+        // are the caller's headers (#653: no marker goes to the server).
+        var (connection, sanitisedMetadata) = GrpcConnectionOptions.Resolve(metadata);
         using var reflectionClient = GrpcDescriptorSet.CreateSource(
-            metadata, serverUrl, showInternalServices, mtlsConfig, _configuration, transportMode, HostFiles());
+            metadata, serverUrl, showInternalServices, connection.Mtls, _configuration, connection.TransportMode, HostFiles());
         using var invoker = new GrpcInvoker(
-            serverUrl, reflectionClient, mtlsConfig, _configuration, transportMode);
+            serverUrl, reflectionClient, connection.Mtls, _configuration, connection.TransportMode);
         await foreach (var frame in invoker.InvokeStreamingWithFramesAsync(service, method, jsonMessages, sanitisedMetadata, ct))
             yield return frame;
     }
