@@ -140,6 +140,7 @@ public sealed class ScanCliCommand : IBowireCliCommand
                 Nuclei = pr.GetValue(nucleiOpt),
                 NucleiOptions = nucleiOptions,
                 CveDbPath = pr.GetValue(cveDbOpt),
+                BrokerVersionSources = MqttBrokerVersionSource.From(configuration),
                 OastServer = pr.GetValue(oastServerOpt),
                 OastToken = pr.GetValue(oastTokenOpt),
                 OastWaitSeconds = pr.GetValue(oastWaitOpt) is int w and >= 0 ? w : 5,
