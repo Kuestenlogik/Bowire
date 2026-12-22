@@ -167,6 +167,8 @@ A workspace's `storageRoot` field (when set) points at a directory like the one 
 
 When `storageRoot` is unset, every per-workspace file lands under `~/.bowire/workspaces/<id>/` — the per-user storage layout.
 
+On a [multi-user host](../setup/multi-user.md) with per-user storage (`Bowire:MultiTenant`), `storageRoot` is not available: a request that names one is answered with `400 Bad Request`. The value is a path on the server, and honouring it would let one signed-in person read and write outside their own slot. Workspaces there always live in the caller's slot.
+
 ### Package boundary
 
 The Workspace.Git runtime (per-entity reader/writer, `FileSystemWatcher`, secret-overlay merge, workspace lockfile, SSE producer) ships as a **separate optional NuGet package** — `Kuestenlogik.Bowire.Workspace.Git` — and is NOT in core `Kuestenlogik.Bowire`. The `Workspace.<backend>` namespace leaves room for future storage backends (`Workspace.S3`, `Workspace.Sql`, …) under the same shape. This keeps embedded ASP.NET hosts free of file-IO machinery they didn't ask for: a stock `app.MapBowire(...)` call without the extension package referenced sees the legacy per-user storage path and runs no background watcher.

@@ -168,4 +168,52 @@ public sealed class WorkspaceScopeQueryTests
         Assert.Null(scope.WorkspaceId);
         Assert.Null(scope.StorageRoot);
     }
+
+    // ---- storage root on a host with per-user storage ----
+
+    [Fact]
+    public void A_Storage_Root_Is_Refused_For_A_Tenant()
+    {
+        // Under tenancy the slot is the isolation. Another user's slot is an
+        // absolute path without '..' that exists - everything the other
+        // checks ask for - so a tenant who may name a root names anyone's.
+        var usersRoot = Directory.CreateTempSubdirectory("bowire-scope-tenancy-");
+        try
+        {
+            var otherUsersSlot = Directory.CreateDirectory(Path.Combine(usersRoot.FullName, "users", "bob")).FullName;
+
+            BowireWorkspaceScope scope;
+            using (Kuestenlogik.Bowire.Auth.BowireTenancy.Enter("ada@example.com"))
+            {
+                scope = WorkspaceScopeQuery.Validate("ws-1", otherUsersSlot);
+            }
+
+            Assert.True(scope.IsInvalid);
+            Assert.Contains("storageRoot", scope.Error, StringComparison.Ordinal);
+            // A caller that ignores the error falls back to its own slot,
+            // not to the root it asked for.
+            Assert.Null(scope.StorageRoot);
+            Assert.Null(scope.WorkspaceId);
+
+            // The same root outside tenancy - one operator, their machine -
+            // is what the feature is for.
+            Assert.False(WorkspaceScopeQuery.Validate("ws-1", otherUsersSlot).IsInvalid);
+        }
+        finally
+        {
+            usersRoot.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void A_Tenant_Without_A_Storage_Root_Keeps_Its_Workspace()
+    {
+        using (Kuestenlogik.Bowire.Auth.BowireTenancy.Enter("ada@example.com"))
+        {
+            var scope = WorkspaceScopeQuery.Validate("ws-1", "  ");
+
+            Assert.False(scope.IsInvalid);
+            Assert.Equal("ws-1", scope.WorkspaceId);
+        }
+    }
 }

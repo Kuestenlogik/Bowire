@@ -62,6 +62,8 @@ The slot name is a readable rendering of the subject plus a fingerprint of it. T
 
 Which claim identifies a person is `sub`, then `nameidentifier`, then `oid`. Override with `Bowire:MultiTenant:SubjectClaim`; when you do, there is no fallback, because a fallback would quietly file two identities into one slot.
 
+A workspace cannot leave its slot: the `storageRoot` field that points a single-user workspace at a checkout is refused with `400 Bad Request` once per-user storage is on, because it names a directory on the server that every signed-in person could otherwise aim at.
+
 Details of the layout, the instance segment and the project opt-in are in [Where Bowire stores things](../architecture/storage-locations.md).
 
 ## Bringing the existing data with you
