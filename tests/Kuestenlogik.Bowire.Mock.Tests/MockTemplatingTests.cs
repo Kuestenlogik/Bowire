@@ -139,6 +139,81 @@ public sealed class MockTemplatingTests : IDisposable
         Assert.DoesNotContain("inline", body, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("../outside.txt")]
+    [InlineData("sub/../../outside.txt")]
+    [InlineData("ABSOLUTE")]
+    public async Task BodyFileName_OutsideTheRecordingDirectory_IsNotRead(string bodyFile)
+    {
+        // A recording is imported, shared or posted to the management API,
+        // so its responseBodyFile is not the operator's own word. One that
+        // leaves the recording directory used to be read and served - any
+        // file the process could open.
+        var recordingDir = SafePath.Combine(_tempDir, "rec");
+        Directory.CreateDirectory(recordingDir);
+        var outside = SafePath.Combine(_tempDir, "outside.txt");
+        await File.WriteAllTextAsync(outside, "TOP-SECRET", TestContext.Current.CancellationToken);
+        if (bodyFile == "ABSOLUTE") bodyFile = outside;
+
+        var rec = new BowireRecording
+        {
+            Id = "r", Name = "r", RecordingFormatVersion = 2,
+            Steps =
+            {
+                new BowireRecordingStep
+                {
+                    Id = "s", Protocol = "rest", Service = "S", Method = "M", MethodType = "Unary",
+                    HttpPath = "/f", HttpVerb = "GET", Status = "OK",
+                    Response = """{"inline":true}""", ResponseBodyFile = bodyFile,
+                },
+            },
+        };
+
+        using var host = BuildHost(rec, opts => opts.RecordingDirectory = recordingDir);
+        var resp = await host.GetTestClient().GetAsync(new Uri("/f", UriKind.Relative), TestContext.Current.CancellationToken);
+        var body = await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain("TOP-SECRET", body, StringComparison.Ordinal);
+        Assert.Contains("inline", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task BodyFileName_WithoutARecordingDirectory_IsNotRead()
+    {
+        // A recording posted as JSON has no directory to be relative to. The
+        // name used to be opened as given - relative to the working
+        // directory, or anywhere when rooted.
+        var file = SafePath.Combine(_tempDir, "resp.json");
+        await File.WriteAllTextAsync(file, "FROM-FILE", TestContext.Current.CancellationToken);
+
+        var step = new BowireRecordingStep
+        {
+            Id = "s", Protocol = "rest", Service = "S", Method = "M", MethodType = "Unary",
+            Response = "inline", ResponseBodyFile = file,
+        };
+
+        Assert.Equal("inline", UnaryReplayer.ReadStepBody(step, recordingDirectory: null));
+        Assert.Equal("inline", UnaryReplayer.ReadStepBody(step, recordingDirectory: ""));
+        step.ResponseBodyFile = "resp.json";
+        Assert.Equal("inline", UnaryReplayer.ReadStepBody(step, recordingDirectory: null));
+        Assert.Equal("FROM-FILE", UnaryReplayer.ReadStepBody(step, _tempDir));
+    }
+
+    [Fact]
+    public void ResolveBodyFile_KeepsNamesInsideTheDirectory()
+    {
+        var dir = SafePath.Combine(_tempDir, "rec");
+        Directory.CreateDirectory(SafePath.Combine(dir, "bodies"));
+
+        Assert.Equal(Path.Combine(dir, "a.json"), UnaryReplayer.ResolveBodyFile("a.json", dir));
+        Assert.Equal(Path.Combine(dir, "bodies", "a.json"), UnaryReplayer.ResolveBodyFile("bodies/a.json", dir));
+        Assert.Equal(Path.Combine(dir, "a.json"), UnaryReplayer.ResolveBodyFile("bodies/../a.json", dir));
+        Assert.Null(UnaryReplayer.ResolveBodyFile("..", dir));
+        Assert.Null(UnaryReplayer.ResolveBodyFile("../rec-sibling/a.json", dir));
+        Assert.Null(UnaryReplayer.ResolveBodyFile("C:secret.txt", dir));
+        Assert.Null(UnaryReplayer.ResolveBodyFile("a.json", null));
+    }
+
     [Fact]
     public async Task ResponseTransformer_MutatesFinalBody()
     {

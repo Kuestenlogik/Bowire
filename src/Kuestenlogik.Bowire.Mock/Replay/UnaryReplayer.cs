@@ -110,22 +110,57 @@ public static class UnaryReplayer
     // #406: resolve a stub's body — from bodyFileName (relative to the recording
     // directory) when set, otherwise the inline response. A missing / unreadable
     // file falls back to the inline response so a bad path can't crash replay.
-    // The path comes from the recording (author-controlled), not the request.
-    private static string ReadStepBody(BowireRecordingStep step, string? recordingDirectory)
+    //
+    // The path comes from the recording, and a recording is not always the
+    // author's own: it is imported, shared, or posted to the mock management
+    // API. So the file has to lie inside the recording's directory. A rooted
+    // path, a `..` that climbs out, or a recording with no directory at all
+    // (one posted as JSON) reads nothing and falls back to the inline
+    // response — otherwise "responseBodyFile": "/home/u/.ssh/id_rsa" turns
+    // the mock into a server for any file the process can read.
+    internal static string ReadStepBody(BowireRecordingStep step, string? recordingDirectory)
     {
         if (string.IsNullOrEmpty(step.ResponseBodyFile))
             return step.Response ?? string.Empty;
+        var path = ResolveBodyFile(step.ResponseBodyFile, recordingDirectory);
+        if (path is null) return step.Response ?? string.Empty;
         try
         {
-            var path = Path.IsPathRooted(step.ResponseBodyFile) || string.IsNullOrEmpty(recordingDirectory)
-                ? step.ResponseBodyFile
-                : Path.Combine(recordingDirectory, step.ResponseBodyFile);
             return File.ReadAllText(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
             return step.Response ?? string.Empty;
         }
+    }
+
+    /// <summary>
+    /// The full path of a body file inside <paramref name="recordingDirectory"/>,
+    /// or null when the name does not stay inside it.
+    /// </summary>
+    internal static string? ResolveBodyFile(string bodyFile, string? recordingDirectory)
+    {
+        if (string.IsNullOrEmpty(recordingDirectory)) return null;
+        if (Path.IsPathRooted(bodyFile)) return null;
+        // A drive-relative name ("C:secret.txt") is not rooted, and is not
+        // inside anything either.
+        if (bodyFile.Contains(':', StringComparison.Ordinal)) return null;
+
+        string baseDir, candidate;
+        try
+        {
+            baseDir = Path.GetFullPath(recordingDirectory);
+            candidate = Path.GetFullPath(Path.Combine(baseDir, bodyFile));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return null;
+        }
+
+        var baseWithSep = Path.EndsInDirectorySeparator(baseDir) ? baseDir : baseDir + Path.DirectorySeparatorChar;
+        // Ordinal: on a case-sensitive file system /rec and /REC are two
+        // directories, and treating them as one is the leak this prevents.
+        return candidate.StartsWith(baseWithSep, StringComparison.Ordinal) ? candidate : null;
     }
 
     private static async Task<int> ReplayRestAsync(
