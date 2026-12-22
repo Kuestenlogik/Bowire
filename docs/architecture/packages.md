@@ -136,7 +136,7 @@ UI extension — the topology view (#1049): the nodes of a cluster, a broker or 
 
 ### `Kuestenlogik.Bowire.Control.Instruments`
 
-UI extension — flight instruments for the control panel (#1194): attitude indicator, altimeter, heading indicator, speed indicator and vertical speed indicator, as element kinds the panel takes from an extension (`IBowireUiExtension.ControlElements`, #1193). Plain SVG, no vendor library. Apart from `Kuestenlogik.Bowire.Control` because an assembly is either spliced into the workbench bundle or an extension, never both, and so a host can have the panel without the instruments. Part of the workbench bundle.
+UI extension — flight instruments for the control panel (#1194): attitude indicator, altimeter, heading indicator, speed indicator and vertical speed indicator, and their modern counterparts (#1289): speed and altitude tapes, vertical speed scale, horizon, heading tape and camera azimuth and elevation dials, as element kinds the panel takes from an extension (`IBowireUiExtension.ControlElements`, #1193). Plain SVG, no vendor library. Apart from `Kuestenlogik.Bowire.Control` because an assembly is either spliced into the workbench bundle or an extension, never both, and so a host can have the panel without the instruments. Part of the workbench bundle.
 
 ### `Kuestenlogik.Bowire.Control.Video`
 

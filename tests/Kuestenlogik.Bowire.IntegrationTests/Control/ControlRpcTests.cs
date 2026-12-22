@@ -550,11 +550,74 @@ public sealed class ControlRpcTests : IAsyncLifetime
             .Single(e => e.GetProperty("id").GetString() == "kuestenlogik.flight-instruments");
         Assert.Equal(
             [FlightInstrumentsExtension.Attitude, FlightInstrumentsExtension.Altimeter, FlightInstrumentsExtension.Heading,
-             FlightInstrumentsExtension.Speed, FlightInstrumentsExtension.VerticalSpeed],
+             FlightInstrumentsExtension.Speed, FlightInstrumentsExtension.VerticalSpeed,
+             FlightInstrumentsExtension.SpeedTape, FlightInstrumentsExtension.AltitudeTape, FlightInstrumentsExtension.VerticalSpeedScale,
+             FlightInstrumentsExtension.Horizon, FlightInstrumentsExtension.HeadingTape, FlightInstrumentsExtension.CameraAzimuth,
+             FlightInstrumentsExtension.CameraElevation],
             ext.GetProperty("controlElements").EnumerateArray().Select(k => k.GetProperty("kind").GetString()));
         using var bundle = await Send(HttpMethod.Get, new Uri(ext.GetProperty("bundleUrl").GetString()!, UriKind.Relative).ToString()["/bowire".Length..]);
         Assert.Equal(HttpStatusCode.OK, bundle.StatusCode);
         Assert.Contains("registerControlElement", await bundle.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheModernInstruments_DeclareTheValuesTheirFeedsFill()
+    {
+        // #1289: tapes, scales, a horizon and camera dials next to the round gauges.
+        var catalogue = await GetJson("/api/ui/extensions");
+        var kinds = catalogue.GetProperty("extensions").EnumerateArray()
+            .Single(e => e.GetProperty("id").GetString() == "kuestenlogik.flight-instruments")
+            .GetProperty("controlElements").EnumerateArray()
+            .ToDictionary(k => k.GetProperty("kind").GetString()!, k => k.GetProperty("values").EnumerateArray().Select(v => v.GetString()).ToList());
+
+        Assert.Equal(["speed"], kinds[FlightInstrumentsExtension.SpeedTape]);
+        Assert.Equal(["altitude"], kinds[FlightInstrumentsExtension.AltitudeTape]);
+        Assert.Equal(["climb"], kinds[FlightInstrumentsExtension.VerticalSpeedScale]);
+        Assert.Equal(["roll", "pitch"], kinds[FlightInstrumentsExtension.Horizon]);
+        Assert.Equal(["heading", "bearing"], kinds[FlightInstrumentsExtension.HeadingTape]);
+        Assert.Equal(["azimuth"], kinds[FlightInstrumentsExtension.CameraAzimuth]);
+        Assert.Equal(["elevation"], kinds[FlightInstrumentsExtension.CameraElevation]);
+    }
+
+    [Fact]
+    public async Task SaveCockpit_KeepsModernInstrumentsWithTheirSettingsAndFeeds()
+    {
+        // #1289: a camera-view row (speed, horizon, altitude, vertical speed) with its scales set per element.
+        using (var saved = await Save(Document(0, elements: [.. RightStick,
+                new { id = "spd", kind = FlightInstrumentsExtension.SpeedTape, label = "Speed", group = "View", row = 1, column = 1,
+                      settings = new Dictionary<string, string> { ["step"] = "10", ["scale"] = "3" } },
+                new { id = "hzn", kind = FlightInstrumentsExtension.Horizon, label = "Horizon", group = "View", row = 1, column = 2,
+                      settings = new Dictionary<string, string> { ["fov"] = "48.5" } },
+                new { id = "alt", kind = FlightInstrumentsExtension.AltitudeTape, label = "Altitude", group = "View", row = 1, column = 3,
+                      settings = new Dictionary<string, string> { ["compact"] = "true" } },
+                new { id = "vsi", kind = FlightInstrumentsExtension.VerticalSpeedScale, label = "Climb", group = "View", row = 1, column = 4 }],
+            feeds: [ValueFeed("spd-feed", "spd", "speed"), ValueFeed("alt-feed", "alt", "altitude"),
+                    ValueFeed("vsi-feed", "vsi", "climb", "rate")])))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var elements = (await Cockpit("Drone")).GetProperty("elements").EnumerateArray()
+            .ToDictionary(e => e.GetProperty("id").GetString()!);
+        Assert.Equal("10", elements["spd"].GetProperty("settings").GetProperty("step").GetString());
+        Assert.Equal("3", elements["spd"].GetProperty("settings").GetProperty("scale").GetString());
+        Assert.Equal("48.5", elements["hzn"].GetProperty("settings").GetProperty("fov").GetString());
+        Assert.Equal("true", elements["alt"].GetProperty("settings").GetProperty("compact").GetString());
+        Assert.False(elements["vsi"].TryGetProperty("settings", out var none) && none.EnumerateObject().Any(), "an element without settings has none");
+    }
+
+    [Theory]
+    [InlineData("two words", "1")]
+    [InlineData("9lives", "1")]
+    [InlineData("step", null)]
+    public async Task SaveCockpit_WithASettingThatIsNotValid_IsRefused_NamingTheElement(string name, string? value)
+    {
+        var settings = new Dictionary<string, string> { [name] = value ?? new string('x', 201) };
+        using var refused = await Save(Document(0, elements: [.. RightStick,
+            new { id = "alt", kind = FlightInstrumentsExtension.AltitudeTape, label = "Altitude", settings }]));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        var body = await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("'alt'", body, StringComparison.Ordinal);
+        Assert.Contains(name, body, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -56,6 +56,13 @@ public sealed record BowireControlElement(
 
     /// <summary>#1208: how the target takes the route as a mission and flies it itself.</summary>
     public BowireControlMission? Mission { get; init; }
+
+    /// <summary>
+    /// #1289: what an element of an extension's kind is drawn with (a tape's
+    /// scale, a dial's range, a compact variant), by names the extension reads.
+    /// Names are letters, digits and <c>_</c>; values are text.
+    /// </summary>
+    public IReadOnlyDictionary<string, string>? Settings { get; init; }
 }
 
 /// <summary>
