@@ -50,6 +50,8 @@ bowire plugin inspect <package-id>          # load + print ALC + discovered IBow
 bowire plugin uninstall <package-id>
 ```
 
+A package id is a NuGet id: letters, digits, `.`, `-` and `_`. `install`, `update`, `inspect` and `uninstall` refuse anything else with exit code 2, such as `..`, a path or an id with a separator. The id names the folder under the plugin directory that `update` and `uninstall` delete, so it must not be able to point anywhere else.
+
 The `--prerelease` flag (added in Bowire 1.6.0) opts into NuGet pre-release versions (e.g. `1.0.0-rc.2`); without it `install` / `update` resolve the latest stable. Matches `dotnet add package --prerelease` semantics.
 
 ## Sidecar (polyglot) plugins
