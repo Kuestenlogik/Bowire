@@ -116,18 +116,10 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.OnboardApi v0.1 — See a domain, send to it, record and replay
 
-**11/19 done** · 8 backlog
+**11/11 done**
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [1](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1) | Protocol.OnboardApi | [onboardapi (DDS) protocol plugin for Bowire](#issue-kuestenlogik-bowire-protocol-onboardapi-1) | ⬜ Backlog |  |
-| [3](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3) | Protocol.OnboardApi | [Discovery: the services and clients of a DDS domain](#issue-kuestenlogik-bowire-protocol-onboardapi-3) | ⬜ Backlog |  |
-| [5](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5) | Protocol.OnboardApi | [Record and replay a session on a domain](#issue-kuestenlogik-bowire-protocol-onboardapi-5) | ⬜ Backlog |  |
-| [6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) | Protocol.OnboardApi | [Integration test against the digital twin on a Windows runner](#issue-kuestenlogik-bowire-protocol-onboardapi-6) | ⬜ Backlog |  |
-| [17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) | Protocol.OnboardApi | [Plugin's own cockpit displays: gimbal pan and tilt from MultiMount](#issue-kuestenlogik-bowire-protocol-onboardapi-17) | ⬜ Backlog |  |
-| [22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) | Protocol.OnboardApi | [Drone sample preset: guidance for the map's route (needs Bowire 2.17)](#issue-kuestenlogik-bowire-protocol-onboardapi-22) | ⬜ Backlog |  |
-| [28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) | Protocol.OnboardApi | [Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed](#issue-kuestenlogik-bowire-protocol-onboardapi-28) | ⬜ Backlog |  |
-| [31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) | Protocol.OnboardApi | [Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky](#issue-kuestenlogik-bowire-protocol-onboardapi-31) | ⬜ Backlog |  |
 | [2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) | Protocol.OnboardApi | [Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time](#issue-kuestenlogik-bowire-protocol-onboardapi-2) | ✅ Done |  |
 | [4](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/4) | Protocol.OnboardApi | [Send ReportAxis, ConfigZoomLevel and other messages by hand; notifications as streams](#issue-kuestenlogik-bowire-protocol-onboardapi-4) | ✅ Done |  |
 | [10](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/10) | Protocol.OnboardApi | [Slice 1 review: smaller hardening points](#issue-kuestenlogik-bowire-protocol-onboardapi-10) | ✅ Done |  |
@@ -142,11 +134,19 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.OnboardApi v0.2 — Without hardware: decoys and an agent at the controls
 
-**1/2 done** · 1 backlog
+**1/10 done** · 9 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
+| [1](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1) | Protocol.OnboardApi | [onboardapi (DDS) protocol plugin for Bowire](#issue-kuestenlogik-bowire-protocol-onboardapi-1) | ⬜ Backlog |  |
+| [3](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3) | Protocol.OnboardApi | [Discovery: the services and clients of a DDS domain](#issue-kuestenlogik-bowire-protocol-onboardapi-3) | ⬜ Backlog |  |
+| [5](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5) | Protocol.OnboardApi | [Record and replay a session on a domain](#issue-kuestenlogik-bowire-protocol-onboardapi-5) | ⬜ Backlog |  |
+| [6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) | Protocol.OnboardApi | [Integration test against the digital twin on a Windows runner](#issue-kuestenlogik-bowire-protocol-onboardapi-6) | ⬜ Backlog |  |
 | [7](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7) | Protocol.OnboardApi | [Decoys: camera and gimbal played by Bowire's mock server over DDS](#issue-kuestenlogik-bowire-protocol-onboardapi-7) | ⬜ Backlog |  |
+| [17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) | Protocol.OnboardApi | [Plugin's own cockpit displays: gimbal pan and tilt from MultiMount](#issue-kuestenlogik-bowire-protocol-onboardapi-17) | ⬜ Backlog |  |
+| [22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) | Protocol.OnboardApi | [Drone sample preset: guidance for the map's route (needs Bowire 2.17)](#issue-kuestenlogik-bowire-protocol-onboardapi-22) | ⬜ Backlog |  |
+| [28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) | Protocol.OnboardApi | [Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed](#issue-kuestenlogik-bowire-protocol-onboardapi-28) | ⬜ Backlog |  |
+| [31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) | Protocol.OnboardApi | [Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky](#issue-kuestenlogik-bowire-protocol-onboardapi-31) | ⬜ Backlog |  |
 | [8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) | Protocol.OnboardApi | [An AI agent flies the drone over Bowire's MCP sidecar](#issue-kuestenlogik-bowire-protocol-onboardapi-8) | ✅ Done |  |
 
 ### Protocol.Surgewave v0.2 — Typed produce through the Schema Registry
@@ -466,38 +466,6 @@ Bowire 2.13 (Kuestenlogik/Bowire#1049) brings a topology view and the `BowireTop
 
 ### Protocol.OnboardApi v0.1 — See a domain, send to it, record and replay
 
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-1"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#1](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1) onboardapi (DDS) protocol plugin for Bowire
-
-Bowire gets a protocol plugin for Rheinmetall's [onboardapi](https://github.com/Rheinmetall/onboardapi): the onboard interface of the Battlesuite, published with the [TacticalAPI](https://github.com/Rheinmetall/tacticalapi) in September 2026. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-3"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#3](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3) Discovery: the services and clients of a DDS domain
-
-Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-5"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#5](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5) Record and replay a session on a domain
-
-Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-6"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) Integration test against the digital twin on a Windows runner
-
-Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-17"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) Plugin's own cockpit displays: gimbal pan and tilt from MultiMount
-
-Displays that only make sense for onboardapi ship with this plugin, as its own UI extension, and register their element kinds with Bowire's control panel (Kuestenlogik/Bowire#1193). [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-22"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) Drone sample preset: guidance for the map's route (needs Bowire 2.17)
-
-Bowire 2.17 flies a map's route on stick input (Kuestenlogik/Bowire#1207): `BowireControlElement.Guidance` names the sticks guidance moves and how the vehicle answers them. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-28"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed
-
-With BOWIRE_ONBOARDAPI_TWIN=1, runtime 9.10.0 and the Unreal twin started 2026-12-14 12:32, TwinMissionTests.Twin_FliesTheMapsRouteAsAMission_AndAbortsOne fails on d2e007e and on 2f717fc alike: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-31"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky
-
-On the drone panel against the twin: - The buttons that tilt the gimbal level, 30°, 60° or straight down have no effect (the direction buttons were not reported as broken). - The gimbal stick's tilt axis is inverted: pushing up tilts down, and the other way round. - Take control turns the gimbal up … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31)
-
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-2"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#2](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2) Licences: bring-your-own onboardapi runtime, .rmodel files fetched at build time
 
 Part of #1. Settle before code lands. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/2)
@@ -544,9 +512,41 @@ Bowire's control panel has a video element (`kuestenlogik.video`, Bowire #1245) 
 
 ### Protocol.OnboardApi v0.2 — Without hardware: decoys and an agent at the controls
 
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-1"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#1](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1) onboardapi (DDS) protocol plugin for Bowire
+
+Bowire gets a protocol plugin for Rheinmetall's [onboardapi](https://github.com/Rheinmetall/onboardapi): the onboard interface of the Battlesuite, published with the [TacticalAPI](https://github.com/Rheinmetall/tacticalapi) in September 2026. … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/1)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-3"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#3](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3) Discovery: the services and clients of a DDS domain
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/3)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-5"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#5](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5) Record and replay a session on a domain
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/5)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-6"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#6](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6) Integration test against the digital twin on a Windows runner
+
+Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/6)
+
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-7"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#7](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7) Decoys: camera and gimbal played by Bowire's mock server over DDS
 
 Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/7)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-17"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#17](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17) Plugin's own cockpit displays: gimbal pan and tilt from MultiMount
+
+Displays that only make sense for onboardapi ship with this plugin, as its own UI extension, and register their element kinds with Bowire's control panel (Kuestenlogik/Bowire#1193). [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/17)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-22"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) Drone sample preset: guidance for the map's route (needs Bowire 2.17)
+
+Bowire 2.17 flies a map's route on stick input (Kuestenlogik/Bowire#1207): `BowireControlElement.Guidance` names the sticks guidance moves and how the vehicle answers them. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-28"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed
+
+With BOWIRE_ONBOARDAPI_TWIN=1, runtime 9.10.0 and the Unreal twin started 2026-12-14 12:32, TwinMissionTests.Twin_FliesTheMapsRouteAsAMission_AndAbortsOne fails on d2e007e and on 2f717fc alike: [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28)
+
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-31"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky
+
+On the drone panel against the twin: - The buttons that tilt the gimbal level, 30°, 60° or straight down have no effect (the direction buttons were not reported as broken). - The gimbal stick's tilt axis is inverted: pushing up tilts down, and the other way round. - Take control turns the gimbal up … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31)
 
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-8"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) An AI agent flies the drone over Bowire's MCP sidecar
 
