@@ -30,6 +30,11 @@
     <Content Include="Fixtures\control\derive-cases.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <!-- #359 - golden files for every bowire test report (JUnit, HTML,
+         SARIF; recording and flow input), read by Reports/ReportGoldenTests.cs. -->
+    <Content Include="Reports\golden\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

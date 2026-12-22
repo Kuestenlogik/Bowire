@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites name="checkout &lt;happy path&gt;" tests="4" failures="1" errors="1" time="0.980">
+  <testsuite name="checkout &lt;happy path&gt;" tests="4" failures="1" errors="1" skipped="1" time="0.980" timestamp="2026-12-22T09:00:00">
+    <testcase classname="checkout &lt;happy path&gt;" name="create :: status:equals" time="0" />
+    <testcase classname="checkout &lt;happy path&gt;" name="pay :: status:equals" time="0">
+      <failure message="status equals 200 (was 404)" type="AssertionFailed">status equals 200 (was 404)
+  expected: 200
+  actual:   404</failure>
+    </testcase>
+    <testcase classname="checkout &lt;happy path&gt;" name="ship :: invocation" time="0.005">
+      <error message="Unavailable: connection refused &quot;127.0.0.1:5002&quot;" type="StepError">Unavailable: connection refused "127.0.0.1:5002"</error>
+    </testcase>
+    <testcase classname="checkout &lt;happy path&gt;" name="branch :: condition" time="0">
+      <skipped message="Control-flow node — not replayed by T2 v0." />
+    </testcase>
+  </testsuite>
+</testsuites>
