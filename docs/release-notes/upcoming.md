@@ -33,6 +33,10 @@ A REST request without an OpenAPI document, typed in the freeform builder or imp
 
 When a plugin closed a duplex channel because of a message it had just received, the workbench channel (`/api/v1/channel`) could send `done` before the `sent` for that message, or leave the `sent` out. `done` now always follows the acknowledgement. The Python SDK's conformance run against the released CLI found it.
 
+### Describe a SignalR hub instead of reflecting over it
+
+`AddBowireSignalRHub<THub>(methods)` lists a hub's methods as the host describes them, without reflecting over the hub class. A trimmed or AOT host keeps SignalR discovery, and a host can show fewer methods than the hub has (#997).
+
 ## Acknowledgements
 
 <Optional. Short. Names contributors who exercised the rc series or
