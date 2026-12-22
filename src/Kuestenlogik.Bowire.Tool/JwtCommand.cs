@@ -17,7 +17,7 @@ namespace Kuestenlogik.Bowire.App;
 ///   <item><c>decode</c> — split a JWT into header / payload / signature,
 ///   pretty-print the JSON portions and the signature metadata.</item>
 ///   <item><c>tamper</c> — produce a modified token. Common flavours:
-///   <c>--alg=none</c> (strip the signature, set header alg to
+///   <c>--alg-none</c> (strip the signature, set header alg to
 ///   <c>none</c>); <c>--set claim=value</c> to mutate one or more
 ///   payload claims; <c>--secret &lt;key&gt;</c> to re-sign with HMAC-SHA256
 ///   instead of dropping the signature.</item>
@@ -30,7 +30,7 @@ namespace Kuestenlogik.Bowire.App;
 /// and a Base64URL-encoded HMAC / RSA / ECDSA blob otherwise. The
 /// toolkit only writes HMAC-SHA256 signatures — RSA / ECDSA tampering
 /// requires the private key and isn't typically what a tester reaches
-/// for; the <c>--alg=none</c> path covers the classic JWT downgrade
+/// for; the <c>--alg-none</c> path covers the classic JWT downgrade
 /// attack without it.
 /// </para>
 /// </remarks>
@@ -155,7 +155,7 @@ internal static class JwtCommand
         var io = CommandIo.Resolve(stdout, stderr);
         if (string.IsNullOrWhiteSpace(token))
         {
-            await io.Err.WriteLineAsync("  Usage: bowire jwt tamper <token> [--alg=none] [--set claim=value] [--secret <hmac>]").ConfigureAwait(false);
+            await io.Err.WriteLineAsync("  Usage: bowire jwt tamper <token> [--alg-none] [--set claim=value] [--secret <hmac>]").ConfigureAwait(false);
             return 2;
         }
 
@@ -169,12 +169,22 @@ internal static class JwtCommand
         // round-trips. Templates that need a kid / typ tweak can be
         // added to the toolkit later; alg-tampering covers the
         // overwhelming majority of JWT attacks worth shipping in v1.
+        // The same guarded decoder as `jwt decode`: a segment that is not
+        // base64url is a typo or a cut-off paste, and deserves one line
+        // saying so rather than a FormatException and its stack trace.
+        if (!TryDecodeJsonSegment(headerSeg, out var headerJson, out var decodeErr)
+            || !TryDecodeJsonSegment(payloadSeg, out var payloadJson, out decodeErr))
+        {
+            await io.Err.WriteLineAsync($"  Could not decode token: {decodeErr}").ConfigureAwait(false);
+            return 1;
+        }
+
         Dictionary<string, JsonElement> headerObj;
         Dictionary<string, JsonElement> payloadObj;
         try
         {
-            headerObj = ParseJsonObject(DecodeJsonSegment(headerSeg));
-            payloadObj = ParseJsonObject(DecodeJsonSegment(payloadSeg));
+            headerObj = ParseJsonObject(headerJson);
+            payloadObj = ParseJsonObject(payloadJson);
         }
         catch (JsonException ex)
         {
@@ -228,7 +238,7 @@ internal static class JwtCommand
         }
         else
         {
-            await io.Err.WriteLineAsync("  No tamper mode selected. Use --alg=none OR --secret <key>.").ConfigureAwait(false);
+            await io.Err.WriteLineAsync("  No tamper mode selected. Use --alg-none OR --secret <key>.").ConfigureAwait(false);
             return 2;
         }
         return 0;

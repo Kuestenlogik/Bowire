@@ -277,4 +277,32 @@ public sealed class JwtCommandDirectTests
         Assert.Contains("\"alg\": \"HS256\"", stdout, StringComparison.Ordinal);
         Assert.DoesNotContain("it is not JSON", stdout, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Tamper_SegmentThatIsNotBase64Url_ReportsOneLineAndReturnsOne()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // Five characters is 4n+1: no padding makes that a base64 group.
+        // This used to escape as an unhandled FormatException.
+        var (code, stdout, stderr) = Capture((o, e) =>
+            JwtCommand.RunTamperAsync("abcde.fghij", algNone: true, [], hmacSecret: null, o, e, ct));
+        Assert.Equal(1, code);
+        Assert.Contains("Could not decode token", stderr, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, stdout);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJyb2xlIjoiYWRtaW4ifQ.")]
+    public void Tamper_HintsNameTheOptionTheParserAccepts(string token)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // The option is --alg-none; the hint said --alg=none, which the
+        // parser rejects as an unrecognized argument.
+        var (code, _, stderr) = Capture((o, e) =>
+            JwtCommand.RunTamperAsync(token, algNone: false, [], hmacSecret: null, o, e, ct));
+        Assert.Equal(2, code);
+        Assert.Contains("--alg-none", stderr, StringComparison.Ordinal);
+        Assert.DoesNotContain("--alg=none", stderr, StringComparison.Ordinal);
+    }
 }
