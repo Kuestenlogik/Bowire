@@ -1219,12 +1219,7 @@ public static class UnaryReplayer
             // inner text value (which may itself be a JSON object — preserve
             // it as the compact JSON string it represents). Anything else
             // gets sent as its raw JSON form.
-            var payload = string.Equals(type, "text", StringComparison.OrdinalIgnoreCase) &&
-                          root.TryGetProperty("text", out var textEl)
-                ? (textEl.ValueKind == System.Text.Json.JsonValueKind.String
-                    ? textEl.GetString() ?? string.Empty
-                    : textEl.GetRawText())
-                : raw;
+            var payload = TextEnvelope.TryUnwrap(root, out var textEl) ? TextEnvelope.Wire(textEl) : raw;
 
             payload = ResponseBodySubstitutor.Substitute(payload);
             var bytesText = Encoding.UTF8.GetBytes(payload);
@@ -1476,11 +1471,7 @@ public static class UnaryReplayer
 
             // Peel the channel envelope if present.
             System.Text.Json.JsonElement protocolFrame = root;
-            if (root.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                root.TryGetProperty("type", out var envTypeEl) &&
-                envTypeEl.ValueKind == System.Text.Json.JsonValueKind.String &&
-                string.Equals(envTypeEl.GetString(), "text", StringComparison.OrdinalIgnoreCase) &&
-                root.TryGetProperty("text", out var textEl))
+            if (TextEnvelope.TryUnwrap(root, out var textEl))
             {
                 if (textEl.ValueKind == System.Text.Json.JsonValueKind.String)
                 {
@@ -1818,18 +1809,9 @@ public static class UnaryReplayer
                 var doc = System.Text.Json.JsonDocument.Parse(raw);
                 var el = doc.RootElement;
                 // Unwrap channel envelope {type:"text", text:<inner>}
-                if (el.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                    el.TryGetProperty("type", out var envT) &&
-                    envT.ValueKind == System.Text.Json.JsonValueKind.String &&
-                    string.Equals(envT.GetString(), "text", StringComparison.OrdinalIgnoreCase) &&
-                    el.TryGetProperty("text", out var textEl))
+                if (TextEnvelope.TryUnwrap(el, out var textEl))
                 {
-                    if (textEl.ValueKind == System.Text.Json.JsonValueKind.String)
-                    {
-                        try { el = System.Text.Json.JsonDocument.Parse(textEl.GetString() ?? "").RootElement.Clone(); }
-                        catch { continue; }
-                    }
-                    else { el = textEl.Clone(); }
+                    if (!TextEnvelope.TryParse(textEl, out el)) continue;
                 }
                 if (el.ValueKind != System.Text.Json.JsonValueKind.Object) continue;
                 if (!el.TryGetProperty("invocationId", out var idEl) ||
@@ -1854,18 +1836,9 @@ public static class UnaryReplayer
                 var raw = System.Text.Json.JsonSerializer.Serialize(sent.Data);
                 var doc = System.Text.Json.JsonDocument.Parse(raw);
                 var el = doc.RootElement;
-                if (el.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                    el.TryGetProperty("type", out var envT) &&
-                    envT.ValueKind == System.Text.Json.JsonValueKind.String &&
-                    string.Equals(envT.GetString(), "text", StringComparison.OrdinalIgnoreCase) &&
-                    el.TryGetProperty("text", out var textEl))
+                if (TextEnvelope.TryUnwrap(el, out var textEl))
                 {
-                    if (textEl.ValueKind == System.Text.Json.JsonValueKind.String)
-                    {
-                        try { el = System.Text.Json.JsonDocument.Parse(textEl.GetString() ?? "").RootElement.Clone(); }
-                        catch { continue; }
-                    }
-                    else { el = textEl.Clone(); }
+                    if (!TextEnvelope.TryParse(textEl, out el)) continue;
                 }
                 if (el.ValueKind != System.Text.Json.JsonValueKind.Object) continue;
                 if (!el.TryGetProperty("target", out var tgtEl) ||
@@ -2034,17 +2007,7 @@ public static class UnaryReplayer
             var raw = System.Text.Json.JsonSerializer.Serialize(data);
             using var doc = System.Text.Json.JsonDocument.Parse(raw);
             var root = doc.RootElement;
-            if (root.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                root.TryGetProperty("type", out var envT) &&
-                envT.ValueKind == System.Text.Json.JsonValueKind.String &&
-                string.Equals(envT.GetString(), "text", StringComparison.OrdinalIgnoreCase) &&
-                root.TryGetProperty("text", out var textEl))
-            {
-                if (textEl.ValueKind == System.Text.Json.JsonValueKind.String)
-                    return textEl.GetString() ?? "";
-                return textEl.GetRawText();
-            }
-            return raw;
+            return TextEnvelope.TryUnwrap(root, out var textEl) ? TextEnvelope.Wire(textEl) : raw;
         }
         catch (System.Text.Json.JsonException ex)
         {
