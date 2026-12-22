@@ -529,12 +529,8 @@ internal static class BowirePluginEndpoints
             http.Timeout = TimeSpan.FromSeconds(10);
             try
             {
-                // NuGet's v3-flatcontainer requires lowercase package
-                // ids — the CA1308 'use ToUpperInvariant' guidance
-                // doesn't apply to URL path segments.
-#pragma warning disable CA1308
-                var idLower = packageId.ToLowerInvariant();
-#pragma warning restore CA1308
+                // NuGet's v3-flatcontainer requires lowercase package ids.
+                var idLower = InvariantCase.Lower(packageId);
                 var indexUrl = $"https://api.nuget.org/v3-flatcontainer/{idLower}/index.json";
                 var resp = await http.GetStringAsync(new Uri(indexUrl));
                 using var doc = JsonDocument.Parse(resp);
@@ -782,12 +778,8 @@ internal static class BowirePluginEndpoints
         // Action names are wire-controlled tokens (restart / unload / …);
         // OrdinalIgnoreCase via switch comparison would be cleaner but
         // we need a normalised value to ship back to the caller too,
-        // so a single lowercase pass is the simplest path. CA1308's
-        // "use ToUpperInvariant" guidance doesn't apply — we never
-        // compare against an external upper string.
-#pragma warning disable CA1308
-        var normalisedAction = (action ?? "").ToLowerInvariant();
-#pragma warning restore CA1308
+        // so a single lowercase pass is the simplest path.
+        var normalisedAction = InvariantCase.Lower(action ?? "");
         var safePluginId = pluginId ?? "";
 
         if (string.IsNullOrWhiteSpace(safePluginId))

@@ -245,11 +245,8 @@ internal static class ExportCommand
     internal static string? PickAsyncApiProtocolId(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
-        // OpenAPI mandates lowercase keys, AsyncAPI ditto; CA1308
-        // suppression matches the builder side.
-#pragma warning disable CA1308
-        var scheme = uri.Scheme.ToLowerInvariant();
-#pragma warning restore CA1308
+        // System.Uri hands the scheme back in lowercase.
+        var scheme = uri.Scheme;
         return scheme switch
         {
             "mqtt" or "mqtts" => "mqtt",
