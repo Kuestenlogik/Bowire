@@ -220,6 +220,43 @@ public sealed class PluginManagerTests : IDisposable
     }
 
     [Fact]
+    public async Task InstallAsync_PluginDirThatCannotBeCreated_SaysSoInsteadOfThrowing()
+    {
+        // #44 — in the container, ~/.bowire bind-mounted from a directory
+        // another user owns ended in an unhandled UnauthorizedAccessException.
+        // A file where the directory should be fails CreateDirectory the same
+        // way for any user, root included.
+        var blocker = SafePath.Combine(_tempDir, "not-a-dir");
+        await File.WriteAllTextAsync(blocker, "", TestContext.Current.CancellationToken);
+        using var output = new StringWriter();
+
+        var rc = await PluginManager.InstallAsync(
+            "Some.Plugin", version: null, pluginDir: SafePath.Combine(blocker, "plugins"), sources: null,
+            stdout: output, stderr: output, ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, rc);
+        Assert.Contains("Cannot create the plugin directory", output.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InstallFromFileAsync_PluginDirThatCannotBeCreated_SaysSoInsteadOfThrowing()
+    {
+        var blocker = SafePath.Combine(_tempDir, "not-a-dir");
+        await File.WriteAllTextAsync(blocker, "", TestContext.Current.CancellationToken);
+        var nupkg = SafePath.Combine(_tempDir, "some.plugin.1.0.0.nupkg");
+        await File.WriteAllBytesAsync(nupkg, NuGetPackageInstallerTests_NupkgFactory.NoDeps("Some.Plugin", "1.0.0"),
+            TestContext.Current.CancellationToken);
+        using var output = new StringWriter();
+
+        var rc = await PluginManager.InstallFromFileAsync(
+            nupkg, pluginDir: SafePath.Combine(blocker, "plugins"),
+            stdout: output, stderr: output, ct: TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, rc);
+        Assert.Contains("Cannot create the plugin directory", output.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task InstallAsync_DuplicateInstall_ReturnsOne()
     {
         // Pre-create the destination so the "already installed" guard

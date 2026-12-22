@@ -78,7 +78,7 @@ internal static class PluginManager
         }
 
         var dir = BowirePluginOptions.Resolve(pluginDir).PluginDirectory;
-        Directory.CreateDirectory(dir);
+        if (!TryCreatePluginDirectory(dir, io)) return 1;
         if (!TryResolvePluginSubDir(dir, packageId, io, out var pluginSubDir)) return 2;
 
         if (Directory.Exists(pluginSubDir) && !ReplaceIfIncomplete(pluginSubDir, packageId, io))
@@ -180,7 +180,7 @@ internal static class PluginManager
         }
 
         var dir = BowirePluginOptions.Resolve(pluginDir).PluginDirectory;
-        Directory.CreateDirectory(dir);
+        if (!TryCreatePluginDirectory(dir, io)) return 1;
 
         // We can't run the "already installed" guard before reading
         // the nuspec, since the caller might not know the package id
@@ -337,7 +337,7 @@ internal static class PluginManager
         }
 
         var dir = BowirePluginOptions.Resolve(pluginDir).PluginDirectory;
-        Directory.CreateDirectory(dir);
+        if (!TryCreatePluginDirectory(dir, io)) return 1;
 
         // Resolve the zip to a local path. Three source shapes:
         //   oci://registry/repo:tag  → pull the artifact layer from an OCI registry
@@ -1036,6 +1036,27 @@ internal static class PluginManager
     /// plugin directory's parent - the whole Bowire data directory - or
     /// anywhere else on disk.
     /// </summary>
+    /// <summary>
+    /// Create the plugin directory, or say why it can't be and return
+    /// <c>false</c> (#44). A container whose <c>~/.bowire</c> is a bind mount
+    /// owned by another user used to end in an unhandled
+    /// <see cref="UnauthorizedAccessException"/> and a stack trace.
+    /// </summary>
+    private static bool TryCreatePluginDirectory(string dir, PluginIo io)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+            return true;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            io.OutLine($"  Cannot create the plugin directory {dir}: {ex.Message}");
+            io.OutLine("  Check that the user Bowire runs as may write there (in the container image that is uid 1654).");
+            return false;
+        }
+    }
+
     private static bool TryResolvePluginSubDir(string pluginDirectory, string packageId, PluginIo io, out string pluginSubDir)
     {
         pluginSubDir = string.Empty;
