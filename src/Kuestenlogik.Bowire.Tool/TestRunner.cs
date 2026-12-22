@@ -521,7 +521,7 @@ internal static class TestRunner
         {
             try
             {
-                await File.WriteAllTextAsync(cli.ReportPath, HtmlReport.Render(report));
+                await File.WriteAllTextAsync(cli.ReportPath, HtmlReport.Render(report, redactor));
                 await stdout.WriteLineAsync($"  HTML report written to {cli.ReportPath}").ConfigureAwait(false);
                 await stdout.WriteLineAsync().ConfigureAwait(false);
             }
