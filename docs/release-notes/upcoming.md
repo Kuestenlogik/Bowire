@@ -21,6 +21,10 @@ A plugin's control preset can now set `Invert` and `DeadZone` on a binding, as t
 
 The JUnit report of `bowire test` wrote a call that threw (an unreachable service, a missing plugin) as an `<error>`, but counted it under `failures` and always said `errors="0"`. CI reporters that read the counts showed it as a failed assertion. It now counts under `errors`, as the flow report already did.
 
+### A channel's `done` comes last
+
+When a plugin closed a duplex channel because of a message it had just received, the workbench channel (`/api/v1/channel`) could send `done` before the `sent` for that message, or leave the `sent` out. `done` now always follows the acknowledgement. The Python SDK's conformance run against the released CLI found it.
+
 ## Acknowledgements
 
 <Optional. Short. Names contributors who exercised the rc series or

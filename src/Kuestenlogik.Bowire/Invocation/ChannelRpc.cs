@@ -78,8 +78,13 @@ internal static class ChannelRpc
 
             // #1169 — the pumps run under the channel's deadline, when it has one.
             var token = opened.Token(cts.Token);
+            // A message the plugin has taken is acknowledged before done, even
+            // when the plugin closed the channel because of it and its
+            // responses ended first: done waits for the message in hand and
+            // ends the input turns, so no sent can follow done.
+            var inputTurns = new InputTurns();
             var responses = PumpResponses(opened, pipeline, Write, token);
-            var sends = PumpInput(messages, channel, Write, token);
+            var sends = PumpInput(messages, channel, Write, inputTurns, token);
             try
             {
                 try
@@ -99,6 +104,7 @@ internal static class ChannelRpc
                 // token fires has not finished either.
                 if (BowireInvocationPipeline.DeadlineExceeded(opened) is { } expired) throw expired;
 
+                await Settle(inputTurns.End()).ConfigureAwait(false);
                 await Write(new ChannelServerMessage
                 {
                     Done = new ChannelDone { SentCount = channel.SentCount, DurationMs = channel.ElapsedMs },
@@ -160,11 +166,21 @@ internal static class ChannelRpc
 
     private static async Task PumpInput(
         IAsyncEnumerator<ChannelClientMessage> messages, IBowireChannel channel,
-        Func<ChannelServerMessage, Task> write, CancellationToken ct)
+        Func<ChannelServerMessage, Task> write, InputTurns turns, CancellationToken ct)
     {
         while (await messages.MoveNextAsync().ConfigureAwait(false))
         {
             var message = messages.Current;
+            // Done has been written: nothing more is taken or acknowledged.
+            if (turns.Begin(() => HandleAsync(message)) is not { } handled) return;
+            await handled.ConfigureAwait(false);
+        }
+
+        // The client ended its input: no more sends.
+        if (!channel.IsClosed) await CloseAsync(channel, ct).ConfigureAwait(false);
+
+        async Task HandleAsync(ChannelClientMessage message)
+        {
             switch (message.MessageCase)
             {
                 case ChannelClientMessage.MessageOneofCase.Send:
@@ -214,9 +230,37 @@ internal static class ChannelRpc
                         "A channel message must be 'open', 'send' or 'close'.");
             }
         }
+    }
 
-        // The client ended its input: no more sends.
-        if (!channel.IsClosed) await CloseAsync(channel, ct).ConfigureAwait(false);
+    /// <summary>
+    /// The input pump's turns: one client message at a time, until
+    /// <see cref="End"/> — called before done — takes the last turn away.
+    /// </summary>
+    private sealed class InputTurns
+    {
+        private readonly Lock _gate = new();
+        private Task _current = Task.CompletedTask;
+        private bool _ended;
+
+        /// <summary>Starts handling one message; null once the turns have ended.</summary>
+        public Task? Begin(Func<Task> handle)
+        {
+            lock (_gate)
+            {
+                if (_ended) return null;
+                return _current = handle();
+            }
+        }
+
+        /// <summary>Ends the turns; the returned task is the message still in hand, if any.</summary>
+        public Task End()
+        {
+            lock (_gate)
+            {
+                _ended = true;
+                return _current;
+            }
+        }
     }
 
     /// <summary>The plugin's close; a transport that fails there ends the call with its status.</summary>
