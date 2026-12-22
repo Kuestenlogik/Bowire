@@ -391,6 +391,7 @@ public static class ControlRpc
         ValuePath = b.ValuePath, Min = b.Min, Max = b.Max, Neutral = b.Neutral, DeadMan = b.DeadMan,
         TargetKeyPath = b.TargetKeyPath ?? "",
         Choices = { b.Choices ?? [] },
+        Invert = b.Invert, DeadZone = b.DeadZone,
     };
 
     internal static BowireControlBinding FromMessage(ControlBinding b) => new(
@@ -398,6 +399,7 @@ public static class ControlRpc
         string.IsNullOrEmpty(b.TargetKeyPath) ? null : b.TargetKeyPath)
     {
         Choices = b.Choices.Count > 0 ? [.. b.Choices] : null,
+        Invert = b.Invert, DeadZone = b.DeadZone,
     };
 
     private static int Compare(string pluginId, string id, (string PluginId, string Id) key)
