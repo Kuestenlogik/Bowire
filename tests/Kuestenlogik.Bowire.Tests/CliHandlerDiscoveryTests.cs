@@ -118,7 +118,10 @@ public sealed class CliHandlerDiscoveryTests : IDisposable
 
         var output = _out.ToString() + _err.ToString();
         Assert.DoesNotContain("No plugin registered for hint", output, StringComparison.Ordinal);
-        Assert.Contains("grpc", output, StringComparison.Ordinal);
+        // The gRPC plugin itself is probed (it reports under its display
+        // name). A lower-case "grpc" used to pass here only because a test
+        // protocol with that id happened to be loaded in the same process.
+        Assert.Contains("gRPC ", output, StringComparison.Ordinal);
     }
 
     [Fact]
