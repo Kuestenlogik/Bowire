@@ -28886,6 +28886,10 @@ fieldset.bowire-control-group { padding: 10px 16px 16px; border: 1px solid var(-
 .bowire-control-section { display: flex; flex-direction: column; gap: 8px; }
 .bowire-control-heading { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--bowire-text); }
 .bowire-control-table-wrap { overflow-x: auto; }
+/* #1289: an extension element's settings, in a row under the element. */
+.bowire-control-settings { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 2px 0 6px 12px; }
+.bowire-control-setting { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--bowire-text-secondary, #a8a8b8); }
+.bowire-control-setting .bowire-control-number { width: 6em; }
 .bowire-control-bindings { border-collapse: collapse; font-size: 12px; }
 .bowire-control-bindings th, .bowire-control-bindings td { border: 1px solid var(--bowire-border-subtle); padding: 4px 8px; text-align: left; }
 .bowire-control-number { width: 70px; }
