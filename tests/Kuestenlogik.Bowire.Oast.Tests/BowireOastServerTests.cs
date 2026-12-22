@@ -335,6 +335,83 @@ public sealed class BowireOastServerTests
         Assert.Equal(0, store.SessionCount);
     }
 
+    private static string NewPublicKeyPem()
+    {
+        using var rsa = System.Security.Cryptography.RSA.Create(2048);
+        return new string(System.Security.Cryptography.PemEncoding.Write(
+            "PUBLIC KEY", rsa.ExportSubjectPublicKeyInfo()));
+    }
+
+    [Fact]
+    public void Store_refuses_a_live_id_registered_with_another_secret()
+    {
+        // The correlation id is the front of every callback host, so every
+        // target that received a payload knows it. Registering it again used
+        // to replace the session, and the newcomer polled the owner's
+        // callbacks from then on.
+        const string id = "aaaaaaaaaaaaaaaaaaaa";
+        var store = new OastInteractionStore();
+        Assert.Equal(OastRegisterResult.Registered, store.Register(id, "owner-secret", NewPublicKeyPem()));
+        Assert.True(store.Record(id + "nonce0000000.oast.example.com",
+            new OastInteraction { Protocol = "http" }));
+
+        Assert.Equal(OastRegisterResult.IdTaken, store.Register(id, "attacker-secret", NewPublicKeyPem()));
+        Assert.False(store.TryRegister(id, "attacker-secret", NewPublicKeyPem()));
+
+        // The attacker cannot poll, and the owner still gets the callback.
+        Assert.Null(store.Poll(id, "attacker-secret"));
+        var owned = store.Poll(id, "owner-secret");
+        Assert.NotNull(owned);
+        Assert.Single(owned.Value.Interactions);
+        Assert.Equal(1, store.SessionCount);
+    }
+
+    [Fact]
+    public async Task Register_answers_409_for_a_live_id_under_another_secret()
+    {
+        const string id = "dddddddddddddddddddd";
+        var store = new OastInteractionStore();
+        Assert.True(store.TryRegister(id, "owner-secret", NewPublicKeyPem()));
+        var (app, _, raw) = await StartAsync(store);
+        await using var __ = app;
+
+        var key = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(NewPublicKeyPem()));
+        using var content = new StringContent(
+            $$"""{"PublicKey":"{{key}}","SecretKey":"attacker-secret","CorrelationID":"{{id}}"}""",
+            System.Text.Encoding.UTF8, "application/json");
+        using var resp = await raw.PostAsync(new Uri("http://oast.example.com/register"), content, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Conflict, resp.StatusCode);
+        Assert.NotNull(store.Poll(id, "owner-secret"));
+        Assert.Null(store.Poll(id, "attacker-secret"));
+    }
+
+    [Fact]
+    public void Store_lets_the_owner_register_again_and_frees_an_evicted_id()
+    {
+        const string id = "bbbbbbbbbbbbbbbbbbbb";
+        var time = new FakeTime(DateTimeOffset.UnixEpoch);
+        var store = new OastInteractionStore(time, TimeSpan.FromMinutes(30));
+
+        Assert.Equal(OastRegisterResult.Registered, store.Register(id, "s", NewPublicKeyPem()));
+        // Same secret: the same client replacing its key.
+        Assert.Equal(OastRegisterResult.Registered, store.Register(id, "s", NewPublicKeyPem()));
+        Assert.Equal(1, store.SessionCount);
+
+        // Once the session has idled out, the id belongs to nobody.
+        time.Now = DateTimeOffset.UnixEpoch.AddHours(1);
+        Assert.Equal(1, store.EvictIdle());
+        Assert.Equal(OastRegisterResult.Registered, store.Register(id, "other", NewPublicKeyPem()));
+    }
+
+    [Fact]
+    public void Store_reports_an_unusable_key()
+    {
+        var store = new OastInteractionStore();
+        Assert.Equal(OastRegisterResult.InvalidKey, store.Register("cccccccccccccccccccc", "s", "not a pem"));
+        Assert.Equal(0, store.SessionCount);
+    }
+
     private sealed class FakeTime(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;
