@@ -29,6 +29,10 @@ A gRPC client-streaming or duplex channel opened from the workbench with mTLS co
 
 A REST request without an OpenAPI document, typed in the freeform builder or imported from Postman, Insomnia, Bruno, Yaak or a `.http` file, ignored the mTLS client certificate, AWS Signature v4, the cookie jar and NTLM / Negotiate / Digest. It now connects exactly like a schema-driven call (#445).
 
+### Name your protocols instead of scanning for them
+
+`AddBowireProtocol<T>()` registers a protocol plugin explicitly, and `AddBowire(o => o.ScanForProtocols = false)` turns the assembly scan off, so a trimmed or AOT host lists exactly the protocols it ships without reflection over its assemblies. Sidecar plugins and the disabled list work as before (#997).
+
 ## Acknowledgements
 
 <Optional. Short. Names contributors who exercised the rc series or
