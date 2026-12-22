@@ -241,9 +241,7 @@ public sealed class BowireProtocolRegistry
                     // One plugin whose static/default ctor throws must not
                     // abort its sibling types — tolerate per TYPE, not just
                     // per assembly.
-#pragma warning disable CA1031 // Do not catch general exception types
                     catch (Exception ex)
-#pragma warning restore CA1031
                     {
                         logger?.LogWarning(ex,
                             "Skipped Bowire protocol type during scan: {Type}",
@@ -262,9 +260,7 @@ public sealed class BowireProtocolRegistry
             // MissingMethodException, BadImageFormatException,
             // FileLoadException, plus whatever Activator wraps. A single
             // bad plugin must not abort scanning the rest.
-#pragma warning disable CA1031 // Do not catch general exception types
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 logger?.LogWarning(ex,
                     "Skipped Bowire assembly during protocol scan: {Assembly}",

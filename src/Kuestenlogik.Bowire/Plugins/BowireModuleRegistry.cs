@@ -50,9 +50,7 @@ public sealed class BowireModuleRegistry
         {
             Type[] types;
             try { types = assembly.GetTypes(); }
-#pragma warning disable CA1031
             catch (Exception ex)
-#pragma warning restore CA1031
             {
                 logger?.LogWarning(ex,
                     "Skipped Bowire assembly during module-contribution scan: {Assembly}",
@@ -71,9 +69,7 @@ public sealed class BowireModuleRegistry
                         registry.Register(module);
                     }
                 }
-#pragma warning disable CA1031
                 catch (Exception ex)
-#pragma warning restore CA1031
                 {
                     logger?.LogWarning(ex,
                         "Failed to instantiate module contribution {Type}", type.FullName);

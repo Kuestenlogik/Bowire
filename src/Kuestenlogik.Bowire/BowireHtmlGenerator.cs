@@ -362,9 +362,7 @@ internal static class BowireHtmlGenerator
         {
             string[] resources;
             try { resources = assembly.GetManifestResourceNames(); }
-#pragma warning disable CA1031 // defensive — match BowireRailRegistry.Discover
             catch { continue; }
-#pragma warning restore CA1031
             foreach (var name in resources.OrderBy(n => n, StringComparer.Ordinal))
             {
                 // Convention: `<asm>.wwwroot.js.<file>.js`. We accept any

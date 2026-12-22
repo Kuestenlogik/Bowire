@@ -239,8 +239,6 @@ public sealed class BowireForwardingMcpTransport : IAsyncDisposable
         _initLock.Dispose();
     }
 
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types",
-        Justification = "Best-effort teardown — surfacing a transport dispose error would mask the real shutdown reason.")]
     private async Task CloseAsync()
     {
         if (_client is not null)

@@ -203,14 +203,12 @@ internal sealed class SidecarHttpTransport : ISidecarTransport
         // other hosts; closing the SSE stream below says the same thing
         // to a sidecar the POST did not reach. Any failure (network
         // error, timeout, refusal) is irrelevant during DisposeAsync.
-#pragma warning disable CA1031 // Do not catch general exception types
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
             await RequestAsync("shutdown", null, cts.Token).ConfigureAwait(false);
         }
         catch (Exception ex) { _ = ex; /* swallow */ }
-#pragma warning restore CA1031
 
         await _lifetime.CancelAsync().ConfigureAwait(false);
         if (_sseLoop is not null)
@@ -218,10 +216,8 @@ internal sealed class SidecarHttpTransport : ISidecarTransport
             // Best-effort wait for the SSE loop to observe our
             // cancellation; the loop is already torn down, so any
             // exception (cancel, network reset, &c) is irrelevant.
-#pragma warning disable CA1031 // Do not catch general exception types
             try { await _sseLoop.ConfigureAwait(false); }
             catch (Exception ex) { _ = ex; }
-#pragma warning restore CA1031
         }
         _lifetime.Dispose();
         _http.Dispose();

@@ -214,7 +214,6 @@ public sealed class BowireExtensionRegistry
     /// </summary>
     private static void TryInstantiate(Type type, Action<object> onInstance)
     {
-#pragma warning disable CA1031 // Do not catch general exception types
         try
         {
             var instance = Activator.CreateInstance(type);
@@ -227,6 +226,5 @@ public sealed class BowireExtensionRegistry
             // to instantiate.
             _ = ex;
         }
-#pragma warning restore CA1031
     }
 }
