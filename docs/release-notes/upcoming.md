@@ -25,6 +25,10 @@ The JUnit report of `bowire test` wrote a call that threw (an unreachable servic
 
 A gRPC client-streaming or duplex channel opened from the workbench with mTLS configured connected without the client certificate, so servers that require one refused it. The channel now presents the certificate like unary and server-streaming calls do.
 
+### Freeform and imported REST requests use every auth helper
+
+A REST request without an OpenAPI document, typed in the freeform builder or imported from Postman, Insomnia, Bruno, Yaak or a `.http` file, ignored the mTLS client certificate, AWS Signature v4, the cookie jar and NTLM / Negotiate / Digest. It now connects exactly like a schema-driven call (#445).
+
 ## Acknowledgements
 
 <Optional. Short. Names contributors who exercised the rc series or

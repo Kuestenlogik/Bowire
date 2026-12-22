@@ -120,6 +120,64 @@ public class MtlsRestIntegrationTests
     }
 
     [Fact]
+    public async Task RestInvoker_AdHoc_WithMtlsMarker_PresentsClientCertOnHandshake()
+    {
+        // #445: a freeform or imported request (no OpenAPI document) used to
+        // ignore the marker and connect without the certificate.
+        var (clientCertPem, clientKeyPem, _) = GenerateSelfSignedPem("CN=mtls-adhoc-client");
+        var (_, _, serverCert) = GenerateSelfSignedPem("CN=mtls-test-server");
+        var serverCertPem = ExportCertOnlyPem(serverCert);
+
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls(LoopbackHost.AnySecurePort);
+        builder.WebHost.ConfigureKestrel(opts =>
+        {
+            opts.ConfigureHttpsDefaults(https =>
+            {
+                https.ServerCertificate = serverCert;
+                https.ClientCertificateMode = ClientCertificateMode.RequireCertificate;
+                https.ClientCertificateValidation = (_, _, _) => true;
+            });
+        });
+        builder.Logging.ClearProviders();
+
+        await using var app = builder.Build();
+        app.MapGet("/echo-cert", (HttpContext ctx) =>
+            Results.Json(new { subject = ctx.Connection.ClientCertificate?.Subject ?? string.Empty }));
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        var url = LoopbackHost.BaseAddress(app.Services);
+
+        try
+        {
+            var mtlsJson = $$"""
+                {
+                    "certificate": {{System.Text.Json.JsonSerializer.Serialize(clientCertPem)}},
+                    "privateKey": {{System.Text.Json.JsonSerializer.Serialize(clientKeyPem)}},
+                    "caCertificate": {{System.Text.Json.JsonSerializer.Serialize(serverCertPem)}},
+                    "allowSelfSigned": false
+                }
+                """;
+            var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["__bowireMtls__"] = mtlsJson
+            };
+            using var unusedClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+
+            var result = await RestInvoker.InvokeAdHocAsync(
+                unusedClient, url.TrimEnd('/') + "/echo-cert", "GET", body: null, metadata,
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal("200", result.Status);
+            Assert.Contains("CN=mtls-adhoc-client", result.Response!, StringComparison.Ordinal);
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+            serverCert.Dispose();
+        }
+    }
+
+    [Fact]
     public async Task RestInvoker_WithoutMtlsMarker_ServerRejectsHandshake()
     {
         var (_, _, serverCert) = GenerateSelfSignedPem("CN=mtls-test-server");
