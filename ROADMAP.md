@@ -166,6 +166,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) | Protocol.OnboardApi | [Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky](#issue-kuestenlogik-bowire-protocol-onboardapi-31) | ⬜ Backlog |  |
 | [1233](https://github.com/Kuestenlogik/Bowire/issues/1233) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1233) | ⬜ Backlog |  |
 | [1289](https://github.com/Kuestenlogik/Bowire/issues/1289) | Bowire | [Control panel: modern flight instruments (speed and altitude tapes, vertical speed bar, horizon, heading tape, camera dials)](#issue-kuestenlogik-bowire-1289) | ⬜ Backlog |  |
+| [1290](https://github.com/Kuestenlogik/Bowire/issues/1290) | Bowire | [Control panel: elements laid over a video element, drawn transparently](#issue-kuestenlogik-bowire-1290) | ⬜ Backlog |  |
 
 ## Details
 
@@ -572,6 +573,10 @@ On the drone panel against the twin: - The buttons that tilt the gimbal level, 3
 #### <a id="issue-kuestenlogik-bowire-1289"></a>⬜ Backlog · [#1289](https://github.com/Kuestenlogik/Bowire/issues/1289) Control panel: modern flight instruments (speed and altitude tapes, vertical speed bar, horizon, heading tape, camera dials)
 
 The control panel's flight instruments (`Kuestenlogik.Bowire.Control.Instruments`, #1194) draw classic round gauges: attitude, altimeter, heading, speed and vertical speed. Many vehicles today are flown from a camera view or a glass display, where the same values are shown as tapes and scales. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1289)
+
+#### <a id="issue-kuestenlogik-bowire-1290"></a>⬜ Backlog · [#1290](https://github.com/Kuestenlogik/Bowire/issues/1290) Control panel: elements laid over a video element, drawn transparently
+
+Today every control panel element takes its own cell of the layout: groups, rows and columns place elements next to each other (see "Controls that belong together sit together" in `docs/architecture/control-panel.md`). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1290)
 
 ---
 
