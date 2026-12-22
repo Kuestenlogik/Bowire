@@ -58,7 +58,13 @@
     -->
     <ContainerFamily>noble-chiseled-extra</ContainerFamily>
     <ContainerImageFormat>OCI</ContainerImageFormat>
-    <ContainerWorkingDirectory>/app</ContainerWorkingDirectory>
+    <!--
+      The trailing slash matters: the SDK builds the entrypoint by
+      appending the assembly name to this path, so "/app" produced
+      "dotnet /appbowire.dll" and every published image up to 2.20.0
+      exited at start (#44).
+    -->
+    <ContainerWorkingDirectory>/app/</ContainerWorkingDirectory>
     <!--
       Image tag(s) come from the publish-container script via
       -p:ContainerImageTags="$VERSION;latest". Setting both
@@ -70,7 +76,14 @@
 
   <ItemGroup>
     <ContainerPort Include="5080" Type="tcp" />
-    <ContainerEnvironmentVariable Include="ASPNETCORE_URLS" Value="http://+:5080" />
+    <!--
+      A port, not a URL: the multi-arch publish (ContainerRuntimeIdentifiers)
+      cuts an environment value at its first ':', so ASPNETCORE_URLS reached
+      the published images as "http" (#44). ASPNETCORE_HTTP_PORTS needs no
+      colon, binds every interface like http://+:5080, and replaces the
+      base image's 8080.
+    -->
+    <ContainerEnvironmentVariable Include="ASPNETCORE_HTTP_PORTS" Value="5080" />
     <ContainerLabel Include="org.opencontainers.image.title" Value="Bowire" />
     <ContainerLabel Include="org.opencontainers.image.description" Value="The API workbench that embeds in your own service. Browser UI and CLI for gRPC, REST, GraphQL, MQTT, SignalR, WebSocket, MCP and more." />
     <ContainerLabel Include="org.opencontainers.image.vendor" Value="Kuestenlogik" />
