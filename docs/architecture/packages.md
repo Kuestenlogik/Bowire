@@ -140,7 +140,7 @@ UI extension — flight instruments for the control panel (#1194): attitude indi
 
 ### `Kuestenlogik.Bowire.Control.Video`
 
-UI extension — a video element for the control panel (#1245): plays a camera stream whose browser address (WebRTC WHEP, or HLS where the browser plays it) the element's feeds report, and shows the active channel. The browser's own WebRTC and media element, no vendor library. Apart from `Kuestenlogik.Bowire.Control` for the same reason as the instruments. Part of the workbench bundle.
+UI extension — a video element for the control panel (#1245): plays a camera stream, with instruments and controls drawn over its picture (#1290), whose browser address (WebRTC WHEP, or HLS where the browser plays it) the element's feeds report, and shows the active channel. The browser's own WebRTC and media element, no vendor library. Apart from `Kuestenlogik.Bowire.Control` for the same reason as the instruments. Part of the workbench bundle.
 
 ### Protocol plugins — in-tree
 

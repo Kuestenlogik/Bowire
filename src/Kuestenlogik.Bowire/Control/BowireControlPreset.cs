@@ -63,7 +63,30 @@ public sealed record BowireControlElement(
     /// Names are letters, digits and <c>_</c>; values are text.
     /// </summary>
     public IReadOnlyDictionary<string, string>? Settings { get; init; }
+
+    /// <summary>#1290: drawn over another element (a video) instead of in the layout.</summary>
+    public BowireControlOverlay? Overlay { get; init; }
+
+    /// <summary>#1290: drawn without its background, with a dark outline on lines and text.</summary>
+    public bool Transparent { get; init; }
+
+    /// <summary>#1290: how opaque it is drawn, above 0 up to 1; null is 1.</summary>
+    public double? Opacity { get; init; }
 }
+
+/// <summary>
+/// #1290: where an element lies over another one, in fractions of the visible
+/// picture, so the placement holds when the panel is resized or the picture's
+/// aspect ratio changes.
+/// </summary>
+/// <param name="Over">The element it lies over: one whose kind hosts overlays (<see cref="BowireControlElementKind.HostsOverlays"/>).</param>
+/// <param name="X">Where its anchor point lies across the picture, 0..1.</param>
+/// <param name="Y">Where its anchor point lies down the picture, 0..1.</param>
+/// <param name="Width">Its width as a fraction of the picture's, above 0 up to 1.</param>
+/// <param name="Height">Its height as a fraction of the picture's, above 0 up to 1.</param>
+/// <param name="Anchor">Which point of it lies at <paramref name="X"/>, <paramref name="Y"/>: <c>top-left</c> (null) to <c>bottom-right</c>.</param>
+/// <param name="Order">Higher is drawn on top among the overlays of one element.</param>
+public sealed record BowireControlOverlay(string Over, double X, double Y, double Width, double Height, string? Anchor = null, int Order = 0);
 
 /// <summary>
 /// #1208: a route the target flies itself. Every method and shape comes from
@@ -348,6 +371,12 @@ public sealed record BowireControlElementKind(string Kind, string DisplayName, I
     /// so rights, audit, rate limit and claims are those of every other control.
     /// </summary>
     public bool TakesInput { get; init; }
+
+    /// <summary>
+    /// #1290: other elements may lie over it (a video): the panel draws them
+    /// on its picture, and a save takes an overlay only on such an element.
+    /// </summary>
+    public bool HostsOverlays { get; init; }
 }
 
 /// <summary>

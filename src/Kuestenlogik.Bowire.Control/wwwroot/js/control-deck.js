@@ -433,8 +433,11 @@ function bowireControlRenderInstrument(element) {
         return el('div', { className: 'bowire-control-missing', role: 'status' },
             t('control.missingKind', { kind: element.kind }));
     }
-    return el('div', { id: bowireControlElementKey(element, 'instrument'), className: 'bowire-control-instrument' },
-        def.render(bowireControlInstrumentContext(element, def)));
+    // #1290: a kind that hosts overlays gets the layer its overlays lie in, over its picture.
+    var layer = def.hostsOverlays && typeof bowireControlRenderOverlayLayer === 'function' ? bowireControlRenderOverlayLayer(element) : null;
+    return el('div', { id: bowireControlElementKey(element, 'instrument'),
+        className: 'bowire-control-instrument' + (layer ? ' bowire-control-overlay-host' : '') },
+        [def.render(bowireControlInstrumentContext(element, def)), layer]);
 }
 
 /** Move an extension's instrument to its readings in place; drawn again when it has no update of its own. */
@@ -468,12 +471,18 @@ function bowireControlRenderElement(element) {
     var gone = bowireControlElementUnavailable(element);
     // #1223: while designing, outlined with why when the last check found a problem with it.
     var problem = bowireControl.designing && typeof bowireControlCheckProblem === 'function' ? bowireControlCheckProblem(element.id) : null;
+    // #1290: drawn without its background, with an outline, and at its opacity.
+    var opacity = Number(element.opacity);
+    var faded = isFinite(opacity) && opacity > 0 && opacity < 1;
     return el('div', {
         className: 'bowire-control-element bowire-control-element-' + element.kind.replace(/\./g, '-')
             + (element.orientation === 'vertical' ? ' bowire-control-element-vertical' : '')
             + (reading ? ' bowire-control-reading' : '')
             + (gone ? ' bowire-control-unavailable' : '')
-            + (problem ? ' bowire-control-check-problem' : ''),
+            + (problem ? ' bowire-control-check-problem' : '')
+            + (element.transparent ? ' bowire-control-transparent' : '')
+            + (element.overlay && typeof bowireControlOverlayHost === 'function' && bowireControlOverlayHost(element) ? ' bowire-control-overlaid' : ''),
+        style: faded ? 'opacity:' + opacity + ';' : undefined, // i18n-exempt: a CSS declaration
         'data-element': element.id,
         'aria-disabled': gone ? 'true' : undefined,
         title: problem || (gone ? t('control.reach.noConnection', { service: gone }) : undefined),
@@ -490,6 +499,8 @@ function bowireControlLayout(elements) {
     var groups = [];
     var byName = {};
     elements.forEach(function (e, i) {
+        // #1290: an element over a video is drawn on its picture, not in the layout.
+        if (e.overlay && typeof bowireControlOverlayHost === 'function' && bowireControlOverlayHost(e)) return;
         var name = (e.group || '').trim();
         if (!byName.hasOwnProperty(name)) { byName[name] = { name: name, items: [] }; groups.push(byName[name]); }
         byName[name].items.push({ element: e, index: i });

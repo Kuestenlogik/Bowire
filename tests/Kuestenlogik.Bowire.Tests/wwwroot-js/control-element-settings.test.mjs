@@ -70,9 +70,10 @@ test('a kind that declares settings gets a settings row under its element; other
     s.elements = [{ id: 'alt', kind: 'acme.tape', label: 'Altitude' }, { id: 'arm', kind: 'toggle', label: 'Arm' }];
     const section = api.renderElements();
     const rows = all(section, (n) => n.tag === 'tr' && n.attrs.className === 'bowire-control-settings-row');
-    assert.equal(rows.length, 1);
-    const labels = all(rows[0], (n) => n.tag === 'label').map((l) => l.children[0].children[0]);
-    assert.deepEqual(labels, ['Label step', 'Compact', 'Side']);
+    assert.equal(rows.length, 2, 'every element has a row: how it is drawn (#1290), then its kind\'s settings');
+    const labels = (row) => all(row, (n) => n.tag === 'label').map((l) => l.children[0].children[0]);
+    assert.deepEqual(labels(rows[0]).slice(-3), ['Label step', 'Compact', 'Side']);
+    assert.ok(!labels(rows[1]).includes('Label step'), 'a toggle has no kind settings');
     assert.deepEqual(api.settingsOf(s.elements[1]), []);
     assert.deepEqual(api.settingsOf({ id: 'gone', kind: 'acme.gone' }), [], 'an extension that is not loaded has no settings row');
 });
