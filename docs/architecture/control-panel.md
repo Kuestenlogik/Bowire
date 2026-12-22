@@ -20,7 +20,7 @@ Taking control puts every stick and lever at the neutral of its bindings, latchi
 
 **Design**, offered in Prepare, adds a side panel beside the deck, with saving (name, Save, rename, delete, Default) and the configuration in tabs: Elements, Bindings, Feeds, Controller, Route and Check. The panel scrolls on its own, so the deck stays in view while it is set up. Nothing can be armed while designing.
 
-Controls that belong together sit together: an element may name a **group**, drawn as a framed section titled by its name, in the order groups first appear (elements without a group form an unframed one). Inside a group, an element may name its **row** and its **column** in that row, both counting from 1: placed rows come first in row order, each ordered by column, and elements without a row follow in list order. The Elements tab edits all three. While designing, each element on the deck also carries a grip in its corner: drag it onto another element to sit before that one, onto the end of a row to join it, or onto a group to start a row of its own; focused, the grip moves the element with the arrow keys, within its row or to the row above or below. The element itself stays usable, so a map takes waypoints while designing. Where it lands is written to its group, row and column, as if edited in the table.
+Controls that belong together sit together (an element over a video is drawn on its picture instead; see [Elements over the picture](#elements-over-the-picture)): an element may name a **group**, drawn as a framed section titled by its name, in the order groups first appear (elements without a group form an unframed one). Inside a group, an element may name its **row** and its **column** in that row, both counting from 1: placed rows come first in row order, each ordered by column, and elements without a row follow in list order. The Elements tab edits all three. While designing, each element on the deck also carries a grip in its corner: drag it onto another element to sit before that one, onto the end of a row to join it, or onto a group to start a row of its own; focused, the grip moves the element with the arrow keys, within its row or to the row above or below. The element itself stays usable, so a map takes waypoints while designing. Where it lands is written to its group, row and column, as if edited in the table.
 
 ### Check
 
@@ -286,6 +286,27 @@ A target that reports its addresses per channel and its active channel apart, as
 - A browser keeps a moved video paused; the element resumes it when it is back on the page.
 
 The video takes input (#1246): a binding on its id with `Choices` switches the camera's channel, one button per choice on the frame. The active channel's button is pressed; the buttons work only while the panel is in control, and a button sends the index of its choice, so the binding sends that channel's name (`ConfigVideoChannel` with `VideoChannelName`). The new channel's address plays once the target reports the channel. Without such a binding the element shows the channel's name only.
+
+#### Elements over the picture
+
+A camera view is often read with its instruments drawn over the picture (#1290). An element may name a video it lies over, its **overlay**, instead of a group, row and column; the video's kind says it takes elements over it (`HostsOverlays` on `BowireControlElementKind`, `hostsOverlays` in the bundle's registration). The overlay is placed in fractions of the visible picture, not of the frame with its black bars, so it holds when the panel is resized and when the picture's aspect ratio changes:
+
+| Field | Meaning |
+|---|---|
+| `over` | the video element it lies over |
+| `x`, `y` | where its anchor point lies: 0 is the picture's left or top edge, 1 its right or bottom edge |
+| `width`, `height` | its size as a fraction of the picture, above 0 up to 1 |
+| `anchor` | which point of it lies at `x`, `y`: `top-left` (the default), `top`, `top-right`, `left`, `center`, `right`, `bottom-left`, `bottom`, `bottom-right` |
+| `order` | among the elements over one video, a higher order is drawn on top |
+
+A box that would stick out of the picture is moved back inside it. Several elements may lie over the same video. The overlaid element fills its box; an instrument is scaled to it.
+
+- **Designing.** An overlaid element is dragged inside the picture, resized from its corner grip and brought forward or back with its arrows. Dragged out of the picture, it goes back into the layout, where its group, row and column place it. The Elements tab edits the same values in the row under the element: **Over**, then across, down, width, height, anchor and order.
+- **Input.** The layer over the picture catches no clicks; an overlaid control does, so it stays usable while the panel is in control, and the video's own status, **Try again** and channel buttons stay reachable around it.
+- **Without a picture.** With no address, while connecting or when the stream is lost, the overlays stay where they are, at the last aspect ratio the video reported (16:9 before the first), and keep showing their values.
+- **Saving.** The cockpit stores the overlay. A save refuses an overlay over an element the cockpit does not have, over one whose kind takes none, over itself or over an element that lies over another, a place outside 0..1, a size of 0 or above 1, or an unknown anchor, naming the element. Removing the video in the Elements tab puts what lay over it back into the layout; renaming it carries them along.
+
+Any element, overlaid or not, can be drawn **transparently**: without its background, with a dark outline on lines and text so it stays readable over a bright or busy picture, and at an **opacity** above 0 up to 1 (unset is 1). This holds for the panel's own controls and displays, the round instruments and the modern ones; an element that cannot be drawn without a background keeps one, at the chosen opacity (an attitude indicator keeps its sky and ground). A plugin preset sets these through `BowireControlElement.Overlay`, `Transparent` and `Opacity`.
 
 ### The vehicle on a map
 

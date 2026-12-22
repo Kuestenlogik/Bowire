@@ -47,6 +47,7 @@ public sealed class VideoExtension : IBowireUiExtension
     public IReadOnlyList<BowireControlElementKind> ControlElements { get; } =
     [
         // #1246: a binding with choices switches the channel from the element.
-        new(Video, "Video", ["whep", "hls", "channel"]) { TakesInput = true },
+        // #1290: instruments and controls may lie over its picture.
+        new(Video, "Video", ["whep", "hls", "channel"]) { TakesInput = true, HostsOverlays = true },
     ];
 }

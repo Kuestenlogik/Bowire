@@ -55,6 +55,8 @@ function bowireControlRemoveElement(id) {
     var inputs = bowireControlElementInputs(element);
     s.bindings = s.bindings.filter(function (b) { return inputs.indexOf(b.input) < 0; });
     s.elements = s.elements.filter(function (e) { return e.id !== id; });
+    // #1290: what lay over it goes back into the layout.
+    if (typeof bowireControlLiftOverlaysOf === 'function') bowireControlLiftOverlaysOf(id);
     s.feeds = s.feeds.filter(function (f) { return f.element !== id; });
     s.gamepad = (s.gamepad || []).filter(function (m) { return inputs.indexOf(m.input) < 0; });
     delete s.values[id];
@@ -75,6 +77,8 @@ function bowireControlRenameElement(oldId, newId) {
         if (parts[0] === oldId) b.input = [newId].concat(parts.slice(1)).join('.');
     });
     s.feeds.forEach(function (f) { if (f.element === oldId) f.element = newId; });
+    // #1290: what lies over it follows the new name.
+    s.elements.forEach(function (e) { if (e.overlay && e.overlay.over === oldId) e.overlay = Object.assign({}, e.overlay, { over: newId }); });
     (s.gamepad || []).forEach(function (m) {
         var parts = String(m.input || '').split('.');
         if (parts[0] === oldId) m.input = [newId].concat(parts.slice(1)).join('.');
@@ -294,13 +298,91 @@ function bowireControlSettingField(element, index, d) {
     return el('label', { className: 'bowire-control-setting' }, [el('span', {}, label), field]);
 }
 
-/** The row under an element that holds its kind's settings; null when the kind declares none. */
+/**
+ * #1290 — how an element is drawn: without its background, at an opacity,
+ * and over a video instead of in the layout, with its place in the picture.
+ */
+function bowireControlAppearanceFields(element, index) {
+    var s = bowireControl;
+    var fields = [
+        el('label', { className: 'bowire-control-setting' }, [el('span', {}, t('control.appearance.transparent')), el('input', {
+            id: bowireControlFieldId('e', index, 'transparent'), type: 'checkbox', disabled: bowireControlLocked(),
+            checked: element.transparent ? 'checked' : null, 'aria-label': element.id + ' ' + t('control.appearance.transparent'),
+            onChange: function (ev) { element.transparent = !!ev.target.checked; s.gen++; render(); },
+        })]),
+        el('label', { className: 'bowire-control-setting' }, [el('span', {}, t('control.appearance.opacity')), el('input', {
+            id: bowireControlFieldId('e', index, 'opacity'), type: 'number', min: '0.05', max: '1', step: '0.05',
+            value: element.opacity > 0 && element.opacity < 1 ? String(element.opacity) : '', placeholder: '1',
+            disabled: bowireControlLocked(), className: 'bowire-settings-input bowire-control-number',
+            'aria-label': element.id + ' ' + t('control.appearance.opacity'),
+            onChange: function (ev) {
+                var v = Number(ev.target.value);
+                if (ev.target.value.trim() === '' || !isFinite(v) || v >= 1) delete element.opacity;
+                else element.opacity = Math.max(0.05, v);
+                s.gen++; render();
+            },
+        })]),
+    ];
+    var hosts = (s.elements || []).filter(function (h) {
+        return h.id !== element.id && !h.overlay && typeof bowireControlHostsOverlays === 'function' && bowireControlHostsOverlays(h);
+    });
+    if (!hosts.length || (typeof bowireControlHostsOverlays === 'function' && bowireControlHostsOverlays(element))) return fields;
+    var over = element.overlay && element.overlay.over ? element.overlay.over : '';
+    fields.push(el('label', { className: 'bowire-control-setting' }, [el('span', {}, t('control.overlay.over')),
+        bowireControlSelect(bowireControlFieldId('e', index, 'over'), element.id + ' ' + t('control.overlay.over'), over,
+            [{ value: '', label: t('control.overlay.inLayout') }].concat(hosts.map(function (h) { return { value: h.id, label: h.label || h.id }; })),
+            function (v) {
+                if (!v) bowireControlLiftOverlay(element);
+                else if (element.overlay) element.overlay = Object.assign({}, element.overlay, { over: v });
+                else bowireControlPutOverlay(element, v);
+                render();
+            })]));
+    if (!element.overlay) return fields;
+    ['x', 'y', 'width', 'height'].forEach(function (key) {
+        fields.push(el('label', { className: 'bowire-control-setting' }, [el('span', {}, t('control.overlay.' + key)), el('input', {
+            id: bowireControlFieldId('e', index, 'overlay-' + key), type: 'number', min: key === 'x' || key === 'y' ? '0' : '0.05', max: '1', step: '0.01',
+            value: String(element.overlay[key] ?? ''), disabled: bowireControlLocked(), className: 'bowire-settings-input bowire-control-number',
+            'aria-label': element.id + ' ' + t('control.overlay.' + key),
+            onChange: function (ev) {
+                var v = Number(ev.target.value);
+                if (isFinite(v)) {
+                    var lo = key === 'x' || key === 'y' ? 0 : 0.05;
+                    var next = {};
+                    next[key] = Math.max(lo, Math.min(1, v));
+                    element.overlay = Object.assign({}, element.overlay, next);
+                    s.gen++;
+                }
+                render();
+            },
+        })]));
+    });
+    fields.push(el('label', { className: 'bowire-control-setting' }, [el('span', {}, t('control.overlay.anchor')),
+        bowireControlSelect(bowireControlFieldId('e', index, 'overlay-anchor'), element.id + ' ' + t('control.overlay.anchor'),
+            element.overlay.anchor || 'top-left',
+            BOWIRE_CONTROL_OVERLAY_ANCHORS.map(function (a) { return { value: a, label: t('control.overlay.anchor.' + a) }; }),
+            function (v) { element.overlay = Object.assign({}, element.overlay, { anchor: v }); s.gen++; })]));
+    fields.push(el('label', { className: 'bowire-control-setting' }, [el('span', {}, t('control.overlay.order')), el('input', {
+        id: bowireControlFieldId('e', index, 'overlay-order'), type: 'number', step: '1', value: String(element.overlay.order || 0),
+        disabled: bowireControlLocked(), className: 'bowire-settings-input bowire-control-number',
+        'aria-label': element.id + ' ' + t('control.overlay.order'),
+        onChange: function (ev) {
+            var v = Math.round(Number(ev.target.value));
+            if (isFinite(v)) { element.overlay = Object.assign({}, element.overlay, { order: v }); s.gen++; }
+            render();
+        },
+    })]));
+    return fields;
+}
+
+/** The row under an element: how it is drawn (#1290), then the settings its kind declares (#1289). */
 function bowireControlElementSettingsRow(element, index, columns) {
     var declared = bowireControlSettingsOf(element);
-    if (!declared.length) return null;
+    var fields = (typeof bowireControlAppearanceFields === 'function' ? bowireControlAppearanceFields(element, index) : [])
+        .concat(declared.map(function (d) { return bowireControlSettingField(element, index, d); }));
+    if (!fields.length) return null;
     return el('tr', { className: 'bowire-control-settings-row' }, el('td', { colSpan: String(columns) },
         el('div', { className: 'bowire-control-settings', role: 'group', 'aria-label': t('control.settingsOf', { name: element.id }) },
-            declared.map(function (d) { return bowireControlSettingField(element, index, d); }))));
+            fields)));
 }
 
 /** #1203 — a row or column number: from 1, or empty for list order (stored as 0). */
