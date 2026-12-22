@@ -33,6 +33,7 @@ public sealed class RestAdHocInvokeTests
         public HttpRequestMessage? Request { get; private set; }
         public string? BodyText { get; private set; }
         public string? ContentType { get; private set; }
+        public string? ContentTypeHeader { get; private set; }
         public string? ContentDispositionFileName { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(
@@ -46,6 +47,7 @@ public sealed class RestAdHocInvokeTests
                 // the assertions need has to be captured here.
                 BodyText = await request.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
                 ContentType = request.Content.Headers.ContentType?.MediaType;
+                ContentTypeHeader = request.Content.Headers.ContentType?.ToString();
                 ContentDispositionFileName = request.Content.Headers.ContentDisposition?.FileName;
             }
             return new HttpResponseMessage(HttpStatusCode.OK)
@@ -278,15 +280,45 @@ public sealed class RestAdHocInvokeTests
     }
 
     [Fact]
-    public async Task Content_Type_Is_Left_To_The_Content_Not_The_Header_Set()
+    public async Task Content_Type_Goes_On_The_Content_Not_The_Header_Set()
     {
         // HttpClient throws on a content header added to the request's own
-        // header collection ("Misused header name") — which is exactly why the
-        // invoker filters Content-Type out of the metadata rather than
-        // forwarding it. The proof is that the call succeeds at all, and that
-        // the content keeps the type the body path gave it.
-        var (result, handler) = await Invoke(verb: "POST", body: """{"a":1}""",
+        // header collection ("Misused header name"), so the invoker keeps
+        // Content-Type out of that collection - and puts it on the content,
+        // where it belongs. It used to be dropped, and every body went out
+        // labelled application/json.
+        var (result, handler) = await Invoke(verb: "POST", body: "<a>1</a>",
             metadata: new Dictionary<string, string> { ["Content-Type"] = "application/xml" });
+
+        Assert.NotEqual("Error", result.Status);
+        Assert.Equal("application/xml", handler.ContentType);
+        Assert.Equal("<a>1</a>", handler.BodyText);
+    }
+
+    [Theory]
+    [InlineData("Content-Type", "application/x-www-form-urlencoded", "a=1&b=2")]
+    [InlineData("content-type", "text/plain; charset=iso-8859-1", "hello")]
+    [InlineData("CONTENT-TYPE", "application/merge-patch+json", """{"a":null}""")]
+    public async Task A_Declared_Content_Type_Is_Sent_As_Written(string header, string value, string body)
+    {
+        // The workbench's form body mode builds a=1&b=2 and declares the
+        // urlencoded type; the server has to see that label to parse it.
+        var (result, handler) = await Invoke(verb: "POST", body: body,
+            metadata: new Dictionary<string, string> { [header] = value });
+
+        Assert.NotEqual("Error", result.Status);
+        Assert.Equal(value, handler.ContentTypeHeader);
+        Assert.Equal(body, handler.BodyText);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    [InlineData("not a media type")]
+    public async Task Without_A_Usable_Content_Type_The_Body_Stays_Json(string? value)
+    {
+        var metadata = value is null ? null : new Dictionary<string, string> { ["Content-Type"] = value };
+        var (result, handler) = await Invoke(verb: "POST", body: """{"a":1}""", metadata: metadata);
 
         Assert.NotEqual("Error", result.Status);
         Assert.Equal("application/json", handler.ContentType);

@@ -194,11 +194,12 @@ internal static class RestInvoker
         }
         else if (bodyAllowed && !string.IsNullOrWhiteSpace(body))
         {
-            request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+            request.Content = TextContent(body, DeclaredContentType(metadata));
         }
-        // Custom headers. Reserved Content-Type / Content-Length stay out
-        // of the request-headers collection — they belong on the content
-        // and HttpClient sets them automatically. Filter the
+        // Custom headers. Content-Type / Content-Length stay out of the
+        // request-headers collection — HttpClient rejects a content header
+        // there — so the declared Content-Type went onto the content above
+        // (TextContent) and Content-Length is computed. Filter the
         // Bowire-internal markers as well so they never reach the
         // wire, matching the schema-driven InvokeAsync path. The #290
         // X-Bowire-Body-Binary* markers are also internal — they're how
@@ -404,6 +405,9 @@ internal static class RestInvoker
                     continue;
                 }
                 if (BowireMetadataKeys.IsInternal(k)) continue;
+                // A content header: it goes on the content below, and the
+                // request collection would silently drop it.
+                if (string.Equals(k, "Content-Type", StringComparison.OrdinalIgnoreCase)) continue;
                 request.Headers.TryAddWithoutValidation(k, v);
             }
         }
@@ -424,7 +428,9 @@ internal static class RestInvoker
         else if (bodyHasFields && CanHaveBody(httpMethod))
         {
             var json = JsonSerializer.Serialize(bodyObject, JsonOptions);
-            request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+            // The body is JSON either way; a declared type names its
+            // dialect (application/merge-patch+json, a vendor +json type).
+            request.Content = TextContent(json, DeclaredContentType(requestMetadata));
         }
 
         // AWS Sig v4 signing has to happen AFTER the body is attached because
@@ -775,6 +781,50 @@ internal static class RestInvoker
         var trimmedBase = baseUrl.TrimEnd('/');
         var trimmedPath = path.StartsWith('/') ? path : "/" + path;
         return trimmedBase + trimmedPath;
+    }
+
+    /// <summary>
+    /// The <c>Content-Type</c> the caller put among the headers, if any.
+    /// Header names are case-insensitive and the metadata dictionary may
+    /// not be, so this looks rather than indexes.
+    /// </summary>
+    internal static string? DeclaredContentType(IReadOnlyDictionary<string, string>? metadata)
+    {
+        if (metadata is null) return null;
+        foreach (var (k, v) in metadata)
+        {
+            if (string.Equals(k, "Content-Type", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(v))
+            {
+                return v.Trim();
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// A text body labelled with the type the caller declared, falling back
+    /// to <c>application/json; charset=utf-8</c>.
+    /// </summary>
+    /// <remarks>
+    /// The body used to be labelled <c>application/json</c> whatever the
+    /// headers said, so a form body (<c>a=1&amp;b=2</c> with
+    /// <c>application/x-www-form-urlencoded</c>), XML, plain text or a
+    /// merge patch reached the server as JSON and was parsed - or refused -
+    /// as such. The declared value is sent as written: a charset is the
+    /// caller's to state, and adding one to a type that does not define it
+    /// is a change some servers reject. A value that is not a media type
+    /// at all falls back rather than failing the call.
+    /// </remarks>
+    internal static StringContent TextContent(string body, string? declaredContentType)
+    {
+        var content = new StringContent(body, Encoding.UTF8, "application/json");
+        if (declaredContentType is not null
+            && System.Net.Http.Headers.MediaTypeHeaderValue.TryParse(declaredContentType, out var parsed))
+        {
+            content.Headers.ContentType = parsed;
+        }
+        return content;
     }
 
     private static bool CanHaveBody(HttpMethod method)
