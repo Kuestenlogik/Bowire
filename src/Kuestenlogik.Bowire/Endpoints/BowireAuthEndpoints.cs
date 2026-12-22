@@ -396,8 +396,19 @@ internal static class BowireAuthEndpoints
         // its window.opener (the Bowire UI), then closes itself.
         endpoints.MapGet($"{basePath}/oauth-callback", (HttpContext ctx) =>
         {
+            // The route group's filter has already stamped the API policy,
+            // default-src 'none', on this response - right for JSON, fatal
+            // for a page whose whole job is one inline script: the browser
+            // refused it, nothing was posted to the opener, and the popup
+            // sat on "Authentication complete" while the workbench waited
+            // for a code that never arrived. A nonce per response, on a
+            // policy that allows that script and nothing else.
+            var nonce = BowireResponseHeaders.NewNonce();
+            BowireResponseHeaders.ApplyForDocument(ctx.Response, nonce, OauthCallbackPolicyFormat);
+
             ctx.Response.ContentType = "text/html; charset=utf-8";
-            return Results.Content(OauthCallbackHtml, "text/html");
+            return Results.Content(
+                OauthCallbackHtml.Replace(NoncePlaceholder, nonce, StringComparison.Ordinal), "text/html");
         }).ExcludeFromDescription();
 
         // ---- Cookie jar inspect / clear ----
@@ -581,6 +592,17 @@ internal static class BowireAuthEndpoints
         string? ContentType,
         Dictionary<string, string>? Headers);
 
+    private const string NoncePlaceholder = "__BOWIRE_NONCE__";
+
+    /// <summary>
+    /// The policy for the OAuth callback page: its one nonce-carrying
+    /// script and its inline style block, and nothing else - no network,
+    /// no images, no framing. <c>{0}</c> is the nonce.
+    /// </summary>
+    internal const string OauthCallbackPolicyFormat =
+        "default-src 'none'; script-src 'nonce-{0}'; style-src 'unsafe-inline'; "
+        + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
     /// <summary>
     /// Static HTML page served at <c>/{basePath}/oauth-callback</c>. The IdP
     /// redirects the browser here after the user approves consent; the
@@ -605,7 +627,7 @@ internal static class BowireAuthEndpoints
         <body>
         <h1>Authentication complete</h1>
         <p>Bowire received the authorization response. You can close this window.</p>
-        <script>
+        <script nonce="__BOWIRE_NONCE__">
         (function () {
           var params = new URLSearchParams(window.location.search);
           var payload = {
@@ -620,9 +642,16 @@ internal static class BowireAuthEndpoints
             catch (e) { console.error('postMessage failed', e); }
             setTimeout(function () { window.close(); }, 250);
           } else {
-            document.body.insertAdjacentHTML('beforeend',
-              '<p>No opener window — copy the response manually:<br><code>' +
-              JSON.stringify(payload) + '</code></p>');
+            // Built as nodes, never as markup: the payload is the query
+            // string of this very URL, so anyone who can hand out a link
+            // chooses what it says.
+            var note = document.createElement('p');
+            note.appendChild(document.createTextNode('No opener window — copy the response manually:'));
+            note.appendChild(document.createElement('br'));
+            var code = document.createElement('code');
+            code.textContent = JSON.stringify(payload);
+            note.appendChild(code);
+            document.body.appendChild(note);
           }
         })();
         </script>

@@ -249,6 +249,46 @@ public sealed class BowireAuthEndpointsTests
     }
 
     [Fact]
+    public async Task Callback_page_policy_allows_its_own_script()
+    {
+        // The page is one inline script that posts the code to the opener.
+        // Under the API policy (default-src 'none') the browser refuses it
+        // and the authorization-code flow never completes.
+        var ct = TestContext.Current.CancellationToken;
+        await using var h = await StartAsync(ct);
+
+        using var resp = await h.Http.GetAsync(new Uri("/oauth-callback?code=abc&state=xyz", UriKind.Relative), ct);
+        resp.EnsureSuccessStatusCode();
+        var csp = Assert.Single(resp.Headers.GetValues("Content-Security-Policy"));
+        var body = await BodyString(resp, ct);
+
+        var match = System.Text.RegularExpressions.Regex.Match(csp, "script-src 'nonce-([^']+)'");
+        Assert.True(match.Success, $"no script nonce in: {csp}");
+        var nonce = match.Groups[1].Value;
+        Assert.Contains($"<script nonce=\"{nonce}\">", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("<script>", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("__BOWIRE_NONCE__", body, StringComparison.Ordinal);
+        Assert.Contains("style-src 'unsafe-inline'", csp, StringComparison.Ordinal);
+        Assert.Contains("default-src 'none'", csp, StringComparison.Ordinal);
+        Assert.Contains("frame-ancestors 'none'", csp, StringComparison.Ordinal);
+        // The no-opener fallback writes the query string as text, not markup.
+        Assert.DoesNotContain("insertAdjacentHTML", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Callback_page_nonce_differs_per_response()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var h = await StartAsync(ct);
+
+        using var a = await h.Http.GetAsync(new Uri("/oauth-callback", UriKind.Relative), ct);
+        using var b = await h.Http.GetAsync(new Uri("/oauth-callback", UriKind.Relative), ct);
+        Assert.NotEqual(
+            Assert.Single(a.Headers.GetValues("Content-Security-Policy")),
+            Assert.Single(b.Headers.GetValues("Content-Security-Policy")));
+    }
+
+    [Fact]
     public async Task CookieJar_get_and_delete_round_trip()
     {
         var ct = TestContext.Current.CancellationToken;
