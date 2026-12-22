@@ -364,7 +364,7 @@ The JS layer ships PEM material to the plugin invokers via a magic metadata mark
 }
 ```
 
-Plugins call `MtlsConfig.TryParseFromMetadata(...)`, then `MtlsConfig.StripMarker(...)` on the metadata before forwarding it as protocol-level headers (gRPC `Metadata`, HTTP request headers, …) so the secret payload never reaches the wire as a regular header.
+Each plugin resolves its connection markers in one place and gets back typed options plus the caller's real headers: `GrpcConnectionOptions`, `RestConnectionOptions`, `WebSocketConnectionOptions` and `SignalRConnectionOptions`, each with a `Resolve(metadata)` method. The options carry the mTLS config next to whatever else the plugin reads from markers (transport mode, SigV4, cookie-jar environment, HTTP-auth credentials, WebSocket sub-protocols, the localhost-certificate trust flag). The headers never contain a `__bowire*` marker, including ones that do not parse or that the plugin does not know, so the secret payload never reaches the wire as a regular header. A new plugin follows the same shape: call `MtlsConfig.TryParseFromMetadata(...)` once and forward only `BowireMetadataKeys.WireHeaders(...)`.
 
 ## Cookie jar
 

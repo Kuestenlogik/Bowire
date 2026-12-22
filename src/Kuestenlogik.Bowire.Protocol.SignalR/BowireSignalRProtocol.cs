@@ -329,12 +329,11 @@ public sealed class BowireSignalRProtocol : IBowireProtocol, IBowireManualEntry,
             adHocArgs = args;
         }
 
-        var mtlsConfig = MtlsConfig.TryParseFromMetadata(metadata);
-        var sanitisedMetadata = mtlsConfig is null ? metadata : MtlsConfig.StripMarker(metadata);
+        var (options, headers) = SignalRConnectionOptions.Resolve(
+            metadata, LocalhostCertTrust.IsTrustedFor(_configuration, Id, hubUrl));
 
         await using var invoker = new SignalRInvoker();
-        var trustLocalhost = LocalhostCertTrust.IsTrustedFor(_configuration, Id, hubUrl);
-        await invoker.ConnectAsync(hubUrl, sanitisedMetadata, mtlsConfig, ct, trustLocalhost);
+        await invoker.ConnectAsync(hubUrl, headers, options, ct);
         return adHocArgs is not null
             ? await invoker.InvokeWithArgsAsync(targetMethod, adHocArgs, ct)
             : await invoker.InvokeAsync(
@@ -362,12 +361,11 @@ public sealed class BowireSignalRProtocol : IBowireProtocol, IBowireManualEntry,
             adHocArgs = args;
         }
 
-        var mtlsConfig = MtlsConfig.TryParseFromMetadata(metadata);
-        var sanitisedMetadata = mtlsConfig is null ? metadata : MtlsConfig.StripMarker(metadata);
+        var (options, headers) = SignalRConnectionOptions.Resolve(
+            metadata, LocalhostCertTrust.IsTrustedFor(_configuration, Id, hubUrl));
 
         await using var invoker = new SignalRInvoker();
-        var trustLocalhost = LocalhostCertTrust.IsTrustedFor(_configuration, Id, hubUrl);
-        await invoker.ConnectAsync(hubUrl, sanitisedMetadata, mtlsConfig, ct, trustLocalhost);
+        await invoker.ConnectAsync(hubUrl, headers, options, ct);
 
         var stream = adHocArgs is not null
             ? invoker.StreamWithArgsAsync(targetMethod, adHocArgs, ct)
@@ -403,12 +401,10 @@ public sealed class BowireSignalRProtocol : IBowireProtocol, IBowireManualEntry,
         var isClientStreaming = methodInfo?.ClientStreaming ?? true;
         var isServerStreaming = methodInfo?.ServerStreaming ?? askedFor != "ClientStreaming";
 
-        var mtlsConfig = MtlsConfig.TryParseFromMetadata(metadata);
-        var sanitisedMetadata = mtlsConfig is null ? metadata : MtlsConfig.StripMarker(metadata);
-
-        var trustLocalhost = LocalhostCertTrust.IsTrustedFor(_configuration, Id, hubUrl);
+        var (options, headers) = SignalRConnectionOptions.Resolve(
+            metadata, LocalhostCertTrust.IsTrustedFor(_configuration, Id, hubUrl));
         return await SignalRBowireChannel.CreateAsync(
-            hubUrl, method, isClientStreaming, isServerStreaming, headers: sanitisedMetadata, ct, mtlsConfig, trustLocalhost);
+            hubUrl, method, isClientStreaming, isServerStreaming, headers, options, ct);
     }
 
     /// <summary>
