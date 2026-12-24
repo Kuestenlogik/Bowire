@@ -158,6 +158,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [1338](https://github.com/Kuestenlogik/Bowire/issues/1338) | Bowire | [Video element: take the channel buttons from the device's reported channel list](#issue-kuestenlogik-bowire-1338) | ⬜ Backlog |  |
+| [1339](https://github.com/Kuestenlogik/Bowire/issues/1339) | Bowire | [Map element: choose the basemap per element in the designer](#issue-kuestenlogik-bowire-1339) | ⬜ Backlog |  |
 
 ## Details
 
@@ -540,6 +541,10 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 #### <a id="issue-kuestenlogik-bowire-1338"></a>⬜ Backlog · [#1338](https://github.com/Kuestenlogik/Bowire/issues/1338) Video element: take the channel buttons from the device's reported channel list
 
 The video element (`kuestenlogik.video`) switches channels through a binding whose `Choices` list the channel names. That list is fixed in the configuration, so every device gets the same buttons, and a channel the device adds (for example a night-vision channel) only appears after someone edits the configuration. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1338)
+
+#### <a id="issue-kuestenlogik-bowire-1339"></a>⬜ Backlog · [#1339](https://github.com/Kuestenlogik/Bowire/issues/1339) Map element: choose the basemap per element in the designer
+
+The cockpit's map element (`kuestenlogik.map`) draws on the host's one basemap (`Bowire:Map:Basemap`: `osm`, `satellite`, `demotiles`, `none`, or a raster tile or style URL). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1339)
 
 ---
 
