@@ -467,7 +467,7 @@ function bowireControlRenderElements() {
 function bowireControlRenderBindings() {
     var s = bowireControl;
     var inputs = bowireControlInputChoices().map(function (i) { return { value: i, label: i }; });
-    var head = el('tr', {}, ['binding', 'input', 'service', 'method', 'template', 'valuePath', 'choices', 'min', 'max', 'neutral',
+    var head = el('tr', {}, ['binding', 'input', 'service', 'method', 'template', 'valuePath', 'choices', 'choicesFeed', 'min', 'max', 'neutral',
         'deadZone', 'invert', 'deadMan', 'sent', 'refusal', 'remove']
         .map(function (k) { return el('th', {}, k === 'remove' ? '' : t('control.col.' + k)); }));
     var rows = s.bindings.map(function (b, i) {
@@ -483,6 +483,9 @@ function bowireControlRenderBindings() {
             bowireControlSuggestCell(b, i, 'valuePath', bowireControlPathChoices(b).map(function (c) { return c.path; }),
                 function (v) { bowireControlPickValuePath(b, v); }),
             bowireControlFieldCell(b, i, 'choices', 'list'),
+            // #1338: or the feed whose list of texts they are, as the target reports them.
+            bowireControlSuggestCell(b, i, 'choicesFeed', (s.feeds || []).map(function (f) { return f.id; }),
+                function (v) { b.choicesFeed = v; }),
             bowireControlFieldCell(b, i, 'min', 'number'),
             bowireControlFieldCell(b, i, 'max', 'number'),
             bowireControlFieldCell(b, i, 'neutral', 'number'),

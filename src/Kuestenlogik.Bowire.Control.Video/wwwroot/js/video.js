@@ -17,6 +17,12 @@
 // control, sends the index of the one pressed through the panel's input.
 // Watching, the buttons show but send nothing.
 //
+// #1338 — `channels`, the list of channels the camera reports: a binding whose
+// choices feed is the feed of that value (or any other of the element's
+// values) offers a button per reported channel, so a camera with a third
+// channel shows a third button without a change to the cockpit. Fixed choices
+// win where a binding has both.
+//
 // One player per cockpit element, so the panel drawing again keeps the
 // stream. A changed address starts it again; an element that leaves the page
 // closes its stream. Without an address, or when nothing can be played, the
@@ -54,10 +60,21 @@
         return { sources: sources, channel: channel, reason: sources.length ? '' : t('control.video.noAddress') };
     }
 
-    /** #1246: the channels the element switches between: the choices of its first binding that has some. */
+    /**
+     * #1246: the channels the element switches between: the choices of its
+     * first binding that has some; #1338 else the list its choices feed
+     * reported, as the element's value that feed fills.
+     */
     function channelChoices(ctx) {
-        var bound = ((ctx && ctx.bindings) || []).find(function (b) { return Array.isArray(b.choices) && b.choices.length; });
-        return bound ? bound.choices.slice() : [];
+        var bindings = (ctx && ctx.bindings) || [];
+        var fixed = bindings.find(function (b) { return Array.isArray(b.choices) && b.choices.length; });
+        if (fixed) return fixed.choices.slice();
+        var fed = bindings.find(function (b) { return b.choicesFeed; });
+        if (!fed) return [];
+        var feeds = (ctx && ctx.feeds) || {};
+        var name = Object.keys(feeds).find(function (k) { return feeds[k] && feeds[k].id === fed.choicesFeed; });
+        var list = name !== undefined && ctx.values ? ctx.values[name] : undefined;
+        return Array.isArray(list) ? list.filter(function (c) { return c !== null && c !== undefined; }).map(String) : [];
     }
 
     function sourcesKey(sources) {
@@ -321,7 +338,7 @@
         kind: 'kuestenlogik.video',
         // Read when the panel shows it, so it follows the language.
         get label() { return t('control.instrument.video'); },
-        values: ['whep', 'hls', 'channel'],
+        values: ['whep', 'hls', 'channel', 'channels'],
         takesInput: true,
         // #1290: instruments and controls may lie over the picture.
         hostsOverlays: true,

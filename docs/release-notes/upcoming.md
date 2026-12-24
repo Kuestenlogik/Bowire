@@ -25,6 +25,10 @@ A plugin's control preset can now set `Invert` and `DeadZone` on a binding, as t
 
 The JUnit report of `bowire test` wrote a call that threw (an unreachable service, a missing plugin) as an `<error>`, but counted it under `failures` and always said `errors="0"`. CI reporters that read the counts showed it as a failed assertion. It now counts under `errors`, as the flow report already did.
 
+### Channel buttons from the channels a camera reports (#1338)
+
+A binding can take its choices from a feed: `ChoicesFeed` names a feed whose value is a list of texts. The video element offers a button per channel the camera reports, from its new `channels` value, so a camera with a night or thermal channel shows that button without a change to the cockpit. The server reads the same feed and sends the name the pressed index stands for; fixed `Choices` still work and win where both are set.
+
 ### A trimmed host is warned, not broken
 
 `AddBowire`, `AddBowirePlugins`, `MapBowire` and `BowireProtocolRegistry.Discover` carry `RequiresUnreferencedCode` and `RequiresDynamicCode`. A host published trimmed or with Native AOT now gets a build warning where it calls Bowire, instead of a workbench that fails at run time. Ordinary hosts see no change (#997).

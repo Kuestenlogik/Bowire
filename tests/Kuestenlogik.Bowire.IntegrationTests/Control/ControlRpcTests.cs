@@ -741,7 +741,7 @@ public sealed class ControlRpcTests : IAsyncLifetime
             .Single(e => e.GetProperty("id").GetString() == "kuestenlogik.video");
         var kind = Assert.Single(ext.GetProperty("controlElements").EnumerateArray());
         Assert.Equal(VideoExtension.Video, kind.GetProperty("kind").GetString());
-        Assert.Equal(["whep", "hls", "channel"], kind.GetProperty("values").EnumerateArray().Select(v => v.GetString()));
+        Assert.Equal(["whep", "hls", "channel", "channels"], kind.GetProperty("values").EnumerateArray().Select(v => v.GetString()));
         Assert.True(kind.GetProperty("takesInput").GetBoolean()); // #1246: it switches the channel
         using var bundle = await Send(HttpMethod.Get, new Uri(ext.GetProperty("bundleUrl").GetString()!, UriKind.Relative).ToString()["/bowire".Length..]);
         Assert.Equal(HttpStatusCode.OK, bundle.StatusCode);

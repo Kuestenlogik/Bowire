@@ -4033,6 +4033,7 @@
   "control.video.channels": "Kanal",
   "control.video.takeControl": "Zum Umschalten Steuerung übernehmen",
   "control.col.choices": "Auswahl",
+  "control.col.choicesFeed": "Auswahl-Feed",
   "control.map.follow": "Mitführen",
   "control.map.removeWaypoint": "Wegpunkt {n} entfernen",
   "control.route": "Route",

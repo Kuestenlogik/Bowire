@@ -928,4 +928,139 @@ public sealed class OperateSessionTests
         Assert.Contains("channel", ex.Message, StringComparison.Ordinal);
         Assert.Contains("choices", ex.Message, StringComparison.Ordinal);
     }
+
+    // #1338: a binding whose choices are the list a feed reports, such as the
+    // channels a camera has: the index names an entry of the list last reported.
+    private static BowireControlBinding FedChannel(double max = 15) => new(
+        "channel", "video.1", "VideoManager", "ConfigVideoChannel", """{"VideoChannelName":""}""", "VideoChannelName",
+        0, max, 0, DeadMan: false, TargetKeyPath: null) { ChoicesFeed = "channels" };
+
+    private static readonly ControlFeed s_channelsFeed = new()
+    {
+        Id = "channels", Element = "video", Value = "channels", Service = "VideoManager", Method = "ReportVideoStatus",
+        ValuePath = "Status.AvailableVideoChannels", Match = "KeyId=drone1",
+    };
+
+    /// <summary>#1338: a rig session with the channels feed sent along, its reports read from <paramref name="reports"/>.</summary>
+    private static OperateSession FedSession(Rig rig, System.Threading.Channels.Channel<string> reports, BowireControlBinding binding) => new(
+        [binding], "http://twin",
+        (service, method, _) => Task.FromResult<IBowireChannel>(new FakeChannel(method, rig.Log, _ => null)),
+        s_options, rig.Time, m => { lock (rig.Emitted) rig.Emitted.Add(m); }, rig.Claims)
+    {
+        Calls = new RouteCalls((_, ct) => reports.Reader.ReadAllAsync(ct), (_, _, _, _) => Task.CompletedTask),
+        Feeds = [s_channelsFeed],
+    };
+
+    [Fact]
+    public async Task ABindingWithAChoicesFeed_SendsTheEntryOfTheListLastReported()
+    {
+        var rig = new Rig();
+        var reports = System.Threading.Channels.Channel.CreateUnbounded<string>();
+        await using var session = FedSession(rig, reports, FedChannel());
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.TakeControl();
+
+        await reports.Writer.WriteAsync("""{"KeyId":"drone2","Status":{"AvailableVideoChannels":["Other"]}}""", TestContext.Current.CancellationToken);
+        await reports.Writer.WriteAsync("""{"KeyId":"drone1","Status":{"AvailableVideoChannels":["Daylight","Infrared","NightVision"]}}""", TestContext.Current.CancellationToken);
+        await session.ChoicesReported("channel", 3).WaitAsync(TestContext.Current.CancellationToken);
+        await session.InputAsync("channel", 2);
+        await session.InputAsync("channel", 1);
+
+        Assert.Equal(
+            ["""ConfigVideoChannel {"VideoChannelName":"NightVision"}""", """ConfigVideoChannel {"VideoChannelName":"Infrared"}"""],
+            rig.Log.Where(l => l.StartsWith("ConfigVideoChannel {", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task ABindingWithAChoicesFeed_AnIndexPastTheList_SendsItsLastEntry()
+    {
+        var rig = new Rig();
+        var reports = System.Threading.Channels.Channel.CreateUnbounded<string>();
+        await using var session = FedSession(rig, reports, FedChannel());
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.TakeControl();
+
+        await reports.Writer.WriteAsync("""{"KeyId":"drone1","Status":{"AvailableVideoChannels":["Daylight","Infrared"]}}""", TestContext.Current.CancellationToken);
+        await session.ChoicesReported("channel", 2).WaitAsync(TestContext.Current.CancellationToken);
+        await session.InputAsync("channel", 9);
+
+        Assert.Contains("""ConfigVideoChannel {"VideoChannelName":"Infrared"}""", rig.Log);
+    }
+
+    [Fact]
+    public async Task ABindingWithAChoicesFeed_AThirdChannelReported_IsSentAboveTheSavedMax()
+    {
+        // A cockpit saved while the camera had two channels (max 1) still switches to a third one it reports later.
+        var rig = new Rig();
+        var reports = System.Threading.Channels.Channel.CreateUnbounded<string>();
+        await using var session = FedSession(rig, reports, FedChannel(max: 1));
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.TakeControl();
+
+        await reports.Writer.WriteAsync("""{"KeyId":"drone1","Status":{"AvailableVideoChannels":["Daylight","Infrared","NightVision"]}}""", TestContext.Current.CancellationToken);
+        await session.ChoicesReported("channel", 3).WaitAsync(TestContext.Current.CancellationToken);
+        await session.InputAsync("channel", 2);
+
+        Assert.Contains("""ConfigVideoChannel {"VideoChannelName":"NightVision"}""", rig.Log);
+    }
+
+    [Fact]
+    public async Task ABindingWithAChoicesFeed_BeforeAnyReport_SendsNothingAndSaysWhy()
+    {
+        var rig = new Rig();
+        await using var session = FedSession(rig, System.Threading.Channels.Channel.CreateUnbounded<string>(), FedChannel());
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.TakeControl();
+
+        await session.InputAsync("channel", 1);
+
+        Assert.DoesNotContain(rig.Log, l => l.StartsWith("ConfigVideoChannel {", StringComparison.Ordinal));
+        Assert.Contains(rig.Rejections(), r => r.BindingId == "channel" && r.Message.Contains("no choices yet", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ABindingWithFixedChoicesAndAChoicesFeed_SendsTheFixedOnes()
+    {
+        var rig = new Rig();
+        var reports = System.Threading.Channels.Channel.CreateUnbounded<string>();
+        await using var session = FedSession(rig, reports, FedChannel(1) with { Choices = ["Daylight", "Infrared"] });
+        await session.OpenAsync(TestContext.Current.CancellationToken);
+        session.TakeControl();
+
+        await session.InputAsync("channel", 1);
+
+        Assert.Contains("""ConfigVideoChannel {"VideoChannelName":"Infrared"}""", rig.Log);
+    }
+
+    [Fact]
+    public async Task Open_ABindingWhoseChoicesFeedWasNotSent_IsInvalidInputNamingTheFeed()
+    {
+        var rig = new Rig();
+        await using var session = rig.Session(FedChannel());
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(() => session.OpenAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal(BowireInvocationFailure.InvalidInput, ex.Failure);
+        Assert.Contains("'channels'", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Open_ABindingWithAChoicesFeedWhoseRangeIsNotWholeIndices_IsInvalidInput()
+    {
+        var rig = new Rig();
+        await using var session = FedSession(rig, System.Threading.Channels.Channel.CreateUnbounded<string>(), FedChannel(2.5));
+
+        var ex = await Assert.ThrowsAsync<BowireInvocationException>(() => session.OpenAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal(BowireInvocationFailure.InvalidInput, ex.Failure);
+        Assert.Contains("whole indices", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ChoiceLists_ReadEveryEntryAsText_AndNothingFromAValueThatIsNoList()
+    {
+        Assert.Equal(["Daylight", "2", "true"], ChoiceLists.Of(JsonNode.Parse("""["Daylight",2,true,null]""")));
+        Assert.Null(ChoiceLists.Of(JsonNode.Parse("\"Daylight\"")));
+        Assert.Null(ChoiceLists.Of(null));
+    }
 }

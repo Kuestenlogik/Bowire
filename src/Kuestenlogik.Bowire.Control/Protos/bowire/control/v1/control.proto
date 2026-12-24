@@ -240,6 +240,11 @@ message ControlBinding {
   // into them, and the chosen text goes to value_path. min, max and neutral are
   // whole indices within the list. Empty: the number is sent.
   repeated string choices = 14;
+  // #1338: the id of a feed whose value is a list of texts, the choices as the
+  // target reports them. Used when choices is empty: the input's value is an
+  // index into the list the feed last reported. The feed goes with the binding
+  // in OperateOpen.feeds.
+  string choices_feed = 15;
 }
 
 // A control on the panel; bindings name it as their input.
@@ -547,6 +552,9 @@ message OperateOpen {
   string protocol = 3;
   // #1211: the cockpit or preset the panel flies, for the audit log.
   string cockpit = 4;
+  // #1338: the feeds the bindings' choices_feed name; the server reads each
+  // for the list its binding sends from.
+  repeated ControlFeed feeds = 5;
 }
 
 message OperateInput {

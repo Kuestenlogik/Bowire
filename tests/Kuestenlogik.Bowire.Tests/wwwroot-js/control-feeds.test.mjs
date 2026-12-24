@@ -645,6 +645,29 @@ test('an extension\'s element that takes input is a binding input and sends whol
     assert.deepEqual(sent, [['channel', 1], ['channel', 1]], 'rounded to a whole step, within the binding\'s range');
 });
 
+// #1338 — a binding whose choices a feed reports has no fixed top: a third
+// channel the camera reports is sent above the max the cockpit was saved with.
+test('an extension\'s element sends a choices-feed binding\'s index above its max (#1338)', () => {
+    const kind = { kind: 'test.video', label: 'Video', values: ['channel', 'channels'], takesInput: true, drawn: [],
+        render(ctx) { kind.drawn.push(ctx); return { tag: 'video', ctx }; } };
+    const { api } = rig([kind]);
+    const s = api.state();
+    s.loaded = true;
+    s.serverUrl = 'onboardapi://twin';
+    s.elements = [{ id: 'cam', kind: 'test.video', label: 'Camera' }];
+    s.feeds = [];
+    s.bindings = [{ id: 'channel', input: 'cam', service: 'VideoManager', method: 'ConfigVideoChannel', template: '{"VideoChannelName":""}',
+        valuePath: 'VideoChannelName', min: 0, max: 1, neutral: 0, choicesFeed: 'chans' }];
+    const sent = [];
+    s.inControl = true;
+    s.operation = { input: (id, v) => sent.push([id, v]) };
+    api.renderDeck();
+    const ctx = kind.drawn[kind.drawn.length - 1];
+    ctx.input(2);
+    ctx.input(-3);
+    assert.deepEqual(sent, [['channel', 2], ['channel', 0]], 'whole, not below min, and not held to max');
+});
+
 test('the bindings table edits a binding\'s choices as text with commas (#1246)', () => {
     const { api } = rig();
     const s = cockpit(api);

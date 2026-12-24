@@ -274,6 +274,16 @@ public sealed record BowireControlBinding(
     public IReadOnlyList<string>? Choices { get; init; }
 
     /// <summary>
+    /// #1338: the id of a feed whose value is a list of texts, the choices as
+    /// the target reports them (the channels a camera has). Used when
+    /// <see cref="Choices"/> is empty, which wins when both are given: the
+    /// input's value is an index into the list the feed last reported, and
+    /// <see cref="Min"/>, <see cref="Max"/> and <see cref="Neutral"/> are whole
+    /// indices, clamped to that list.
+    /// </summary>
+    public string? ChoicesFeed { get; init; }
+
+    /// <summary>
     /// The panel turns the input around before it scales it: a stick's up
     /// sends <see cref="Min"/>'s side, a lever's high end <see cref="Min"/>.
     /// For a target whose positive direction is the stick's negative one,

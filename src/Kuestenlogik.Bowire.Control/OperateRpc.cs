@@ -55,7 +55,11 @@ internal static class OperateRpc
                 [.. open.Bindings.Select(ControlRpc.FromMessage)], serverUrl,
                 async (service, method, token) => new OpenedChannel(await pipeline.OpenChannelAsync(
                     new BowireInvocation(serverUrl, protocol, service, method, [], null), token).ConfigureAwait(false)),
-                options, time, m => outbox.Writer.TryWrite(m), sessions, owner, audit.Record);
+                options, time, m => outbox.Writer.TryWrite(m), sessions, owner, audit.Record)
+            {
+                // #1338: the feeds its bindings' choices come from.
+                Feeds = [.. open.Feeds],
+            };
             // #1208/#1214: a mission's calls, through the pipeline as an invoke goes.
             Task Invoke(string service, string method, string json, CancellationToken token) => pipeline.InvokeAsync(
                 new BowireInvocation(serverUrl, protocol, service, method, [string.IsNullOrWhiteSpace(json) ? "{}" : json], null), token);

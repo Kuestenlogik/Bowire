@@ -531,7 +531,7 @@ function bowireControlTake() {
         onDone: function () { if (mine()) bowireControlEnded(''); },
         onError: function (e) { if (mine()) bowireControlEnded(e && e.message ? e.message : String(e)); },
         onLost: function () { if (mine()) bowireControlEnded(t('control.lost')); },
-    }, { protocol: s.protocol, cockpit: bowireControlOpenLabel() });
+    }, { protocol: s.protocol, cockpit: bowireControlOpenLabel(), feeds: bowireControlChoicesFeeds() });
     s.operation = operation;
 }
 
@@ -588,6 +588,13 @@ function bowireControlChecklist() {
             el('span', {}, i.text),
         ]);
     }));
+}
+
+/** #1338 — the feeds the bindings' choices feeds name: the server reads each for the list its binding sends from. */
+function bowireControlChoicesFeeds() {
+    var s = bowireControl;
+    var named = s.bindings.map(function (b) { return b.choicesFeed; }).filter(function (id) { return id; });
+    return (s.feeds || []).filter(function (f) { return named.indexOf(f.id) >= 0; });
 }
 
 /** #1209 — what is open: a saved cockpit by its name, a preset by its own; never the name field, which names a copy to save. */

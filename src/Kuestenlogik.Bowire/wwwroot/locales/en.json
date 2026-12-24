@@ -4035,6 +4035,7 @@
   "control.video.channels": "Channel",
   "control.video.takeControl": "Take control to switch the channel",
   "control.col.choices": "Choices",
+  "control.col.choicesFeed": "Choices feed",
   "control.map.follow": "Follow",
   "control.map.removeWaypoint": "Remove waypoint {n}",
   "control.route": "Route",

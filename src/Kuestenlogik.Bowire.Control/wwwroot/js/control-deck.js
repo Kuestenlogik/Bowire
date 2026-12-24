@@ -58,6 +58,8 @@ function bowireControlPadValue(rect, clientX, clientY) {
 function bowireControlValueFor(binding, raw, kind, element) {
     if (kind === 'toggle' || kind === 'button') return raw ? binding.max : binding.min;
     // #1246: an extension's element sends whole steps, as a stepper: with choices, the index of one.
+    // #1338: one whose choices a feed reports has no fixed top: the server holds the index to the list.
+    if (bowireControlIsInstrument(kind) && binding.choicesFeed && !(binding.choices && binding.choices.length)) return Math.max(binding.min, Math.round(raw));
     if (kind === 'stepper' || bowireControlIsInstrument(kind)) return Math.max(binding.min, Math.min(binding.max, Math.round(raw)));
     if (kind === 'lever' && !(element && element.centered)) {
         return bowireControlScaleUnit(binding.invert ? 1 - raw : raw, binding.min, binding.max);

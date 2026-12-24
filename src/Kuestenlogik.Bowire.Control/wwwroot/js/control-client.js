@@ -26,6 +26,8 @@ function bowireOpenOperate(serverUrl, bindings, handlers, opts) {
     if (opts.protocol) open.protocol = opts.protocol;
     // #1211: the cockpit flown, for the audit log.
     if (opts.cockpit) open.cockpit = opts.cockpit;
+    // #1338: the feeds the bindings' choices come from.
+    if (opts.feeds && opts.feeds.length) open.feeds = opts.feeds;
     var queue = [{ open: open }];
     var isOpen = false;
     var ended = false;

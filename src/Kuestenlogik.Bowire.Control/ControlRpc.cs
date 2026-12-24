@@ -391,6 +391,7 @@ public static class ControlRpc
         ValuePath = b.ValuePath, Min = b.Min, Max = b.Max, Neutral = b.Neutral, DeadMan = b.DeadMan,
         TargetKeyPath = b.TargetKeyPath ?? "",
         Choices = { b.Choices ?? [] },
+        ChoicesFeed = b.ChoicesFeed ?? "",
         Invert = b.Invert, DeadZone = b.DeadZone,
     };
 
@@ -399,6 +400,7 @@ public static class ControlRpc
         string.IsNullOrEmpty(b.TargetKeyPath) ? null : b.TargetKeyPath)
     {
         Choices = b.Choices.Count > 0 ? [.. b.Choices] : null,
+        ChoicesFeed = string.IsNullOrEmpty(b.ChoicesFeed) ? null : b.ChoicesFeed,
         Invert = b.Invert, DeadZone = b.DeadZone,
     };
 

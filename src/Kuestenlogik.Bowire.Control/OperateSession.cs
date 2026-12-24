@@ -111,6 +111,17 @@ internal sealed class OperateSession : IAsyncDisposable
     /// </summary>
     internal RouteCalls? Calls { get; set; }
 
+    /// <summary>
+    /// #1338: the feeds the bindings' choices feeds name, sent with the open.
+    /// A binding with a choices feed sends from the list its feed last
+    /// reported; opening reads each of them through <see cref="Calls"/>.
+    /// </summary>
+    internal IReadOnlyList<ControlFeed> Feeds { get; init; } = [];
+
+    // #1338: the lists the choices feeds last reported, and the reading of them, which ends with the session.
+    private readonly ChoiceLists _choiceLists = new();
+    private readonly CancellationTokenSource _choicesRead = new();
+
     /// <summary>#1241: who took control over from this session, while it is not in control.</summary>
     public string? TakenOverBy => _inControl ? null : _takenOverBy;
 
@@ -171,7 +182,24 @@ internal sealed class OperateSession : IAsyncDisposable
         Validate();
         foreach (var key in _bindings.Select(b => (b.Service, b.Method)).Distinct())
             _channels[key] = await _openChannel(key.Service, key.Method, ct).ConfigureAwait(false);
+        // #1338: each choices feed is read for as long as the session lasts.
+        if (Calls is { } calls)
+        {
+            foreach (var binding in _bindings.Where(FromAFeed))
+                _ = _choiceLists.FollowAsync(binding.Id, ChoicesFeedOf(binding)!, calls.Watch, _choicesRead.Token);
+        }
     }
+
+    /// <summary>#1338: completes once <paramref name="bindingId"/>'s choices feed has reported a list of <paramref name="count"/> choices.</summary>
+    internal Task ChoicesReported(string bindingId, int count) => _choiceLists.Reported(bindingId, count);
+
+    /// <summary>#1338: whether <paramref name="binding"/> sends from the list a feed reports: a choices feed and no fixed choices, which win.</summary>
+    private static bool FromAFeed(BowireControlBinding binding)
+        => binding.Choices is not { Count: > 0 } && !string.IsNullOrEmpty(binding.ChoicesFeed);
+
+    /// <summary>#1338: the feed sent with the open that <paramref name="binding"/>'s choices feed names; null when none.</summary>
+    private ControlFeed? ChoicesFeedOf(BowireControlBinding binding)
+        => Feeds.FirstOrDefault(f => string.Equals(f.Id, binding.ChoicesFeed, StringComparison.Ordinal));
 
     /// <summary>Checks every binding without opening anything.</summary>
     /// <exception cref="BowireInvocationException">InvalidInput naming the first binding that cannot work.</exception>
@@ -371,7 +399,7 @@ internal sealed class OperateSession : IAsyncDisposable
             Reject(bindingId, BowireInvocationFailure.InvalidInput, $"Binding '{bindingId}': {value} is not a number.");
             return Task.CompletedTask;
         }
-        var clamped = Math.Clamp(value, binding.Min, binding.Max);
+        var clamped = Bound(binding, value);
         // #1207: the panel moving a guided binding takes over from a flown route.
         if (!_inControl) return Task.CompletedTask;
         if (clamped != binding.Neutral && Flight is { } flight && flight.Holds(binding.Id))
@@ -538,7 +566,7 @@ internal sealed class OperateSession : IAsyncDisposable
     private Task GuideAsync(string bindingId, double value)
     {
         var binding = _byId[bindingId];
-        lock (_queue) _pending[binding.Id] = Math.Clamp(value, binding.Min, binding.Max);
+        lock (_queue) _pending[binding.Id] = Bound(binding, value);
         return EnqueueDrain();
     }
 
@@ -658,6 +686,8 @@ internal sealed class OperateSession : IAsyncDisposable
     {
         if (_disposed || _closing) return;
         _closing = true;
+        // #1338: the choices feeds are read no longer.
+        await _choicesRead.CancelAsync().ConfigureAwait(false);
         IRouteRun[] runs;
         lock (_runs) runs = [.. _runs];
         foreach (var run in runs) await run.DisposeAsync().ConfigureAwait(false);
@@ -689,6 +719,7 @@ internal sealed class OperateSession : IAsyncDisposable
             }
         }
         _gate.Dispose();
+        _choicesRead.Dispose();
     }
 
     private TimeSpan DeadMan => TimeSpan.FromMilliseconds(_options.DeadManMs);
@@ -698,6 +729,8 @@ internal sealed class OperateSession : IAsyncDisposable
         if (string.IsNullOrWhiteSpace(binding.Id)) throw Invalid(binding, "a binding needs an id");
         if (!_byId.TryAdd(binding.Id, binding)) throw Invalid(binding, "the id is used twice");
         if (Problem(binding) is { } why) throw Invalid(binding, why);
+        if (FromAFeed(binding) && ChoicesFeedOf(binding) is null)
+            throw Invalid(binding, $"its choices feed '{binding.ChoicesFeed}' was not sent with it");
     }
 
     /// <summary>
@@ -718,9 +751,13 @@ internal sealed class OperateSession : IAsyncDisposable
         if (binding.Choices is { Count: > 0 } choices
             && new[] { binding.Min, binding.Max, binding.Neutral }.Any(v => v != Math.Floor(v) || v < 0 || v > choices.Count - 1))
             return $"min ({binding.Min}), max ({binding.Max}) and neutral ({binding.Neutral}) must be whole indices within its {choices.Count} choices, 0..{choices.Count - 1}";
+        // #1338: with a choices feed the list comes later; the range is whole indices all the same.
+        if (FromAFeed(binding) && new[] { binding.Min, binding.Max, binding.Neutral }.Any(v => v != Math.Floor(v) || v < 0))
+            return $"min ({binding.Min}), max ({binding.Max}) and neutral ({binding.Neutral}) must be whole indices, 0 or above, into the choices its feed reports";
         try
         {
-            Request(binding, binding.Neutral);
+            if (FromAFeed(binding)) ControlTemplate.Put(binding.Template, binding.ValuePath, System.Text.Json.Nodes.JsonValue.Create(""));
+            else Request(binding, binding.Neutral);
             if (binding.TargetKeyPath is { } key) ControlTemplate.Read(binding.Template, key);
         }
         catch (BowireInvocationException ex)
@@ -731,15 +768,34 @@ internal sealed class OperateSession : IAsyncDisposable
     }
 
     /// <summary>
+    /// A value held to the binding's range. #1338: a binding with a choices feed has no fixed top: its
+    /// index is held to the list its feed last reported when it is sent, so a camera reporting a third
+    /// channel can be switched to it whatever max the cockpit was saved with.
+    /// </summary>
+    internal static double Bound(BowireControlBinding binding, double value)
+        => FromAFeed(binding) ? Math.Max(value, binding.Min) : Math.Clamp(value, binding.Min, binding.Max);
+
+    /// <summary>
     /// The request a value of <paramref name="binding"/> sends: the number at its value path,
     /// or #1246 the choice it indexes, rounded to the nearest whole index.
     /// </summary>
     /// <exception cref="BowireInvocationException">InvalidInput when the template is not a JSON object or the path is not in it.</exception>
-    internal static string Request(BowireControlBinding binding, double value)
-        => binding.Choices is { Count: > 0 } choices
+    /// <remarks>
+    /// #1338: a binding with a choices feed indexes <paramref name="reported"/>, the list its feed last reported.
+    /// </remarks>
+    /// <exception cref="BowireInvocationException">InvalidInput when the template is not a JSON object or the path is not in it,
+    /// or #1338 when the choices feed has reported no choices yet.</exception>
+    internal static string Request(BowireControlBinding binding, double value, IReadOnlyList<string>? reported = null)
+    {
+        var choices = binding.Choices is { Count: > 0 } fixedChoices ? fixedChoices : FromAFeed(binding) ? reported : null;
+        if (FromAFeed(binding) && choices is not { Count: > 0 })
+            throw new BowireInvocationException(BowireInvocationFailure.InvalidInput,
+                $"Binding '{binding.Id}': its choices feed '{binding.ChoicesFeed}' has reported no choices yet.");
+        return choices is { Count: > 0 }
             ? ControlTemplate.Put(binding.Template, binding.ValuePath,
                 System.Text.Json.Nodes.JsonValue.Create(choices[(int)Math.Clamp(Math.Round(value, MidpointRounding.AwayFromZero), 0, choices.Count - 1)]))
             : ControlTemplate.Fill(binding.Template, binding.ValuePath, value);
+    }
 
     private static BowireInvocationException Invalid(BowireControlBinding binding, string why)
         => new(BowireInvocationFailure.InvalidInput, $"Binding '{binding.Id}': {why}.",
@@ -753,7 +809,7 @@ internal sealed class OperateSession : IAsyncDisposable
         bool accepted;
         try
         {
-            accepted = await channel.SendAsync(Request(binding, value)).ConfigureAwait(false);
+            accepted = await channel.SendAsync(Request(binding, value, _choiceLists.For(binding.Id))).ConfigureAwait(false);
         }
         catch (BowireInvocationException ex)
         {

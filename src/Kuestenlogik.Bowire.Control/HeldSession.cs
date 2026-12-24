@@ -90,6 +90,8 @@ internal sealed class HeldSession : IAsyncDisposable
         {
             // #1241: a route handed over to this session flies on through its pipeline.
             Calls = new RouteCalls(Watch, Invoke),
+            // #1338: the feeds its bindings' choices come from.
+            Feeds = feeds,
         };
     }
 

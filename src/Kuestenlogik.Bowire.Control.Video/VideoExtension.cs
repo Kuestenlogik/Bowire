@@ -18,6 +18,8 @@ namespace Kuestenlogik.Bowire.Control.Video;
 /// value path may use it as <c>{channel}</c> to read that channel's address.
 /// #1246: the element takes input; with a binding whose choices are the channels
 /// it offers a button per channel and sends the one pressed.
+/// #1338: <c>channels</c> is the list of channels the camera reports; a binding
+/// whose choices feed is that feed offers a button per reported channel.
 /// </remarks>
 [BowireExtension]
 public sealed class VideoExtension : IBowireUiExtension
@@ -48,6 +50,7 @@ public sealed class VideoExtension : IBowireUiExtension
     [
         // #1246: a binding with choices switches the channel from the element.
         // #1290: instruments and controls may lie over its picture.
-        new(Video, "Video", ["whep", "hls", "channel"]) { TakesInput = true, HostsOverlays = true },
+        // #1338: the channels the camera reports, for a binding whose choices feed reads them.
+        new(Video, "Video", ["whep", "hls", "channel", "channels"]) { TakesInput = true, HostsOverlays = true },
     ];
 }

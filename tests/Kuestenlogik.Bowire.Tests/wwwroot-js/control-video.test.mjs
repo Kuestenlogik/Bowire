@@ -83,7 +83,7 @@ const statusText = (node) => node.children[2].children[0].textContent;
 
 test('the video registers as an element kind with the values its feeds fill', () => {
     const { kind } = boot();
-    assert.deepEqual(kind.values, ['whep', 'hls', 'channel']);
+    assert.deepEqual(kind.values, ['whep', 'hls', 'channel', 'channels']);
     assert.equal(kind.takesInput, true, 'it takes input, to switch the channel (#1246)');
     assert.equal(kind.label, 'T:control.instrument.video', 'its name is translated when shown');
 });
@@ -221,6 +221,40 @@ test('watching, the buttons send nothing; in control a press sends the channel\'
     assert.equal(infrared.disabled, false);
     infrared.listeners.click[0]();
     assert.deepEqual(sent, [1]);
+});
+
+// #1338 — the channels the camera reports.
+
+const fedBinding = Object.assign({}, channelBinding, { choices: [], choicesFeed: 'cam-channels', max: 15 });
+const channelsFeed = { id: 'cam-channels', element: 'cam', value: 'channels', valuePath: 'Status.AvailableVideoChannels' };
+
+test('with a choices feed it shows a button per reported channel and follows the list', () => {
+    const { kind } = boot();
+    const sent = [];
+    const fed = (list, active) => ctx({ channel: active, channels: list },
+        { bindings: [fedBinding], feeds: { channels: channelsFeed }, inControl: true, input: (i) => sent.push(i) });
+    const node = kind.render(fed(['Daylight', 'Infrared'], 'Daylight'));
+    const bar = node.children[3];
+    assert.deepEqual(bar.children.map((b) => b.textContent), ['Daylight', 'Infrared']);
+    kind.update(node, fed(['Daylight', 'Infrared', 'NightVision'], 'NightVision'));
+    assert.deepEqual(bar.children.map((b) => b.textContent), ['Daylight', 'Infrared', 'NightVision'], 'a third channel, a third button');
+    assert.deepEqual(bar.children.map((b) => b.attrs['aria-pressed']), ['false', 'false', 'true']);
+    bar.children[2].listeners.click[0]();
+    assert.deepEqual(sent, [2], 'the index into the reported list');
+});
+
+test('with a choices feed and nothing reported yet there are no channel buttons', () => {
+    const { kind } = boot();
+    const node = kind.render(ctx({ channel: 'Daylight' }, { bindings: [fedBinding], feeds: { channels: channelsFeed } }));
+    assert.equal(node.children[3].hidden, true);
+    assert.equal(node.children[1].hidden, false, 'the active channel still shows');
+});
+
+test('fixed choices win over a choices feed', () => {
+    const { kind } = boot();
+    const both = Object.assign({}, fedBinding, { choices: ['Daylight', 'Infrared'] });
+    const node = kind.render(ctx({ channel: 'Daylight', channels: ['A', 'B', 'C'] }, { bindings: [both], feeds: { channels: channelsFeed } }));
+    assert.deepEqual(node.children[3].children.map((b) => b.textContent), ['Daylight', 'Infrared']);
 });
 
 test('without a choice binding there are no channel buttons', () => {
