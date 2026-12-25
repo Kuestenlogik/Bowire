@@ -157,7 +157,9 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
+| [47](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/47) | Protocol.OnboardApi | [Ship ready-made cockpits: drone, route and camera](#issue-kuestenlogik-bowire-protocol-onboardapi-47) | ⬜ Backlog |  |
 | [1339](https://github.com/Kuestenlogik/Bowire/issues/1339) | Bowire | [Map element: choose the basemap per element in the designer](#issue-kuestenlogik-bowire-1339) | ⬜ Backlog |  |
+| [1340](https://github.com/Kuestenlogik/Bowire/issues/1340) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1340) | ⬜ Backlog |  |
 
 ## Details
 
@@ -537,9 +539,17 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 
 ### Backlog (not yet scheduled)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-47"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#47](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/47) Ship ready-made cockpits: drone, route and camera
+
+The plugin offers control presets only from configuration (`Bowire:Plugins:OnboardApi:ControlPresets`); the full drone cockpit exists only as an example in `samples/appsettings.twin.json`. Someone who installs the plugin starts with no cockpit. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/47)
+
 #### <a id="issue-kuestenlogik-bowire-1339"></a>⬜ Backlog · [#1339](https://github.com/Kuestenlogik/Bowire/issues/1339) Map element: choose the basemap per element in the designer
 
 The cockpit's map element (`kuestenlogik.map`) draws on the host's one basemap (`Bowire:Map:Basemap`: `osm`, `satellite`, `demotiles`, `none`, or a raster tile or style URL). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1339)
+
+#### <a id="issue-kuestenlogik-bowire-1340"></a>⬜ Backlog · [#1340](https://github.com/Kuestenlogik/Bowire/issues/1340) roadmap-release-field publish is failing
+
+<!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/51739957863 - Workflow: `Roadmap field guard` - Commit: 03badfeeefd14181107176e0a587e8a70ce144b5 [[more]](https://github.com/Kuestenlogik/Bowire/issues/1340)
 
 ---
 
