@@ -543,4 +543,4 @@ The cockpit's map element (`kuestenlogik.map`) draws on the host's one basemap (
 
 ---
 
-*Generated 2026-12-24 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-25 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
