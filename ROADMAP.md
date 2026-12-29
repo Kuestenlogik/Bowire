@@ -165,6 +165,8 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1363](https://github.com/Kuestenlogik/Bowire/issues/1363) | Bowire | [Benchmarks and monitoring: a new schedule never runs, probes pass on a 500](#issue-kuestenlogik-bowire-1363) | ⬜ Backlog |  |
 | [1364](https://github.com/Kuestenlogik/Bowire/issues/1364) | Bowire | [Workbench state: environments across workspaces, lost saves, a full localStorage, honest feedback](#issue-kuestenlogik-bowire-1364) | ⬜ Backlog |  |
 | [1365](https://github.com/Kuestenlogik/Bowire/issues/1365) | Bowire | [Workbench accessibility and wording: keyboard, first start, shortcuts, one word for one action](#issue-kuestenlogik-bowire-1365) | ⬜ Backlog |  |
+| [1366](https://github.com/Kuestenlogik/Bowire/issues/1366) | Bowire | [Code: workspace scope as a type, atomic writes, one error convention for plugins](#issue-kuestenlogik-bowire-1366) | ⬜ Backlog |  |
+| [1367](https://github.com/Kuestenlogik/Bowire/issues/1367) | Bowire | [Review the areas the read-through left out](#issue-kuestenlogik-bowire-1367) | ⬜ Backlog |  |
 
 ## Details
 
@@ -575,6 +577,14 @@ The cockpit's map element (`kuestenlogik.map`) draws on the host's one basemap (
 #### <a id="issue-kuestenlogik-bowire-1365"></a>⬜ Backlog · [#1365](https://github.com/Kuestenlogik/Bowire/issues/1365) Workbench accessibility and wording: keyboard, first start, shortcuts, one word for one action
 
 - **U1 Keyboard.** About 80 clickable `div` and `span` have no role and no tab stop, among them method rows, tabs and menu entries. The style sheets have 61 `outline: none` and 45 `:focus-visible`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1365)
+
+#### <a id="issue-kuestenlogik-bowire-1366"></a>⬜ Backlog · [#1366](https://github.com/Kuestenlogik/Bowire/issues/1366) Code: workspace scope as a type, atomic writes, one error convention for plugins
+
+Three changes that remove the cause of several findings. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1366)
+
+#### <a id="issue-kuestenlogik-bowire-1367"></a>⬜ Backlog · [#1367](https://github.com/Kuestenlogik/Bowire/issues/1367) Review the areas the read-through left out
+
+The read-through of 2026-12-22 covered the server core, most of the workbench, the CLI, the protocol plugins with the mock, and the rail packages. **Not read:** [[more]](https://github.com/Kuestenlogik/Bowire/issues/1367)
 
 ---
 
