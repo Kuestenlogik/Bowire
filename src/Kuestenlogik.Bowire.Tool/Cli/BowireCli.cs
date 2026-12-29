@@ -476,6 +476,10 @@ internal static class BowireCli
         var noMitmOpt = new Option<bool>("--no-mitm") { Description = BowireLocale.T("cli.bowire-cli.no-mitm") };
         var caDirOpt = new Option<string?>("--ca-dir") { Description = BowireLocale.T("cli.bowire-cli.ca-dir") };
         var exportCaOpt = new Option<string?>("--export-ca") { Description = BowireLocale.T("cli.bowire-cli.export-ca") };
+        var allowSelfSignedOpt = new Option<bool>("--allow-self-signed-upstream")
+        {
+            Description = BowireLocale.T("cli.bowire-cli.allow-self-signed-upstream")
+        };
 
         proxy.Add(portOpt);
         proxy.Add(apiPortOpt);
@@ -483,6 +487,7 @@ internal static class BowireCli
         proxy.Add(noMitmOpt);
         proxy.Add(caDirOpt);
         proxy.Add(exportCaOpt);
+        proxy.Add(allowSelfSignedOpt);
 
         proxy.SetAction(async (pr, ct) =>
         {
@@ -494,6 +499,7 @@ internal static class BowireCli
                 MitmHttps = !pr.GetValue(noMitmOpt),
                 CaDir = pr.GetValue(caDirOpt),
                 ExportCa = pr.GetValue(exportCaOpt),
+                AllowSelfSignedUpstream = pr.GetValue(allowSelfSignedOpt),
             };
             return await ProxyCommand.RunAsync(options,
                 pr.InvocationConfiguration.Output, pr.InvocationConfiguration.Error,

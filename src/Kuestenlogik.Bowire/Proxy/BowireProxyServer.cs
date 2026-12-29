@@ -68,6 +68,15 @@ public sealed class BowireProxyServer : IAsyncDisposable
     /// <summary>The actual TCP port the proxy is listening on. 0 until <see cref="StartAsync"/> returns.</summary>
     public int Port { get; private set; }
 
+    /// <summary>
+    /// Accept an HTTPS upstream's certificate without validating its chain or
+    /// host name. Off by default: the proxy checks upstream certificates like
+    /// any client would, so a forged upstream can't hide behind the proxy's own
+    /// leaf certificate. Turn it on for a dev service with a self-signed
+    /// certificate (<c>bowire proxy --allow-self-signed-upstream</c>).
+    /// </summary>
+    public bool AcceptAnyUpstreamCertificate { get; init; }
+
     /// <summary>Whether HTTPS interception (CONNECT-MITM) is enabled. Driven by the CA being non-null.</summary>
     public bool HttpsInterceptionEnabled => _ca is not null;
 
@@ -255,7 +264,7 @@ public sealed class BowireProxyServer : IAsyncDisposable
 
         try
         {
-            var (respStatus, respHdrs, respBytes) = await ForwardAsync(method, upstream, headers, bodyBytes, ct).ConfigureAwait(false);
+            var (respStatus, respHdrs, respBytes) = await ForwardAsync(method, upstream, headers, bodyBytes, AcceptAnyUpstreamCertificate, ct).ConfigureAwait(false);
             status = respStatus;
             respHeaders = respHdrs;
             (respBodyText, respBodyB64) = ClassifyBytes(respBytes);
@@ -388,7 +397,7 @@ public sealed class BowireProxyServer : IAsyncDisposable
 
         try
         {
-            var (respStatus, respHdrs, respBytes) = await ForwardAsync(method, upstream, headers, bodyBytes, ct).ConfigureAwait(false);
+            var (respStatus, respHdrs, respBytes) = await ForwardAsync(method, upstream, headers, bodyBytes, AcceptAnyUpstreamCertificate, ct).ConfigureAwait(false);
             status = respStatus;
             respHeaders = respHdrs;
             (respBodyText, respBodyB64) = ClassifyBytes(respBytes);
@@ -426,14 +435,19 @@ public sealed class BowireProxyServer : IAsyncDisposable
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Security", "CA5400:HttpClient may be created without enabling CheckCertificateRevocationList",
         Justification = "Proxy targets are operator-chosen dev hosts; CRL toggle gate lands with the wider --strict-tls flag.")]
     private static async Task<(int status, IReadOnlyList<KeyValuePair<string, string>> headers, byte[] body)> ForwardAsync(
-        string method, Uri upstream, Dictionary<string, string> reqHeaders, byte[] reqBody, CancellationToken ct)
+        string method, Uri upstream, Dictionary<string, string> reqHeaders, byte[] reqBody,
+        bool acceptAnyUpstreamCertificate, CancellationToken ct)
     {
         using var handler = new HttpClientHandler
         {
             AllowAutoRedirect = false,
             UseCookies = false,
-            ServerCertificateCustomValidationCallback = (_, _, _, _) => true,
         };
+        if (acceptAnyUpstreamCertificate)
+        {
+            // Opt-in only (--allow-self-signed-upstream).
+            handler.ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;
+        }
         using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(60) };
         using var fwd = new HttpRequestMessage(new HttpMethod(method), upstream);
         if (reqBody.Length > 0 && !HttpMethodHasNoBody(method))

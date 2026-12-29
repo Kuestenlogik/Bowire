@@ -37,6 +37,38 @@ public sealed class BowireProxyCertificateAuthorityTests
     }
 
     [Fact]
+    public void LoadOrCreate_WritesThePrivateKeyOwnerOnly()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Unix file modes; on Windows the profile ACL applies.");
+        if (OperatingSystem.IsWindows()) return;
+        var dir = FreshTempDir();
+        try
+        {
+            using var ca = BowireProxyCertificateAuthority.LoadOrCreate(dir);
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(ca.CaPfxPath));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
+    public void LoadOrCreate_NarrowsAnExistingPrivateKeyReadableByOthers()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Unix file modes; on Windows the profile ACL applies.");
+        if (OperatingSystem.IsWindows()) return;
+        var dir = FreshTempDir();
+        try
+        {
+            string pfx;
+            using (var first = BowireProxyCertificateAuthority.LoadOrCreate(dir)) pfx = first.CaPfxPath;
+            File.SetUnixFileMode(pfx, (UnixFileMode)0b110_100_100); // 0644, as written before
+
+            using var again = BowireProxyCertificateAuthority.LoadOrCreate(dir);
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(pfx));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
+    [Fact]
     public void LoadOrCreate_SecondRun_ReusesExistingCa()
     {
         var dir = FreshTempDir();

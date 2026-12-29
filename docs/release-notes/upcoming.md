@@ -57,6 +57,10 @@ When a plugin closed a duplex channel because of a message it had just received,
 
 `AddBowireProtocol<T>()` registers a protocol plugin explicitly, and `AddBowire(o => o.ScanForProtocols = false)` turns the assembly scan off, so a trimmed or AOT host lists exactly the protocols it ships without reflection over its assemblies. Sidecar plugins and the disabled list work as before (#997).
 
+### `bowire proxy` checks upstream certificates and guards its CA key
+
+The intercepting proxy now validates an HTTPS upstream's certificate and answers `502` when it fails, instead of accepting any certificate. A dev service with a self-signed certificate needs `--allow-self-signed-upstream`, the same flag `bowire interceptor` already has. The CA's private key (`proxy-ca.pfx`) is written readable by its owner only on Linux and macOS, and an existing file with wider permissions is narrowed when the proxy starts. See [Interceptor](../features/interceptor.md#flags).
+
 ### The container image starts
 
 Every published `kuestenlogik/bowire` image up to 2.20.0 exited at once: the entrypoint read `dotnet /appbowire.dll`, and the multi-arch publish had cut `ASPNETCORE_URLS` down to `http`. The image now starts `/app/bowire.dll` and listens on port 5080 through `ASPNETCORE_HTTP_PORTS`. A new workflow builds the image the way the release does and starts it, and the persistence examples in the Docker and sidecar guides mount a volume the non-root `app` user can write to (#44).

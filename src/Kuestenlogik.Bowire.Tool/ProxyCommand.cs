@@ -32,6 +32,8 @@ internal static class ProxyCommand
         public string? CaDir { get; init; }
         /// <summary>When set, copy the public CA cert here + exit immediately.</summary>
         public string? ExportCa { get; init; }
+        /// <summary>Accept an HTTPS upstream's certificate without validation (dev services with self-signed certs).</summary>
+        public bool AllowSelfSignedUpstream { get; init; }
     }
 
     /// <summary>
@@ -91,7 +93,10 @@ internal static class ProxyCommand
             }
         }
 
-        await using var proxy = new BowireProxyServer(store, options.Port, ca);
+        await using var proxy = new BowireProxyServer(store, options.Port, ca)
+        {
+            AcceptAnyUpstreamCertificate = options.AllowSelfSignedUpstream,
+        };
 
         try
         {

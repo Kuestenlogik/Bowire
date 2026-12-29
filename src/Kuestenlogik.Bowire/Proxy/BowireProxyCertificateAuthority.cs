@@ -14,7 +14,8 @@ namespace Kuestenlogik.Bowire.Proxy;
 /// certificates for HTTPS interception (Tier-3 Stage B in the
 /// security-testing ADR). On first use the CA generates an
 /// RSA-2048 self-signed root with a 5-year validity, persists it
-/// to <c>~/.bowire/proxy-ca.pfx</c> (private key) and exports a
+/// to <c>~/.bowire/proxy-ca.pfx</c> (private key, readable by the
+/// owner only) and exports a
 /// trust-installable <c>~/.bowire/proxy-ca.crt</c> beside it. Every
 /// CONNECT target host gets a leaf cert minted on-the-fly: same
 /// algorithm, 90-day validity, SAN populated with the requested
@@ -78,6 +79,7 @@ public sealed class BowireProxyCertificateAuthority : IDisposable
         {
             try
             {
+                RestrictToOwner(pfx);
                 ca = X509CertificateLoader.LoadPkcs12FromFile(pfx, password: null, keyStorageFlags: X509KeyStorageFlags.Exportable);
             }
             catch (CryptographicException)
@@ -92,7 +94,7 @@ public sealed class BowireProxyCertificateAuthority : IDisposable
         if (ca is null)
         {
             ca = GenerateCa();
-            File.WriteAllBytes(pfx, ca.Export(X509ContentType.Pkcs12));
+            WriteOwnerOnly(pfx, ca.Export(X509ContentType.Pkcs12));
             File.WriteAllBytes(crt, ca.Export(X509ContentType.Cert));
         }
         else if (!File.Exists(crt))
@@ -102,6 +104,42 @@ public sealed class BowireProxyCertificateAuthority : IDisposable
         }
 
         return new BowireProxyCertificateAuthority(ca, pfx, crt);
+    }
+
+    // The PFX holds the CA's private key: whoever reads it can mint
+    // certificates every client that trusts the CA accepts. On Unix the
+    // file is created owner-only (0600) and an older, wider file is
+    // narrowed on load. On Windows the default directory sits in the
+    // user's profile, whose ACL already keeps other users out.
+    private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+
+    private static void WriteOwnerOnly(string path, byte[] bytes)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            File.WriteAllBytes(path, bytes);
+            return;
+        }
+        // Created with the narrow mode from the start, so the key is never
+        // readable by others, not even for the moment between write and chmod.
+        File.Delete(path);
+        using (var stream = new FileStream(path, new FileStreamOptions
+        {
+            Mode = FileMode.CreateNew,
+            Access = FileAccess.Write,
+            UnixCreateMode = OwnerOnly,
+        }))
+        {
+            stream.Write(bytes);
+        }
+        File.SetUnixFileMode(path, OwnerOnly);
+    }
+
+    private static void RestrictToOwner(string path)
+    {
+        if (OperatingSystem.IsWindows()) return;
+        if ((File.GetUnixFileMode(path) & ~OwnerOnly) != 0)
+            File.SetUnixFileMode(path, OwnerOnly);
     }
 
     /// <summary>

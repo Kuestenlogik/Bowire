@@ -94,15 +94,14 @@ public sealed class BowireProxyHttpsMitmTests
         {
             using var ca = BowireProxyCertificateAuthority.LoadOrCreate(caDir);
             var store = new CapturedFlowStore();
-            await using var proxy = new BowireProxyServer(store, port: 0, ca);
+            await using var proxy = new BowireProxyServer(store, port: 0, ca) { AcceptAnyUpstreamCertificate = true };
             await proxy.StartAsync(ct);
 
             // Proxy-aware client. The proxy presents a leaf cert signed
             // by the Bowire CA — the test trusts the CA root via a
             // custom validation callback (production: install into trust
             // store). The proxy itself trusts the upstream's self-signed
-            // cert because it disables peer validation (Stage B v1 — the
-            // --strict-tls toggle lands later).
+            // cert only because this test opts in (--allow-self-signed-upstream).
             using var handler = new HttpClientHandler
             {
                 Proxy = new WebProxy($"http://127.0.0.1:{proxy.Port}"),
@@ -141,6 +140,47 @@ public sealed class BowireProxyHttpsMitmTests
             Assert.Contains("mitm-world", flow.RequestBody ?? "", StringComparison.Ordinal);
             Assert.Contains("mitm-world", flow.ResponseBody ?? "", StringComparison.Ordinal);
             Assert.Null(flow.Error);
+        }
+        finally { Directory.Delete(caDir, recursive: true); }
+    }
+
+    [Fact]
+    public async Task ConnectTunnel_UpstreamWithUntrustedCertificate_Is502ByDefault()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reached = false;
+        await using var upstream = await StartHttpsUpstreamAsync(ctx =>
+        {
+            reached = true;
+            ctx.Response.StatusCode = 200;
+            return Task.CompletedTask;
+        }, ct);
+        var upstreamUri = new Uri(upstream.Urls.First());
+
+        var caDir = FreshTempDir();
+        try
+        {
+            using var ca = BowireProxyCertificateAuthority.LoadOrCreate(caDir);
+            var store = new CapturedFlowStore();
+            await using var proxy = new BowireProxyServer(store, port: 0, ca);
+            await proxy.StartAsync(ct);
+
+            using var handler = new HttpClientHandler
+            {
+                Proxy = new WebProxy($"http://127.0.0.1:{proxy.Port}"),
+                UseProxy = true,
+                ServerCertificateCustomValidationCallback = (_, leaf, _, _) =>
+                    string.Equals(leaf?.Issuer, ca.Certificate.Subject, StringComparison.Ordinal),
+            };
+            using var http = new HttpClient(handler);
+            using var resp = await http.GetAsync(new Uri($"https://localhost:{upstreamUri.Port}/secret"), ct);
+
+            // The proxy refused the self-signed upstream: nothing reached it,
+            // the client sees 502 and the captured flow says why.
+            Assert.Equal(HttpStatusCode.BadGateway, resp.StatusCode);
+            Assert.False(reached);
+            var flow = Assert.Single(store.Snapshot());
+            Assert.NotNull(flow.Error);
         }
         finally { Directory.Delete(caDir, recursive: true); }
     }
