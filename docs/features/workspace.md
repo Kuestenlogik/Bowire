@@ -156,7 +156,7 @@ Flags:
 
 | Command | Effect |
 |---|---|
-| `bowire workspace export <dir> <out.bww>` | Bundles a per-entity directory into a single `.bww` file (suitable for sharing). |
+| `bowire workspace export <dir> <out.bww>` | Bundles a per-entity directory into a single `.bww` file (suitable for sharing). Environments go out as committed: the values in their gitignored `<env>.secrets.json` overlays stay on the machine. |
 | `bowire workspace import <file.bww> <dir>` | Materialises a `.bww` bundle into the per-entity directory shape. |
 
 The two formats are equivalent round-trip targets; the workbench's create-workspace dialog accepts both `.bww` files and per-entity directories (when running the disk-backed runtime).
