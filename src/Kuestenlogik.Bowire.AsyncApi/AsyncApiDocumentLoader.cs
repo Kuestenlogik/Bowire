@@ -137,7 +137,8 @@ internal sealed class AsyncApiDocumentLoader
         if (Uri.TryCreate(urlOrPath, UriKind.Absolute, out var uri)
             && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
         {
-            using var http = new HttpClient();
+            // The shared client: redirect guard under a target policy, proxy, CA bundle.
+            using var http = Kuestenlogik.Bowire.Net.BowireHttpClientFactory.Create(config: null, "asyncapi");
             var bytes = await http.GetByteArrayAsync(uri, ct).ConfigureAwait(false);
             return System.Text.Encoding.UTF8.GetString(bytes);
         }

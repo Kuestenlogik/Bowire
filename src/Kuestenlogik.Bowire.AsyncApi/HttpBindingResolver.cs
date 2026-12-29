@@ -61,7 +61,10 @@ internal sealed class HttpBindingResolver : IAsyncApiBindingResolver
             // Built inside the try (#918): a method that is not an HTTP
             // token throws FormatException.
             var verb = new HttpMethod(verbName);
-            using var http = new HttpClient();
+            // The shared client: redirect guard under a
+            // target policy, proxy, CA bundle, and the call's HTTP auth.
+            using var http = Kuestenlogik.Bowire.Net.BowireHttpClientFactory.CreateAuthenticated(
+                config: null, "asyncapi", timeout: null, Kuestenlogik.Bowire.Auth.BowireHttpAuth.TryParse(metadata));
             using var request = new HttpRequestMessage(verb, url);
 
             // Body only for verbs that carry one. AsyncAPI doc may

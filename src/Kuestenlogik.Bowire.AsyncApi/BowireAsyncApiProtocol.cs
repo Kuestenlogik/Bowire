@@ -734,11 +734,22 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
         // spec version going forward), fall back to V2 if the URL was
         // cached as such, and only then report "not discovered".
         var (resolver, ctx, error) = ResolveInvocation(serverUrl, service, method);
+        error ??= RefusedTarget(ctx);
         if (error is not null) return Error(error);
         if (_wrappedByUrl.TryGetValue(serverUrl, out var wrapped) && wrapped.Contains(WrappedKey(service, method)))
             jsonMessages = jsonMessages.ConvertAll(JsonSchemaForm.Unwrap);
         return await resolver!.InvokeAsync(ctx!, jsonMessages, metadata, ct).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// The broker or server a call dials comes from the document, not from
+    /// the URL the endpoints checked (that one is where the document lives).
+    /// Under a target policy it has to be allowed too, whatever the binding.
+    /// </summary>
+    private static string? RefusedTarget(AsyncApiChannelContext? ctx) =>
+        ctx is not null && Kuestenlogik.Bowire.Net.BowireTargetPolicyScope.Current is { } policy && !policy.Allows(ctx.ServerUrl)
+            ? "Target not allowed on this server: " + ctx.ServerUrl
+            : null;
 
     /// <summary>
     /// Everything both invoke paths share (#357): find the document the
@@ -950,6 +961,7 @@ public sealed class BowireAsyncApiProtocol : IBowireProtocol, Kuestenlogik.Bowir
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
     {
         var (resolver, ctx, error) = ResolveInvocation(serverUrl, service, method);
+        error ??= RefusedTarget(ctx);
         if (error is not null)
         {
             yield return AsyncApiStreamSupport.ErrorFrame(error);

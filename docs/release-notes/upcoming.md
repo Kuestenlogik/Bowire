@@ -41,6 +41,10 @@ A binding can take its choices from a feed: `ChoicesFeed` names a feed whose val
 
 `AddBowireSignalRHub<THub>(methods)` lists a hub's methods as the host describes them, without reflecting over the hub class. A trimmed or AOT host keeps SignalR discovery, and a host can show fewer methods than the hub has (#997).
 
+### Socket.IO and AsyncAPI follow the network rules
+
+Socket.IO clients now use Bowire's shared HTTP client for polling and the same proxy and certificate rules for WebSocket, carry the call's headers on the handshake, and are refused before dialling when the host's allowed targets don't include the URL. An AsyncAPI call checks the server named in the document against the allowed targets, whatever the binding, and its HTTP binding and document download use the shared client too. See [Socket.IO](../protocols/socketio.md#connection) and [AsyncAPI](../features/asyncapi.md).
+
 ### gRPC channels present the client certificate
 
 A gRPC client-streaming or duplex channel opened from the workbench with mTLS configured connected without the client certificate, so servers that require one refused it. The channel now presents the certificate like unary and server-streaming calls do.
