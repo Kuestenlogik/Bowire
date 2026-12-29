@@ -46,7 +46,7 @@ This document is the wire contract. The JS workbench exporter (`exportWorkspaceJ
 |---|---|---|---|
 | `id` | string | optional | Workspace id when present in the source. Importers allocate a fresh id on `mode: 'new'` regardless. |
 | `name` | string | yes | Display name. |
-| `color` | string (hex) | yes | Accent colour (e.g. `#22c55e`). Default `#6366f1` when source didn't carry one. |
+| `color` | string (hex) | yes | Accent colour (e.g. `#22c55e`). Default `#6366f1` when source didn't carry one. The workbench draws only `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, a CSS colour keyword or a `var(--bowire-…)` token; any other value is shown in the default colour. The same applies to environment colours. |
 | `description` | string | optional | Free-text. |
 | `storage` | enum | optional | Workspace storage mode. `browser-only` keeps data in `localStorage`; `disk` (default) routes through the disk-backed path when available. |
 | `recordingStorageMode` | enum | optional | Legacy field from pre-#212 imports; new importers prefer `storage` and fall back to this if absent. |

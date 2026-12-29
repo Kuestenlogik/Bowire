@@ -1121,7 +1121,7 @@
 
         return renderSidebarListItem({
             id: 'bowire-env-item-' + envId,
-            accent: env.color || '#6366f1',
+            accent: safeColor(env.color, '#6366f1'),
             name: env.name,
             meta: varCount > 0 ? String(varCount) : '',
             selected: envId === envSidebarSelectedId,
@@ -1648,8 +1648,9 @@
             var variant = localStorage.getItem('bowire_workspace_identity_variant') || 'top-strip';
             if (on && variant === 'rail-tint' && typeof activeWorkspace === 'function') {
                 var aw = activeWorkspace();
-                if (aw && aw.color) {
-                    _railTintStyle = 'background: color-mix(in srgb, var(--bowire-sidebar-bg) 82%, ' + aw.color + ' 18%);';
+                var awColor = aw && safeColor(aw.color, null);
+                if (awColor) {
+                    _railTintStyle = 'background: color-mix(in srgb, var(--bowire-sidebar-bg) 82%, ' + awColor + ' 18%);';
                 }
             }
         } catch { /* ignore */ }
@@ -2304,7 +2305,7 @@
             var meta = (typeof getUrlMeta === 'function') ? getUrlMeta(u) : {};
             var displayName = meta.name || _stripUrlPrefix(u);
             var proto = (typeof getUrlProtocolHint === 'function') ? getUrlProtocolHint(u) : null;
-            var dotColor = meta.color || null;
+            var dotColor = safeColor(meta.color, null);
             var row = el('div', {
                 id: 'bowire-src-row-' + idx,
                 className: 'bowire-env-list-item bowire-sources-list-item'
@@ -3068,7 +3069,7 @@
         // two layers inherit currentColor. Reads as "this is a
         // workspace, identified by its colour" across all three
         // workspace-pick surfaces.
-        var wsColor = w.color || 'var(--bowire-accent)';
+        var wsColor = safeColor(w.color, 'var(--bowire-accent)');
         var wsGlyph = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">'
             + '<polygon points="12 2 2 7 12 12 22 7 12 2" fill="' + wsColor + '" stroke="' + wsColor + '"/>'
             + '<polyline points="2 17 12 22 22 17"/>'
@@ -3096,7 +3097,7 @@
             id: wsExpandKey,
             label: w.name,
             iconHtml: wsGlyph,
-            accent: w.color || 'var(--bowire-accent)',
+            accent: safeColor(w.color, 'var(--bowire-accent)'),
             active: isActive,
             selected: wsSelected,
             expandable: true,
@@ -3503,7 +3504,7 @@
             // Filled-globe glyph in the env's chosen colour — matches
             // the topbar env-dropdown idiom so the env's identity reads
             // consistently in both pick surfaces.
-            var envColor = e.color || 'var(--bowire-text-tertiary)';
+            var envColor = safeColor(e.color, 'var(--bowire-text-tertiary)');
             var envGlyph = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="14" height="14">'
                 + '<circle cx="12" cy="12" r="10" fill="' + envColor + '"/>'
                 + '<line x1="2" y1="12" x2="22" y2="12" fill="none"/>'

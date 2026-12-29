@@ -4691,7 +4691,7 @@
         var targetId;
         if (mode === 'new') {
             var ws = createWorkspace(wsMeta.name || 'Imported',
-                wsMeta.color || '#6366f1');
+                safeColor(wsMeta.color, '#6366f1'));
             ws.description = wsMeta.description || '';
             // #212 Phase 0 — prefer the workspace-level storage
             // field; fall back to the legacy recordingStorageMode

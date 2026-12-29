@@ -21,6 +21,21 @@
         'reversed', 'selected'
     ]);
 
+    // A colour from stored or imported data (workspace, environment,
+    // preset) goes into style attributes and SVG markup. Only plain colour
+    // values pass: #rgb, #rgba, #rrggbb, #rrggbbaa, a CSS colour keyword,
+    // or one of Bowire's own var(--bowire-…) tokens. Anything else, such as
+    // "red; background-image:url(…)" or a quote that closes an attribute,
+    // becomes the fallback.
+    function safeColor(value, fallback) {
+        if (typeof value !== 'string') return fallback;
+        var v = value.trim();
+        if (/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v)) return v;
+        if (/^[a-z]{3,20}$/i.test(v)) return v;
+        if (/^var\(--bowire-[a-z0-9-]+\)$/.test(v)) return v;
+        return fallback;
+    }
+
     // Keyboard guards shared by the document-level shortcut handler
     // (init.js) and the request editors (render-main.js).
     //
@@ -3841,7 +3856,7 @@ var railName = opts.railLabel || t('prereq.thisRail');
         } else if (opts.accent) {
             row.appendChild(el('span', {
                 className: 'bowire-env-color-dot' + (opts.pulse ? ' is-pulsing' : ''),
-                style: 'background:' + opts.accent
+                style: 'background:' + safeColor(opts.accent, 'var(--bowire-accent)')
             }));
         }
         row.appendChild(el('span', { className: 'bowire-env-list-item-name', textContent: opts.name || '' }));

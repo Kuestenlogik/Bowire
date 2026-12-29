@@ -315,7 +315,7 @@
                 wsSection.appendChild(el('div', { className: 'bowire-app-drawer-ws-active' },
                     el('span', {
                         className: 'bowire-app-drawer-ws-swatch',
-                        style: 'background: ' + (aw.color || 'var(--bowire-accent)')
+                        style: 'background: ' + safeColor(aw.color, 'var(--bowire-accent)')
                     }),
                     el('span', { className: 'bowire-app-drawer-ws-name', textContent: aw.name || 'Untitled' })
                 ));
@@ -343,7 +343,7 @@
                     },
                         el('span', {
                             className: 'bowire-app-drawer-ws-swatch',
-                            style: 'background: ' + (w.color || 'var(--bowire-accent)')
+                            style: 'background: ' + safeColor(w.color, 'var(--bowire-accent)')
                         }),
                         el('span', { className: 'bowire-app-drawer-item-label', textContent: w.name || 'Untitled' })
                     ));
@@ -726,7 +726,7 @@
             next.appendChild(el('div', {
                 id: 'bowire-workspace-identity-band',
                 className: 'bowire-workspace-identity-band',
-                style: 'background:' + _identityWs.color,
+                style: 'background:' + safeColor(_identityWs.color, 'var(--bowire-accent)'),
                 'aria-hidden': 'true',
                 title: t('topbar.workspaceTitle', { name: _identityWs.name })
             }));
@@ -4359,7 +4359,7 @@
                 // colour, the lower two layers inherit currentColor.
                 // When there's no active workspace, the top layer falls
                 // back to tertiary so the chip reads as "empty / pick".
-                var chipColor = ws ? (ws.color || 'var(--bowire-accent)') : 'var(--bowire-text-tertiary)';
+                var chipColor = ws ? safeColor(ws.color, 'var(--bowire-accent)') : 'var(--bowire-text-tertiary)';
                 var chipGlyph = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">'
                     + '<polygon points="12 2 2 7 12 12 22 7 12 2" fill="' + chipColor + '" stroke="' + chipColor + '"/>'
                     + '<polyline points="2 17 12 22 22 17"/>'
@@ -4503,7 +4503,7 @@
                             // top-layer-only colouring keeps the layered
                             // metaphor recognisable instead of flooding the
                             // whole glyph with the accent.
-                            var wsColor = w.color || 'var(--bowire-accent)';
+                            var wsColor = safeColor(w.color, 'var(--bowire-accent)');
                             var glyph = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">'
                                 + '<polygon points="12 2 2 7 12 12 22 7 12 2" fill="' + wsColor + '" stroke="' + wsColor + '"/>'
                                 + '<polyline points="2 17 12 22 22 17"/>'
@@ -5437,8 +5437,7 @@
         var envs = getEnvironments();
         var activeId = getActiveEnvId();
         var activeEnv = envs.find(function (e) { return e.id === activeId; });
-        var activeColor = activeEnv && activeEnv.color
-            ? activeEnv.color : 'var(--bowire-text-tertiary)';
+        var activeColor = safeColor(activeEnv && activeEnv.color, 'var(--bowire-text-tertiary)');
         var envBtnWrapper = el('div', { className: 'bowire-env-dropdown-wrapper' });
 
         // Lucide 'globe' filled with the env's chosen colour. The full
@@ -5455,7 +5454,7 @@
             // Meridian + horizon also currentColor → all three "globe
             // lines" share the same stroke and pop against the fill.
             return '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="14" height="14">'
-                + '<circle cx="12" cy="12" r="10" fill="' + color + '"/>'
+                + '<circle cx="12" cy="12" r="10" fill="' + safeColor(color, 'currentColor') + '"/>'
                 + '<line x1="2" y1="12" x2="22" y2="12" fill="none"/>'
                 + '<path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" fill="none"/>'
                 + '</svg>';
@@ -5648,7 +5647,7 @@
                 for (var di = 0; di < envs.length; di++) {
                     (function (env) {
                         menu.appendChild(_envRow(env, env.id === activeId, env.name,
-                            env.color || 'var(--bowire-accent)',
+                            safeColor(env.color, 'var(--bowire-accent)'),
                             function () { setActiveEnvId(env.id); menu.remove(); render(); }
                         ));
                     })(envs[di]);

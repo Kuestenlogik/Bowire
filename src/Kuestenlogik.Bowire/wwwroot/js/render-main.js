@@ -961,7 +961,7 @@
         // ---- Header: name + action buttons ----
         var headerRow = el('div', { className: 'bowire-env-editor-header' });
 
-        var envColor = !isGlobals ? (selectedEnv.color || '#6366f1') : null;
+        var envColor = !isGlobals ? safeColor(selectedEnv.color, '#6366f1') : null;
         if (isGlobals) {
             headerRow.appendChild(el('span', { className: 'bowire-env-editor-icon', innerHTML: svgIcon('globe') }));
             headerRow.appendChild(el('h2', { className: 'bowire-env-editor-title', textContent: t('main.env.globalVars') }));
@@ -1655,7 +1655,7 @@
         },
             el('span', {
                 className: 'bowire-ws-breadcrumb-dot',
-                style: 'background:' + (ws.color || 'var(--bowire-accent)')
+                style: 'background:' + safeColor(ws.color, 'var(--bowire-accent)')
             }),
             el('span', { textContent: ws.name })
         );
@@ -1856,7 +1856,7 @@
         var manualMode = workspacesSortBy === 'manual';
         overviewWorkspaces.forEach(function (w, rowIdx) {
             var isActive = w.id === activeWorkspaceId;
-            var wsColor = w.color || 'var(--bowire-text-tertiary)';
+            var wsColor = safeColor(w.color, 'var(--bowire-text-tertiary)');
             // Same layers glyph idiom as the workspace settings
             // header — top "feature" picks up the workspace colour,
             // lower lines stay currentColor. Smaller (14px) to fit
@@ -2067,7 +2067,7 @@
             ? ((typeof getEnvironments === 'function') ? getEnvironments().length : 0)
             : ((typeof readWorkspaceEnvironments === 'function') ? readWorkspaceEnvironments(ws.id).length : 0);
 
-        var wsColor = ws.color || 'var(--bowire-accent)';
+        var wsColor = safeColor(ws.color, 'var(--bowire-accent)');
         var wsGlyph = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24">'
             + '<polygon points="12 2 2 7 12 12 22 7 12 2" fill="' + wsColor + '" stroke="' + wsColor + '"/>'
             + '<polyline points="2 17 12 22 22 17"/>'
@@ -2517,7 +2517,7 @@
         colorRowInner.appendChild(el('input', {
             type: 'color',
             className: 'bowire-ws-detail-color-picker',
-            value: ws.color || '#6366f1',
+            value: safeColor(ws.color, '#6366f1'),
             title: t('main.colour.custom'),
             'aria-label': t('main.colour.customWsAria'),
             onInput: function (e) {
@@ -3752,7 +3752,7 @@
             envs.forEach(function (e) {
                 var varCount = e.vars ? Object.keys(e.vars).length : 0;
                 var isActive = e.id === activeEnvIdNow;
-                var envColor = e.color || 'var(--bowire-text-tertiary)';
+                var envColor = safeColor(e.color, 'var(--bowire-text-tertiary)');
                 // Same filled-globe glyph as the topbar env dropdown +
                 // the workspace tree env leaf — env identity reads
                 // consistently across every pick surface.
@@ -4096,7 +4096,7 @@
         var methodN = svcList.reduce(function (n, s) { return n + ((s.methods && s.methods.length) || 0); }, 0);
 
         var meta = (typeof getUrlMeta === 'function') ? getUrlMeta(u) : {};
-        var dotColor = meta.color || null;
+        var dotColor = safeColor(meta.color, null);
         var header = el('div', { className: 'bowire-ws-detail-header' },
             el('span', {
                 className: 'bowire-conn-pill-dot bowire-conn-pill-dot-' + status,
