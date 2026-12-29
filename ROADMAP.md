@@ -24,7 +24,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
-**6/27 done** · 21 backlog
+**6/28 done** · 22 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -49,6 +49,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [489](https://github.com/Kuestenlogik/Bowire/issues/489) | Bowire | [RFC (draft): OAST server as a standalone / headless deployable (container, daemon, config)](#issue-kuestenlogik-bowire-489) | ⬜ Backlog | `area:security` |
 | [611](https://github.com/Kuestenlogik/Bowire/issues/611) | Bowire | [Sidecar: add gRPC as a third transport alongside stdio and HTTP](#issue-kuestenlogik-bowire-611) | ⬜ Backlog |  |
 | [997](https://github.com/Kuestenlogik/Bowire/issues/997) | Bowire | [AOT and trimming readiness: explicit plugin registration, annotated reflection paths](#issue-kuestenlogik-bowire-997) | ⬜ Backlog | `area:plugin-sdk` |
+| [1339](https://github.com/Kuestenlogik/Bowire/issues/1339) | Bowire | [Map element: choose the basemap per element in the designer](#issue-kuestenlogik-bowire-1339) | ⬜ Backlog |  |
 | [215](https://github.com/Kuestenlogik/Bowire/issues/215) | Bowire | [Test infra: IProcessLauncher seam in PluginManager to cover dotnet-shell-out paths](#issue-kuestenlogik-bowire-215) | ✅ Done | `area:plugin-sdk` |
 | [358](https://github.com/Kuestenlogik/Bowire/issues/358) | Bowire | [Rail packages ship without test projects — Benchmarking / Compose / Interceptor / Recordings / Security.Scanner / Workspaces](#issue-kuestenlogik-bowire-358) | ✅ Done | `area:workbench` |
 | [418](https://github.com/Kuestenlogik/Bowire/issues/418) | Bowire | [Re-sync language SDKs (Go/Node/Python/Rust) to the current sidecar contract + version handshake](#issue-kuestenlogik-bowire-418) | ✅ Done | `area:plugin-sdk` |
@@ -115,7 +116,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### Protocol.OnboardApi v0.2 — Without hardware: decoys and an agent at the controls
 
-**1/10 done** · 9 backlog
+**1/11 done** · 10 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -128,6 +129,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [22](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/22) | Protocol.OnboardApi | [Drone sample preset: guidance for the map's route (needs Bowire 2.17)](#issue-kuestenlogik-bowire-protocol-onboardapi-22) | ⬜ Backlog |  |
 | [28](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/28) | Protocol.OnboardApi | [Twin test: Twin_FliesTheMapsRouteAsAMission_AndAbortsOne ends Aborted instead of Completed](#issue-kuestenlogik-bowire-protocol-onboardapi-28) | ⬜ Backlog |  |
 | [31](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31) | Protocol.OnboardApi | [Gimbal control: tilt buttons do nothing, the stick's tilt is inverted, and Take control points the gimbal at the sky](#issue-kuestenlogik-bowire-protocol-onboardapi-31) | ⬜ Backlog |  |
+| [47](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/47) | Protocol.OnboardApi | [Ship ready-made cockpits: drone, route and camera](#issue-kuestenlogik-bowire-protocol-onboardapi-47) | ⬜ Backlog |  |
 | [8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) | Protocol.OnboardApi | [An AI agent flies the drone over Bowire's MCP sidecar](#issue-kuestenlogik-bowire-protocol-onboardapi-8) | ✅ Done |  |
 
 ### Protocol.Surgewave v0.2 — Typed produce through the Schema Registry
@@ -157,8 +159,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
-| [47](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/47) | Protocol.OnboardApi | [Ship ready-made cockpits: drone, route and camera](#issue-kuestenlogik-bowire-protocol-onboardapi-47) | ⬜ Backlog |  |
-| [1339](https://github.com/Kuestenlogik/Bowire/issues/1339) | Bowire | [Map element: choose the basemap per element in the designer](#issue-kuestenlogik-bowire-1339) | ⬜ Backlog |  |
 | [1340](https://github.com/Kuestenlogik/Bowire/issues/1340) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1340) | ⬜ Backlog |  |
 | [1361](https://github.com/Kuestenlogik/Bowire/issues/1361) | Bowire | [CLI: documented flags that do not exist, ignored options, exit codes and machine-readable output](#issue-kuestenlogik-bowire-1361) | ⬜ Backlog |  |
 | [1362](https://github.com/Kuestenlogik/Bowire/issues/1362) | Bowire | [Streams, mock and protocol plugins: buffered streams, lost status codes, silent hangs](#issue-kuestenlogik-bowire-1362) | ⬜ Backlog |  |
@@ -325,6 +325,10 @@ Sidecars speak JSON-RPC 2.0 over two transports today: `stdio` (NDJSON) and `htt
 > `area:plugin-sdk`
 
 No project is marked trimmable or AOT-compatible, and nothing carries trimming annotations. The reflection that blocks it: [[more]](https://github.com/Kuestenlogik/Bowire/issues/997)
+
+#### <a id="issue-kuestenlogik-bowire-1339"></a>⬜ Backlog · [#1339](https://github.com/Kuestenlogik/Bowire/issues/1339) Map element: choose the basemap per element in the designer
+
+The cockpit's map element (`kuestenlogik.map`) draws on the host's one basemap (`Bowire:Map:Basemap`: `osm`, `satellite`, `demotiles`, `none`, or a raster tile or style URL). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1339)
 
 #### <a id="issue-kuestenlogik-bowire-215"></a>✅ Done · [#215](https://github.com/Kuestenlogik/Bowire/issues/215) Test infra: IProcessLauncher seam in PluginManager to cover dotnet-shell-out paths
 
@@ -494,6 +498,10 @@ With BOWIRE_ONBOARDAPI_TWIN=1, runtime 9.10.0 and the Unreal twin started 2026-1
 
 On the drone panel against the twin: - The buttons that tilt the gimbal level, 30°, 60° or straight down have no effect (the direction buttons were not reported as broken). - The gimbal stick's tilt axis is inverted: pushing up tilts down, and the other way round. - Take control turns the gimbal up … [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/31)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-47"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#47](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/47) Ship ready-made cockpits: drone, route and camera
+
+The plugin offers control presets only from configuration (`Bowire:Plugins:OnboardApi:ControlPresets`); the full drone cockpit exists only as an example in `samples/appsettings.twin.json`. Someone who installs the plugin starts with no cockpit. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/47)
+
 #### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-8"></a>✅ Done · [Kuestenlogik/Bowire.Protocol.OnboardApi#8](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8) An AI agent flies the drone over Bowire's MCP sidecar
 
 Part of #1. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/8)
@@ -545,14 +553,6 @@ The `bowire-plugin` template writes package pins into every project it scaffolds
 Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppressed. A suppression stays only where no fix exists, narrowly scoped and with its reason. [[more]](https://github.com/Kuestenlogik/Bowire.Templates/issues/25)
 
 ### Backlog (not yet scheduled)
-
-#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-47"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#47](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/47) Ship ready-made cockpits: drone, route and camera
-
-The plugin offers control presets only from configuration (`Bowire:Plugins:OnboardApi:ControlPresets`); the full drone cockpit exists only as an example in `samples/appsettings.twin.json`. Someone who installs the plugin starts with no cockpit. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/47)
-
-#### <a id="issue-kuestenlogik-bowire-1339"></a>⬜ Backlog · [#1339](https://github.com/Kuestenlogik/Bowire/issues/1339) Map element: choose the basemap per element in the designer
-
-The cockpit's map element (`kuestenlogik.map`) draws on the host's one basemap (`Bowire:Map:Basemap`: `osm`, `satellite`, `demotiles`, `none`, or a raster tile or style URL). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1339)
 
 #### <a id="issue-kuestenlogik-bowire-1340"></a>⬜ Backlog · [#1340](https://github.com/Kuestenlogik/Bowire/issues/1340) roadmap-release-field publish is failing
 
