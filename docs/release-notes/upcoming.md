@@ -9,6 +9,10 @@ before Highlights drops into specifics.>
 
 ## Highlights
 
+### `mqtts://` connects over TLS
+
+A broker address with `mqtts://`, `ssl://` or `tls://` now opens a TLS connection and checks the broker's certificate; a broker that only speaks plain text refuses it. Before, these addresses connected in plain text. Without a port they use 8883. See [MQTT](../protocols/mqtt.md#broker-url-formats).
+
 ### Secrets stay out of the reports (#584)
 
 The values passed with `--secret` or `--secret-file` were already masked on the terminal and in JUnit, SARIF and annotations. Now the HTML report of a test run or a flow run and the snapshot files a flow writes mask them too, so a report can be shared without leaking a token. A masked snapshot keeps matching, because the response is masked the same way before it is compared.

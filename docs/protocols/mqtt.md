@@ -66,8 +66,14 @@ them also appears as the frame's top-level `traceparent`, which leads to the
 
 - `mqtt://host:1883` (standard)
 - `mqtts://host:8883` (TLS)
+- `ssl://host:8883`, `tls://host:8883` (TLS, same as `mqtts://`)
 - `tcp://host:1883`
-- `host:1883` (scheme optional)
+- `host:1883` (scheme optional, plain text)
+
+A TLS address connects over TLS or not at all: the broker's certificate is
+checked against the machine's trusted roots, and a broker that only speaks
+plain text refuses the connection instead of receiving the messages in the
+clear. Without a port, a TLS address uses 8883 and a plain one 1883.
 
 ## Settings
 

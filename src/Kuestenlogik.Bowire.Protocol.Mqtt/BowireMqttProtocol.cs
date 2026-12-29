@@ -109,7 +109,7 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
             // parameter was here from the start; nothing ever passed one,
             // because until now there was nowhere to read the value from.
             var topics = await MqttDiscovery.ScanTopicsAsync(
-                brokerUri.Value.host, brokerUri.Value.port, ct, ScanDuration());
+                brokerUri.Value.host, brokerUri.Value.port, brokerUri.Value.useTls, ct, ScanDuration());
             return MqttDiscovery.BuildServices(topics, serverUrl);
         }
         catch
@@ -159,7 +159,7 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
         using var client = MqttConnectionHelper.CreateClient();
-        await MqttConnectionHelper.ConnectAsync(client, brokerUri.Value.host, brokerUri.Value.port, ct);
+        await MqttConnectionHelper.ConnectAsync(client, brokerUri.Value.host, brokerUri.Value.port, brokerUri.Value.useTls, ct);
 
         try
         {
@@ -211,7 +211,7 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
 
         var topic = method;
         using var client = MqttConnectionHelper.CreateClient();
-        await MqttConnectionHelper.ConnectAsync(client, brokerUri.Value.host, brokerUri.Value.port, ct);
+        await MqttConnectionHelper.ConnectAsync(client, brokerUri.Value.host, brokerUri.Value.port, brokerUri.Value.useTls, ct);
 
         var channel = System.Threading.Channels.Channel.CreateUnbounded<string>();
 
@@ -255,7 +255,7 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
         try
         {
             client = MqttConnectionHelper.CreateClient();
-            await MqttConnectionHelper.ConnectAsync(client, brokerUri.host, brokerUri.port, ct);
+            await MqttConnectionHelper.ConnectAsync(client, brokerUri.host, brokerUri.port, brokerUri.useTls, ct);
             var frames = System.Threading.Channels.Channel.CreateUnbounded<string>();
             client.ApplicationMessageReceivedAsync += e =>
             {
@@ -387,6 +387,7 @@ public sealed class BowireMqttProtocol : IBowireProtocol, IBowireManualEntry, Ku
             return await MqttBowireChannel.CreateAsync(
                 brokerUri.Value.host,
                 brokerUri.Value.port,
+                brokerUri.Value.useTls,
                 publishTopic,
                 subscribeTopic,
                 qos,

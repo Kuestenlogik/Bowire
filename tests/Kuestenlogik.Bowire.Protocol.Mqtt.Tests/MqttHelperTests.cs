@@ -377,7 +377,7 @@ public sealed class MqttHelperTests
 
     // ---- Reflection plumbing ----
 
-    private static (string host, int port)? InvokeParseBrokerUrl(string url)
+    private static (string host, int port, bool useTls)? InvokeParseBrokerUrl(string url)
     {
         var t = s_pluginAsm.GetType("Kuestenlogik.Bowire.Protocol.Mqtt.MqttConnectionHelper");
         Assert.NotNull(t);
@@ -386,7 +386,7 @@ public sealed class MqttHelperTests
         var result = method!.Invoke(null, [url]);
         if (result is null) return null;
         var tuple = (System.Runtime.CompilerServices.ITuple)result;
-        return ((string)tuple[0]!, (int)tuple[1]!);
+        return ((string)tuple[0]!, (int)tuple[1]!, (bool)tuple[2]!);
     }
 
     private static string InvokePayloadToDisplayString(byte[] payload)
