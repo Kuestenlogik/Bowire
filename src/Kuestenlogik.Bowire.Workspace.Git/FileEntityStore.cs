@@ -140,7 +140,20 @@ public sealed class FileEntityStore : IBowireEntityStore
     }
 
     /// <inheritdoc />
-    public async Task<string?> LoadAsync(string entityKind, string id, CancellationToken ct = default)
+    public Task<string?> LoadAsync(string entityKind, string id, CancellationToken ct = default)
+        => LoadAsync(entityKind, id, includeSecrets: true, ct);
+
+    /// <summary>
+    /// Load an entity exactly as committed: an environment comes back
+    /// without its gitignored <c>&lt;id&gt;.secrets.json</c> overlay. Use
+    /// this for anything that leaves the machine, such as an export
+    /// bundle, so the secret values stay where <c>.gitignore</c> keeps them.
+    /// </summary>
+    /// <returns>The committed document, or null when the entity doesn't exist.</returns>
+    public Task<string?> LoadCommittedAsync(string entityKind, string id, CancellationToken ct = default)
+        => LoadAsync(entityKind, id, includeSecrets: false, ct);
+
+    private async Task<string?> LoadAsync(string entityKind, string id, bool includeSecrets, CancellationToken ct)
     {
         ValidateEntityKind(entityKind);
         ValidateEntityId(id);
@@ -158,7 +171,7 @@ public sealed class FileEntityStore : IBowireEntityStore
         // without forcing the operator to inline secrets into the
         // reviewable env file. Non-env entity kinds skip the
         // overlay — only environments carry the convention today.
-        if (string.Equals(entityKind, "environments", StringComparison.Ordinal))
+        if (includeSecrets && string.Equals(entityKind, "environments", StringComparison.Ordinal))
         {
             var secretsPath = Path.Combine(Path.GetDirectoryName(path)!, id + SecretsOverlaySuffix);
             if (File.Exists(secretsPath))

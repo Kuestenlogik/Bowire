@@ -477,7 +477,9 @@ internal static class WorkspaceCommand
                 var arr = new System.Text.Json.Nodes.JsonArray();
                 foreach (var id in ids)
                 {
-                    var json = await store.LoadAsync(kind, id, ct).ConfigureAwait(false);
+                    // The bundle is meant to be shared: an environment goes out as
+                    // committed, without its gitignored .secrets.json values.
+                    var json = await store.LoadCommittedAsync(kind, id, ct).ConfigureAwait(false);
                     if (string.IsNullOrEmpty(json)) continue;
                     arr.Add(System.Text.Json.Nodes.JsonNode.Parse(json));
                 }

@@ -449,6 +449,27 @@ public sealed class FileEntityStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task LoadCommittedAsync_Environment_Leaves_The_Secrets_Overlay_Out()
+    {
+        var sut = new FileEntityStore(_root);
+        var ct = TestContext.Current.CancellationToken;
+        await sut.SaveAsync("environments", "staging",
+            """{"id":"staging","name":"Staging","variables":{"API_HOST":"api.staging.example.com"}}""",
+            ct);
+        await File.WriteAllTextAsync(Path.Combine(_root, "environments", "staging.secrets.json"),
+            """{"variables":{"API_KEY":"sk-real"}}""", ct);
+
+        var committed = await sut.LoadCommittedAsync("environments", "staging", ct);
+
+        Assert.NotNull(committed);
+        Assert.DoesNotContain("sk-real", committed, StringComparison.Ordinal);
+        using var doc = JsonDocument.Parse(committed!);
+        Assert.Equal("api.staging.example.com",
+            doc.RootElement.GetProperty("variables").GetProperty("API_HOST").GetString());
+        Assert.Null(await sut.LoadCommittedAsync("environments", "missing", ct));
+    }
+
+    [Fact]
     public async Task LoadAsync_Environment_Without_Secrets_Returns_Base_Verbatim()
     {
         var sut = new FileEntityStore(_root);

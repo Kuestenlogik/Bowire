@@ -50,6 +50,31 @@ public sealed class WorkspaceExportImportTests : IDisposable
     }
 
     [Fact]
+    public async Task Export_leaves_the_gitignored_secret_overlay_out()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var ws = SafePath.Combine(_tempRoot, "with-secrets");
+        Directory.CreateDirectory(SafePath.Combine(ws, "environments"));
+        await File.WriteAllTextAsync(SafePath.Combine(ws, "environments", "prod.json"),
+            """{"id":"prod","name":"Prod","variables":{"baseUrl":"https://api.example","apiKey":""}}""", ct);
+        await File.WriteAllTextAsync(SafePath.Combine(ws, "environments", "prod.secrets.json"),
+            """{"variables":{"apiKey":"sk-live-do-not-ship"}}""", ct);
+        var outFile = SafePath.Combine(_tempRoot, "with-secrets.bww");
+
+        using var stdout = new StringWriter();
+        using var stderr = new StringWriter();
+        var rc = await WorkspaceCommand.RunExportAsync(ws, outFile, stdout, stderr, ct);
+
+        Assert.Equal(0, rc);
+        var bundle = await File.ReadAllTextAsync(outFile, ct);
+        Assert.DoesNotContain("sk-live-do-not-ship", bundle, StringComparison.Ordinal);
+        using var doc = JsonDocument.Parse(bundle);
+        var env = Assert.Single(doc.RootElement.GetProperty("data").GetProperty("environments").EnumerateArray());
+        Assert.Equal("https://api.example", env.GetProperty("variables").GetProperty("baseUrl").GetString());
+        Assert.Equal("", env.GetProperty("variables").GetProperty("apiKey").GetString());
+    }
+
+    [Fact]
     public async Task Build_parse_then_invoke_runs_export_end_to_end()
     {
         var ws = SafePath.Combine(_tempRoot, "via-parse-source");
