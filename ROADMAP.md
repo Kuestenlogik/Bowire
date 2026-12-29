@@ -12,7 +12,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v2.21 — Platforms, identity providers and reach *(due 2027-03-11)*
 
-**0/5 done** · 5 backlog
+**0/6 done** · 6 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -21,10 +21,11 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [670](https://github.com/Kuestenlogik/Bowire/issues/670) | Bowire | [Get listed where developers and models actually look](#issue-kuestenlogik-bowire-670) | ⬜ Backlog | `area:site` |
 | [1056](https://github.com/Kuestenlogik/Bowire/issues/1056) | Bowire | [Importer fixtures from collections built and exported by hand in Insomnia and Bruno](#issue-kuestenlogik-bowire-1056) | ⬜ Backlog | `area:workbench` |
 | [1074](https://github.com/Kuestenlogik/Bowire/issues/1074) | Bowire | [Tray item on macOS: a menu-bar item for the running workbench](#issue-kuestenlogik-bowire-1074) | ⬜ Backlog |  |
+| [1339](https://github.com/Kuestenlogik/Bowire/issues/1339) | Bowire | [Map element: choose the basemap per element in the designer](#issue-kuestenlogik-bowire-1339) | ⬜ Backlog |  |
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
-**6/28 done** · 22 backlog
+**6/27 done** · 21 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -49,7 +50,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [489](https://github.com/Kuestenlogik/Bowire/issues/489) | Bowire | [RFC (draft): OAST server as a standalone / headless deployable (container, daemon, config)](#issue-kuestenlogik-bowire-489) | ⬜ Backlog | `area:security` |
 | [611](https://github.com/Kuestenlogik/Bowire/issues/611) | Bowire | [Sidecar: add gRPC as a third transport alongside stdio and HTTP](#issue-kuestenlogik-bowire-611) | ⬜ Backlog |  |
 | [997](https://github.com/Kuestenlogik/Bowire/issues/997) | Bowire | [AOT and trimming readiness: explicit plugin registration, annotated reflection paths](#issue-kuestenlogik-bowire-997) | ⬜ Backlog | `area:plugin-sdk` |
-| [1339](https://github.com/Kuestenlogik/Bowire/issues/1339) | Bowire | [Map element: choose the basemap per element in the designer](#issue-kuestenlogik-bowire-1339) | ⬜ Backlog |  |
 | [215](https://github.com/Kuestenlogik/Bowire/issues/215) | Bowire | [Test infra: IProcessLauncher seam in PluginManager to cover dotnet-shell-out paths](#issue-kuestenlogik-bowire-215) | ✅ Done | `area:plugin-sdk` |
 | [358](https://github.com/Kuestenlogik/Bowire/issues/358) | Bowire | [Rail packages ship without test projects — Benchmarking / Compose / Interceptor / Recordings / Security.Scanner / Workspaces](#issue-kuestenlogik-bowire-358) | ✅ Done | `area:workbench` |
 | [418](https://github.com/Kuestenlogik/Bowire/issues/418) | Bowire | [Re-sync language SDKs (Go/Node/Python/Rust) to the current sidecar contract + version handshake](#issue-kuestenlogik-bowire-418) | ✅ Done | `area:plugin-sdk` |
@@ -200,6 +200,10 @@ Follow-up of #940, split out because it needs the apps installed and clicked thr
 
 Follow-up of #687, which shipped the Windows tray (`Kuestenlogik.Bowire.Desktop`, `bowirew.exe`). `Bowire.app` (#685) starts the workbench with no window of its own, so nothing shows that it runs and nothing offers to stop it but Activity Monitor. [[more]](https://github.com/Kuestenlogik/Bowire/issues/1074)
 
+#### <a id="issue-kuestenlogik-bowire-1339"></a>⬜ Backlog · [#1339](https://github.com/Kuestenlogik/Bowire/issues/1339) Map element: choose the basemap per element in the designer
+
+The cockpit's map element (`kuestenlogik.map`) draws on the host's one basemap (`Bowire:Map:Basemap`: `osm`, `satellite`, `demotiles`, `none`, or a raster tile or style URL). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1339)
+
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
 #### <a id="issue-kuestenlogik-bowire-44"></a>⬜ Backlog · [#44](https://github.com/Kuestenlogik/Bowire/issues/44) Sidecar packaging — Docker / Compose / Kubernetes
@@ -325,10 +329,6 @@ Sidecars speak JSON-RPC 2.0 over two transports today: `stdio` (NDJSON) and `htt
 > `area:plugin-sdk`
 
 No project is marked trimmable or AOT-compatible, and nothing carries trimming annotations. The reflection that blocks it: [[more]](https://github.com/Kuestenlogik/Bowire/issues/997)
-
-#### <a id="issue-kuestenlogik-bowire-1339"></a>⬜ Backlog · [#1339](https://github.com/Kuestenlogik/Bowire/issues/1339) Map element: choose the basemap per element in the designer
-
-The cockpit's map element (`kuestenlogik.map`) draws on the host's one basemap (`Bowire:Map:Basemap`: `osm`, `satellite`, `demotiles`, `none`, or a raster tile or style URL). … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1339)
 
 #### <a id="issue-kuestenlogik-bowire-215"></a>✅ Done · [#215](https://github.com/Kuestenlogik/Bowire/issues/215) Test infra: IProcessLauncher seam in PluginManager to cover dotnet-shell-out paths
 
