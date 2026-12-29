@@ -322,13 +322,13 @@ public sealed class MqttConnectionHelperTests
         Assert.Equal(1883, parsed!.Value.port);
     }
 
-    private static (string host, int port)? ParseBrokerUrl(string url)
+    private static (string host, int port, bool useTls)? ParseBrokerUrl(string url)
     {
         var asm = typeof(BowireMqttProtocol).Assembly;
         var type = asm.GetType("Kuestenlogik.Bowire.Protocol.Mqtt.MqttConnectionHelper", throwOnError: true)!;
         var method = type.GetMethod("ParseBrokerUrl", BindingFlags.Public | BindingFlags.Static);
         Assert.NotNull(method);
-        return ((string host, int port)?)method!.Invoke(null, new object[] { url });
+        return ((string host, int port, bool useTls)?)method!.Invoke(null, new object[] { url });
     }
 }
 

@@ -81,7 +81,7 @@ internal sealed class MqttBowireChannel : IBowireChannel
     /// error back to the UI.
     /// </summary>
     public static async Task<MqttBowireChannel> CreateAsync(
-        string host, int port,
+        string host, int port, bool useTls,
         string publishTopic, string subscribeTopic,
         MqttQualityOfServiceLevel qos, bool retain,
         CancellationToken ct)
@@ -89,7 +89,7 @@ internal sealed class MqttBowireChannel : IBowireChannel
         var client = MqttConnectionHelper.CreateClient();
         try
         {
-            await MqttConnectionHelper.ConnectAsync(client, host, port, ct);
+            await MqttConnectionHelper.ConnectAsync(client, host, port, useTls, ct);
 
             await client.SubscribeAsync(
                 new MqttTopicFilterBuilder()

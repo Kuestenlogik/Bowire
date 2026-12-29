@@ -28,7 +28,7 @@ internal static class MqttDiscovery
     /// publishes at least one message during that window.
     /// </summary>
     public static async Task<HashSet<string>> ScanTopicsAsync(
-        string host, int port, CancellationToken ct, TimeSpan? scanDuration = null)
+        string host, int port, bool useTls, CancellationToken ct, TimeSpan? scanDuration = null)
     {
         var duration = scanDuration ?? TimeSpan.FromSeconds(3);
         var topics = new HashSet<string>(StringComparer.Ordinal);
@@ -43,7 +43,7 @@ internal static class MqttDiscovery
             return Task.CompletedTask;
         };
 
-        await MqttConnectionHelper.ConnectAsync(client, host, port, ct);
+        await MqttConnectionHelper.ConnectAsync(client, host, port, useTls, ct);
 
         // Subscribe to all topics
         await client.SubscribeAsync(

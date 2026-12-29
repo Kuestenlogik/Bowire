@@ -97,9 +97,9 @@ public sealed class NewProtocolDiscoveryTests
     [Fact]
     public void MqttConnectionHelper_ParsesBrokerUrls()
     {
-        Assert.Equal(("localhost", 1883), MqttConnectionHelper.ParseBrokerUrl("mqtt://localhost:1883"));
-        Assert.Equal(("broker.io", 8883), MqttConnectionHelper.ParseBrokerUrl("mqtts://broker.io:8883"));
-        Assert.Equal(("localhost", 1883), MqttConnectionHelper.ParseBrokerUrl("localhost"));
+        Assert.Equal(("localhost", 1883, false), MqttConnectionHelper.ParseBrokerUrl("mqtt://localhost:1883"));
+        Assert.Equal(("broker.io", 8883, true), MqttConnectionHelper.ParseBrokerUrl("mqtts://broker.io:8883"));
+        Assert.Equal(("localhost", 1883, false), MqttConnectionHelper.ParseBrokerUrl("localhost"));
         Assert.Null(MqttConnectionHelper.ParseBrokerUrl(""));
     }
 
