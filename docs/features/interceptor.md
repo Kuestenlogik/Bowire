@@ -88,7 +88,7 @@ bowire proxy --port 8888 --out captured.bwr
 Install the auto-generated CA into the client's trust store (one-time per machine / browser):
 
 - **Linux / macOS — system trust store**: copy `~/.bowire/proxy-ca.crt` into `/usr/local/share/ca-certificates/` and run `update-ca-certificates`.
-- **Windows**: double-click `~/.bowire/proxy-ca.pfx` and import into "Trusted Root Certification Authorities".
+- **Windows**: double-click `~/.bowire/proxy-ca.crt` and import into "Trusted Root Certification Authorities". Import the `.crt`, not the `.pfx`: the `.pfx` holds the private key and stays where it is.
 - **Browser-specific**: Firefox uses its own store — import `~/.bowire/proxy-ca.crt` under Settings → Privacy & Security → Certificates → Import.
 - **Mobile app under test**: drop the `.crt` into the app's debug certificate folder, or for iOS push it via a configuration profile.
 
@@ -107,13 +107,14 @@ Every call routes through Bowire; `Ctrl+C` stops the proxy and finalises the rec
 | `--port, -p <port>` | `8888` | Proxy listen port. |
 | `--out, -o <path>` | `proxy.bwr` | Recording output file. |
 | `--ca-dir <dir>` | `~/.bowire/` | Where the auto-generated CA + key live. |
+| `--allow-self-signed-upstream` | off | Accept an HTTPS upstream's certificate without checking its chain or host name. By default the proxy validates upstream certificates and answers `502` when one fails; turn this on for a dev service with a self-signed certificate. |
 | `--filter <host>` | none | Repeatable. Only record calls matching the host substring. |
 | `--passthrough <host>` | none | Repeatable. Skip MITM for these hosts (e.g. captive-portal endpoints). |
 | `--workbench` | off | Stream captured frames live to the workbench at `/bowire/interceptor` for inline inspection. |
 
 ### CA storage
 
-The auto-generated CA lives at `~/.bowire/proxy-ca.{pfx,crt}`. Install it once into the client trust store; every subsequent `bowire proxy` run reuses the same CA. Delete the files to force regeneration (e.g. when sharing the laptop or rotating dev creds). The private key never leaves the local machine. If you commit the `.bwr` recording to a repo, the CA is **not** included — only the captured plaintext.
+The auto-generated CA lives at `~/.bowire/proxy-ca.{pfx,crt}`. The `.pfx` holds the CA's private key: on Linux and macOS it is written readable by its owner only (0600), and an older file with wider permissions is narrowed the next time the proxy starts; on Windows it sits in your profile, which other users can't read. Install the `.crt` once into the client trust store; every subsequent `bowire proxy` run reuses the same CA. Delete the files to force regeneration (e.g. when sharing the laptop or rotating dev creds). The private key never leaves the local machine. If you commit the `.bwr` recording to a repo, the CA is **not** included — only the captured plaintext.
 
 ## Reverse proxy
 
