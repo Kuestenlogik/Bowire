@@ -24,7 +24,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 ### v3.0 — Cleanups + breaking-change cuts *(due 2027-07-27)*
 
-**5/27 done** · 22 backlog
+**6/27 done** · 21 backlog
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
@@ -41,7 +41,6 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [355](https://github.com/Kuestenlogik/Bowire/issues/355) | Bowire | [Eliminate #pragma warning disable across the codebase — rewrite code so analyzer warnings don't fire](#issue-kuestenlogik-bowire-355) | ⬜ Backlog | `area:multi` |
 | [359](https://github.com/Kuestenlogik/Bowire/issues/359) | Bowire | [v3.0: consolidate the duplicated runner/reporter pairs in Bowire.Tool](#issue-kuestenlogik-bowire-359) | ⬜ Backlog | `area:cli` |
 | [413](https://github.com/Kuestenlogik/Bowire/issues/413) | Bowire | [Site comparison: split into topic-specific tables (API-client / mocking / security), add WireMock + Mockito, broaden beyond top-5](#issue-kuestenlogik-bowire-413) | ⬜ Backlog | `area:site` |
-| [418](https://github.com/Kuestenlogik/Bowire/issues/418) | Bowire | [Re-sync language SDKs (Go/Node/Python/Rust) to the current sidecar contract + version handshake](#issue-kuestenlogik-bowire-418) | ⬜ Backlog | `area:plugin-sdk` |
 | [421](https://github.com/Kuestenlogik/Bowire/issues/421) | Bowire | [v3.0: rename Kuestenlogik.Bowire.* -> Bowire.* (assemblies, namespaces, NuGet ids)](#issue-kuestenlogik-bowire-421) | ⬜ Backlog | `area:multi` |
 | [445](https://github.com/Kuestenlogik/Bowire/issues/445) | Bowire | [refactor: centralise connection-options (mTLS / gRPC transport / AWS SigV4) behind one seam instead of magic metadata markers](#issue-kuestenlogik-bowire-445) | ⬜ Backlog | `area:plugin-sdk` |
 | [485](https://github.com/Kuestenlogik/Bowire/issues/485) | Bowire | [Infra: stand up oast.bowire.io — the hosted OAST interaction server (#35 Phase 2f)](#issue-kuestenlogik-bowire-485) | ⬜ Backlog | `area:security` |
@@ -52,6 +51,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [997](https://github.com/Kuestenlogik/Bowire/issues/997) | Bowire | [AOT and trimming readiness: explicit plugin registration, annotated reflection paths](#issue-kuestenlogik-bowire-997) | ⬜ Backlog | `area:plugin-sdk` |
 | [215](https://github.com/Kuestenlogik/Bowire/issues/215) | Bowire | [Test infra: IProcessLauncher seam in PluginManager to cover dotnet-shell-out paths](#issue-kuestenlogik-bowire-215) | ✅ Done | `area:plugin-sdk` |
 | [358](https://github.com/Kuestenlogik/Bowire/issues/358) | Bowire | [Rail packages ship without test projects — Benchmarking / Compose / Interceptor / Recordings / Security.Scanner / Workspaces](#issue-kuestenlogik-bowire-358) | ✅ Done | `area:workbench` |
+| [418](https://github.com/Kuestenlogik/Bowire/issues/418) | Bowire | [Re-sync language SDKs (Go/Node/Python/Rust) to the current sidecar contract + version handshake](#issue-kuestenlogik-bowire-418) | ✅ Done | `area:plugin-sdk` |
 | [584](https://github.com/Kuestenlogik/Bowire/issues/584) | Bowire | [Secrets redaction: extend to HTML report, snapshot files, and recordings](#issue-kuestenlogik-bowire-584) | ✅ Done |  |
 | [709](https://github.com/Kuestenlogik/Bowire/issues/709) | Bowire | [UnaryReplayer: eight protocol paths, each with its own copy of the shared rules](#issue-kuestenlogik-bowire-709) | ✅ Done |  |
 | [782](https://github.com/Kuestenlogik/Bowire/issues/782) | Bowire | [Document the public API and drop the CS1591 suppression](#issue-kuestenlogik-bowire-782) | ✅ Done |  |
@@ -273,12 +273,6 @@ Once Bowire ships in multiple services across an org, "what's the state of our A
 
 The site has exactly one tool-vs-tool comparison — a hand-authored top-5 matrix in `site/_includes/comparison.html` (rendered on the homepage via `index.html`). It is framed entirely around the **API-client / workbench** category — discovery + invocation + streaming/logging + record/replay: [[more]](https://github.com/Kuestenlogik/Bowire/issues/413)
 
-#### <a id="issue-kuestenlogik-bowire-418"></a>⬜ Backlog · [#418](https://github.com/Kuestenlogik/Bowire/issues/418) Re-sync language SDKs (Go/Node/Python/Rust) to the current sidecar contract + version handshake
-
-> `area:plugin-sdk`
-
-The four language SDKs for authoring Bowire sidecar plugins were last updated **2026-06-05** and predate a month of active `Bowire` main-repo development (v2.2.1-dev, last touched 2026-07-08): [[more]](https://github.com/Kuestenlogik/Bowire/issues/418)
-
 #### <a id="issue-kuestenlogik-bowire-421"></a>⬜ Backlog · [#421](https://github.com/Kuestenlogik/Bowire/issues/421) v3.0: rename Kuestenlogik.Bowire.* -> Bowire.* (assemblies, namespaces, NuGet ids)
 
 > `area:multi`
@@ -336,6 +330,12 @@ No project is marked trimmable or AOT-compatible, and nothing carries trimming a
 > `area:workbench`
 
 2026-07-03 architecture audit: the six extracted rail packages — the newest, most actively churning code — have **no matching `.Tests` project**: [[more]](https://github.com/Kuestenlogik/Bowire/issues/358)
+
+#### <a id="issue-kuestenlogik-bowire-418"></a>✅ Done · [#418](https://github.com/Kuestenlogik/Bowire/issues/418) Re-sync language SDKs (Go/Node/Python/Rust) to the current sidecar contract + version handshake
+
+> `area:plugin-sdk`
+
+The four language SDKs for authoring Bowire sidecar plugins were last updated **2026-06-05** and predate a month of active `Bowire` main-repo development (v2.2.1-dev, last touched 2026-07-08): [[more]](https://github.com/Kuestenlogik/Bowire/issues/418)
 
 #### <a id="issue-kuestenlogik-bowire-584"></a>✅ Done · [#584](https://github.com/Kuestenlogik/Bowire/issues/584) Secrets redaction: extend to HTML report, snapshot files, and recordings
 
