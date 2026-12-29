@@ -3380,7 +3380,7 @@ textContent: t(discoveryState.entryCount === 1
                 },
                     el('span', {
                         className: 'bowire-env-color-dot' + (isActive ? ' active' : ''),
-                        style: 'background:' + (env.color || '#6366f1')
+                        style: 'background:' + safeColor(env.color, '#6366f1')
                             + ';width:10px;height:10px;border-radius:50%;flex-shrink:0'
                     }),
                     el('span', {
