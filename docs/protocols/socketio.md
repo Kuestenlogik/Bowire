@@ -31,6 +31,16 @@ Socket.IO has no reflection: nothing on the wire names the events a server handl
 
 Discovery connects to check that a Socket.IO server is there and lists what it knows. It does not listen for a while: what a short sniff catches is chance, and events the server only receives never show up on the wire.
 
+## Connection
+
+The plugin connects like Bowire's other HTTP clients: the HTTP-polling
+transport uses the shared client (proxy, CA bundle, the localhost
+certificate opt-in, HTTP auth from the environment), the WebSocket transport
+uses the same proxy and certificate rules, and the call's headers go on the
+handshake. On a host that restricts targets
+([`AllowedServerUrls`](../embedding/options.md#allowedserverurls-liststring-default-empty)),
+a Socket.IO URL outside the allowed set is refused before anything is dialled.
+
 ## Methods
 
 | Method | Kind | What it does |

@@ -75,6 +75,9 @@ public sealed class BowireSocketIoProtocol : IBowireProtocol, IBowireStreamSubsc
     /// <summary>Resolved in <see cref="Initialize"/>; null where the host registered none (the CLI).</summary>
     private IBowirePluginSettings? _settings;
 
+    /// <summary>Host configuration for the localhost-certificate opt-in; null in standalone use.</summary>
+    private Microsoft.Extensions.Configuration.IConfiguration? _configuration;
+
     /// <summary>The one service a Socket.IO server is listed as.</summary>
     internal const string ServiceName = "Socket.IO";
 
@@ -85,6 +88,8 @@ public sealed class BowireSocketIoProtocol : IBowireProtocol, IBowireStreamSubsc
     public void Initialize(IServiceProvider? serviceProvider)
     {
         _settings = serviceProvider?.GetService(typeof(IBowirePluginSettings)) as IBowirePluginSettings;
+        _configuration = serviceProvider?.GetService(typeof(Microsoft.Extensions.Configuration.IConfiguration))
+            as Microsoft.Extensions.Configuration.IConfiguration;
         // #1151 - learned events are kept with the workspace.
         Catalog.State = serviceProvider?.GetService(typeof(IBowirePluginState)) as IBowirePluginState;
     }
@@ -108,11 +113,11 @@ public sealed class BowireSocketIoProtocol : IBowireProtocol, IBowireStreamSubsc
 
         try
         {
-            using var client = new SocketIOClient.SocketIO(new Uri(url), new SocketIOOptions
+            using var client = SocketIoClientFactory.Create(url, new SocketIOOptions
             {
                 ConnectionTimeout = TimeSpan.FromSeconds(5),
                 Reconnection = false
-            });
+            }, _configuration, metadata: null);
             await client.ConnectAsync(ct);
             var connected = client.Connected;
             await client.DisconnectAsync(CancellationToken.None);
@@ -167,8 +172,8 @@ public sealed class BowireSocketIoProtocol : IBowireProtocol, IBowireStreamSubsc
         var request = SocketIoEmitRequest.Parse(jsonMessages.FirstOrDefault() ?? "{}", SocketIoMethods.EmitEventOf(method));
         var sw = System.Diagnostics.Stopwatch.StartNew();
 
-        using var client = new SocketIOClient.SocketIO(new Uri(url), new SocketIOOptions
-        { Reconnection = false, ConnectionTimeout = TimeSpan.FromSeconds(10) });
+        using var client = SocketIoClientFactory.Create(url, new SocketIOOptions
+        { Reconnection = false, ConnectionTimeout = TimeSpan.FromSeconds(10) }, _configuration, metadata);
 
         await client.ConnectAsync(ct);
         try
@@ -225,7 +230,7 @@ public sealed class BowireSocketIoProtocol : IBowireProtocol, IBowireStreamSubsc
         // method == "listen" is the generic catch-all; a per-event method
         // is named after its event.
         var specificEvent = ExtractEventFilter(jsonMessages) ?? (method != "listen" ? method : null);
-        return await SocketIoSubscription.StartAsync(url, specificEvent, Catalog, ct);
+        return await SocketIoSubscription.StartAsync(url, specificEvent, Catalog, _configuration, metadata, ct);
     }
 
     /// <summary>

@@ -24,10 +24,12 @@ internal sealed class SocketIoSubscription : IBowireStreamSubscription
     private SocketIoSubscription(SocketIOClient.SocketIO client) => _client = client;
 
     public static async Task<SocketIoSubscription> StartAsync(
-        string url, string? specificEvent, SocketIoEventCatalog catalog, CancellationToken ct)
+        string url, string? specificEvent, SocketIoEventCatalog catalog,
+        Microsoft.Extensions.Configuration.IConfiguration? configuration,
+        IReadOnlyDictionary<string, string>? metadata, CancellationToken ct)
     {
-        var client = new SocketIOClient.SocketIO(new Uri(url), new SocketIOOptions
-        { Reconnection = false, ConnectionTimeout = TimeSpan.FromSeconds(10) });
+        var client = SocketIoClientFactory.Create(url, new SocketIOOptions
+        { Reconnection = false, ConnectionTimeout = TimeSpan.FromSeconds(10) }, configuration, metadata);
         var subscription = new SocketIoSubscription(client);
 
         // #1151 - events arrive on the client's threads, after the request

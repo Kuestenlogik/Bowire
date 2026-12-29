@@ -81,6 +81,14 @@ Every binding key below resolves to a resolver that maps the AsyncAPI channel an
 
 "not yet" on the `receive` column means the wire plugin has no subscribe shape for that binding today; the stream pane shows the sentence instead of a stack trace. A binding key that no resolver claims is reported the same way, naming the shipped resolvers.
 
+A call dials the server the document names, not the address the document was
+loaded from. On a host that restricts targets
+([`AllowedServerUrls`](../embedding/options.md#allowedserverurls-liststring-default-empty)),
+that server has to be in the allowed set too, whatever the binding; otherwise
+the call ends with "Target not allowed on this server". The HTTP binding and
+loading a document over HTTP use Bowire's shared HTTP client (proxy, CA
+bundle, redirect checks, HTTP auth).
+
 ## Spec coverage
 
 * **AsyncAPI 2.x and 3.0** — both YAML and JSON.
