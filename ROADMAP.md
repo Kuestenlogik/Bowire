@@ -161,6 +161,10 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | [1339](https://github.com/Kuestenlogik/Bowire/issues/1339) | Bowire | [Map element: choose the basemap per element in the designer](#issue-kuestenlogik-bowire-1339) | ⬜ Backlog |  |
 | [1340](https://github.com/Kuestenlogik/Bowire/issues/1340) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1340) | ⬜ Backlog |  |
 | [1361](https://github.com/Kuestenlogik/Bowire/issues/1361) | Bowire | [CLI: documented flags that do not exist, ignored options, exit codes and machine-readable output](#issue-kuestenlogik-bowire-1361) | ⬜ Backlog |  |
+| [1362](https://github.com/Kuestenlogik/Bowire/issues/1362) | Bowire | [Streams, mock and protocol plugins: buffered streams, lost status codes, silent hangs](#issue-kuestenlogik-bowire-1362) | ⬜ Backlog |  |
+| [1363](https://github.com/Kuestenlogik/Bowire/issues/1363) | Bowire | [Benchmarks and monitoring: a new schedule never runs, probes pass on a 500](#issue-kuestenlogik-bowire-1363) | ⬜ Backlog |  |
+| [1364](https://github.com/Kuestenlogik/Bowire/issues/1364) | Bowire | [Workbench state: environments across workspaces, lost saves, a full localStorage, honest feedback](#issue-kuestenlogik-bowire-1364) | ⬜ Backlog |  |
+| [1365](https://github.com/Kuestenlogik/Bowire/issues/1365) | Bowire | [Workbench accessibility and wording: keyboard, first start, shortcuts, one word for one action](#issue-kuestenlogik-bowire-1365) | ⬜ Backlog |  |
 
 ## Details
 
@@ -555,6 +559,22 @@ The cockpit's map element (`kuestenlogik.map`) draws on the host's one basemap (
 #### <a id="issue-kuestenlogik-bowire-1361"></a>⬜ Backlog · [#1361](https://github.com/Kuestenlogik/Bowire/issues/1361) CLI: documented flags that do not exist, ignored options, exit codes and machine-readable output
 
 **Errors** [[more]](https://github.com/Kuestenlogik/Bowire/issues/1361)
+
+#### <a id="issue-kuestenlogik-bowire-1362"></a>⬜ Backlog · [#1362](https://github.com/Kuestenlogik/Bowire/issues/1362) Streams, mock and protocol plugins: buffered streams, lost status codes, silent hangs
+
+| Id | Place | Finding | Proposal | Test | |---|---|---|---|---| | R2 | `BowireInterceptorMiddleware.cs:176` | The interceptor buffers whole responses in a `MemoryStream`; SSE and gRPC streams reach the client only at the end. | Pass the body through and record a copy up to a limit. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1362)
+
+#### <a id="issue-kuestenlogik-bowire-1363"></a>⬜ Backlog · [#1363](https://github.com/Kuestenlogik/Bowire/issues/1363) Benchmarks and monitoring: a new schedule never runs, probes pass on a 500
+
+| Id | Place | Finding | Proposal | Test | |---|---|---|---|---| | R1 | `BowireBenchmarkSchedulingHostedService.cs` near 111 | For a schedule without a run the reference point is "now" at **every** check, so its next occurrence always lies in the future and it never runs. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1363)
+
+#### <a id="issue-kuestenlogik-bowire-1364"></a>⬜ Backlog · [#1364](https://github.com/Kuestenlogik/Bowire/issues/1364) Workbench state: environments across workspaces, lost saves, a full localStorage, honest feedback
+
+**Errors** [[more]](https://github.com/Kuestenlogik/Bowire/issues/1364)
+
+#### <a id="issue-kuestenlogik-bowire-1365"></a>⬜ Backlog · [#1365](https://github.com/Kuestenlogik/Bowire/issues/1365) Workbench accessibility and wording: keyboard, first start, shortcuts, one word for one action
+
+- **U1 Keyboard.** About 80 clickable `div` and `span` have no role and no tab stop, among them method rows, tabs and menu entries. The style sheets have 61 `outline: none` and 45 `:focus-visible`. … [[more]](https://github.com/Kuestenlogik/Bowire/issues/1365)
 
 ---
 
