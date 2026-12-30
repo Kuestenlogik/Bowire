@@ -85,15 +85,26 @@ internal sealed class SseSubscriber : IAsyncDisposable
 
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         using var reader = new StreamReader(stream);
+        // Bounded (BowireLimits): one line, and one event's data, stop at the
+        // limit instead of growing with whatever the server sends.
+        var lines = new BoundedLineReader(reader, BowireLimits.MaxMessageBytes);
 
         string? eventType = null;
         string? eventId = null;
         int? retry = null;
         var dataLines = new List<string>();
+        long dataChars = 0;
 
         while (!ct.IsCancellationRequested)
         {
-            var line = await reader.ReadLineAsync(ct);
+            var (line, tooLong) = await lines.ReadLineAsync(ct);
+            if (tooLong)
+            {
+                yield return BowireStreamErrorEnvelope.Frame(
+                    BowireStreamErrorKinds.Protocol,
+                    $"a line exceeds the limit of {BowireLimits.MaxMessageBytes} characters; the stream was closed");
+                yield break;
+            }
             if (line is null) break; // Stream ended
 
             if (line.Length == 0)
@@ -114,6 +125,7 @@ internal sealed class SseSubscriber : IAsyncDisposable
                 // label the next event (#863).
                 eventType = null;
                 dataLines.Clear();
+                dataChars = 0;
                 continue;
             }
 
@@ -134,6 +146,14 @@ internal sealed class SseSubscriber : IAsyncDisposable
             switch (field)
             {
                 case "data":
+                    dataChars += value.Length + 1;
+                    if (dataChars > BowireLimits.MaxMessageBytes)
+                    {
+                        yield return BowireStreamErrorEnvelope.Frame(
+                            BowireStreamErrorKinds.Protocol,
+                            $"an event exceeds the limit of {BowireLimits.MaxMessageBytes} characters; the stream was closed");
+                        yield break;
+                    }
                     dataLines.Add(value);
                     break;
                 case "event":

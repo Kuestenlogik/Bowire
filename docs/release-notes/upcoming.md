@@ -61,6 +61,10 @@ When a plugin closed a duplex channel because of a message it had just received,
 
 The intercepting proxy now validates an HTTPS upstream's certificate and answers `502` when it fails, instead of accepting any certificate. A dev service with a self-signed certificate needs `--allow-self-signed-upstream`, the same flag `bowire interceptor` already has. The CA's private key (`proxy-ca.pfx`) is written readable by its owner only on Linux and macOS, and an existing file with wider permissions is narrowed when the proxy starts. See [Interceptor](../features/interceptor.md#flags).
 
+### Limits on what a peer can make Bowire hold
+
+A Connect frame, a WebSocket message and a server-sent event are capped at 64 MiB, and an OTLP gzip body at 64 MiB once unpacked; a peer that sends more gets an error frame or a refused body instead of being buffered. A seeded `random` data source that asks for more than 100 000 rows is refused before any row is allocated. A flow id of `.` or `..` is filed as `_` / `__` inside `__snapshots__`, and Slack alerts escape `&`, `<` and `>` in probe names so a name can't ping the channel or hide a link. The limits are listed in [SECURITY.md](https://github.com/Kuestenlogik/Bowire/blob/main/SECURITY.md#hardening-notes).
+
 ### The container image starts
 
 Every published `kuestenlogik/bowire` image up to 2.20.0 exited at once: the entrypoint read `dotnet /appbowire.dll`, and the multi-arch publish had cut `ASPNETCORE_URLS` down to `http`. The image now starts `/app/bowire.dll` and listens on port 5080 through `ASPNETCORE_HTTP_PORTS`. A new workflow builds the image the way the release does and starts it, and the persistence examples in the Docker and sidecar guides mount a volume the non-root `app` user can write to (#44).

@@ -598,6 +598,10 @@ internal sealed class ConnectInvoker : IDisposable
 
         var flags = header[0];
         var length = BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(1, 4));
+        // Refused before allocating: the length is the peer's claim.
+        if (length > BowireLimits.MaxMessageBytes)
+            throw new InvalidDataException(
+                $"Connect stream frame of {length} bytes exceeds the limit of {BowireLimits.MaxMessageBytes} bytes.");
 
         var payload = length == 0 ? Array.Empty<byte>() : new byte[length];
         if (length > 0)

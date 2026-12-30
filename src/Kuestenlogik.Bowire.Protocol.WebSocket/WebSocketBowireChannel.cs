@@ -235,6 +235,18 @@ internal sealed class WebSocketBowireChannel : IBowireChannel
                         return;
                     }
 
+                    if (ms.Length + result.Count > BowireLimits.MaxMessageBytes)
+                    {
+                        // A message larger than Bowire buffers: say so and
+                        // close, rather than growing the buffer without end.
+                        await _responses.Writer.WriteAsync(JsonSerializer.Serialize(new
+                        {
+                            type = "error",
+                            error = $"Message exceeds the limit of {BowireLimits.MaxMessageBytes} bytes; the connection was closed."
+                        }, s_indented), token);
+                        await _socket.CloseOutputAsync(WebSocketCloseStatus.MessageTooBig, "message too big", CancellationToken.None);
+                        return;
+                    }
                     await ms.WriteAsync(buffer.AsMemory(0, result.Count), token);
                 } while (!result.EndOfMessage);
 
