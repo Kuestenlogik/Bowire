@@ -257,6 +257,12 @@ public static class FlowDataSourceExpander
             {
                 throw new InvalidDataException($"generator: random bounds {gen.Min}..{gen.Max} are inverted.");
             }
+            // Checked before the list is sized: a count near int.MaxValue
+            // would otherwise reserve gigabytes before the cap below runs.
+            if (gen.Count > MaxRows)
+            {
+                throw new InvalidDataException($"generator: random asks for {gen.Count} rows — the runner caps at {MaxRows}.");
+            }
             var rows = new List<Dictionary<string, string>>(gen.Count);
             // splitmix64 instead of System.Random: the sequence is pinned
             // by this code, not by the runtime — the same seed yields the

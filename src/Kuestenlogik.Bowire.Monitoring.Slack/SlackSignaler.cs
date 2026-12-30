@@ -35,7 +35,7 @@ public sealed class SlackSignaler : ISignaler
         var failing = signal.Transition == ProbeTransition.ToFailing;
         var emoji = failing ? ":rotating_light:" : ":white_check_mark:";
         var verb = failing ? "went failing" : "recovered";
-        var text = $"{emoji} *{signal.Probe.Name}* [{signal.Probe.Severity}] {verb} — {signal.Outcome.Result}";
+        var text = $"{emoji} *{Escape(signal.Probe.Name)}* [{signal.Probe.Severity}] {verb} — {signal.Outcome.Result}";
         var payload = JsonSerializer.Serialize(new { text });
 
         try
@@ -53,6 +53,17 @@ public sealed class SlackSignaler : ISignaler
             throw new SignalerException($"Slack webhook timed out: {ex.Message}", ex);
         }
     }
+
+    /// <summary>
+    /// Slack's three control characters, escaped as its message format asks.
+    /// A probe name comes from a config file; unescaped, <c>&lt;!channel&gt;</c>
+    /// pings everyone and <c>&lt;https://…|text&gt;</c> renders a link that
+    /// hides where it goes.
+    /// </summary>
+    internal static string Escape(string? value) =>
+        (value ?? string.Empty).Replace("&", "&amp;", StringComparison.Ordinal)
+            .Replace("<", "&lt;", StringComparison.Ordinal)
+            .Replace(">", "&gt;", StringComparison.Ordinal);
 }
 
 /// <summary>Contributes the <c>slack</c> <c>--signal</c> scheme.</summary>

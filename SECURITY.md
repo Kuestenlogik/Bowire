@@ -41,6 +41,7 @@ A few defaults you should know about when deploying Bowire:
 
 - **`bowire mcp serve`** defaults to read-only + an env-seeded URL allowlist. Widening that surface (`--allow-arbitrary-urls`) exposes any reachable HTTP server to local MCP clients.
 - **`bowire mock --recording`** does not require authentication on the replay endpoints. The mock is intended for local development and CI; do not expose the bound port to untrusted networks. Use `--control-token` to gate the runtime-scenario-switch endpoint.
+- **Size limits.** A single message, frame or event Bowire reads off the wire (Connect frames, WebSocket messages, server-sent events) is capped at 64 MiB, and a gzip body it unpacks (OTLP) at 64 MiB; a peer that sends more gets an error instead of being buffered. The limits live in one place, `BowireLimits`.
 - **`bowire plugin install`** downloads NuGet packages and loads the assemblies into the `bowire` process. Treat plugin sources the same way you would treat any other NuGet feed in your supply chain.
 
 ## Supported versions

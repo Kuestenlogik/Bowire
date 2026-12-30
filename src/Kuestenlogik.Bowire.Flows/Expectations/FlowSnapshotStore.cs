@@ -138,6 +138,10 @@ public static class FlowSnapshotStore
     private static string Safe(string id)
     {
         var invalid = Path.GetInvalidFileNameChars();
-        return new string(id.Select(c => invalid.Contains(c) ? '_' : c).ToArray());
+        var flat = new string(id.Select(c => invalid.Contains(c) || c is '/' or '\\' ? '_' : c).ToArray());
+        // "." and ".." are valid file names, but they name this folder and
+        // its parent: a flow id of ".." would file its baselines outside
+        // the snapshot folder.
+        return flat.All(c => c == '.') ? new string('_', flat.Length) : flat;
     }
 }

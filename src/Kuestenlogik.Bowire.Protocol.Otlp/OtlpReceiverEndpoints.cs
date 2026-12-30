@@ -131,13 +131,13 @@ public static class OtlpReceiverEndpoints
         }
     }
 
-    private static byte[] Gunzip(byte[] bytes)
+    // Bounded (BowireLimits): a small gzip that unpacks to gigabytes stops at
+    // the limit; the InvalidDataException lands in RecordSpans' catch.
+    internal static byte[] Gunzip(byte[] bytes)
     {
         using var input = new MemoryStream(bytes);
         using var gzip = new System.IO.Compression.GZipStream(input, System.IO.Compression.CompressionMode.Decompress);
-        using var output = new MemoryStream();
-        gzip.CopyTo(output);
-        return output.ToArray();
+        return BowireLimits.ReadToEndBounded(gzip, BowireLimits.MaxDecompressedBytes);
     }
 
     internal static bool IsJsonContentType(string contentType)

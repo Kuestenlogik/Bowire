@@ -39,6 +39,24 @@ public sealed class SlackSignalerTests
     }
 
     [Fact]
+    public async Task A_probe_name_cannot_ping_the_channel_or_hide_a_link()
+    {
+        using var handler = new CapturingHandler();
+        using var http = new HttpClient(handler);
+        var signaler = new SlackSignaler(new Uri("https://hooks.test/x"), http);
+        var probe = TestSignals.Probe(name: "<!channel> <https://evil.example|payments> & co");
+
+        await signaler.DeliverAsync(
+            new SignalEvent(probe, ProbeTransition.ToFailing, new ProbeOutcome { TimestampUnixMs = 1, Result = ProbeResult.Fail }),
+            TestContext.Current.CancellationToken);
+
+        using var doc = System.Text.Json.JsonDocument.Parse(handler.LastBody!);
+        var text = doc.RootElement.GetProperty("text").GetString()!;
+        Assert.Contains("&lt;!channel&gt; &lt;https://evil.example|payments&gt; &amp; co", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("<", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Http_failure_becomes_a_signaler_exception()
     {
         using var handler = new CapturingHandler(HttpStatusCode.InternalServerError);

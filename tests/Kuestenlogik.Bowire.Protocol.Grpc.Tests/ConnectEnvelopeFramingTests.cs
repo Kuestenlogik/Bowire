@@ -155,4 +155,18 @@ public sealed class ConnectEnvelopeFramingTests
         // we notice if anyone "modernises" the constant by accident.
         Assert.Equal(0x02, ConnectInvoker.EndStreamFlag);
     }
+
+    [Fact]
+    public async Task ReadOneFrameAsync_refuses_a_frame_over_the_limit_before_allocating_it()
+    {
+        // The header claims 4 GiB - 1; the payload never comes.
+        using var stream = new MemoryStream([0, 0xFF, 0xFF, 0xFF, 0xFF]);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        var ex = await Assert.ThrowsAsync<InvalidDataException>(
+            () => ConnectInvoker.ReadOneFrameAsync(stream, TestContext.Current.CancellationToken));
+
+        Assert.Contains("exceeds the limit", ex.Message, StringComparison.Ordinal);
+        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 1_000_000);
+    }
 }

@@ -248,6 +248,19 @@ public sealed class FlowDataSourceExpanderTests : IDisposable
     }
 
     [Fact]
+    public void Random_CountAboveTheCap_IsRefusedBeforeAnyRowIsAllocated()
+    {
+        // int.MaxValue rows would size a 16 GB list before the cap ran.
+        var data = Parse("""{ "generator": { "kind": "random", "var": "n", "count": 2147483647, "seed": 1, "min": 0, "max": 1 } }""");
+        var before = GC.GetAllocatedBytesForCurrentThread();
+
+        var ex = Assert.Throws<InvalidDataException>(() => FlowDataSourceExpander.Expand(data, "."));
+
+        Assert.Contains("caps at", ex.Message, StringComparison.Ordinal);
+        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 1_000_000);
+    }
+
+    [Fact]
     public void Random_CountZero_Throws()
     {
         var data = Parse("""{ "generator": { "kind": "random", "var": "n", "count": 0, "seed": 1 } }""");
