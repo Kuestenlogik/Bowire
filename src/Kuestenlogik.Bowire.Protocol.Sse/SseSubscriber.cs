@@ -21,6 +21,12 @@ internal sealed class SseSubscriber : IAsyncDisposable
     private readonly bool _ownsClient;
 
     /// <summary>
+    /// Longest line, and most data in one event, that is buffered.
+    /// <see cref="BowireLimits.MaxMessageBytes"/>; lowered only by tests.
+    /// </summary>
+    internal int MaxMessageChars { get; init; } = BowireLimits.MaxMessageBytes;
+
+    /// <summary>
     /// Pass an externally-built <see cref="HttpClient"/> (typically from
     /// <c>BowireHttpClientFactory.Create</c> in the plugin's
     /// <c>Initialize</c>) so localhost-cert trust opt-in flows through.
@@ -87,7 +93,7 @@ internal sealed class SseSubscriber : IAsyncDisposable
         using var reader = new StreamReader(stream);
         // Bounded (BowireLimits): one line, and one event's data, stop at the
         // limit instead of growing with whatever the server sends.
-        var lines = new BoundedLineReader(reader, BowireLimits.MaxMessageBytes);
+        var lines = new BoundedLineReader(reader, MaxMessageChars);
 
         string? eventType = null;
         string? eventId = null;
@@ -102,7 +108,7 @@ internal sealed class SseSubscriber : IAsyncDisposable
             {
                 yield return BowireStreamErrorEnvelope.Frame(
                     BowireStreamErrorKinds.Protocol,
-                    $"a line exceeds the limit of {BowireLimits.MaxMessageBytes} characters; the stream was closed");
+                    $"a line exceeds the limit of {MaxMessageChars} characters; the stream was closed");
                 yield break;
             }
             if (line is null) break; // Stream ended
@@ -147,11 +153,11 @@ internal sealed class SseSubscriber : IAsyncDisposable
             {
                 case "data":
                     dataChars += value.Length + 1;
-                    if (dataChars > BowireLimits.MaxMessageBytes)
+                    if (dataChars > MaxMessageChars)
                     {
                         yield return BowireStreamErrorEnvelope.Frame(
                             BowireStreamErrorKinds.Protocol,
-                            $"an event exceeds the limit of {BowireLimits.MaxMessageBytes} characters; the stream was closed");
+                            $"an event exceeds the limit of {MaxMessageChars} characters; the stream was closed");
                         yield break;
                     }
                     dataLines.Add(value);
