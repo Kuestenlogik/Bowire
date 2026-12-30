@@ -1,11 +1,10 @@
 ---
 # The release's `#` heading: a sentence about this delivery, not the version.
-title: <what this delivery is about — under 60 chars; v1.6.1 style>
+title: Explicit protocols and tighter network rules
 version: 2.21.0
 ---
 
-<One-sentence summary of what the release is about. Sets the frame
-before Highlights drops into specifics.>
+Hosts can now name their protocols and describe SignalR hubs instead of relying on reflection, and every connection Bowire opens follows the same network rules: TLS where the address asks for it, certificates checked, secrets kept at home and size limits on what a peer can make it hold. There is no breaking change.
 
 ## Highlights
 
