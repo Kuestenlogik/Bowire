@@ -159,6 +159,7 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
+| [50](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/50) | Protocol.OnboardApi | [Lock files of the two test projects still name Bowire 2.19.0](#issue-kuestenlogik-bowire-protocol-onboardapi-50) | ⬜ Backlog |  |
 | [1340](https://github.com/Kuestenlogik/Bowire/issues/1340) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1340) | ⬜ Backlog |  |
 | [1361](https://github.com/Kuestenlogik/Bowire/issues/1361) | Bowire | [CLI: documented flags that do not exist, ignored options, exit codes and machine-readable output](#issue-kuestenlogik-bowire-1361) | ⬜ Backlog |  |
 | [1362](https://github.com/Kuestenlogik/Bowire/issues/1362) | Bowire | [Streams, mock and protocol plugins: buffered streams, lost status codes, silent hangs](#issue-kuestenlogik-bowire-1362) | ⬜ Backlog |  |
@@ -554,6 +555,10 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 
 ### Backlog (not yet scheduled)
 
+#### <a id="issue-kuestenlogik-bowire-protocol-onboardapi-50"></a>⬜ Backlog · [Kuestenlogik/Bowire.Protocol.OnboardApi#50](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/50) Lock files of the two test projects still name Bowire 2.19.0
+
+**Finding.** 529b0cd raised Bowire to 2.20.1 in `Directory.Packages.props` and in the plugin's `packages.lock.json`. The lock files of `Kuestenlogik.Bowire.Protocol.OnboardApi.Tests` and `Kuestenlogik.Bowire.Protocol.OnboardApi.TwinTests` still name 2.19.0. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/50)
+
 #### <a id="issue-kuestenlogik-bowire-1340"></a>⬜ Backlog · [#1340](https://github.com/Kuestenlogik/Bowire/issues/1340) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/51739957863 - Workflow: `Roadmap field guard` - Commit: 03badfeeefd14181107176e0a587e8a70ce144b5 [[more]](https://github.com/Kuestenlogik/Bowire/issues/1340)
@@ -588,4 +593,4 @@ The read-through of 2026-12-22 covered the server core, most of the workbench, t
 
 ---
 
-*Generated 2026-12-30 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2026-12-31 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
