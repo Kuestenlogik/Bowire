@@ -593,4 +593,4 @@ The read-through of 2026-12-22 covered the server core, most of the workbench, t
 
 ---
 
-*Generated 2026-12-31 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2027-01-01 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
