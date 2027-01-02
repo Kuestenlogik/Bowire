@@ -160,6 +160,14 @@ Field conventions live in [`docs/contributing/project-board.md`](docs/contributi
 | # | Project | Title | Status | Tags |
 |---|---|---|---|---|
 | [50](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/50) | Protocol.OnboardApi | [Lock files of the two test projects still name Bowire 2.19.0](#issue-kuestenlogik-bowire-protocol-onboardapi-50) | ⬜ Backlog |  |
+| [61](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/61) | VulnDb | [CVE-2026-160309 — needs a websocket template?](#issue-kuestenlogik-bowire-vulndb-61) | ⬜ Backlog |  |
+| [62](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/62) | VulnDb | [CVE-2026-158192 — needs a grpc template?](#issue-kuestenlogik-bowire-vulndb-62) | ⬜ Backlog |  |
+| [63](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/63) | VulnDb | [CVE-2026-160261 — needs a websocket template?](#issue-kuestenlogik-bowire-vulndb-63) | ⬜ Backlog |  |
+| [64](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/64) | VulnDb | [CVE-2026-162000 — needs a websocket template?](#issue-kuestenlogik-bowire-vulndb-64) | ⬜ Backlog |  |
+| [65](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/65) | VulnDb | [CVE-2026-136273 — needs a websocket template?](#issue-kuestenlogik-bowire-vulndb-65) | ⬜ Backlog |  |
+| [66](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/66) | VulnDb | [CVE-2026-160415 — needs a socketio template?](#issue-kuestenlogik-bowire-vulndb-66) | ⬜ Backlog |  |
+| [67](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/67) | VulnDb | [CVE-2026-150062 — needs a websocket template?](#issue-kuestenlogik-bowire-vulndb-67) | ⬜ Backlog |  |
+| [68](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/68) | VulnDb | [CVE-2026-110722 — needs a mqtt probe?](#issue-kuestenlogik-bowire-vulndb-68) | ⬜ Backlog |  |
 | [1340](https://github.com/Kuestenlogik/Bowire/issues/1340) | Bowire | [roadmap-release-field publish is failing](#issue-kuestenlogik-bowire-1340) | ⬜ Backlog |  |
 | [1361](https://github.com/Kuestenlogik/Bowire/issues/1361) | Bowire | [CLI: documented flags that do not exist, ignored options, exit codes and machine-readable output](#issue-kuestenlogik-bowire-1361) | ⬜ Backlog |  |
 | [1362](https://github.com/Kuestenlogik/Bowire/issues/1362) | Bowire | [Streams, mock and protocol plugins: buffered streams, lost status codes, silent hangs](#issue-kuestenlogik-bowire-1362) | ⬜ Backlog |  |
@@ -559,6 +567,38 @@ Owner rule from 2026-10-14: warnings are fixed at the cause instead of suppresse
 
 **Finding.** 529b0cd raised Bowire to 2.20.1 in `Directory.Packages.props` and in the plugin's `packages.lock.json`. The lock files of `Kuestenlogik.Bowire.Protocol.OnboardApi.Tests` and `Kuestenlogik.Bowire.Protocol.OnboardApi.TwinTests` still name 2.19.0. [[more]](https://github.com/Kuestenlogik/Bowire.Protocol.OnboardApi/issues/50)
 
+#### <a id="issue-kuestenlogik-bowire-vulndb-61"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#61](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/61) CVE-2026-160309 — needs a websocket template?
+
+A recently-published CVE matched the **websocket** keyword search and has no template in this corpus yet. Assess whether it maps to a probeable, multi-protocol misconfiguration/vulnerability Bowire can detect — and if so, author a template; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/61)
+
+#### <a id="issue-kuestenlogik-bowire-vulndb-62"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#62](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/62) CVE-2026-158192 — needs a grpc template?
+
+A recently-published CVE matched the **grpc** keyword search and has no template in this corpus yet. Assess whether it maps to a probeable, multi-protocol misconfiguration/vulnerability Bowire can detect — and if so, author a template; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/62)
+
+#### <a id="issue-kuestenlogik-bowire-vulndb-63"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#63](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/63) CVE-2026-160261 — needs a websocket template?
+
+A recently-published CVE matched the **websocket** keyword search and has no template in this corpus yet. Assess whether it maps to a probeable, multi-protocol misconfiguration/vulnerability Bowire can detect — and if so, author a template; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/63)
+
+#### <a id="issue-kuestenlogik-bowire-vulndb-64"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#64](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/64) CVE-2026-162000 — needs a websocket template?
+
+A recently-published CVE matched the **websocket** keyword search and has no template in this corpus yet. Assess whether it maps to a probeable, multi-protocol misconfiguration/vulnerability Bowire can detect — and if so, author a template; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/64)
+
+#### <a id="issue-kuestenlogik-bowire-vulndb-65"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#65](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/65) CVE-2026-136273 — needs a websocket template?
+
+A recently-published CVE matched the **websocket** keyword search and has no template in this corpus yet. Assess whether it maps to a probeable, multi-protocol misconfiguration/vulnerability Bowire can detect — and if so, author a template; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/65)
+
+#### <a id="issue-kuestenlogik-bowire-vulndb-66"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#66](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/66) CVE-2026-160415 — needs a socketio template?
+
+A recently-published CVE matched the **socketio** keyword search and has no template in this corpus yet. Assess whether it maps to a probeable, multi-protocol misconfiguration/vulnerability Bowire can detect — and if so, author a template; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/66)
+
+#### <a id="issue-kuestenlogik-bowire-vulndb-67"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#67](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/67) CVE-2026-150062 — needs a websocket template?
+
+A recently-published CVE matched the **websocket** keyword search and has no template in this corpus yet. Assess whether it maps to a probeable, multi-protocol misconfiguration/vulnerability Bowire can detect — and if so, author a template; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/67)
+
+#### <a id="issue-kuestenlogik-bowire-vulndb-68"></a>⬜ Backlog · [Kuestenlogik/Bowire.VulnDb#68](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/68) CVE-2026-110722 — needs a mqtt probe?
+
+A recently-published CVE matched the **mqtt** keyword search. MQTT coverage lives as native scanner probes (not templates — see below), so triage whether this CVE warrants a new probe; otherwise close as not-applicable. [[more]](https://github.com/Kuestenlogik/Bowire.VulnDb/issues/68)
+
 #### <a id="issue-kuestenlogik-bowire-1340"></a>⬜ Backlog · [#1340](https://github.com/Kuestenlogik/Bowire/issues/1340) roadmap-release-field publish is failing
 
 <!-- publish-failure:roadmap-release-field --> The **roadmap-release-field** publish failed. - Run: https://github.com/Kuestenlogik/Bowire/actions/runs/51739957863 - Workflow: `Roadmap field guard` - Commit: 03badfeeefd14181107176e0a587e8a70ce144b5 [[more]](https://github.com/Kuestenlogik/Bowire/issues/1340)
@@ -593,4 +633,4 @@ The read-through of 2026-12-22 covered the server core, most of the workbench, t
 
 ---
 
-*Generated 2027-01-01 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
+*Generated 2027-01-02 from [Project #2](https://github.com/orgs/Kuestenlogik/projects/2).*
